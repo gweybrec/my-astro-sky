@@ -512,6 +512,19 @@ describe('shared skies', () => {
     expect(sent.at(-1)!.method).toBe('DELETE');
   });
 
+  it('keeps the reference of an import that ended on a bug', async () => {
+    const { backend } = importing([
+      {
+        state: 'failed',
+        done: 0,
+        total: 1,
+        error: { kind: 'upstream', code: 'INTERNAL_ERROR', message: 'Internal error', ref: 'K7Q2' },
+      },
+    ]);
+    const e = await rejection(backend.sharedSkies.open('t'));
+    expect([e.code, e.message, e.ref]).toEqual(['INTERNAL_ERROR', 'Internal error', 'K7Q2']);
+  });
+
   it('cancels the import on the server when it is cancelled here', async () => {
     const cancel = {
       aborted: false,

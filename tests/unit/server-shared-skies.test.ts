@@ -325,6 +325,29 @@ describe('createSharedSkyImports', () => {
     await vi.waitFor(() => expect(fs.existsSync(file)).toBe(false));
   });
 
+  it('reports a bug without its raw message, under the reference it was logged with', async () => {
+    const file = await uploadedFile();
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const imports = createSharedSkyImports({
+      newId: () => 'ticket-bug',
+      service: {
+        inspect: async () => preview,
+        open: async () => {
+          throw new Error('ENOENT: C:\\Users\\someone\\secret\\photo.jpg');
+        },
+      },
+    });
+    const { ticket } = await imports.inspect(file);
+    imports.start(ticket);
+    await vi.waitFor(() => expect(imports.status(ticket).state).toBe('failed'));
+    const error = imports.status(ticket).error!;
+    expect(error).toMatchObject({ kind: 'upstream', message: 'Internal error' });
+    expect(JSON.stringify(error)).not.toMatch(/ENOENT|secret/);
+    expect(error.ref).toMatch(/\S/);
+    expect(String(logged.mock.calls[0]?.[0])).toContain(error.ref!);
+    logged.mockRestore();
+  });
+
   it('drops a ticket nobody came back for, with its file', async () => {
     const file = await uploadedFile();
     const imports = createSharedSkyImports({

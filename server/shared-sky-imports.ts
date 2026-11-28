@@ -21,8 +21,8 @@ export interface SharedSkyImportStatus {
   total: number;
   /** The visit kept, once `done`. */
   sky?: SharedSky;
-  /** Why it failed, once `failed`. */
-  error?: { kind: DomainErrorKind; code: ErrorCode; message: string };
+  /** Why it failed, once `failed`; `ref` is the log line of a bug (whose message is then `Internal error`). */
+  error?: { kind: DomainErrorKind; code: ErrorCode; message: string; ref?: string };
 }
 
 export interface SharedSkyImports {
@@ -152,14 +152,14 @@ export function createSharedSkyImports(deps: {
               entry.status = { ...entry.status, state: 'cancelled' };
               return;
             }
-            const error = isDomainError(err)
-              ? { kind: err.kind, code: err.code, message: err.message }
-              : {
-                  kind: 'upstream' as const,
-                  code: 'INTERNAL_ERROR' as const,
-                  message: (err as Error)?.message ?? String(err),
-                };
-            if (!isDomainError(err)) logServerError('shared_sky_import_failure', err);
+            let error: NonNullable<SharedSkyImportStatus['error']>;
+            if (isDomainError(err)) {
+              error = { kind: err.kind, code: err.code, message: err.message };
+            } else {
+              // A bug: logged with its reference, and never answered with its raw message.
+              const { code, ref } = logServerError('shared_sky_import_failure', err);
+              error = { kind: 'upstream', code, message: 'Internal error', ref };
+            }
             entry.status = { ...entry.status, state: 'failed', error };
           },
         )

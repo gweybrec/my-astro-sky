@@ -115,7 +115,7 @@ interface ImportStatus {
   done: number;
   total: number;
   sky?: SharedSky;
-  error?: { kind: DomainErrorKind; code: ErrorCode; message: string };
+  error?: { kind: DomainErrorKind; code: ErrorCode; message: string; ref?: string };
 }
 
 const networkError = () => new DomainError('upstream', 'Network error', { code: 'NETWORK_ERROR' });
@@ -675,7 +675,7 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
         throw new DomainError(
           status.error?.kind ?? 'upstream',
           status.error?.message ?? 'Import failed',
-          { code: status.error?.code ?? 'INTERNAL_ERROR' },
+          { code: status.error?.code ?? 'INTERNAL_ERROR', ref: status.error?.ref },
         );
       },
       async discard(ticket) {
