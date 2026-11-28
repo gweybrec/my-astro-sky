@@ -225,6 +225,14 @@ describe.each(OPENERS)('data migrations (%s)', (_adapter, open) => {
     ).toThrow(DatabaseUpdateError);
     expect(version(serverConn)).toBe(V + 2);
     expect(sqlText(serverConn)).toEqual(before);
+    // As in core, a later migration that fails undoes the earlier ones of the same run.
+    const laterFails = [
+      { version: V + 3, statements: ['CREATE TABLE fake_c (id TEXT)'] },
+      ...failing.map((m) => ({ ...m, version: V + 4 })),
+    ];
+    expect(() => applyDataMigrations(serverConn, laterFails, V + 2)).toThrow(DatabaseUpdateError);
+    expect(version(serverConn)).toBe(V + 2);
+    expect(sqlText(serverConn)).toEqual(before);
 
     viaCore.conn.close();
     serverConn.close();

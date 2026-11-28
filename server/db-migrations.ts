@@ -368,24 +368,16 @@ export function applyMigrations(database: Database): number {
     throw new DatabaseUpdateError(error);
   }
 
-  let current = ((getVersion.get() as { version: number }) ?? { version: 0 }).version;
-  for (const migration of migrations) {
-    if (migration.version > current) {
-      // A migration and its version update share one transaction, so a failure or a crash
-      // part-way through leaves the database as it was before the migration.
-      const run = database.transaction(() => {
-        migration.run(database);
-        setVersion.run(migration.version);
-      });
-      try {
-        run();
-      } catch (error) {
-        throw new DatabaseUpdateError(error);
-      }
-      current = migration.version;
+  const fromVersion = ((getVersion.get() as { version: number }) ?? { version: 0 }).version;
+  // All pending updates, these and the SQL-only ones, share one transaction: a failure or a
+  // crash part-way through leaves the database at the version the previous app left it.
+  return runPendingUpdates(database, MIGRATIONS, fromVersion, () => {
+    for (const migration of migrations) {
+      if (migration.version <= fromVersion) continue;
+      migration.run(database);
+      setVersion.run(migration.version);
     }
-  }
-  return applyDataMigrations(database, MIGRATIONS, current);
+  });
 }
 
 /** The tables the legacy migrations rebuild through a `<table>_new` copy (v3 and v13). */
@@ -420,43 +412,58 @@ function recoverInterruptedRebuild(database: Database, table: string): void {
 
 /**
  * Run the SQL-only migrations (version 15 and above, defined in core's `schema.ts`) above
- * `fromVersion`. Each migration's statements and the version update share one transaction; a
- * migration that rebuilds a table runs with foreign keys switched off, as in core's
- * `runDataMigrations`. A failure throws a `DatabaseUpdateError`. Returns the final version.
+ * `fromVersion`, each followed by its version update, all in one transaction, as core's
+ * `runDataMigrations` does: a failure leaves the database at `fromVersion` and throws a
+ * `DatabaseUpdateError`. Returns the final version.
  */
 export function applyDataMigrations(
   database: Database,
   migrations: readonly DataMigration[],
   fromVersion: number,
 ): number {
-  let current = fromVersion;
-  for (const migration of migrations) {
-    if (migration.version <= current) continue;
-    const danglingRows = () => (database.pragma('foreign_key_check') as unknown[]).length;
-    const run = database.transaction(() => {
-      const before = migration.rebuildsTable ? danglingRows() : 0;
+  return runPendingUpdates(database, migrations, fromVersion, () => undefined);
+}
+
+/**
+ * Run `runFirst` (the legacy migrations), then the SQL-only migrations above `fromVersion`, in
+ * one transaction. When one of them rebuilds a table, foreign keys are switched off around the
+ * whole run (SQLite ignores the switch inside a transaction) and the run is undone if it leaves
+ * more rows pointing nowhere than before.
+ */
+function runPendingUpdates(
+  database: Database,
+  migrations: readonly DataMigration[],
+  fromVersion: number,
+  runFirst: () => void,
+): number {
+  const pending = migrations.filter((m) => m.version > fromVersion);
+  const rebuilds = pending.some((m) => m.rebuildsTable);
+  const danglingRows = () => (database.pragma('foreign_key_check') as unknown[]).length;
+  const setVersion = database.prepare('UPDATE schema_version SET version = ?');
+  const run = database.transaction(() => {
+    const before = rebuilds ? danglingRows() : 0;
+    runFirst();
+    for (const migration of pending) {
       for (const sql of migration.statements) database.exec(sql);
-      database.prepare('UPDATE schema_version SET version = ?').run(migration.version);
-      if (migration.rebuildsTable && danglingRows() > before) {
-        throw new Error(REBUILD_BROKE_REFERENCES);
-      }
-    });
-    try {
-      if (migration.rebuildsTable) {
-        const foreignKeys = database.pragma('foreign_keys', { simple: true }) as number;
-        database.pragma('foreign_keys = OFF');
-        try {
-          run();
-        } finally {
-          database.pragma(`foreign_keys = ${foreignKeys ? 'ON' : 'OFF'}`);
-        }
-      } else {
-        run();
-      }
-    } catch (error) {
-      throw new DatabaseUpdateError(error);
+      setVersion.run(migration.version);
     }
-    current = migration.version;
+    if (rebuilds && danglingRows() > before) throw new Error(REBUILD_BROKE_REFERENCES);
+  });
+  try {
+    if (rebuilds) {
+      const foreignKeys = database.pragma('foreign_keys', { simple: true }) as number;
+      database.pragma('foreign_keys = OFF');
+      try {
+        run();
+      } finally {
+        database.pragma(`foreign_keys = ${foreignKeys ? 'ON' : 'OFF'}`);
+      }
+    } else {
+      run();
+    }
+  } catch (error) {
+    throw new DatabaseUpdateError(error);
   }
-  return current;
+  return (database.prepare('SELECT version FROM schema_version').get() as { version: number })
+    .version;
 }

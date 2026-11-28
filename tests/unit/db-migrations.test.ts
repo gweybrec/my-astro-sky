@@ -197,14 +197,41 @@ describe('applyMigrations — v3 plan_entries frame position', () => {
 });
 
 describe('applyMigrations — a migration that fails', () => {
-  it('throws a DatabaseUpdateError and keeps the version of the last migration that ran', () => {
+  it('throws a DatabaseUpdateError and undoes the migrations that ran before it', () => {
     const db = freshBaseDb();
     // A pre-v3 plan_entries without pa_deg: the v3 rebuild cannot copy it.
     db.exec(
       'CREATE TABLE plan_entries (id TEXT PRIMARY KEY, plan_id TEXT, dso_id TEXT, position INTEGER)',
     );
     expect(() => applyMigrations(db)).toThrow(DatabaseUpdateError);
-    expect(schemaVersion(db)).toBe(2);
+    expect(schemaVersion(db)).toBe(0);
+    // v1 had added these columns; they are gone with the rest of the run.
+    expect(getColumns(db, 'star_correspondences')).not.toContain('star_ra');
+  });
+
+  it('leaves a v14 database at v14 when a later update fails (nothing of v15-v23 stays)', () => {
+    const db = freshBaseDb();
+    applyMigrations(db);
+    // Back to v14, but with v24's column already there, so v24 fails after v15-v23 ran.
+    db.exec('ALTER TABLE photos DROP COLUMN quarter_turns');
+    db.exec(DROP_VISIT_TABLES);
+    db.exec(DROP_PLAN_ARCHIVED);
+    db.prepare('UPDATE schema_version SET version = 14').run();
+    db.prepare(
+      "INSERT INTO photos (id, filename, original_name, width, height, created_at) VALUES ('p1', 'p1.jpg', 'p1.jpg', 1, 1, '2026-01-02 03:04:05')",
+    ).run();
+    const schemaBefore = db.prepare('SELECT name, sql FROM sqlite_master ORDER BY name').all();
+    const foreignKeys = db.pragma('foreign_keys', { simple: true });
+    expect(() => applyMigrations(db)).toThrow(DatabaseUpdateError);
+    expect(schemaVersion(db)).toBe(14);
+    expect(db.prepare('SELECT name, sql FROM sqlite_master ORDER BY name').all()).toEqual(
+      schemaBefore,
+    );
+    // v16's date rewrite is undone too.
+    expect(db.prepare('SELECT created_at FROM photos').get()).toEqual({
+      created_at: '2026-01-02 03:04:05',
+    });
+    expect(db.pragma('foreign_keys', { simple: true })).toBe(foreignKeys);
   });
 });
 
