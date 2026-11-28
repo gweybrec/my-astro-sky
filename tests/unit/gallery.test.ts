@@ -1167,7 +1167,9 @@ describe('Gallery', () => {
   it('IntersectionObserver is constructed once per Gallery instance, not once per render', () => {
     const observe = vi.fn();
     const disconnect = vi.fn();
-    const Ctor = vi.fn().mockReturnValue({ observe, disconnect, unobserve: vi.fn() });
+    const Ctor = vi.fn().mockImplementation(function () {
+      return { observe, disconnect, unobserve: vi.fn() };
+    });
     vi.stubGlobal('IntersectionObserver', Ctor);
 
     const gallery = new Gallery();

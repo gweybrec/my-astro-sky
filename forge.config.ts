@@ -102,9 +102,11 @@ const config: ForgeConfig = {
     },
   },
   rebuildConfig: {
-    // Force rebuild of native modules (better-sqlite3, sharp) for Electron's ABI.
-    // Host Node.js ABI != Electron ABI; without this the app segfaults on launch.
+    // better-sqlite3 (13+) and sharp ship prebuilt Node-API binaries, which load in Electron as they are:
+    // rebuilding them would compile from source and needs a C++ toolchain. Any other native module is
+    // still rebuilt for Electron's ABI.
     force: true,
+    ignoreModules: ['better-sqlite3', 'sharp'],
   },
   makers: [
     new MakerSquirrel(

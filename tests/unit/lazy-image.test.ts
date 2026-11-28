@@ -30,7 +30,11 @@ function mockIO() {
   const unobserve = vi.fn();
   const disconnect = vi.fn();
 
-  const Ctor = vi.fn().mockImplementation((cb: IOCallback, opts?: IntersectionObserverInit) => {
+  // A `function`, not an arrow: Vitest 4+ mocks can only be called with `new` when built from one.
+  const Ctor = vi.fn().mockImplementation(function (
+    cb: IOCallback,
+    opts?: IntersectionObserverInit,
+  ) {
     capturedCallback = cb;
     capturedOptions = opts;
     return { observe, unobserve, disconnect };

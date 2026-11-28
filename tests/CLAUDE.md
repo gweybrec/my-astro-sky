@@ -5,7 +5,7 @@ Auto-loaded when you touch a file under `tests/`. Cross-cutting rules stay in th
 
 ## Unit Tests
 
-The test suite uses **Vitest 3** + **happy-dom**. Tests live under `tests/` (mainly `tests/unit/`, plus `tests/components/`). Run with `npm test`. To count the test files: `git ls-files 'tests/**/*.test.ts' | wc -l`.
+The test suite uses **Vitest 5** + **happy-dom**. Tests live under `tests/` (mainly `tests/unit/`, plus `tests/components/`). Run with `npm test`. To count the test files: `git ls-files 'tests/**/*.test.ts' | wc -l`.
 
 ### Testing rule
 

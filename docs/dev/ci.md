@@ -161,8 +161,8 @@ Go to **Actions → Release → Run workflow** in the GitHub UI. Optionally ente
 
 ## Native module builds
 
-`better-sqlite3` and `sharp` are native Node addons, compiled against one runtime's ABI (`NODE_MODULE_VERSION`). Node and Electron never share an ABI number (e.g. Node 24 = 137, Electron 36 = 135), so one binary cannot serve both. Electron Forge recompiles them for Electron while packaging (`rebuildConfig: { force: true }` in `forge.config.ts` makes it always run), into the packaged copy only (`out/…/resources/app.asar.unpacked/node_modules`). Without it the packaged app segfaults on launch.
+`better-sqlite3` and `sharp` are native addons built on Node-API, whose binaries load in both Node and Electron. Both ship them prebuilt: `better-sqlite3` (13+) in its own `prebuilds/<platform>.node`, `sharp` through `@img/sharp-<platform>` (with libvips, so the host needs no `libvips`). Neither needs a C++ toolchain to install or package.
 
-The working `node_modules` keeps its Node build, so `npm run dev` and the test suite keep working after a local `electron:make` / `electron:package`. Do **not** add a standalone `electron-rebuild` step to those scripts: it recompiles the working `node_modules` in place for Electron, after which Node fails to load `better-sqlite3` ("compiled against a different Node.js version") until the next `npm rebuild`.
+Electron Forge still rebuilds any other native module for Electron's ABI while packaging (`rebuildConfig: { force: true }` in `forge.config.ts`), into the packaged copy only (`out/…/resources/app.asar.unpacked/node_modules`). `better-sqlite3` and `sharp` are in its `ignoreModules`: rebuilding them would compile from source, which needs Visual Studio's C++ tools on Windows or `build-essential` and Python 3 on Linux.
 
-`sharp` v0.34+ ships prebuilt binaries via `@img/sharp-linux-x64` / `@img/sharp-win32-x64`, so it does not require `libvips` installed on the host. `better-sqlite3` always compiles from source and requires a C++ toolchain (`build-essential`) and Python 3.
+Do **not** add a standalone `electron-rebuild` step to `electron:make` / `electron:package`: it rebuilds the working `node_modules` in place, which `npm run dev` and the test suite also load.
