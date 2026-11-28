@@ -943,6 +943,8 @@ const fr = {
     HTTP_502: "Le serveur n'a pas pu joindre un service externe.",
     HTTP_503: 'Le service est indisponible.',
     HTTP_504: 'Le serveur a mis trop de temps à répondre.',
+    HOST_NOT_ALLOWED:
+      'Ce serveur refuse les demandes faites sous ce nom. Ouvrez-le par son adresse IP, ou ajoutez ce nom à ALLOWED_HOSTS.',
     HTTP_ERROR: 'Le serveur a répondu par une erreur.',
     NETWORK_ERROR: 'Erreur réseau, vérifiez la connexion.',
     NETWORK_TIMEOUT: 'Le serveur ne répond pas, réessayez plus tard.',
@@ -981,6 +983,8 @@ const fr = {
     PLAN_UPDATE_EMPTY: 'Aucune modification à enregistrer.',
     RATE_LIMITED: 'Le serveur TNS limite les recherches — réessayez dans {seconds} s',
     REGION_NOT_FOUND: "Cette région n'existe plus.",
+    REMOTE_SOLVER_SETTINGS_REFUSED:
+      "Seul un navigateur ouvert sur l'ordinateur qui fait tourner le serveur peut tester ou changer les programmes de résolution.",
     SETTING_LOCKED_BY_ENV: 'Ce réglage est imposé par le serveur et ne peut pas être modifié ici.',
     SETUP_ENABLED_NOT_BOOLEAN: "La valeur d'activation du setup est invalide.",
     SETUP_FIELDS_REQUIRED: 'Un setup doit avoir un nom, un télescope et une caméra.',

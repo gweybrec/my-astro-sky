@@ -88,8 +88,8 @@ function initSettingsEncryptionKey(): void {
 }
 
 /**
- * First TCP port >= start that is free, checked on every address the way Express listens
- * (checking 127.0.0.1 alone misses a server listening on all addresses).
+ * First TCP port >= start that is free on every address. The server listens on 127.0.0.1 only,
+ * but a port another server holds on all addresses would still answer `localhost` for it.
  */
 function findFreePort(start: number): Promise<number> {
   return new Promise((resolve) => {

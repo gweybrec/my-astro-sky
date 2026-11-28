@@ -4,6 +4,8 @@ import {
   DEFAULT_SERVER_PORT,
   DESKTOP_APP_PORT,
   listenOn,
+  LOOPBACK_HOST,
+  resolveServerHost,
   resolveServerPort,
 } from '../../server/ports';
 
@@ -33,24 +35,49 @@ describe('resolveServerPort', () => {
   });
 });
 
+describe('resolveServerHost', () => {
+  it('keeps the desktop app on this computer, whatever HOST says', () => {
+    expect(resolveServerHost({ HOST: '0.0.0.0', NODE_ENV: 'production' }, true)).toBe(
+      LOOPBACK_HOST,
+    );
+  });
+
+  it('keeps a development server on this computer unless HOST says otherwise', () => {
+    expect(resolveServerHost({}, false)).toBe(LOOPBACK_HOST);
+    expect(resolveServerHost({ HOST: ' 0.0.0.0 ' }, false)).toBe('0.0.0.0');
+  });
+
+  it('listens on every address in a production deployment (Docker) unless HOST says otherwise', () => {
+    expect(resolveServerHost({ NODE_ENV: 'production' }, false)).toBe('0.0.0.0');
+    expect(resolveServerHost({ NODE_ENV: 'production', HOST: '127.0.0.1' }, false)).toBe(
+      '127.0.0.1',
+    );
+  });
+});
+
 describe('listenOn', () => {
   const servers: http.Server[] = [];
-  const app = { listen: (port: number) => http.createServer().listen(port) };
+  const app = {
+    listen: (port: number, host: string) => http.createServer().listen(port, host),
+  };
 
   afterEach(async () => {
     await Promise.all(servers.splice(0).map((s) => new Promise((r) => s.close(r))));
   });
 
   it('resolves once listening', async () => {
-    const server = await listenOn(app, 0);
+    const server = await listenOn(app, 0, LOOPBACK_HOST);
     servers.push(server);
     expect(server.listening).toBe(true);
+    expect((server.address() as { address: string }).address).toBe(LOOPBACK_HOST);
   });
 
   it('rejects when another server already holds the port, instead of carrying on', async () => {
-    const first = await listenOn(app, 0);
+    const first = await listenOn(app, 0, LOOPBACK_HOST);
     servers.push(first);
     const { port } = first.address() as { port: number };
-    await expect(listenOn(app, port)).rejects.toThrow(`Port ${port} is already used`);
+    await expect(listenOn(app, port, LOOPBACK_HOST)).rejects.toThrow(
+      `Port ${port} is already used`,
+    );
   });
 });

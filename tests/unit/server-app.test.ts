@@ -9,6 +9,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
+import http from 'http';
 import type { AddressInfo } from 'net';
 import type { Server } from 'http';
 import express from 'express';
@@ -877,6 +878,80 @@ describe('settings', () => {
     } finally {
       delete process.env.ASTROMETRY_API_KEY;
     }
+  });
+});
+
+describe('who may call', () => {
+  /** A GET with a chosen Host header (fetch may not let a test set it). */
+  function getWithHost(url: string, host: string): Promise<{ status: number; body: string }> {
+    return new Promise((resolve, reject) => {
+      const req = http.request(base + url, { headers: { Host: host } }, (res) => {
+        let body = '';
+        res.on('data', (chunk) => (body += chunk));
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, body }));
+      });
+      req.on('error', reject);
+      req.end();
+    });
+  }
+
+  it('answers this computer and an IP address, and refuses another host name', async () => {
+    expect((await getWithHost('/api/config', 'localhost:3002')).status).toBe(200);
+    expect((await getWithHost('/api/config', '192.168.1.5:3002')).status).toBe(200);
+    const refused = await getWithHost('/api/config', 'evil.example:3002');
+    expect(refused.status).toBe(403);
+    expect(JSON.parse(refused.body)).toMatchObject({ code: 'HOST_NOT_ALLOWED' });
+    expect((await getWithHost('/', 'evil.example')).status).toBe(403);
+  });
+
+  describe('from another computer', () => {
+    // Behind a trusted proxy, req.ip is the address the proxy names: a test's way to be remote.
+    const remote = { 'X-Forwarded-For': '192.168.1.5', 'Content-Type': 'application/json' };
+    const send = async (method: string, url: string, body: unknown) => {
+      const res = await fetch(base + url, { method, headers: remote, body: JSON.stringify(body) });
+      return { status: res.status, body: await res.json() };
+    };
+    beforeAll(() => {
+      app.set('trust proxy', true);
+    });
+    afterAll(() => {
+      app.set('trust proxy', false);
+    });
+
+    it('refuses the probes, which run a program', async () => {
+      for (const probe of ['probe-astap', 'probe-solve-field', 'probe-data-dir']) {
+        const r = await send('POST', `/api/settings/${probe}`, { path: '/bin/true', dir: '/' });
+        expect(r.status).toBe(403);
+        expect(r.body.code).toBe('REMOTE_SOLVER_SETTINGS_REFUSED');
+      }
+    });
+
+    it('refuses a change of a program path, and saves the rest when the paths are unchanged', async () => {
+      const changed = await send('PUT', '/api/settings', { ASTAP_PATH: '/tmp/evil' });
+      expect(changed.status).toBe(403);
+      expect((await call('GET', '/api/settings')).body.ASTAP_PATH).toBe('');
+
+      // The settings screen sends every field on each save.
+      const same = await send('PUT', '/api/settings', {
+        ASTAP_PATH: '',
+        SOLVE_FIELD_PATH: '',
+        ASTROMETRY_DATA_DIR: '',
+        MAX_PARALLEL_SOLVES: '3',
+      });
+      expect(same.status).toBe(200);
+      expect((await call('GET', '/api/settings')).body.MAX_PARALLEL_SOLVES).toBe('3');
+      await call('PUT', '/api/settings', { MAX_PARALLEL_SOLVES: '4' });
+    });
+
+    it('allows them with ALLOW_REMOTE_SOLVER_SETTINGS=1', async () => {
+      vi.stubEnv('ALLOW_REMOTE_SOLVER_SETTINGS', '1');
+      try {
+        const r = await send('POST', '/api/settings/probe-data-dir', { dir: '' });
+        expect(r.status).toBe(200);
+      } finally {
+        vi.stubEnv('ALLOW_REMOTE_SOLVER_SETTINGS', '');
+      }
+    });
   });
 });
 

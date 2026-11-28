@@ -8,6 +8,7 @@ import { UPLOADS_DIR, INCOMING_DIR, DIST_DIR, SWAGGER_JSON_PATH } from './server
 import { isElectron, API_LIMIT, checkRateLimit } from './routes/shared.js';
 import { logServerError } from './logger.js';
 import { INSTANCE_HEADER } from './ports.js';
+import { createHostCheck, hostCheckEnabled, parseAllowedHosts } from './network-guard.js';
 import { poiCategories } from './services.js';
 import { starsRouter } from './routes/stars.js';
 import { identifyRouter } from './routes/identify.js';
@@ -24,7 +25,12 @@ import { localSolveRouter } from './routes/local-solve.js';
 import { novaSolveRouter } from './routes/nova-solve.js';
 import { backupRouter } from './routes/backup.js';
 import { sharedSkiesRouter } from './routes/shared-skies.js';
-import { configureLogSink, consoleLogSink, logInfo } from '@myastrosky/core/platform/log';
+import {
+  configureLogSink,
+  consoleLogSink,
+  logInfo,
+  logNotice,
+} from '@myastrosky/core/platform/log';
 
 // In case we need to clear the cache during development, we can do it from the main process before loading the app.
 // import { app as electronApp, session } from 'electron';
@@ -41,13 +47,26 @@ fs.rmSync(INCOMING_DIR, { recursive: true, force: true });
 const app = express();
 
 // Set TRUST_PROXY=1 when running behind a reverse proxy (nginx, Caddy) so Express
-// reads the real client IP from X-Forwarded-For. Not needed in Electron (localhost only).
+// reads the real client IP from X-Forwarded-For. Not needed in Electron (this computer only).
 if (!isElectron && (process.env.TRUST_PROXY === '1' || process.env.TRUST_PROXY === 'true')) {
   app.set('trust proxy', 1);
 }
 
 const enableSwagger =
   process.env.NODE_ENV !== 'production' && process.env.ENABLE_SWAGGER !== 'false';
+
+// A page that points its own domain name at this server (DNS rebinding) is refused by its Host header.
+const hostCheck = {
+  enabled: hostCheckEnabled(process.env, isElectron),
+  allowed: parseAllowedHosts(process.env.ALLOWED_HOSTS),
+};
+if (!hostCheck.enabled) {
+  logNotice(
+    'Server',
+    'ALLOWED_HOSTS is not set: requests are accepted under any host name (see docs/dev/distribution.md).',
+  );
+}
+app.use(createHostCheck(hostCheck));
 
 // All non-CSP helmet protections (X-Content-Type-Options, X-Frame-Options, etc.).
 app.use(helmet({ contentSecurityPolicy: false }));

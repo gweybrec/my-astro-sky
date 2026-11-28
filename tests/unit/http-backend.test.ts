@@ -46,6 +46,7 @@ async function rejection(promise: Promise<unknown>): Promise<DomainError> {
 describe('failed responses', () => {
   it.each([
     [400, 'invalid'],
+    [403, 'conflict'],
     [404, 'notFound'],
     [409, 'conflict'],
     [429, 'rateLimited'],

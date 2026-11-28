@@ -186,6 +186,7 @@ import { useSettingsStore } from '@myastrosky/app-state/stores/settings';
 import { probeLocalSolver } from '../../api';
 import { useI18n } from '../../composables/useI18n';
 import { showToast, showErrorToast } from '../../toast';
+import { errorCodeOf, userMessage } from '@myastrosky/core/platform/error-report';
 import trashSvg from '../../icons/trash.svg?raw';
 
 defineEmits<{ close: [] }>();
@@ -217,6 +218,14 @@ interface ProbeResult {
 }
 
 const idle = (): ProbeResult => ({ state: 'idle', summary: '', detail: '' });
+
+/** A probe that failed: the server's refusal in the user's language, else `fallbackKey` and the raw output. */
+function probeFailure(err: any, fallbackKey: string): ProbeResult {
+  if (errorCodeOf(err) === 'REMOTE_SOLVER_SETTINGS_REFUSED') {
+    return { state: 'error', summary: userMessage(err, fallbackKey), detail: '' };
+  }
+  return { state: 'error', summary: t(fallbackKey), detail: err.message ?? String(err) };
+}
 
 const astapProbe = ref<ProbeResult>(idle());
 const sfProbe = ref<ProbeResult>(idle());
@@ -277,11 +286,7 @@ async function probeAstap() {
     }
   } catch (err: any) {
     if (gen !== astapGen) return;
-    astapProbe.value = {
-      state: 'error',
-      summary: t('settings.astapProbeError'),
-      detail: err.message ?? String(err),
-    };
+    astapProbe.value = probeFailure(err, 'settings.astapProbeError');
   }
 }
 
@@ -313,11 +318,7 @@ async function probeSolveField() {
     }
   } catch (err: any) {
     if (gen !== sfGen) return;
-    sfProbe.value = {
-      state: 'error',
-      summary: t('settings.sfProbeError'),
-      detail: err.message ?? String(err),
-    };
+    sfProbe.value = probeFailure(err, 'settings.sfProbeError');
   }
 }
 
@@ -353,11 +354,7 @@ async function probeDataDir() {
     }
   } catch (err: any) {
     if (gen !== dataDirGen) return;
-    dataDirProbe.value = {
-      state: 'error',
-      summary: t('settings.dataDirProbeError'),
-      detail: err.message ?? String(err),
-    };
+    dataDirProbe.value = probeFailure(err, 'settings.dataDirProbeError');
   }
 }
 

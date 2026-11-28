@@ -61,6 +61,8 @@ export interface HttpBackendOptions {
 
 const KIND_BY_STATUS: Record<number, DomainErrorKind> = {
   400: 'invalid',
+  // A refusal the server explains (HOST_NOT_ALLOWED, REMOTE_SOLVER_SETTINGS_REFUSED), not a failure.
+  403: 'conflict',
   404: 'notFound',
   409: 'conflict',
   429: 'rateLimited',

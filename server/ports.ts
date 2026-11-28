@@ -34,10 +34,32 @@ export function resolveServerPort(
   return port;
 }
 
+/** The address only this computer can reach. */
+export const LOOPBACK_HOST = '127.0.0.1';
+
+/**
+ * The network address this server listens on. The desktop app: this computer only, always (no
+ * route asks who is calling). Otherwise `HOST`, else every address for a production deployment
+ * (Docker publishes the container's port) and this computer only for a development server.
+ */
+export function resolveServerHost(
+  env: { HOST?: string; NODE_ENV?: string },
+  isElectron: boolean,
+): string {
+  if (isElectron) return LOOPBACK_HOST;
+  const host = env.HOST?.trim();
+  if (host) return host;
+  return env.NODE_ENV === 'production' ? '0.0.0.0' : LOOPBACK_HOST;
+}
+
 /** Starts listening; rejects when the port cannot be had (in use, no permission) instead of carrying on. */
-export function listenOn(app: { listen: (port: number) => Server }, port: number): Promise<Server> {
+export function listenOn(
+  app: { listen: (port: number, host: string) => Server },
+  port: number,
+  host: string,
+): Promise<Server> {
   return new Promise((resolve, reject) => {
-    const server = app.listen(port);
+    const server = app.listen(port, host);
     const fail = (err: NodeJS.ErrnoException) => {
       if (err.code === 'EADDRINUSE') {
         reject(new Error(`Port ${port} is already used by another program.`, { cause: err }));

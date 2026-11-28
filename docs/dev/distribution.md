@@ -45,13 +45,18 @@ npm run build          # tsc type-check + Vite build → dist/
 npx tsx server/index.ts
 ```
 
-Express serves the built frontend from `dist/` on `:3002`. Requires Node.js 24.18+ on the host.
+Express serves the built frontend from `dist/` on `:3002`, on this computer only (`127.0.0.1`) unless `HOST` or `NODE_ENV=production` says otherwise. Requires Node.js 24.18+ on the host.
 
 ---
 
 ## Option 3 — Local network sharing
 
-Run Option 2, find your LAN IP (`ip a` on Linux, `ipconfig` on Windows), and share `http://<lan-ip>:3002` with anyone on the same Wi-Fi or network. No internet required, no server needed. The same walkthrough, phrased for end users, is in [Installing MyAstroSky](/user/installing-app.md#sharing-on-your-local-wifi-lan).
+Run Option 2 with `HOST=0.0.0.0`, find your LAN IP (`ip a` on Linux, `ipconfig` on Windows), and share `http://<lan-ip>:3002` with anyone on the same Wi-Fi or network. No internet required, no server needed. An IP address is always accepted as the `Host`; to use a host name (`mypc.local`), list it in `ALLOWED_HOSTS`. The installed desktop app cannot be shared this way: it listens on `127.0.0.1` only. The same walkthrough, phrased for end users, is in [Installing MyAstroSky](/user/installing-app.md#sharing-on-your-local-wifi-lan).
+
+No route asks for a login: anyone who reaches the server can read, change and delete everything. Two checks limit who that is:
+
+- **Host check** (`server/network-guard.ts`): a request whose `Host` header is not this computer (`localhost`, `127.0.0.1`, `[::1]`), an IP address, or a name in `ALLOWED_HOSTS` gets `403 HOST_NOT_ALLOWED`. This stops DNS rebinding, where a web page points its own domain at this computer. A production deployment with no `ALLOWED_HOSTS` skips the check and says so at start-up.
+- **Program settings, this computer only:** the solver probes (`/api/settings/probe-*`) and a `PUT /api/settings` that changes `ASTAP_PATH`, `SOLVE_FIELD_PATH` or `ASTROMETRY_DATA_DIR` answer `403 REMOTE_SOLVER_SETTINGS_REFUSED` to a caller that is not on the server's computer (always allowed in the desktop app). A request with a forwarding header counts as remote unless `TRUST_PROXY` is set. `ALLOW_REMOTE_SOLVER_SETTINGS=1` lifts the limit.
 
 ---
 
@@ -69,14 +74,18 @@ Solver settings (ASTAP path, solve-field path, index file directory) and the ast
 
 Copy `.env.example` to `.env` and fill in what you need (Node.js / Docker deployments only — `.env` is not loaded in Electron):
 
-| Variable                  | Default                     | Purpose                                                                                                                                                                                                                                       |
-| ------------------------- | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ASTROMETRY_API_KEY`      | _(none)_                    | astrometry.net online API key. If set via env var, the value is used directly and in-app edits are blocked (`SETTING_LOCKED_BY_ENV`). Useful for Docker secrets or CI.                                                                        |
-| `STAR_CATALOG_PATH`       | `public/data/stars.14.json` | Path to the star catalog JSON used for star search.                                                                                                                                                                                           |
-| `PORT`                    | `3002`                      | TCP port Express listens on. `3001` is reserved for the installed desktop app; outside it only `NODE_ENV=production` (Docker) may use it.                                                                                                     |
-| `NODE_ENV`                | _(none)_                    | `production` turns off the server's debug and info messages (the start-up line still prints) and the Swagger UI. Set in the Docker image and by the packaged Electron app.                                                                    |
-| `DB_PATH`                 | `./data.db`                 | SQLite database path.                                                                                                                                                                                                                         |
-| `SETTINGS_ENCRYPTION_KEY` | _(auto in Electron)_        | Base64-encoded 32-byte key for encrypting secrets (e.g. the API key) in the DB. Electron auto-provisions it via `safeStorage`. For Docker, inject it as a secret if you want at-rest encryption; omit it and secrets are stored in plaintext. |
+| Variable                       | Default                                           | Purpose                                                                                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ASTROMETRY_API_KEY`           | _(none)_                                          | astrometry.net online API key. If set via env var, the value is used directly and in-app edits are blocked (`SETTING_LOCKED_BY_ENV`). Useful for Docker secrets or CI.                                                                        |
+| `STAR_CATALOG_PATH`            | `public/data/stars.14.json`                       | Path to the star catalog JSON used for star search.                                                                                                                                                                                           |
+| `PORT`                         | `3002`                                            | TCP port Express listens on. `3001` is reserved for the installed desktop app; outside it only `NODE_ENV=production` (Docker) may use it.                                                                                                     |
+| `HOST`                         | `127.0.0.1`; `0.0.0.0` with `NODE_ENV=production` | Network address Express listens on. The desktop app always uses `127.0.0.1`.                                                                                                                                                                  |
+| `ALLOWED_HOSTS`                | _(none)_                                          | Comma-separated host names accepted in the `Host` header besides this computer and IP addresses (e.g. `sky.example.org`). In production, setting it turns the Host check on.                                                                  |
+| `ALLOW_REMOTE_SOLVER_SETTINGS` | _(off)_                                           | `1` lets a browser on another computer run the solver probes and change the solver paths.                                                                                                                                                     |
+| `TRUST_PROXY`                  | _(off)_                                           | `1` behind a reverse proxy: Express reads the client's address from `X-Forwarded-For`.                                                                                                                                                        |
+| `NODE_ENV`                     | _(none)_                                          | `production` turns off the server's debug and info messages (the start-up line still prints) and the Swagger UI. Set in the Docker image and by the packaged Electron app.                                                                    |
+| `DB_PATH`                      | `./data.db`                                       | SQLite database path.                                                                                                                                                                                                                         |
+| `SETTINGS_ENCRYPTION_KEY`      | _(auto in Electron)_                              | Base64-encoded 32-byte key for encrypting secrets (e.g. the API key) in the DB. Electron auto-provisions it via `safeStorage`. For Docker, inject it as a secret if you want at-rest encryption; omit it and secrets are stored in plaintext. |
 
 In the Electron desktop app, `.env` is never loaded. `DB_PATH`, `UPLOADS_DIR`, `STAR_CATALOG_PATH`, and `PORT` are set programmatically by `electron/main.ts` at startup.
 

@@ -933,6 +933,8 @@ const en: Translations = {
     HTTP_502: 'The server could not reach an upstream service.',
     HTTP_503: 'The service is unavailable.',
     HTTP_504: 'The server took too long to answer.',
+    HOST_NOT_ALLOWED:
+      'This server refuses requests made under this name. Open it by its IP address, or add the name to ALLOWED_HOSTS.',
     HTTP_ERROR: 'The server answered with an error.',
     NETWORK_ERROR: 'Network error, check the connection.',
     NETWORK_TIMEOUT: 'The server is not answering, try again later.',
@@ -971,6 +973,8 @@ const en: Translations = {
     PLAN_UPDATE_EMPTY: 'Nothing to save.',
     RATE_LIMITED: 'The TNS server is rate-limiting searches — try again in {seconds} s',
     REGION_NOT_FOUND: 'This region no longer exists.',
+    REMOTE_SOLVER_SETTINGS_REFUSED:
+      'Only a browser on the computer that runs the server can test or change the solver programs.',
     SETTING_LOCKED_BY_ENV: 'This setting is set by the server and cannot be changed here.',
     SETUP_ENABLED_NOT_BOOLEAN: "The setup's enabled value is invalid.",
     SETUP_FIELDS_REQUIRED: 'A setup needs a name, a telescope and a camera.',

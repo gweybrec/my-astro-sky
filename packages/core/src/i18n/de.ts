@@ -944,6 +944,8 @@ const de: Translations = {
     HTTP_502: 'Der Server konnte einen externen Dienst nicht erreichen.',
     HTTP_503: 'Der Dienst ist nicht verfügbar.',
     HTTP_504: 'Der Server hat zu lange für die Antwort gebraucht.',
+    HOST_NOT_ALLOWED:
+      'Dieser Server lehnt Anfragen unter diesem Namen ab. Öffnen Sie ihn über seine IP-Adresse oder tragen Sie den Namen in ALLOWED_HOSTS ein.',
     HTTP_ERROR: 'Der Server hat mit einem Fehler geantwortet.',
     NETWORK_ERROR: 'Netzwerkfehler, bitte die Verbindung prüfen.',
     NETWORK_TIMEOUT: 'Der Server antwortet nicht, bitte später erneut versuchen.',
@@ -982,6 +984,8 @@ const de: Translations = {
     PLAN_UPDATE_EMPTY: 'Keine Änderungen zu speichern.',
     RATE_LIMITED: 'Der TNS-Server begrenzt die Suchanfragen — versuche es in {seconds} s erneut',
     REGION_NOT_FOUND: 'Diese Region gibt es nicht mehr.',
+    REMOTE_SOLVER_SETTINGS_REFUSED:
+      'Nur ein Browser auf dem Computer, auf dem der Server läuft, kann die Lösungsprogramme testen oder ändern.',
     SETTING_LOCKED_BY_ENV:
       'Diese Einstellung wird vom Server vorgegeben und kann hier nicht geändert werden.',
     SETUP_ENABLED_NOT_BOOLEAN: 'Der Aktivierungswert des Setups ist ungültig.',

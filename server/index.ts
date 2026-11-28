@@ -2,16 +2,17 @@ import 'dotenv/config';
 import { createApp } from './app.js';
 import { isElectron } from './routes/shared.js';
 import { logServerError } from './logger.js';
-import { listenOn, resolveServerPort } from './ports.js';
+import { listenOn, resolveServerHost, resolveServerPort } from './ports.js';
 import { logInfo, logNotice } from '@myastrosky/core/platform/log';
 
 async function startServer() {
   const port = resolveServerPort(process.env, isElectron);
+  const host = resolveServerHost(process.env, isElectron);
   const app = await createApp();
-  await listenOn(app, port);
+  await listenOn(app, port, host);
   const catalogPath = process.env.STAR_CATALOG_PATH || 'public/data/stars.14.json';
   // Printed in every build, so a Docker or Node.js install shows it started.
-  logNotice('Server', `Serveur démarré sur http://localhost:${port}`);
+  logNotice('Server', `Serveur démarré sur http://localhost:${port} (adresse ${host})`);
   logInfo('Server', `Star catalog: ${catalogPath}`);
 }
 

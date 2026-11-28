@@ -1,13 +1,38 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
 import path from 'path';
+import fs from 'fs';
 import express from 'express';
 import type { SettingsChanges } from '@myastrosky/core/domain/settings';
 import { settings, version } from '../services.js';
 import { sendError } from './http-errors.js';
 import { probeAstap, probeSolveField, probeDataDir } from '../probe-utils.js';
+import { isElectron } from './shared.js';
+import { isLocalCaller, REMOTE_REFUSED_BODY, requireLocalCaller } from '../network-guard.js';
 
 export const settingsRouter = express.Router();
+
+/** Read on each request, so a test (or a restart with a new environment) sees the current value. */
+function localCallerOptions() {
+  const allow = process.env.ALLOW_REMOTE_SOLVER_SETTINGS;
+  return { isElectron, allowRemote: allow === '1' || allow === 'true' };
+}
+
+const localOnly: express.RequestHandler = (req, res, next) =>
+  requireLocalCaller(localCallerOptions())(req, res, next);
+
+/** The settings that choose which program a solve runs, or what it reads: only a local caller changes them. */
+const PROGRAM_SETTINGS = ['ASTAP_PATH', 'SOLVE_FIELD_PATH', 'ASTROMETRY_DATA_DIR'] as const;
+
+/** Whether a `PUT /api/settings` body changes a program setting (the screen sends every field on each save). */
+async function changesProgramSettings(body: SettingsChanges): Promise<boolean> {
+  for (const key of PROGRAM_SETTINGS) {
+    const value = (body as Record<string, unknown>)[key];
+    if (typeof value !== 'string') continue;
+    if (value.trim() !== ((await settings.get(key)) ?? '').trim()) return true;
+  }
+  return false;
+}
 
 /**
  * @swagger
@@ -86,10 +111,17 @@ settingsRouter.get('/api/settings', async (_req, res) => {
  *     responses:
  *       200:
  *         description: Settings updated successfully
+ *       403:
+ *         description: A program setting is changed by a caller not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)
  */
 settingsRouter.put('/api/settings', async (req, res) => {
   try {
-    await settings.update(req.body as SettingsChanges);
+    const body = req.body as SettingsChanges;
+    if (!isLocalCaller(req, localCallerOptions()) && (await changesProgramSettings(body))) {
+      res.status(403).json(REMOTE_REFUSED_BODY);
+      return;
+    }
+    await settings.update(body);
     res.json({ ok: true });
   } catch (err) {
     sendError(res, err, 'settings_update_failed');
@@ -124,8 +156,10 @@ const execFileAsync = promisify(execFile);
  *     responses:
  *       200:
  *         description: Probe result returned
+ *       403:
+ *         description: The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)
  */
-settingsRouter.post('/api/settings/probe-astap', async (req, res) => {
+settingsRouter.post('/api/settings/probe-astap', localOnly, async (req, res) => {
   const { path: binPath = '', useWSL = false } = req.body as { path?: string; useWSL?: boolean };
   const result = await probeAstap(binPath, !!useWSL, execFileAsync as any);
   res.json(result);
@@ -139,8 +173,10 @@ settingsRouter.post('/api/settings/probe-astap', async (req, res) => {
  *     responses:
  *       200:
  *         description: Probe result returned
+ *       403:
+ *         description: The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)
  */
-settingsRouter.post('/api/settings/probe-solve-field', async (req, res) => {
+settingsRouter.post('/api/settings/probe-solve-field', localOnly, async (req, res) => {
   const { path: binPath = '', useWSL = false } = req.body as { path?: string; useWSL?: boolean };
   const result = await probeSolveField(binPath, !!useWSL, execFileAsync as any);
   res.json(result);
@@ -154,9 +190,13 @@ settingsRouter.post('/api/settings/probe-solve-field', async (req, res) => {
  *     responses:
  *       200:
  *         description: Probe result returned
+ *       403:
+ *         description: The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)
  */
-settingsRouter.post('/api/settings/probe-data-dir', async (req, res) => {
+settingsRouter.post('/api/settings/probe-data-dir', localOnly, async (req, res) => {
   const { dir = '', useWSL = false } = req.body as { dir?: string; useWSL?: boolean };
-  const result = await probeDataDir(dir, !!useWSL, process.platform, execFileAsync as any);
+  const result = await probeDataDir(dir, !!useWSL, execFileAsync as any, (d) =>
+    fs.promises.readdir(d),
+  );
   res.json(result);
 });

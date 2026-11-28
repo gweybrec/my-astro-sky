@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { probeAstap, probeSolveField, probeDataDir } from '../../server/probe-utils';
-import type { ExecAsync } from '../../server/probe-utils';
+import type { ExecAsync, ReadDir } from '../../server/probe-utils';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 
 // ─── probeAstap ───────────────────────────────────────────────────────────────
 
@@ -126,60 +129,81 @@ describe('probeSolveField', () => {
 // ─── probeDataDir ─────────────────────────────────────────────────────────────
 
 describe('probeDataDir', () => {
-  it('calls ls -1 on Linux (non-WSL)', async () => {
-    const exec = vi
-      .fn<ExecAsync>()
-      .mockResolvedValue({ stdout: 'index-4200.fits\nindex-4201.fits\n', stderr: '' });
-    const result = await probeDataDir('/var/lib/astrometry/data', false, 'linux', exec);
-    expect(exec).toHaveBeenCalledWith('ls', ['-1', '/var/lib/astrometry/data'], { timeout: 5_000 });
+  const noReadDir = vi.fn<ReadDir>();
+
+  it('reads the folder directly without WSL, running no program', async () => {
+    const exec = vi.fn<ExecAsync>();
+    const readDir = vi.fn<ReadDir>().mockResolvedValue(['index-4200.fits', 'index-4201.fits']);
+    const result = await probeDataDir('C:\\astro" & calc', false, exec, readDir);
+    expect(readDir).toHaveBeenCalledWith('C:\\astro" & calc');
+    expect(exec).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: true, output: 'index-4200.fits\nindex-4201.fits\n' });
   });
 
-  it('calls cmd /c dir /b on Windows (non-WSL)', async () => {
-    const exec = vi
-      .fn<ExecAsync>()
-      .mockResolvedValue({ stdout: 'index-4200.fits\nindex-4201.fits\n', stderr: '' });
-    const result = await probeDataDir('C:\\astro', false, 'win32', exec);
-    expect(exec).toHaveBeenCalledWith('cmd', ['/c', 'dir', '/b', 'C:\\astro'], { timeout: 5_000 });
-    expect(result).toEqual({ ok: true, output: 'index-4200.fits\nindex-4201.fits\n' });
+  it('lists a real folder', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'probe-dir-'));
+    try {
+      fs.writeFileSync(path.join(dir, 'index-4200.fits'), '');
+      const result = await probeDataDir(dir, false, vi.fn<ExecAsync>(), (d) =>
+        fs.promises.readdir(d),
+      );
+      expect(result).toEqual({ ok: true, output: 'index-4200.fits\n' });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
-  it('calls wsl ls -1 on Windows with useWSL=true', async () => {
+  it('returns code=-1 for a missing folder', async () => {
+    const result = await probeDataDir(
+      path.join(os.tmpdir(), 'no-such-probe-dir-' + Date.now()),
+      false,
+      vi.fn<ExecAsync>(),
+      (d) => fs.promises.readdir(d),
+    );
+    expect(result).toMatchObject({ ok: false, code: -1 });
+  });
+
+  it('returns code=1 with the message when the folder cannot be read', async () => {
+    const readDir = vi
+      .fn<ReadDir>()
+      .mockRejectedValue(Object.assign(new Error('EACCES: permission denied'), { code: 'EACCES' }));
+    const result = await probeDataDir('/root', false, vi.fn<ExecAsync>(), readDir);
+    expect(result).toEqual({ ok: false, code: 1, output: 'EACCES: permission denied' });
+  });
+
+  it('calls wsl ls -1 with useWSL=true', async () => {
     const exec = vi.fn<ExecAsync>().mockResolvedValue({ stdout: 'index-4200.fits\n', stderr: '' });
-    const result = await probeDataDir('/mnt/d/astro', true, 'win32', exec);
+    const result = await probeDataDir('/mnt/d/astro', true, exec, noReadDir);
     expect(exec).toHaveBeenCalledWith('wsl', ['ls', '-1', '/mnt/d/astro'], { timeout: 5_000 });
+    expect(noReadDir).not.toHaveBeenCalled();
     expect(result).toEqual({ ok: true, output: 'index-4200.fits\n' });
   });
 
-  it('calls wsl ls -1 when useWSL=true regardless of platform', async () => {
-    const exec = vi.fn<ExecAsync>().mockResolvedValue({ stdout: 'index-4200.fits\n', stderr: '' });
-    await probeDataDir('/some/dir', true, 'linux', exec);
-    expect(exec).toHaveBeenCalledWith('wsl', ['ls', '-1', '/some/dir'], { timeout: 5_000 });
-  });
-
-  it('returns error with combined output on rc!=0', async () => {
+  it('returns error with combined output on rc!=0 (WSL)', async () => {
     const err = Object.assign(new Error('ls failed'), {
       code: 1,
       stdout: '',
       stderr: 'ls: /missing: No such file or directory',
     });
     const exec = vi.fn<ExecAsync>().mockRejectedValue(err);
-    const result = await probeDataDir('/missing', false, 'linux', exec);
+    const result = await probeDataDir('/missing', true, exec, noReadDir);
     expect(result).toMatchObject({ ok: false, code: 1 });
     expect((result as any).output).toContain('No such file or directory');
   });
 
-  it('returns error with code=-1 on ENOENT', async () => {
+  it('returns error with code=-1 on ENOENT (WSL not installed)', async () => {
     const err = Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
     const exec = vi.fn<ExecAsync>().mockRejectedValue(err);
-    const result = await probeDataDir('/some/dir', false, 'linux', exec);
+    const result = await probeDataDir('/some/dir', true, exec, noReadDir);
     expect(result).toMatchObject({ ok: false, code: -1 });
   });
 
-  it('returns error without calling exec when dir is empty', async () => {
+  it('returns error without reading anything when dir is empty', async () => {
     const exec = vi.fn<ExecAsync>();
-    const result = await probeDataDir('', false, 'linux', exec);
+    const readDir = vi.fn<ReadDir>();
+    const result = await probeDataDir('', false, exec, readDir);
     expect(result.ok).toBe(false);
     expect(exec).not.toHaveBeenCalled();
+    expect(readDir).not.toHaveBeenCalled();
   });
 });

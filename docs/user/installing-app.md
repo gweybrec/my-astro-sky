@@ -64,16 +64,17 @@ The app listens on port `3001`. Send the URL to your group — they open it in a
 
 For a domain name and HTTPS, put it behind a reverse proxy (nginx, Caddy).
 
+> **There is no login.** Anyone who can open the URL can see, change and delete every photo, plan and setting. Run it only on a network you trust, or put a password in front of it (basic authentication in nginx or Caddy). Only a browser on the server itself can test or change the solver programs.
+
 ---
 
 ## Sharing on your local WiFi (LAN)
 
-Already running MyAstroSky on your own computer and want to show it on another device on the same WiFi (a tablet, a second laptop in the observatory)?
+The desktop app answers only on its own computer: another device cannot open it, even on the same WiFi.
 
-1. Find your computer's LAN IP address (`ipconfig` on Windows, `ip a` on Linux/macOS).
-2. On the other device, open `http://<your-lan-ip>:3001` in a browser.
+To show your sky on a tablet or a second laptop, run a self-hosted copy on the computer instead: [Docker](#self-hosting-for-a-group-docker), or the Node.js server described in the [developer guide](/dev/distribution.md#option-3--local-network-sharing). Then, on the other device, open `http://<computer-lan-ip>:<port>`. Find the computer's LAN IP address with `ipconfig` on Windows or `ip a` on Linux/macOS.
 
-No internet connection or extra server needed — this works entirely on your local network.
+> **There is no login.** Everyone on the same network can see, change and delete your photos. Share this way only on a network you trust, such as your home WiFi, never on a public one.
 
 ---
 

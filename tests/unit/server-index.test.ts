@@ -42,12 +42,12 @@ describe('server/index.ts', () => {
     });
   }
 
-  it('listens once the app is made, on the development port by default', async () => {
+  it('listens once the app is made, on the development port and this computer only by default', async () => {
     const listen = fakeListen();
     createApp.mockResolvedValue({ listen });
     const { serverStarted } = await import('../../server/index.js');
     await serverStarted;
-    expect(listen).toHaveBeenCalledExactlyOnceWith(3002);
+    expect(listen).toHaveBeenCalledExactlyOnceWith(3002, '127.0.0.1');
     expect(exit).not.toHaveBeenCalled();
   });
 

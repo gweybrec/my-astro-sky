@@ -942,6 +942,8 @@ const es: Translations = {
     HTTP_502: 'El servidor no pudo contactar con un servicio externo.',
     HTTP_503: 'El servicio no está disponible.',
     HTTP_504: 'El servidor tardó demasiado en responder.',
+    HOST_NOT_ALLOWED:
+      'Este servidor rechaza las peticiones hechas con este nombre. Ábralo por su dirección IP o añada el nombre a ALLOWED_HOSTS.',
     HTTP_ERROR: 'El servidor respondió con un error.',
     NETWORK_ERROR: 'Error de red, comprueba la conexión.',
     NETWORK_TIMEOUT: 'El servidor no responde, inténtalo más tarde.',
@@ -980,6 +982,8 @@ const es: Translations = {
     PLAN_UPDATE_EMPTY: 'No hay cambios que guardar.',
     RATE_LIMITED: 'El servidor TNS limita las búsquedas — inténtalo de nuevo en {seconds} s',
     REGION_NOT_FOUND: 'Esta región ya no existe.',
+    REMOTE_SOLVER_SETTINGS_REFUSED:
+      'Solo un navegador abierto en el ordenador que ejecuta el servidor puede probar o cambiar los programas de resolución.',
     SETTING_LOCKED_BY_ENV: 'Este ajuste lo define el servidor y no se puede cambiar aquí.',
     SETUP_ENABLED_NOT_BOOLEAN: 'El valor de activación del setup no es válido.',
     SETUP_FIELDS_REQUIRED: 'Un setup necesita un nombre, un telescopio y una cámara.',

@@ -89,27 +89,32 @@ export interface DataDirProbeErr {
 }
 export type DataDirProbeResult = DataDirProbeOk | DataDirProbeErr;
 
+/** Lists a folder's entry names (`fs.promises.readdir` in production). */
+export type ReadDir = (dir: string) => Promise<string[]>;
+
+/**
+ * Lists the index folder, one name per line. Without WSL it reads the folder directly, never
+ * through a shell: `cmd /c dir` would parse the path again as a command line.
+ */
 export async function probeDataDir(
   dir: string,
   useWSL: boolean,
-  platform: string,
   exec: ExecAsync,
+  readDir: ReadDir,
 ): Promise<DataDirProbeResult> {
   if (!dir.trim()) return { ok: false, code: -1, output: '' };
 
-  let cmd: string;
-  let args: string[];
-
-  if (useWSL) {
-    ({ cmd, args } = wrapExecForWSL('ls', ['-1', dir], true));
-  } else if (platform === 'win32') {
-    cmd = 'cmd';
-    args = ['/c', 'dir', '/b', dir];
-  } else {
-    cmd = 'ls';
-    args = ['-1', dir];
+  if (!useWSL) {
+    try {
+      const names = await readDir(dir);
+      return { ok: true, output: names.map((name) => name + '\n').join('') };
+    } catch (err) {
+      const e = err as NodeJS.ErrnoException;
+      return { ok: false, code: e.code === 'ENOENT' ? -1 : 1, output: e.message ?? String(err) };
+    }
   }
 
+  const { cmd, args } = wrapExecForWSL('ls', ['-1', dir], true);
   try {
     const { stdout } = await exec(cmd, args, { timeout: 5_000 });
     return { ok: true, output: stdout };

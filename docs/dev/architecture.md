@@ -78,7 +78,7 @@
 
 Express 5 server with multiple modules:
 
-- **`index.ts`**: The entry point. Loads `dotenv`, calls `createApp()` and listens on `PORT` (default 3002). Port 3001 is reserved for the installed desktop app: the server refuses it unless it runs in Electron or with `NODE_ENV=production` (Docker), and fails to start instead of carrying on when its port is taken. It holds no route.
+- **`index.ts`**: The entry point. Loads `dotenv`, calls `createApp()` and listens on `PORT` (default 3002) at `HOST` (`127.0.0.1`, or `0.0.0.0` in production; always `127.0.0.1` in Electron). Port 3001 is reserved for the installed desktop app: the server refuses it unless it runs in Electron or with `NODE_ENV=production` (Docker), and fails to start instead of carrying on when its port is taken. It holds no route.
 - **`app.ts`**: Builds the Express app: helmet/CSP, compression, JSON body parsing, static serving of `dist/` and `/uploads`, the `/api` rate limiter, the mount block of the domain routers, then (inside the async `createApp()`) the dev-only Swagger UI, the SPA fallback and the global error handler. It does not listen.
 - **`server-paths.ts`**: Exports `SERVER_DIR`, `UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR`, `DIST_DIR` and `SWAGGER_JSON_PATH` (`UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR` and `DIST_DIR` are overridable by env var).
 - **`routes/`**: One Express router per domain, each exported as `<name>Router` and mounted without a prefix in `app.ts`. The `@swagger` comment of each route sits next to it.
@@ -126,6 +126,7 @@ Express 5 server with multiple modules:
 
 Express in-memory rate limits protect all API routes (global) and the `POST /api/photos` upload route (stricter). Two env-var controls:
 
+- **`network-guard.ts`**: who may call the server, which has no login: the `Host` check against DNS rebinding (this computer, IP addresses, `ALLOWED_HOSTS`) and the this-computer-only limit on the solver probes and program paths. Rules in [distribution.md](distribution.md#option-3--local-network-sharing).
 - **`TRUST_PROXY=1`** (or `true`): call `app.set('trust proxy', 1)` so Express resolves the real client IP from `X-Forwarded-For`. Required when running behind a reverse proxy (Docker Compose with Nginx, etc.). Without it, every request would appear to come from `127.0.0.1` and the rate limiter would treat all users as one.
 - **Electron**: when the Express server is loaded inside the Electron main process (`process.versions.electron` is set), rate limiting is disabled entirely. The app is single-user/local so limits would only hurt the user.
 
