@@ -92,17 +92,38 @@ describe('zip archives', () => {
     expect(fs.existsSync(dir)).toBe(false);
   });
 
-  it('never unpacks more than an entry declares', async () => {
+  it('never unpacks more than an entry declares, and refuses it', async () => {
     // 4 MB of zeros deflate to a few kilobytes; the central directory is edited to declare 1,000 bytes.
     const zip = zipSync({ 'manifest.json': [new Uint8Array(4 * 1024 * 1024), { level: 9 }] });
-    const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
-    let at = zip.length - 22;
-    while (view.getUint32(at, true) !== 0x02014b50) at--;
-    view.setUint32(at + 24, 1000, true);
+    centralField(zip, 'manifest.json', 24, 1000);
 
     const reader = await openZipBundle(zip);
     expect(await reader.size('manifest.json')).toBe(1000);
-    expect((await reader.read('manifest.json'))!.length).toBeLessThanOrEqual(1000);
+    await expect(reader.read('manifest.json')).rejects.toThrow(/bad entry size/);
+  });
+
+  it('refuses a deflated entry shorter than it declares', async () => {
+    const zip = zipSync({ 'plans.json': [text('[1,2,3]'), { level: 9 }] });
+    centralField(zip, 'plans.json', 24, 100);
+    await expect((await openZipBundle(zip)).read('plans.json')).rejects.toThrow(/bad entry size/);
+  });
+
+  it('refuses a stored entry whose stored size is not its size', async () => {
+    // A picture declaring 5 bytes but 3 GB stored would pass the size checks and be read whole.
+    const zip = await openableArchive();
+    centralField(zip, 'images/a.jpg', 20, 6);
+    await expect(openZipBundle(zip)).rejects.toThrow(/bad entry size/);
+  });
+
+  it('refuses an entry whose bytes do not match its checksum', async () => {
+    const zip = await openableArchive();
+    const picture = zip.findIndex(
+      (_, i) => zip[i] === 1 && zip[i + 1] === 2 && zip[i + 2] === 3 && zip[i + 3] === 4,
+    );
+    zip[picture + 2] ^= 0xff;
+    const reader = await openZipBundle(zip);
+    await expect(reader.read('images/a.jpg')).rejects.toThrow(/bad checksum/);
+    expect(await reader.read('plans.json')).toEqual(text('[]'));
   });
 
   it('refuses an entry name that could leave its folder, and a name added twice', async () => {
@@ -257,6 +278,22 @@ describe('zip archives', () => {
 /** Larger than anything the reader asks for at opening a small archive (its end and its directory). */
 const EOCD_SEARCH_BOUND = 70 * 1024;
 
+/** Overwrites a 32-bit field of `name`'s central directory record, `field` bytes into it. */
+function centralField(zip: Uint8Array, name: string, field: number, value: number) {
+  const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength);
+  const encoded = new TextEncoder().encode(name);
+  for (let at = 0; at + 46 <= zip.length; at++) {
+    if (view.getUint32(at, true) !== 0x02014b50) continue;
+    const length = view.getUint16(at + 28, true);
+    if (length !== encoded.length) continue;
+    if (encoded.every((b, i) => zip[at + 46 + i] === b)) {
+      view.setUint32(at + field, value, true);
+      return;
+    }
+  }
+  throw new Error(`no central record for ${name}`);
+}
+
 async function openableArchive(): Promise<Uint8Array> {
   const zip = newZipBundle();
   for (const [name, bytes] of FILES) await zip.writer.add(name, bytes);
@@ -280,11 +317,12 @@ function virtualArchive(padding: number, manifest: Uint8Array): RangeSource {
     header.set(n, 30);
     return header;
   };
-  const central = (name: string, size: number, offset: number) => {
+  const central = (name: string, size: number, offset: number, crc = 0) => {
     const n = encoder.encode(name);
     const header = new Uint8Array(46 + n.length);
     const view = new DataView(header.buffer);
     view.setUint32(0, 0x02014b50, true);
+    view.setUint32(16, crc, true);
     view.setUint32(20, size, true);
     view.setUint32(24, size, true);
     view.setUint16(28, n.length, true);
@@ -298,7 +336,7 @@ function virtualArchive(padding: number, manifest: Uint8Array): RangeSource {
   const cdAt = manifestAt + manifestHeader.length + manifest.length;
   const cd = new Uint8Array([
     ...central('padding.bin', padding, 0),
-    ...central('manifest.json', manifest.length, manifestAt),
+    ...central('manifest.json', manifest.length, manifestAt, crc32(manifest)),
   ]);
   const eocd = new Uint8Array(22);
   const view = new DataView(eocd.buffer);

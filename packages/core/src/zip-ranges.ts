@@ -5,6 +5,7 @@
  */
 import { inflateSync } from 'fflate';
 import type { BundleReader } from './ports/bundle';
+import { crc32 } from './zip-writer';
 
 /** A file read by pieces: bytes `start` to `end` (excluded). */
 export interface RangeSource {
@@ -24,6 +25,7 @@ const ZIP64_LOCATOR_SIZE = 20;
 
 interface ZipEntry {
   method: number;
+  crc: number;
   compressedSize: number;
   size: number;
   localOffset: number;
@@ -85,6 +87,7 @@ export async function openZipRanges(source: RangeSource): Promise<BundleReader> 
     const commentLength = cdView.getUint16(at + 32, true);
     const entry: ZipEntry = {
       method: cdView.getUint16(at + 10, true),
+      crc: cdView.getUint32(at + 16, true),
       compressedSize: cdView.getUint32(at + 20, true),
       size: cdView.getUint32(at + 24, true),
       localOffset: cdView.getUint32(at + 42, true),
@@ -107,6 +110,10 @@ export async function openZipRanges(source: RangeSource): Promise<BundleReader> 
       }
       extra += 4 + length;
     }
+    // A stored entry's bytes are its content: reading more than its size would pass the callers' size checks.
+    if (entry.method === 0 && entry.compressedSize !== entry.size) {
+      throw invalidArchive('bad entry size');
+    }
     entries.set(name, entry);
     at = extraEnd + commentLength;
   }
@@ -123,9 +130,15 @@ export async function openZipRanges(source: RangeSource): Promise<BundleReader> 
       if (view.getUint32(0, true) !== 0x04034b50) throw invalidArchive('bad entry header');
       const dataAt = entry.localOffset + 30 + view.getUint16(26, true) + view.getUint16(28, true);
       const data = await read(dataAt, dataAt + entry.compressedSize);
-      if (entry.method === 0) return data;
-      if (entry.method === 8) return inflateSync(data, { out: new Uint8Array(entry.size) });
-      throw invalidArchive(`compression method ${entry.method}`);
+      let bytes: Uint8Array;
+      if (entry.method === 0) bytes = data;
+      else if (entry.method === 8) {
+        // fflate drops what does not fit the buffer without a word: one spare byte shows an entry larger than declared.
+        bytes = inflateSync(data, { out: new Uint8Array(entry.size + 1) });
+        if (bytes.length !== entry.size) throw invalidArchive('bad entry size');
+      } else throw invalidArchive(`compression method ${entry.method}`);
+      if (crc32(bytes) !== entry.crc) throw invalidArchive('bad checksum');
+      return bytes;
     },
     async size(name) {
       return entries.get(name)?.size ?? null;
