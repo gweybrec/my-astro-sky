@@ -849,6 +849,9 @@
         "responses": {
           "200": {
             "description": "Settings updated successfully"
+          },
+          "403": {
+            "description": "A program setting is changed by a caller not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)"
           }
         }
       }
@@ -869,6 +872,9 @@
         "responses": {
           "200": {
             "description": "Probe result returned"
+          },
+          "403": {
+            "description": "The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)"
           }
         }
       }
@@ -879,6 +885,9 @@
         "responses": {
           "200": {
             "description": "Probe result returned"
+          },
+          "403": {
+            "description": "The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)"
           }
         }
       }
@@ -889,6 +898,9 @@
         "responses": {
           "200": {
             "description": "Probe result returned"
+          },
+          "403": {
+            "description": "The caller is not on the server's computer (REMOTE_SOLVER_SETTINGS_REFUSED)"
           }
         }
       }
