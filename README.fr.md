@@ -33,12 +33,12 @@ Le dépôt inclut `public/data/stars.14.json` (~118 k étoiles, mag ≤ 14). Le
 ## Démarrer
 
 ```bash
-# Développement (Vite sur :5173 + Express sur :3001, rechargement automatique)
+# Développement (Vite sur :5173 + Express sur :3002, rechargement automatique)
 npm run dev
 
 # Build de production
 npm run build
-npx tsx server/index.ts   # accessible sur :3001
+npx tsx server/index.ts   # accessible sur :3002
 ```
 
 ## Docker

@@ -33,12 +33,12 @@ The repository ships with `public/data/stars.14.json` (~118k stars, mag ≤ 14).
 ## Run
 
 ```bash
-# Development (Vite on :5173 + Express on :3001, hot reload)
+# Development (Vite on :5173 + Express on :3002, hot reload)
 npm run dev
 
 # Production build
 npm run build
-npx tsx server/index.ts   # serves on :3001
+npx tsx server/index.ts   # serves on :3002
 ```
 
 ## Docker

@@ -63,7 +63,7 @@ Project-specific skills live in `.claude/skills/`. The harness auto-invokes them
 ## Development Commands
 
 ```bash
-npm run dev          # Runs Vite (port 5173) + Express (port 3001) via concurrently
+npm run dev          # Runs Vite (port 5173) + Express (port 3002) via concurrently
 npm run dev:client   # Vite frontend only
 npm run dev:server   # Express server with tsx watch (hot reload)
 npm run build        # tsc type-check + vite build to dist/
