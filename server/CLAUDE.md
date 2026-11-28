@@ -6,6 +6,7 @@ conventions, the CI gate, architecture overview) stay in the root `CLAUDE.md`.
 ## Conventions
 
 - Backend reads `PORT` env var (default 3002; 3001 is reserved for the installed desktop app and refused outside it and production) and `DB_PATH` (default `./data.db`).
+- The server listens on `127.0.0.1` (Electron always; dev unless `HOST`); `server/network-guard.ts` refuses unknown `Host` names and remote callers of anything that runs or picks a program. A new route that does either goes behind `requireLocalCaller`.
 - Vite proxies `/api` and `/uploads` to `http://localhost:3002` during dev.
 - Uploaded photos go to `uploads/` directory on disk, named with UUIDs.
 - Filters are served at `GET /api/filters` and consumed via `src/gear-catalog.ts` (they are **not** part of a gear setup — picked per integration row / observation window). The catalog itself is `resources/filters.json`; see `scripts/CLAUDE.md` for the colour-seeding step.
