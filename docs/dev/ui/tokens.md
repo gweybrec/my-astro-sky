@@ -153,7 +153,7 @@ These tokens drive Canvas 2D rendering. They are defined in `tokens.css` but rea
 | `--fov-frame-stroke` | FOV frame dashed outline |
 | `--fov-frame-label`  | FOV frame text label     |
 
-> The sky-map look (background, stars, grid, constellation tint) comes from `src/sky-themes.ts`, not from CSS tokens. `--sky-bg-inner`, `--sky-bg-outer` and `--constellation-line` are defined but **unused** — no code reads them; do not rely on them.
+> The sky-map look (background, stars, grid, constellation tint) comes from `packages/core/src/sky-themes.ts`, not from CSS tokens. `--sky-bg-inner`, `--sky-bg-outer` and `--constellation-line` are defined but **unused** — no code reads them; do not rely on them.
 
 ---
 

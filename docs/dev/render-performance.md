@@ -1,6 +1,6 @@
 # Canvas Render Performance
 
-How the sky-map render loop (`src/sky-map.ts` and the draw passes it orchestrates in `src/sky-scene-render.ts` / `src/sky-frame-render.ts`) was profiled and sped up, written as a set of **transferable techniques** rather than a changelog. The map redraws the whole sky on every pan/zoom frame — 10k+ stars and 12k+ DSOs projected and drawn to a 2D canvas — so the per-frame `render()` path is the hot path and the rules below apply to any per-frame canvas loop.
+How the sky-map render loop (`packages/render/src/sky-map.ts` and the draw passes it orchestrates in `packages/render/src/sky-scene-render.ts` / `packages/render/src/sky-frame-render.ts`) was profiled and sped up, written as a set of **transferable techniques** rather than a changelog. The map redraws the whole sky on every pan/zoom frame — 10k+ stars and 12k+ DSOs projected and drawn to a 2D canvas — so the per-frame `render()` path is the hot path and the rules below apply to any per-frame canvas loop.
 
 The worked example cut pan frame time ~45% (64 ms → 35 ms median) and zoom frame time ~3.5× (84 ms → 24 ms median) at above-average star/DSO density, with no visible change to the output.
 
@@ -25,7 +25,7 @@ The single biggest win. The per-frame loop recomputed things that **do not chang
 
 ### 1a. Cache pure transforms with a generation counter
 
-`project(ra, dec)` (stereographic projection, `src/projection.ts`) runs trig and allocates a `{x, y}` for every star and DSO — but its output depends _only_ on hemisphere and projection mode, not on pan/zoom (those are applied later by `toCanvas`, which is just scale + offset + rotation). A star's sky position never changes.
+`project(ra, dec)` (stereographic projection, `packages/core/src/projection.ts`) runs trig and allocates a `{x, y}` for every star and DSO — but its output depends _only_ on hemisphere and projection mode, not on pan/zoom (those are applied later by `toCanvas`, which is just scale + offset + rotation). A star's sky position never changes.
 
 The fix is a **generation counter**: a module-level integer bumped only when hemisphere or projection mode changes. Each object memoises its projection plus the generation it was computed for; `projectCached` recomputes only when the generation has moved.
 

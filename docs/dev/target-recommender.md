@@ -1,6 +1,6 @@
 # Target Recommender Algorithm
 
-`src/target-recommender.ts` — `recommendTargets(dsos, preset, location, dateNight, limit, options) → TargetSuggestion[]`
+`packages/core/src/target-recommender.ts` — `recommendTargets(dsos, preset, location, dateNight, limit, options) → TargetSuggestion[]`
 
 Ranks DSOs for a given night, observer location, and gear preset. Returns up to `limit` candidates sorted by composite score.
 

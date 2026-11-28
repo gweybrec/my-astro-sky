@@ -11,7 +11,7 @@ from an open elevation model, or imported from a file.
 
 ## Data model
 
-`src/horizon-io.ts` owns the shared, DOM-free data model and helpers (unit-tested in
+`packages/core/src/horizon-io.ts` owns the shared, DOM-free data model and helpers (unit-tested in
 `tests/unit/horizon-io.test.ts`):
 
 ```ts
@@ -57,7 +57,7 @@ Computation runs server-side (avoids browser CORS on tiles, keeps the heavy loop
 render thread — same rationale as proxying astrometry.net) and is exposed as
 `GET /api/horizon?lat=&lon=&radiusKm=&obsHeightM=`. Results are cached in the
 `horizon_profiles` table keyed by rounded location + params (`horizonCacheKey` in
-`services/horizon.ts`) — terrain is stable, so a computed skyline is reusable indefinitely.
+`packages/core/src/services/horizon.ts`) — terrain is stable, so a computed skyline is reusable indefinitely.
 
 ### Why not PeakFinder (or HeyWhatsThat)?
 
@@ -132,7 +132,7 @@ architecture (a DEM for terrain + a names database for labels). The gap is polis
 
 ## Rendering
 
-`drawMountainHorizon()` in `src/sky-draw.ts` renders the terrain as **solid shaded masses with no outline
+`drawMountainHorizon()` in `packages/render/src/sky-draw.ts` renders the terrain as **solid shaded masses with no outline
 lines** — depth comes from smooth atmospheric fog, the way PeakFinder does it. `computeHorizon` traces the
 skyline at **fine nested distance shells** (`SHELL_KM = [2, 4, 7, 11, 16, 23]` plus the full radius) via
 `traceHorizonAngles` — which returns one `alts` array per shell (near→far), snapshotting the running max as
@@ -149,7 +149,7 @@ A single radial `formShadow` gradient (transparent toward the zenith, dark at th
 band to darken the masses toward their base for a little body. Where terrain is uniformly near the shells
 collapse — no faked depth. Imported/manual profiles (no `layers`) and the pole-centred stereo view fall back
 to a single `fill` + one thin `stroke` silhouette. `sampleDenseAz` (in `horizon-io.ts`) samples any shell's
-`alts`, and `lerpColor` (`src/color-utils.ts`, unit-tested) ramps the tones. `sky-map.ts` draws it right
+`alts`, and `lerpColor` (`packages/core/src/color-utils.ts`, unit-tested) ramps the tones. `sky-map.ts` draws it right
 after `drawHorizonLine`, gated on date mode + observer location + `showMountainHorizon`. The
 `HORIZON_CACHE_VERSION` bump (`v5`) forced cached profiles to recompute with the finer shells; `v6`
 drops the flat profiles cached when a tile request failed temporarily.
@@ -175,7 +175,7 @@ azimuth so its dot lands on the drawn ridge. The whole thing is **best-effort**:
 failure/timeout is caught (`logServerError('overpass_fetch_failed')`) and the horizon returns with an
 empty `summits` array. Summits ride in the cached `horizon_profiles` JSON blob for free.
 
-`drawSummitDots()` (`src/sky-draw.ts`) draws a small, subtle marker dot (`SUMMIT_DOT` token) on each
+`drawSummitDots()` (`packages/render/src/sky-draw.ts`) draws a small, subtle marker dot (`SUMMIT_DOT` token) on each
 summit — **no always-on labels** (this is a sky app; permanent peak labels are clutter). The name shows
 only on **hover**: `findClosestSummit()` in `sky-map.ts` (nearest within ~12 px, competes with star/DSO
 distance) fires `onSummitHover`, and `src/ui.ts` builds a tooltip with the peak **name**, elevation (m),
@@ -184,7 +184,7 @@ Only auto-computed profiles carry summits (imported az/alt files have none).
 
 ## Recommender integration
 
-`recommendTargets()` (`src/target-recommender.ts`) accepts `options.horizonProfile`. After
+`recommendTargets()` (`packages/core/src/target-recommender.ts`) accepts `options.horizonProfile`. After
 computing a target's peak altitude/time (`maxAltDuringWindow`), it computes the **peak-time
 azimuth** and rejects the target when `maxAltDeg < horizonAltAt(profile, azDeg)`. The
 Targets tab passes the active profile when the "Respect horizon" chip is on

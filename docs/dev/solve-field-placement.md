@@ -71,7 +71,7 @@ Astrophoto JPEGs often carry an EXIF orientation tag (e.g., images from camera p
 
 solve-field reads the JPEG raw pixel data **without** applying EXIF rotation. Its WCS solution and the resulting `(photoX, photoY)` correspondences are in **raw pixel coordinates**.
 
-`rawToBrowserCoords` (`server/exif-utils.ts`, called from `server/routes/local-solve.ts`) bridges the gap, converting raw pixel coords to browser-display coords after solving.
+`rawToBrowserCoords` (`packages/core/src/exif-utils.ts`, called from `server/routes/local-solve.ts`) bridges the gap, converting raw pixel coords to browser-display coords after solving.
 
 ### Orientation formulas
 
