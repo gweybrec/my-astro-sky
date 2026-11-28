@@ -39,8 +39,8 @@ describe('sanitizeContext', () => {
     });
 
     it('applies custom anonymize function to strings', () => {
-      const anon = (s: string) => s.replace('/home/user', '<home>');
-      expect(sanitizeContext('/home/user/data.db', anon)).toBe('<home>/data.db');
+      const anon = (s: string) => s.replace('/home/user/.config/app', '<userData>');
+      expect(sanitizeContext('/home/user/.config/app/data.db', anon)).toBe('<userData>/data.db');
     });
 
     it('truncates strings longer than MAX_SANITIZE_VALUE_LENGTH', () => {
@@ -185,42 +185,75 @@ describe('sanitizeContext', () => {
 });
 
 describe('removeUserData', () => {
-  it('removes absolute paths of the machine and the phone', () => {
+  it('removes absolute paths of the machine and the phone, keeping only the type of a file', () => {
     expect(removeUserData(String.raw`ENOENT: open 'D:\Astro\2025\M31\stack.fits'`)).toBe(
-      "ENOENT: open '[file]'",
+      "ENOENT: open '[file].fits'",
     );
     expect(removeUserData(String.raw`EPERM: 'D:\My Photos\M31 final.fits'`)).toBe(
-      "EPERM: '[file]'",
+      "EPERM: '[file].fits'",
     );
-    expect(removeUserData(String.raw`scan D:\Astro\2025 done`)).toBe('scan [path] done');
-    expect(removeUserData(String.raw`at /home/alice/astro/x on \\nas\photos\m42`)).toBe(
-      'at [path] on [path]',
+    expect(removeUserData(String.raw`scan D:\Astro\2025: denied`)).toBe('scan [path]: denied');
+    expect(removeUserData(String.raw`at /home/alice/astro/x; on \\nas\photos\m42`)).toBe(
+      'at [path]',
     );
-    expect(removeUserData('read content://media/external/images/1234 failed')).toBe(
-      'read [path] failed',
-    );
+    expect(removeUserData('read content://media/external/images/1234')).toBe('read [path]');
     expect(removeUserData('cannot open /storage/emulated/0/DCIM/M42.jpg')).toBe(
-      'cannot open [path]',
+      'cannot open [file].jpg',
     );
   });
 
-  it("removes the names of the user's files", () => {
+  it('removes every name of a path, spaces included', () => {
+    expect(removeUserData(String.raw`open C:\Users\Jean Dupont\Pictures\M31 final.fits`)).toBe(
+      'open [file].fits',
+    );
+    expect(
+      removeUserData(
+        String.raw`ENOENT: no such file or directory, scandir 'D:\Astro\Nuit du 12 mars'`,
+      ),
+    ).toBe("ENOENT: no such file or directory, scandir '[path]'");
+    expect(removeUserData(`EACCES: permission denied, mkdir '/home/jean/Astro photos/M31'`)).toBe(
+      "EACCES: permission denied, mkdir '[path]'",
+    );
+    expect(removeUserData('read /storage/emulated/0/Download/Ciel de Paul.myastrosky')).toBe(
+      'read [file].myastrosky',
+    );
+    expect(removeUserData(String.raw`ENOENT: open 'D:\x\Nébuleuse d'Orion.fits'`)).not.toMatch(
+      /x|Nébuleuse|Orion/,
+    );
+  });
+
+  it('removes what follows the home and temporary folders the desktop already replaced', () => {
+    expect(removeUserData(String.raw`ENOENT: open '<home>\Pictures\Nuit du 12\M31.fits'`)).toBe(
+      "ENOENT: open '[file].fits'",
+    );
+    expect(removeUserData(String.raw`scan <home>\Pictures\Nuit du 12 mars: denied`)).toBe(
+      'scan [path]: denied',
+    );
+    expect(removeUserData('write <tmp>/solve-M31 final/x.axy')).toBe('write [file].axy');
+  });
+
+  it("removes the names of the user's files, and the words before a name not in quotes", () => {
     expect(removeUserData(`Could not read 'Orion nebula final.TIF' (bad header)`)).toBe(
-      "Could not read '[file]' (bad header)",
+      "Could not read '[file].TIF' (bad header)",
     );
     expect(removeUserData('M31_LRGB_2025-10-03.xisf is not supported')).toBe(
-      '[file] is not supported',
+      '[file].xisf is not supported',
     );
-    expect(removeUserData('import of ciel de Paul.myastrosky failed')).toBe(
-      'import of ciel de Paul.myastrosky failed'.replace('Paul.myastrosky', '[file]'),
+    expect(removeUserData('import failed: ciel de Paul.myastrosky')).toBe(
+      'import failed: [file].myastrosky',
     );
+    expect(removeUserData('failed to read M31 final.fits')).toBe('[file].fits');
+    expect(removeUserData('backup mes-photos-2026.json invalid')).toBe('[file].json invalid');
   });
 
-  it('keeps the code locations of a stack trace and the paths already anonymised', () => {
+  it("keeps the code locations of a stack trace and the app's own folders", () => {
     const stack =
       'TypeError: x\n    at save (http://localhost:5173/src/toast.ts:12:3)\n    at <app>/dist/index.js:4:1';
     expect(removeUserData(stack)).toBe(stack);
-    expect(removeUserData('<home>/data.db')).toBe('<home>/data.db');
+    expect(removeUserData('<userData>/data.db')).toBe('<userData>/data.db');
+    expect(removeUserData(String.raw`    at f (C:\Work\My App\x.ts:3:9)` + '\n    at g')).toBe(
+      '    at f ([path])\n    at g',
+    );
   });
 
   it("keeps only the host of an outside server, and the app's own addresses whole", () => {
@@ -245,9 +278,200 @@ describe('removeUserData', () => {
     );
   });
 
+  it('removes quoted relative paths, and keeps module names and media types', () => {
+    expect(removeUserData(`mkdir 'photos/Nuit du 12 mars' failed`)).toBe(`mkdir '[path]' failed`);
+    expect(removeUserData(`open "Astro/Été/M31"`)).toBe(`open "[path]"`);
+    expect(removeUserData(`Cannot find module './x' from '@scope/pkg'`)).toBe(
+      `Cannot find module './x' from '@scope/pkg'`,
+    );
+    expect(removeUserData(`unsupported type 'image/png'`)).toBe(`unsupported type 'image/png'`);
+  });
+
+  it('keeps each file type when several names follow one another', () => {
+    expect(removeUserData(`copy 'D:\\a\\M31 final.fits' to 'D:\\b\\M31 final.jpg'`)).toBe(
+      `copy '[file].fits' to '[file].jpg'`,
+    );
+  });
+
+  describe('leaves no word of a folder or file name, whatever the message', () => {
+    // Names as people write them: everything Windows, macOS, Linux and Android allow in a name
+    // (spaces, double or non-breaking spaces, accents, other scripts, emoji, apostrophes straight or
+    // typographic, commas, semicolons, brackets paired or not, & # % + ! $ @ ~ =, several dots).
+    const folders = [
+      'Jean Dupont',
+      'Nuit du 12 mars',
+      "Ciel d'été",
+      'Ciel d’automne',
+      'Astro photos 2025',
+      'Été.v2',
+      'M31, M32 et M110',
+      'Lune; Soleil',
+      'Archives [2024]',
+      'Galaxies {old}',
+      'Jupiter & Saturne #3 +50% !',
+      'Planètes  doubles',
+      'Comètes\u00A0brillantes',
+      'Туманность Ориона',
+      'オリオン座',
+      '🌌 Voie lactée',
+      'Orion (ancien',
+      'Pléiades) bis',
+      '$argent @maison ~tilde =egal',
+    ];
+    const files = [
+      'M31 final',
+      'Nébuleuse Orion',
+      "Ciel de Paul l'été",
+      'mes-photos 2026',
+      'NGC 7000 (crop)',
+      'NGC 2244 [recadré]',
+      'M42, version finale',
+      'Lune; essai',
+      'Andromède.final.v2',
+      'Pluton (essai',
+      'Mars) brute',
+      "Paul'",
+    ];
+    const exts = [
+      'fits',
+      'FITS',
+      'fz',
+      'jpg',
+      'TIF',
+      'xisf',
+      'cr3',
+      'ser',
+      'myastrosky',
+      'json',
+      'zip',
+    ];
+    // Where a path starts on each system (Windows drive, long-path prefix, network share, a drive-less
+    // Windows path, Linux and macOS home, root, ~, %USERPROFILE%, $HOME, Android storage and its
+    // storage ids, file:// and content:// addresses, the folders the desktop anonymiser replaced).
+    const roots = [
+      'C:\\Users\\',
+      'd:\\Astro\\',
+      'D:/Astro/',
+      '\\\\?\\C:\\Users\\',
+      '\\\\nas\\photos\\',
+      '\\Users\\',
+      '/home/',
+      '/Users/',
+      '/root/',
+      '/Volumes/Disque externe/',
+      '~/',
+      '%USERPROFILE%\\',
+      '$HOME/',
+      '/storage/emulated/0/Download/',
+      '/storage/1A2B-3C4D/DCIM/',
+      '/sdcard/DCIM/',
+      'primary:DCIM/',
+      'file:///C:/Users/',
+      'content://com.android.externalstorage.documents/',
+      '<home>\\Pictures\\',
+      '<home>/Pictures/',
+      '<tmp>/',
+    ];
+    // How Node, the libraries and the app write a path in a message.
+    const templates = [
+      (p: string) => `ENOENT: no such file or directory, open '${p}'`,
+      (p: string) => `ENOENT: no such file or directory, open '${p}' (code 2)`,
+      (p: string) => `EACCES: permission denied, mkdir "${p}"`,
+      (p: string) => `ENOENT: no such file or directory, scandir '${p}'`,
+      (p: string) => `open ${p}`,
+      (p: string) => `\topen ${p}`,
+      (p: string) => `cannot read ${p}: bad header`,
+      (p: string) => `${p}: not found`,
+      (p: string) => `copy ${p}, then retry`,
+      (p: string) => `step; open ${p}; then retry`,
+      (p: string) => `    at read (${p})`,
+      (p: string) => `failed on ${p}\n    at next (<app>/dist/x.js:1:2)`,
+    ];
+    const words = (name: string) => name.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1);
+    // A whole word of the name, not the same letters inside another word ('de' in 'denied').
+    const asWord = (w: string) =>
+      new RegExp(String.raw`(?<![\p{L}\p{N}])${w}(?![\p{L}\p{N}])`, 'u');
+
+    it('for paths to a folder', () => {
+      for (const root of roots)
+        for (const folder of folders)
+          for (const template of templates) {
+            const sep = root.includes('\\') ? '\\' : '/';
+            const input = template(`${root}${folder}${sep}${folder}`);
+            const out = removeUserData(input);
+            for (const w of words(folder)) expect(out, `${input}\n→ ${out}`).not.toMatch(asWord(w));
+            expect(out).toContain('[path]');
+          }
+    });
+
+    it('for paths to a file, keeping only its type', () => {
+      // Every root, message and file name, with the folders and types taken in turn.
+      let n = 0;
+      for (const root of roots)
+        for (const template of templates)
+          for (const file of files) {
+            n += 1;
+            const folder = folders[n % folders.length];
+            const ext = exts[n % exts.length];
+            const sep = root.includes('\\') ? '\\' : '/';
+            const input = template(`${root}${folder}${sep}${file}.${ext}`);
+            const out = removeUserData(input);
+            for (const w of [...words(folder), ...words(file)])
+              expect(out, `${input}\n→ ${out}`).not.toMatch(asWord(w));
+            expect(out, `${input}\n→ ${out}`).toContain(`[file].${ext}`);
+          }
+    });
+
+    it('for every folder and every type', () => {
+      for (const folder of folders)
+        for (const file of files)
+          for (const ext of exts) {
+            const input = `ENOENT: open 'C:\\Users\\${folder}\\${file}.${ext}'`;
+            const out = removeUserData(input);
+            expect(out, `${input}\n→ ${out}`).toBe(`ENOENT: open '[file].${ext}'`);
+          }
+    });
+
+    it('in linear time, even on a long text', () => {
+      // 64 KB of words with no file name, quotes inside words, colons: a pattern that tries again at
+      // every word takes seconds on these, a linear one milliseconds.
+      const n = 16384;
+      const texts = [
+        'abc '.repeat(n),
+        "a'b ".repeat(n),
+        'a"b '.repeat(n),
+        'a/b '.repeat(n),
+        'a.fitsx '.repeat(n / 2),
+        `open C:\\Users\\${'a b: '.repeat(n / 2)}`,
+        `'${"l'é ".repeat(n)}`,
+        '((((('.repeat(n),
+      ];
+      const start = performance.now();
+      for (const text of texts) removeUserData(text);
+      expect(performance.now() - start).toBeLessThan(1000);
+    });
+
+    it('for file names alone, quoted or not', () => {
+      for (const file of files)
+        for (const ext of exts)
+          for (const input of [
+            `Could not read '${file}.${ext}'`,
+            `Could not read "${file}.${ext}" (bad header)`,
+            `Could not read: ${file}.${ext}`,
+            `${file}.${ext} is not supported`,
+            `Could not read photos/${file}.${ext}`,
+            `skipped: ${file}.${ext}, ${file}.${ext}`,
+          ]) {
+            const out = removeUserData(input);
+            for (const w of words(file)) expect(out, `${input}\n→ ${out}`).not.toMatch(asWord(w));
+            expect(out).toContain(`[file].${ext}`);
+          }
+    });
+  });
+
   it('is applied to every string of a context', () => {
     expect(sanitizeContext({ detail: String.raw`open E:\photos\m1.fits` })).toEqual({
-      detail: 'open [path]',
+      detail: 'open [file].fits',
     });
   });
 });

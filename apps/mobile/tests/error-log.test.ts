@@ -106,14 +106,14 @@ describe('the phone error log', () => {
     const { log } = make();
     await log.record(
       'import',
-      new Error('Cannot read /storage/emulated/0/DCIM/M42 final.jpg'),
+      new Error("Cannot read /storage/emulated/0/DCIM/Nuit d'été/M42 final.jpg"),
       { detail: 'Refused file name: Orion.fits' },
       ticket('F1'),
     );
     const text = await log.read();
-    expect(text).not.toMatch(/storage|DCIM|M42|Orion/);
-    expect(text).toContain('[path]');
-    expect(text).toContain('[file]');
+    expect(text).not.toMatch(/storage|DCIM|Nuit|été|M42|final|Orion/);
+    expect(text).toContain('Cannot read [file].jpg');
+    expect(text).toContain('Refused file name: [file].fits');
   });
 
   it('records what lies under the error, cleaned', async () => {
@@ -121,6 +121,6 @@ describe('the phone error log', () => {
     const cause = new Error("ENOENT: open '/storage/emulated/0/DCIM/M42.jpg'");
     await log.record('import', new Error('Import failed', { cause }), undefined, ticket('C1'));
     const line = JSON.parse((await log.read()).trim());
-    expect(line.causes).toEqual(["Error: ENOENT: open '[file]'"]);
+    expect(line.causes).toEqual(["Error: ENOENT: open '[file].jpg'"]);
   });
 });

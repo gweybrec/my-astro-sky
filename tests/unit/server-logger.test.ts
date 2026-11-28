@@ -56,6 +56,25 @@ describe('server/logger', () => {
     consoleSpy.mockRestore();
   });
 
+  it("writes no folder or file name of the user to the console, nor in the error's causes", async () => {
+    const { logServerError } = await import('../../server/logger');
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const cause = new Error(
+      "EACCES: permission denied, mkdir '/home/jean/Astro photos/Nuit d'été'",
+    );
+    const err = new Error("ENOENT: open '/srv/uploads/Ciel de Paul.myastrosky'", { cause });
+
+    logServerError('import_failed', err, { detail: 'read /data/M31 final.fits' });
+
+    const text = consoleSpy.mock.calls.flat().join('\n');
+    for (const word of ['jean', 'Astro', 'Nuit', 'été', 'Ciel', 'Paul', 'M31', 'final'])
+      expect(text).not.toContain(word);
+    expect(text).toContain("ENOENT: open '[file].myastrosky'");
+    expect(text).toContain("mkdir '[path]'");
+    expect(text).toContain('read [file].fits');
+    consoleSpy.mockRestore();
+  });
+
   it('uses the most recently installed logger when installLogger is called multiple times', async () => {
     const { installLogger, logServerError } = await import('../../server/logger');
     const first = vi.fn();
