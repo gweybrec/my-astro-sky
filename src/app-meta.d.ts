@@ -24,7 +24,7 @@ interface Window {
   electronAPI?: {
     getLocation: () => Promise<{ latitude: number; longitude: number }>;
     /** Photo files opened with "Open with MyAstroSky" before the page was ready. */
-    takeOpenedFiles?: () => Promise<{ name: string; data: Uint8Array }[]>;
-    onOpenedFiles?: (callback: (files: { name: string; data: Uint8Array }[]) => void) => void;
+    takeOpenedFiles?: () => Promise<{ name: string; url: string }[]>;
+    onOpenedFiles?: (callback: (files: { name: string; url: string }[]) => void) => void;
   };
 }

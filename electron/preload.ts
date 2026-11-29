@@ -16,10 +16,10 @@ contextBridge.exposeInMainWorld('myAstroDiagnostics', {
   openLogsDir: () => ipcRenderer.invoke('diagnostics:open-logs-dir'),
 });
 
-/** A photo file opened with "Open with MyAstroSky" (its name and bytes). */
+/** A photo file opened with "Open with MyAstroSky": its name and the one-time link that streams it. */
 export interface OpenedFile {
   name: string;
-  data: Uint8Array;
+  url: string;
 }
 
 contextBridge.exposeInMainWorld('electronAPI', {

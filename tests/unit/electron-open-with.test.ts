@@ -7,6 +7,8 @@ import path from 'path';
 import { pathToFileURL } from 'url';
 import { ANY_PHOTO_EXT_RE } from '@myastrosky/core/photo-formats';
 import {
+  createOpenedFileLinks,
+  OPENED_FILE_SCHEME,
   OPEN_WITH_EXTENSIONS,
   createPathBatcher,
   photoPathsFromArgv,
@@ -113,5 +115,31 @@ describe('createPathBatcher', () => {
     vi.advanceTimersByTime(1000);
     expect(onBatch).toHaveBeenCalledTimes(1);
     vi.useRealTimers();
+  });
+});
+
+describe('createOpenedFileLinks', () => {
+  it('gives each file its own link on the opened-file scheme', () => {
+    const links = createOpenedFileLinks();
+    const a = links.add('C:\Photos\M31.fit');
+    const b = links.add('C:\Photos\M31.fit');
+    expect(a.startsWith(`${OPENED_FILE_SCHEME}://`)).toBe(true);
+    expect(a).not.toBe(b);
+  });
+
+  it('reads a link once', () => {
+    const links = createOpenedFileLinks();
+    const url = links.add('/photos/M31.fit');
+    expect(links.take(url)).toBe('/photos/M31.fit');
+    expect(links.take(url)).toBeUndefined();
+  });
+
+  it('reads nothing for an unknown link, another scheme or a malformed one', () => {
+    const links = createOpenedFileLinks(() => 'tok');
+    links.add('/photos/M31.fit');
+    expect(links.take(`${OPENED_FILE_SCHEME}://file/other`)).toBeUndefined();
+    expect(links.take('file:///tok')).toBeUndefined();
+    expect(links.take('not a url')).toBeUndefined();
+    expect(links.take(`${OPENED_FILE_SCHEME}://file/tok`)).toBe('/photos/M31.fit');
   });
 });

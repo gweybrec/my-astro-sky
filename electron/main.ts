@@ -1,15 +1,27 @@
-import { app, BrowserWindow, safeStorage, Menu, crashReporter, dialog, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  safeStorage,
+  Menu,
+  crashReporter,
+  dialog,
+  shell,
+  protocol,
+} from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import net from 'net';
 import fs from 'fs';
+import { Readable } from 'stream';
 import crypto from 'crypto';
 import { execFile } from 'child_process';
 import { setupErrorLogging, logMainError, logCrash } from './error-logger.js';
 import { shouldReloadAfterCrash } from './crash-reload-guard.js';
 import { shouldOpenExternally } from './external-links.js';
 import {
+  createOpenedFileLinks,
   createPathBatcher,
+  OPENED_FILE_SCHEME,
   photoPathsFromArgv,
   registerOpenWithCommands,
   squirrelEvent,
@@ -290,6 +302,7 @@ async function main() {
   // target="_blank" links (e.g. "Voir sur TNS", credits) open in the user's default
   // browser, never in a bare in-app window.
   const appOrigin = `http://localhost:${port}`;
+  serveOpenedFiles(appOrigin);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (shouldOpenExternally(url, appOrigin)) {
       shell.openExternal(url).catch((err) => logMainError('open_external_failed', err));
@@ -321,16 +334,52 @@ let waitingPaths: string[] = [];
 /** The page has asked for the opened files once, so later ones are pushed to it. */
 let rendererTakesFiles = false;
 
+/** A file opened with "Open with MyAstroSky": its name and the one-time link the page reads it through. */
 interface OpenedFile {
   name: string;
-  data: Uint8Array;
+  url: string;
 }
 
-async function readOpenedFiles(paths: readonly string[]): Promise<OpenedFile[]> {
+/**
+ * The page reads each opened file through a link and gets it streamed from disk. Sending the bytes over IPC
+ * held whole files in both processes at once, and a single message cannot carry a large FITS stack.
+ */
+const openedFileLinks = createOpenedFileLinks();
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: OPENED_FILE_SCHEME,
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      stream: true,
+    },
+  },
+]);
+
+function serveOpenedFiles(appOrigin: string): void {
+  protocol.handle(OPENED_FILE_SCHEME, async (request) => {
+    const headers = { 'Access-Control-Allow-Origin': appOrigin };
+    const filePath = openedFileLinks.take(request.url);
+    if (!filePath) return new Response(null, { status: 404, headers });
+    try {
+      const { size } = await fs.promises.stat(filePath);
+      const body = Readable.toWeb(fs.createReadStream(filePath)) as ReadableStream<Uint8Array>;
+      return new Response(body, { headers: { ...headers, 'Content-Length': String(size) } });
+    } catch (err) {
+      logMainError('open_with_read_failed', err instanceof Error ? err : new Error(String(err)));
+      return new Response(null, { status: 404, headers });
+    }
+  });
+}
+
+async function describeOpenedFiles(paths: readonly string[]): Promise<OpenedFile[]> {
   const files: OpenedFile[] = [];
   for (const p of paths) {
     try {
-      files.push({ name: path.basename(p), data: await fs.promises.readFile(p) });
+      if (!(await fs.promises.stat(p)).isFile()) throw new Error('Opened path is not a file');
+      files.push({ name: path.basename(p), url: openedFileLinks.add(p) });
     } catch (err) {
       logMainError('open_with_read_failed', err instanceof Error ? err : new Error(String(err)));
     }
@@ -344,7 +393,7 @@ const queueOpenedPaths = createPathBatcher((paths) => {
     waitingPaths.push(...paths);
     return;
   }
-  void readOpenedFiles(paths).then((files) => {
+  void describeOpenedFiles(paths).then((files) => {
     if (files.length > 0 && !win.isDestroyed()) win.webContents.send('opened-files', files);
   });
 });
@@ -353,7 +402,7 @@ ipcMain.handle('opened-files:take', async () => {
   rendererTakesFiles = true;
   const paths = waitingPaths;
   waitingPaths = [];
-  return readOpenedFiles(paths);
+  return describeOpenedFiles(paths);
 });
 
 function focusMainWindow(): void {

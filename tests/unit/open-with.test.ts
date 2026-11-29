@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   selectPhoto: vi.fn(),
   zoomToPhoto: vi.fn(),
   openPhoto: vi.fn(),
+  reportError: vi.fn(),
 }));
 
 vi.mock('../../src/api', () => ({ getPhotos: mocks.getPhotos }));
@@ -21,6 +22,7 @@ vi.mock('../../src/photo-delete-confirm', () => ({
   chooseExistingOrNew: mocks.chooseExistingOrNew,
 }));
 vi.mock('../../src/toast', () => ({ showToast: mocks.showToast }));
+vi.mock('@myastrosky/core/platform/error-hook', () => ({ reportError: mocks.reportError }));
 vi.mock('../../src/i18n', () => ({ t: (key: string) => key }));
 vi.mock('../../src/pinia-instance', () => ({ pinia: {} }));
 vi.mock('../../src/stores/ui', () => ({ useUiStore: () => ({ switchView: mocks.switchView }) }));
@@ -114,15 +116,41 @@ describe('handleOpenedFiles', () => {
   });
 });
 
+/** Serves opened files the way the main process does: one link per file, any other link gives 404. */
+function serveLinks(files: Record<string, string>) {
+  return vi.fn(async (url: string) =>
+    url in files ? new Response(files[url]) : new Response(null, { status: 404 }),
+  );
+}
+
 describe('toFiles', () => {
-  it('gives pictures the type a file picker gives, raw astro files none', () => {
-    const [jpg, fit] = toFiles([
-      { name: 'M101.JPG', data: new Uint8Array([1]) },
-      { name: 'M101.fits', data: new Uint8Array([1]) },
-    ]);
+  it('reads each file through its link, with the type a file picker gives', async () => {
+    const fetchFile = serveLinks({ 'u:jpg': 'jpeg bytes', 'u:fit': 'fits' });
+    const [jpg, fit] = await toFiles(
+      [
+        { name: 'M101.JPG', url: 'u:jpg' },
+        { name: 'M101.fits', url: 'u:fit' },
+      ],
+      fetchFile as unknown as typeof fetch,
+    );
     expect(jpg.type).toBe('image/jpeg');
     expect(jpg.name).toBe('M101.JPG');
+    expect(await jpg.text()).toBe('jpeg bytes');
     expect(fit.type).toBe('');
+    expect(fit.size).toBe(4);
+  });
+
+  it('leaves out and logs a file that cannot be read', async () => {
+    const fetchFile = serveLinks({ 'u:ok': 'x' });
+    const files = await toFiles(
+      [
+        { name: 'gone.fit', url: 'u:gone' },
+        { name: 'M31.fit', url: 'u:ok' },
+      ],
+      fetchFile as unknown as typeof fetch,
+    );
+    expect(files.map((f) => f.name)).toEqual(['M31.fit']);
+    expect(mocks.reportError).toHaveBeenCalledWith('open_with_read_failed', expect.any(Error));
   });
 });
 
@@ -134,8 +162,9 @@ describe('startOpenWith', () => {
   });
 
   it('listens first, then takes the files opened at launch', async () => {
+    vi.stubGlobal('fetch', serveLinks({ 'u:1': 'x', 'u:2': 'y' }));
     const order: string[] = [];
-    let push: ((files: { name: string; data: Uint8Array }[]) => void) | null = null;
+    let push: ((files: { name: string; url: string }[]) => void) | null = null;
     await startOpenWith({
       onOpenedFiles: (cb) => {
         order.push('listen');
@@ -143,13 +172,15 @@ describe('startOpenWith', () => {
       },
       takeOpenedFiles: async () => {
         order.push('take');
-        return [{ name: 'NGC 7000.fit', data: new Uint8Array([1]) }];
+        return [{ name: 'NGC 7000.fit', url: 'u:1' }];
       },
     });
     expect(order).toEqual(['listen', 'take']);
     expect(mocks.triggerBatchModal).toHaveBeenCalledTimes(1);
 
-    push!([{ name: 'IC 1396.fit', data: new Uint8Array([1]) }]);
+    push!([{ name: 'IC 1396.fit', url: 'u:2' }]);
     await vi.waitFor(() => expect(mocks.triggerBatchModal).toHaveBeenCalledTimes(2));
+    expect(mocks.triggerBatchModal.mock.calls[1][0][0].name).toBe('IC 1396.fit');
+    vi.unstubAllGlobals();
   });
 });

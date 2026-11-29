@@ -11,16 +11,17 @@ import { getPhotos } from './api';
 import { triggerBatchModal } from './ui';
 import { chooseExistingOrNew } from './photo-delete-confirm';
 import { showToast } from './toast';
+import { reportError } from '@myastrosky/core/platform/error-hook';
 import { t } from './i18n';
 import { pinia } from './pinia-instance';
 import { useUiStore } from './stores/ui';
 import { usePhotosStore } from './stores/photos';
 import { useCanvasStore } from './stores/canvas';
 
-/** A file as the desktop app's main process sends it: its name and bytes. */
+/** A file as the desktop app's main process sends it: its name and a one-time link that streams it from disk. */
 export interface OpenedFile {
   name: string;
-  data: Uint8Array;
+  url: string;
 }
 
 interface OpenWithBridge {
@@ -80,18 +81,28 @@ const PICTURE_TYPES: Record<string, string> = {
   tiff: 'image/tiff',
 };
 
-export function toFiles(opened: readonly OpenedFile[]): File[] {
-  return opened.map((f) => {
-    const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-    return new File([f.data as Uint8Array<ArrayBuffer>], f.name, {
-      type: PICTURE_TYPES[ext] ?? '',
-    });
-  });
+/** Reads each opened file through its link; a file that cannot be read is logged and left out. */
+export async function toFiles(
+  opened: readonly OpenedFile[],
+  fetchFile: typeof fetch = fetch,
+): Promise<File[]> {
+  const files: File[] = [];
+  for (const f of opened) {
+    try {
+      const res = await fetchFile(f.url);
+      if (!res.ok) throw new Error(`Opened file not served (${res.status})`);
+      const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
+      files.push(new File([await res.blob()], f.name, { type: PICTURE_TYPES[ext] ?? '' }));
+    } catch (err) {
+      reportError('open_with_read_failed', err);
+    }
+  }
+  return files;
 }
 
 /** Takes the files opened at launch, then listens for files opened while the app runs (desktop app only). */
 export async function startOpenWith(bridge: OpenWithBridge | undefined): Promise<void> {
   if (!bridge?.takeOpenedFiles || !bridge.onOpenedFiles) return;
-  bridge.onOpenedFiles((opened) => void handleOpenedFiles(toFiles(opened)));
-  await handleOpenedFiles(toFiles(await bridge.takeOpenedFiles()));
+  bridge.onOpenedFiles((opened) => void toFiles(opened).then(handleOpenedFiles));
+  await handleOpenedFiles(await toFiles(await bridge.takeOpenedFiles()));
 }

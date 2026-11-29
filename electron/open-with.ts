@@ -3,6 +3,7 @@
  * list the app in Explorer's "Open with" menu for every photo format the app accepts. The entries only add
  * MyAstroSky to that menu; they never make it the default app for a format.
  */
+import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { ANY_PHOTO_EXT_RE } from '@myastrosky/core/photo-formats';
@@ -109,5 +110,39 @@ export function createPathBatcher(
       pending = [];
       onBatch(batch);
     }, delayMs);
+  };
+}
+
+/** The scheme the page reads opened files through, streamed from disk instead of copied over IPC. */
+export const OPENED_FILE_SCHEME = 'myastrosky-opened';
+
+/**
+ * Hands out one link per opened file. A link reads its file once: the page fetches it a single time, and an
+ * unknown or already used link reads nothing, so the page can never name a path of its own.
+ */
+export function createOpenedFileLinks(newToken: () => string = () => crypto.randomUUID()): {
+  add: (filePath: string) => string;
+  take: (url: string) => string | undefined;
+} {
+  const paths = new Map<string, string>();
+  return {
+    add(filePath) {
+      const token = newToken();
+      paths.set(token, filePath);
+      return `${OPENED_FILE_SCHEME}://file/${token}`;
+    },
+    take(url) {
+      let token: string;
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== `${OPENED_FILE_SCHEME}:`) return undefined;
+        token = decodeURIComponent(parsed.pathname.replace(/^\//, ''));
+      } catch {
+        return undefined;
+      }
+      const filePath = paths.get(token);
+      paths.delete(token);
+      return filePath;
+    },
   };
 }

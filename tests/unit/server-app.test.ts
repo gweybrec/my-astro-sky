@@ -16,6 +16,7 @@ import express from 'express';
 import sharp from 'sharp';
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { todayISO } from '@myastrosky/core/targets/format';
+import { OPENED_FILE_SCHEME } from '../../electron/open-with';
 
 // ─── Route table helper ──────────────────────────────────────────────────────
 
@@ -236,6 +237,17 @@ describe('route table', () => {
 });
 
 // ─── Part 2: behaviour ───────────────────────────────────────────────────────
+
+describe('Content-Security-Policy', () => {
+  it('lets the desktop page read files opened with "Open with" through their scheme', async () => {
+    const res = await fetch(base + '/api/poi-categories');
+    const connectSrc = res.headers
+      .get('content-security-policy')
+      ?.split(';')
+      .find((d) => d.trim().startsWith('connect-src'));
+    expect(connectSrc?.trim()).toBe(`connect-src 'self' ${OPENED_FILE_SCHEME}:`);
+  });
+});
 
 describe('lists on an empty database', () => {
   it.each(['/api/photos', '/api/plans', '/api/gear-setups', '/api/sky-regions'])(

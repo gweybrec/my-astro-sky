@@ -94,7 +94,9 @@ const csp = helmet.contentSecurityPolicy({
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:'],
-    'connect-src': ["'self'"],
+    // The desktop app streams files opened with "Open with MyAstroSky" through this scheme
+    // (OPENED_FILE_SCHEME in electron/open-with.ts); nothing else can resolve it.
+    'connect-src': ["'self'", 'myastrosky-opened:'],
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
