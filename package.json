@@ -15,7 +15,6 @@
   ],
   "main": ".vite/build/main.js",
   "scripts": {
-    "predev": "npm rebuild",
     "dev": "concurrently \"vite\" \"tsx watch server/index.ts\"",
     "dev:client": "vite",
     "dev:server": "tsx watch server/index.ts",
