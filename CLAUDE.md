@@ -79,6 +79,7 @@ npm run test:watch   # Vitest in watch mode
 npm run test:coverage  # Coverage report (v8)
 npx vitest run tests/unit/<file>.test.ts  # Run a single test file
 npm run swagger:generate  # Regenerate public/swagger.json from JSDoc annotations
+npm run electron:dev      # Desktop app unpackaged, on the dev data (builds dist/ first; `rs` restarts it after a change)
 npm run electron:make     # Package desktop app (runs clean + build + electron-forge make)
 npm run docs:serve        # Serve docs/ locally with docsify (live-reload) to preview before pushing
 ```
@@ -89,6 +90,15 @@ For DSO catalog regeneration (`npm run dso:generate`) and filter colour seeding
 ### Stopping a dev server you started
 
 `npm run dev` is `concurrently "vite" "tsx watch server/index.ts"` — a process tree (npm → concurrently → vite/tsx). Killing only the port-holding leaf (e.g. `kill-port`) orphans the rest, which accumulate across a session and can eventually lock native modules like `better-sqlite3` (breaking the next `predev`/`npm rebuild`). To stop a server you started, kill its full process tree (record the PID at launch, then tree-kill it), and verify with `netstat`/`Get-NetTCPConnection` afterward — don't trust "port freed" or "process killed" output alone. Never kill a dev server you didn't start yourself in this session — check the process's command line/working directory first, since the user may already have one running.
+
+### Running the desktop app in a session
+
+To check desktop-only behaviour ("Open with", IPC, dialogs, the CSP in Electron), use `npm run electron:dev`: it runs on the
+dev data (`./data.db`, `uploads/`) and its own `%APPDATA%\MyAstroSky-dev` folder, never the installed app's data. Start it
+in the background from PowerShell (`C:\` drive), with `-- -- --remote-debugging-port=9333 <files to open>`, read the window
+with a Node script using `playwright-core`'s `chromium.connectOverCDP('http://127.0.0.1:9333')` (the Playwright MCP
+browser cannot attach), then tree-kill it as above. Never launch the packaged app (`out/`) or the installed one: they
+open the user's real data.
 
 ### Linting & formatting
 
