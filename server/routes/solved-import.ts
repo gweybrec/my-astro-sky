@@ -4,7 +4,7 @@ import { isDomainError } from '@myastrosky/core/domain/errors';
 import type { SolvedCaptureMetadata } from '@myastrosky/core/domain/solved-import';
 import { isElectron, UPLOAD_LIMIT, checkRateLimit, uploadWCS, uploadRaw } from './shared.js';
 import { solvedImport } from '../services.js';
-import { msg } from '../messages.js';
+import { msg, parseServerLang } from '../messages.js';
 import type { ServerLang } from '../messages.js';
 import { logServerError } from '../logger.js';
 import { logDebug } from '@myastrosky/core/platform/log';
@@ -82,9 +82,7 @@ export const solvedImportRouter = express.Router();
 solvedImportRouter.post('/api/solve-wcs', uploadWCS.single('photo'), async (req, res) => {
   try {
     // Get language from request (default to 'en')
-    const lang = (
-      req.body.lang === 'fr' || req.body.lang === 'en' ? req.body.lang : 'en'
-    ) as ServerLang;
+    const lang = parseServerLang(req.body.lang);
 
     const file = req.file;
     if (!file) {
@@ -176,9 +174,7 @@ solvedImportRouter.post('/api/solve-wcs', uploadWCS.single('photo'), async (req,
  */
 solvedImportRouter.post('/api/photos/convert', uploadRaw.single('photo'), async (req, res) => {
   try {
-    const lang = (
-      req.body.lang === 'fr' || req.body.lang === 'en' ? req.body.lang : 'en'
-    ) as ServerLang;
+    const lang = parseServerLang(req.body.lang);
 
     if (!isElectron) {
       const ip = req.ip || req.socket.remoteAddress || 'unknown';

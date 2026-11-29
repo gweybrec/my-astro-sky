@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { msg } from '../../server/messages';
+import { msg, parseServerLang, SERVER_LANGS } from '../../server/messages';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -223,5 +223,39 @@ describe('msg.api', () => {
     const detail = 'timeout';
     assertBilingual(msg.api.solveFieldError('fr', detail), msg.api.solveFieldError('en', detail));
     expect(msg.api.solveFieldError('en', detail)).toContain(detail);
+  });
+});
+
+// ─── Four languages ───────────────────────────────────────────────────────────
+
+describe('msg — every message exists in all four languages', () => {
+  const groups = msg as unknown as Record<string, Record<string, (...a: unknown[]) => string>>;
+  for (const [group, fns] of Object.entries(groups)) {
+    for (const [name, fn] of Object.entries(fns)) {
+      it(`${group}.${name} differs in FR, EN, ES and DE`, () => {
+        // Arguments the messages take: a number, a string or a flag; extra ones are ignored.
+        const texts = SERVER_LANGS.map((l) => fn(l, 'X', 'X'));
+        for (const text of texts) expect(text.length).toBeGreaterThan(0);
+        expect(new Set(texts).size).toBe(SERVER_LANGS.length);
+      });
+    }
+  }
+});
+
+describe('parseServerLang', () => {
+  it('keeps the four languages and reads locales by their prefix', () => {
+    expect(parseServerLang('fr')).toBe('fr');
+    expect(parseServerLang('es')).toBe('es');
+    expect(parseServerLang('de')).toBe('de');
+    expect(parseServerLang('de-DE')).toBe('de');
+    expect(parseServerLang('ES_mx')).toBe('es');
+    expect(parseServerLang('en-GB')).toBe('en');
+  });
+
+  it('falls back to English for anything else', () => {
+    expect(parseServerLang('it')).toBe('en');
+    expect(parseServerLang(undefined)).toBe('en');
+    expect(parseServerLang(['fr'])).toBe('en');
+    expect(parseServerLang('')).toBe('en');
   });
 });

@@ -30,7 +30,7 @@ import {
 } from './open-with.js';
 import { installLogger } from '../server/logger.js';
 import { DEFAULT_SERVER_PORT, DESKTOP_APP_PORT, INSTANCE_HEADER } from '../server/ports.js';
-import { msg, type ServerLang } from '../server/messages.js';
+import { msg, parseServerLang } from '../server/messages.js';
 import { ipcMain } from 'electron';
 import { configureLogSink, consoleLogSink, logInfo } from '@myastrosky/core/platform/log';
 import { isDatabaseUpdateError } from '@myastrosky/core/db/schema';
@@ -185,7 +185,7 @@ function handleRendererGone(win: BrowserWindow, details: Electron.RenderProcessG
  * offer the full backup, read from the database without the updates, until the user saves one or quits.
  */
 async function offerBackupAfterFailedUpdate(err: Error): Promise<void> {
-  const lang: ServerLang = app.getLocale().startsWith('fr') ? 'fr' : 'en';
+  const lang = parseServerLang(app.getLocale());
   const text = msg.databaseUpdate;
   for (;;) {
     const choice = dialog.showMessageBoxSync({

@@ -2,7 +2,7 @@ import express from 'express';
 import { isDomainError } from '@myastrosky/core/domain/errors';
 import { TnsRateLimitError } from '@myastrosky/core/services/identify';
 import { identify } from '../services.js';
-import { msg } from '../messages.js';
+import { msg, parseServerLang } from '../messages.js';
 import type { ServerLang } from '../messages.js';
 import { logServerError } from '../logger.js';
 
@@ -38,7 +38,7 @@ export const identifyRouter = express.Router();
  */
 // --- SkyBoT asteroid cone search (used by the asteroid-identification modal) ---
 identifyRouter.post('/api/skybot/conesearch', async (req, res) => {
-  const lang: ServerLang = req.body.lang === 'fr' ? 'fr' : 'en';
+  const lang: ServerLang = parseServerLang(req.body.lang);
   try {
     const candidates = await identify.searchAsteroids({
       raDeg: Number(req.body.raDeg),
@@ -96,7 +96,7 @@ identifyRouter.post('/api/skybot/conesearch', async (req, res) => {
  */
 // --- TNS supernova cone search (used by the supernova-identification modal) ---
 identifyRouter.post('/api/tns/conesearch', async (req, res) => {
-  const lang: ServerLang = req.body.lang === 'fr' ? 'fr' : 'en';
+  const lang: ServerLang = parseServerLang(req.body.lang);
   try {
     const candidates = await identify.searchTransients({
       raDeg: Number(req.body.raDeg),
@@ -138,7 +138,7 @@ identifyRouter.post('/api/tns/conesearch', async (req, res) => {
  *         required: false
  *         schema:
  *           type: string
- *           enum: [fr, en]
+ *           enum: [fr, en, es, de]
  *         description: Language of the error message
  *     responses:
  *       200:
@@ -197,7 +197,7 @@ identifyRouter.post('/api/tns/conesearch', async (req, res) => {
  */
 // --- MPC comet elements (used by the comet-identification modal) ---
 identifyRouter.get('/api/comets/elements', async (req, res) => {
-  const lang: ServerLang = req.query.lang === 'fr' ? 'fr' : 'en';
+  const lang: ServerLang = parseServerLang(req.query.lang);
   try {
     const comets = await identify.getCometElements();
     res.json({ comets });

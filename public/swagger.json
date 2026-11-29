@@ -3699,7 +3699,9 @@
               "type": "string",
               "enum": [
                 "fr",
-                "en"
+                "en",
+                "es",
+                "de"
               ]
             },
             "description": "Language of the error message"

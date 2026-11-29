@@ -6,6 +6,7 @@ import { removeUpload, upload, uploadSolve } from './shared.js';
 import { novaSolve } from '../services.js';
 import { sendError } from './http-errors.js';
 import { logServerError } from '../logger.js';
+import { msg, parseServerLang } from '../messages.js';
 
 /**
  * The upload on disk, read only as it is needed: astrometry.net gets it streamed from the file, and the service
@@ -17,8 +18,7 @@ function uploadedFile(filePath: string): Promise<Blob> {
 
 export const novaSolveRouter = express.Router();
 
-type Lang = 'fr' | 'en';
-const langOf = (body: any): Lang => (body.lang === 'fr' || body.lang === 'en' ? body.lang : 'en');
+const langOf = (body: any) => parseServerLang(body?.lang);
 
 /** The 400 the routes send for a rule of the service they report with a code and a message in the client's language. */
 function sendRule(res: express.Response, err: unknown, messages: Record<string, string>): boolean {
@@ -48,10 +48,7 @@ novaSolveRouter.post('/api/solve-plate', uploadSolve.single('photo'), async (req
 
     if (!(await novaSolve.isConfigured())) {
       res.status(400).json({
-        error:
-          lang === 'fr'
-            ? 'ASTROMETRY_API_KEY non configurée sur le serveur'
-            : 'ASTROMETRY_API_KEY not configured on server',
+        error: msg.api.astrometryNotConfiguredOnServer(lang),
         code: 'ASTROMETRY_NOT_CONFIGURED',
       });
       return;
@@ -60,7 +57,7 @@ novaSolveRouter.post('/api/solve-plate', uploadSolve.single('photo'), async (req
     const file = req.file;
     if (!file) {
       res.status(400).json({
-        error: lang === 'fr' ? 'Aucun fichier fourni' : 'No file provided',
+        error: msg.api.noFile(lang),
         code: 'NO_FILE',
       });
       return;
@@ -83,10 +80,7 @@ novaSolveRouter.post('/api/solve-plate', uploadSolve.single('photo'), async (req
     } catch (err) {
       if (
         sendRule(res, err, {
-          CANNOT_DETERMINE_DIMENSIONS:
-            lang === 'fr'
-              ? "Impossible de déterminer les dimensions de l'image"
-              : 'Cannot determine image dimensions',
+          CANNOT_DETERMINE_DIMENSIONS: msg.api.cannotDetermineImageDimensions(lang),
         })
       ) {
         return;
@@ -149,8 +143,7 @@ novaSolveRouter.post('/api/solve-plate', uploadSolve.single('photo'), async (req
 novaSolveRouter.post('/api/solve-plate/resume', async (req, res) => {
   const body = (req.body ?? {}) as Record<string, unknown>;
   const lang = langOf(body);
-  const notConfigured =
-    lang === 'fr' ? 'ASTROMETRY_API_KEY non configurée' : 'ASTROMETRY_API_KEY not configured';
+  const notConfigured = msg.api.astrometryNotConfigured(lang);
   try {
     const jobId = await novaSolve.resume(
       { width: Number(body.width), height: Number(body.height) },
@@ -165,12 +158,8 @@ novaSolveRouter.post('/api/solve-plate/resume', async (req, res) => {
     if (
       sendRule(res, err, {
         ASTROMETRY_NOT_CONFIGURED: notConfigured,
-        INVALID_SUBMISSION_ID:
-          lang === 'fr' ? 'Identifiant de soumission invalide' : 'Invalid submission ID',
-        CANNOT_DETERMINE_DIMENSIONS:
-          lang === 'fr'
-            ? "Impossible de déterminer les dimensions de l'image"
-            : 'Cannot determine image dimensions',
+        INVALID_SUBMISSION_ID: msg.api.invalidSubmissionId(lang),
+        CANNOT_DETERMINE_DIMENSIONS: msg.api.cannotDetermineImageDimensions(lang),
       })
     ) {
       return;
@@ -319,8 +308,7 @@ novaSolveRouter.post('/api/astrometry/reuse', upload.single('photo'), async (req
   try {
     const lang = langOf(req.body);
 
-    const notConfigured =
-      lang === 'fr' ? 'ASTROMETRY_API_KEY non configurée' : 'ASTROMETRY_API_KEY not configured';
+    const notConfigured = msg.api.astrometryNotConfigured(lang);
 
     const file = req.file;
     if (!file) {
@@ -330,7 +318,7 @@ novaSolveRouter.post('/api/astrometry/reuse', upload.single('photo'), async (req
         return;
       }
       res.status(400).json({
-        error: lang === 'fr' ? 'Aucun fichier fourni' : 'No file provided',
+        error: msg.api.noFile(lang),
         code: 'NO_FILE',
       });
       return;
@@ -346,11 +334,8 @@ novaSolveRouter.post('/api/astrometry/reuse', upload.single('photo'), async (req
       if (
         sendRule(res, err, {
           ASTROMETRY_NOT_CONFIGURED: notConfigured,
-          INVALID_JOB_ID: lang === 'fr' ? 'Job ID invalide' : 'Invalid job ID',
-          CANNOT_DETERMINE_DIMENSIONS:
-            lang === 'fr'
-              ? 'Impossible de déterminer les dimensions'
-              : 'Cannot determine image dimensions',
+          INVALID_JOB_ID: msg.api.invalidJobId(lang),
+          CANNOT_DETERMINE_DIMENSIONS: msg.api.cannotDetermineImageDimensions(lang),
         })
       ) {
         return;

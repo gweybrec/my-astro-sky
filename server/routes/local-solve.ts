@@ -8,7 +8,7 @@ import { solveWithSolveField } from '../solve-field.js';
 import { createJob, getJob, updateJob, cancelJob } from '../solve-queue.js';
 import { rawToBrowserCoords } from '@myastrosky/core/exif-utils';
 import { fitsImageSize } from '@myastrosky/core/wcs';
-import { msg } from '../messages.js';
+import { msg, parseServerLang } from '../messages.js';
 import type { ServerLang } from '../messages.js';
 import { sendError } from './http-errors.js';
 import { logServerError } from '../logger.js';
@@ -98,14 +98,10 @@ async function sizeOf(filePath: string, ext: string) {
  */
 // --- ASTAP local plate solve route ---
 localSolveRouter.post('/api/solve-astap', uploadSolve.single('photo'), async (req, res) => {
-  const lang = (
-    req.body.lang === 'fr' || req.body.lang === 'en' ? req.body.lang : 'en'
-  ) as ServerLang;
+  const lang = parseServerLang(req.body.lang);
 
   if (!req.file) {
-    res
-      .status(400)
-      .json({ error: lang === 'fr' ? 'Fichier manquant' : 'Missing file', code: 'MISSING_FILE' });
+    res.status(400).json({ error: msg.api.missingFile(lang), code: 'MISSING_FILE' });
     return;
   }
 
@@ -345,9 +341,7 @@ localSolveRouter.delete('/api/solve-astap/:jobId', (req, res) => {
  */
 // --- solve-field local plate solve route ---
 localSolveRouter.post('/api/solve-field', uploadSolve.single('photo'), async (req, res) => {
-  const lang = (
-    req.body.lang === 'fr' || req.body.lang === 'en' ? req.body.lang : 'en'
-  ) as ServerLang;
+  const lang = parseServerLang(req.body.lang);
 
   if (!req.file) {
     res.status(400).json({ error: msg.api.missingFile(lang), code: 'MISSING_FILE' });
