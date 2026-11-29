@@ -73,12 +73,27 @@ final class LivePlanNotifier {
         if (latest != null) {
             postStatus(context, plan, latest);
             if (alert && latest.optLong("atMs") > fired && latest.has("alertTitle")) postAlert(context, latest);
+            if (latest.optBoolean("finished") && !hasStepAfter(steps, now)) {
+                // "Plan terminé" is shown once: the saved steps go (the notification stays), so a later restart does
+                // not post it again after the user swiped it away. The app, once opened, still asks to archive.
+                cancelAlarm(context);
+                prefs(context).edit().clear().apply();
+                return;
+            }
         } else {
             JSONObject status = plan.optJSONObject("status");
             if (status != null) postStatus(context, plan, status);
         }
         prefs(context).edit().putLong(KEY_FIRED, now).apply();
         armNext(context);
+    }
+
+    private static boolean hasStepAfter(JSONArray steps, long now) {
+        for (int i = 0; steps != null && i < steps.length(); i++) {
+            JSONObject step = steps.optJSONObject(i);
+            if (step != null && step.optLong("atMs") > now) return true;
+        }
+        return false;
     }
 
     static boolean canScheduleExact(Context context) {
