@@ -40,5 +40,19 @@ export default defineConfig({
       '/data': apiTarget,
     },
   },
-  build: { outDir: 'dist', emptyOutDir: true, target: 'es2022' },
+  build: {
+    outDir: 'dist',
+    emptyOutDir: true,
+    target: 'es2022',
+    // The app loads from the APK, not the network; the limit sits above today's ~1.35 MB main chunk to flag marked growth only.
+    chunkSizeWarningLimit: 1400,
+    rollupOptions: {
+      treeshake: {
+        // @ionic/core declares no `sideEffects`, so every component @ionic/vue imports was kept, used or not.
+        // A component file only defines its element when its defineCustomElement is called, so unused ones can go.
+        moduleSideEffects: (id) =>
+          !/[\\/]@ionic[\\/]core[\\/]components[\\/]ion-[^\\/]+\.js$/.test(id),
+      },
+    },
+  },
 });
