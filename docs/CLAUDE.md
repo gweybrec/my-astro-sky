@@ -19,7 +19,7 @@ This repository has two doc audiences with separate folders. **Never mix them.**
 | `docs/dev/dso-catalog.md`           | Developers               | SIMBAD validation, known OpenNGC data quality issues, rating/difficulty field docs                                                                                                |
 | `docs/dev/distribution.md`          | Developers / maintainers | Building/running from source, Electron packaging internals, env var & CSP config reference                                                                                        |
 | `docs/dev/solve-field-placement.md` | Developers               | Y-axis convention, EXIF orientation correction, plate solving diagnostic checklist                                                                                                |
-| `docs/dev/ui-guidelines.md`         | Developers               | UI reference **hub**: CSS architecture + shortcuts cheat-sheet, linking to chunked chapters under `docs/dev/ui/` (`tokens.md`, `components.md`, `patterns.md`)                    |
+| `docs/dev/ui-guidelines.md`         | Developers               | UI reference **hub**: CSS architecture + shortcuts cheat-sheet, linking to chunked chapters under `docs/dev/ui/` (`tokens.md`, `components.md`, `patterns.md`, `mobile.md`)       |
 | `docs/dev/curved-arrow-svg.md`      | Developers               | Math for constructing tangent-aligned arrowheads on circular-arc SVG arrows                                                                                                       |
 | `docs/dev/imaging-recipe.md`        | Developers               | Integration time algorithm, filter selection logic, type-family constants, tuning guide                                                                                           |
 | `docs/dev/target-recommender.md`    | Developers               | Target recommender pipeline: filters, scoring formula, ranking, altitude preferences, known constraints                                                                           |
@@ -36,6 +36,7 @@ This repository has two doc audiences with separate folders. **Never mix them.**
 - Technical content (implementation, deployment, architecture, build steps) → `docs/dev/`
 - `CLAUDE.md` itself holds only AI-agent guidance (commands, conventions, brief pointers) — it does not duplicate the content of the doc files
 - Do not create new doc files without updating this table and the Copilot instructions (`.github/copilot-instructions.md`)
+- `tests/unit/doc-maps.test.ts` fails when a doc, UI chapter, router, nested `CLAUDE.md` or skill is missing from its map; the `.claude/hooks/doc-maps-on-new-file.js` hook names the maps when such a file is created
 - The `docs/dev/ui/` chapters (`tokens.md`, `components.md`, `patterns.md`, `mobile.md`) are children of the `ui-guidelines.md` hub — reached via its Contents links, intentionally **not** listed separately in `docs/_sidebar.md` or in this table
 
 ## What documentation is, and what never goes into the repository
