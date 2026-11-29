@@ -157,7 +157,7 @@ Below the gear section you can narrow down which objects are recommended:
 | **DSO interest**              | Filter by interest rating (1–5 stars, as assigned in the catalog).                                                                                                                                                    |
 | **Difficulty**                | Filter by imaging difficulty (1–5 diamonds).                                                                                                                                                                          |
 | **Catalogs**                  | Limit results to specific catalogs (Messier, NGC, IC, Sharpless 2, …).                                                                                                                                                |
-| **Include oversized objects** | When enabled, objects whose angular size significantly exceeds the FOV are included in results (they score lower by default).                                                                                         |
+| **Exclude objects larger than FOV** | When enabled, objects larger than the field of view are left out. Otherwise they are kept, up to a 3 × 3 mosaic, and rank below the objects that fit in the frame.                                                                                         |
 
 ### Generating recommendations
 

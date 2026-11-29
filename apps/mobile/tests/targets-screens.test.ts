@@ -911,7 +911,7 @@ describe('the search settings sheet', () => {
       '10 / 10',
       'Constellations',
       '3 / 3',
-      'Inclure les objets trop grands pour le champ',
+      'Exclure les objets trop grands pour le champ',
       'Exclure les objets déjà photographiés',
       "Respecter l'horizon",
       'Réinitialiser',
@@ -950,7 +950,7 @@ describe('the search settings sheet', () => {
       .map((b) => b.attributes('aria-label') ?? '')
       .filter((label) => label.startsWith('Informations'));
     expect(infos).toEqual([
-      'Informations : Inclure les objets trop grands pour le champ',
+      'Informations : Exclure les objets trop grands pour le champ',
       'Informations : Exclure les objets déjà photographiés',
       "Informations : Respecter l'horizon",
     ]);

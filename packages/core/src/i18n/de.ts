@@ -1440,11 +1440,11 @@ const de: Translations = {
     ratingFilter: 'DSO-Interesse',
     difficultyFilter: 'Schwierigkeit',
     catalogFilter: 'Kataloge',
-    includeOversized: 'Objekte größer als das Gesichtsfeld einschließen',
+    excludeOversized: 'Objekte größer als das Gesichtsfeld ausschließen',
     mosaic: 'Mosaik',
     mosaicRecommended: 'Mosaik empfohlen',
-    includeOversizedTooltip:
-      'Schließt Objekte ein, die größer als das Gesichtsfeld sind, bis zu einem 3 × 3-Mosaik. Sie stehen hinter denen, die ins Bildfeld passen.',
+    excludeOversizedTooltip:
+      'Schließt Objekte aus, die größer als das Gesichtsfeld sind. Ohne diese Option bleiben sie bis zu einem 3 × 3-Mosaik erhalten und stehen hinter denen, die ins Bildfeld passen.',
     excludePhotographed: 'Bereits fotografierte Objekte ausschließen',
     excludePhotographedTooltip:
       'Schließt Objekte aus, die in den DSO-Metadaten Ihrer Fotos vorhanden sind. Nützlich, um neue Ziele zu entdecken.',

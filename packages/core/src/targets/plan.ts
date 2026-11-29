@@ -246,10 +246,10 @@ export function scorePlanEntry(
   dso: DSO,
   preset: GearPreset,
   maxAltDeg: number,
-  prefs: { includeOversized?: boolean; minAltDeg?: number },
+  prefs: { excludeOversized?: boolean; minAltDeg?: number },
 ): { scorePct: number; fovFitPct: number; needsMosaic: boolean; recipe: ImagingRecipe } {
   const { score, fovFitScore, needsMosaic } = scoreDso(dso, preset, maxAltDeg, {
-    allowOversized: prefs.includeOversized ?? false,
+    allowOversized: !prefs.excludeOversized,
     minAltDeg: prefs.minAltDeg ?? 20,
   });
   return {

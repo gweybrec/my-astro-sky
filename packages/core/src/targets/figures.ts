@@ -26,7 +26,7 @@ export function targetFigures(
   dso: DSO,
   place: { lat: number; lon: number; date: Date } | null,
   preset: GearPreset | null,
-  prefs: { includeOversized?: boolean; minAltDeg?: number } = {},
+  prefs: { excludeOversized?: boolean; minAltDeg?: number } = {},
 ): TargetFigures {
   const night = place ? twilightWindow(place.date, place.lat, place.lon) : null;
   const peak =
@@ -35,7 +35,7 @@ export function targetFigures(
       : null;
   const scores = preset
     ? scoreDso(dso, preset, peak?.maxAltDeg ?? 0, {
-        allowOversized: prefs.includeOversized ?? false,
+        allowOversized: !prefs.excludeOversized,
         minAltDeg: prefs.minAltDeg ?? 20,
       })
     : null;

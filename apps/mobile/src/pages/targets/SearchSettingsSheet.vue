@@ -371,10 +371,10 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
     </div>
 
     <PhoneToggleRow
-      :model-value="targetsPrefs.includeOversized ?? false"
-      :title="t('targets.includeOversized')"
-      :info="t('targets.includeOversizedTooltip')"
-      @update:model-value="updateTargetsPrefs({ includeOversized: $event })"
+      :model-value="targetsPrefs.excludeOversized ?? false"
+      :title="t('targets.excludeOversized')"
+      :info="t('targets.excludeOversizedTooltip')"
+      @update:model-value="updateTargetsPrefs({ excludeOversized: $event })"
     />
     <PhoneToggleRow
       :model-value="targetsPrefs.excludePhotographed ?? false"

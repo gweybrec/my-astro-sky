@@ -47,7 +47,7 @@ export const SEARCH_PREF_KEYS = [
   'maxAltDeg',
   'obsStartTime',
   'obsEndTime',
-  'includeOversized',
+  'excludeOversized',
   'excludePhotographed',
   'respectHorizon',
 ] as const satisfies readonly (keyof TargetsPrefs)[];

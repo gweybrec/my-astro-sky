@@ -1435,11 +1435,11 @@ const es: Translations = {
     ratingFilter: 'Interés DSO',
     difficultyFilter: 'Dificultad',
     catalogFilter: 'Catálogos',
-    includeOversized: 'Incluir objetos más grandes que el campo',
+    excludeOversized: 'Excluir objetos más grandes que el campo',
     mosaic: 'Mosaico',
     mosaicRecommended: 'Mosaico recomendado',
-    includeOversizedTooltip:
-      'Incluye objetos más grandes que el campo de visión, hasta un mosaico de 3 × 3. Se clasifican después de los que caben en el campo.',
+    excludeOversizedTooltip:
+      'Excluye los objetos más grandes que el campo de visión. Sin esta opción, se mantienen hasta un mosaico de 3 × 3 y se clasifican después de los que caben en el campo.',
     excludePhotographed: 'Excluir objetos ya fotografiados',
     excludePhotographedTooltip:
       'Excluye los objetos presentes en los metadatos DSO de tus fotos. Útil para descubrir nuevos objetivos.',

@@ -1956,17 +1956,17 @@ export class TargetsView {
     catRow.appendChild(catFilters);
     filterColR.appendChild(catRow);
 
-    // ── Include oversized / Exclude photographed ─────────────────────────────
+    // ── Exclude oversized / Exclude photographed ─────────────────────────────
     const oversizedRow = document.createElement('div');
     oversizedRow.className = 'targets-form-row';
-    const oversizedChip = createTargetsChip(t('targets.includeOversized'), {
+    const oversizedChip = createTargetsChip(t('targets.excludeOversized'), {
       extraClass: 'targets-oversized-chip',
-      title: t('targets.includeOversizedTooltip'),
+      title: t('targets.excludeOversizedTooltip'),
     });
     const oversizedCb = oversizedChip.querySelector('input')!;
-    oversizedCb.checked = this.prefs.includeOversized ?? false;
+    oversizedCb.checked = this.prefs.excludeOversized ?? false;
     oversizedCb.addEventListener('change', () => {
-      this.prefs.includeOversized = oversizedCb.checked;
+      this.prefs.excludeOversized = oversizedCb.checked;
       savePrefs(this.prefs);
     });
     oversizedRow.appendChild(oversizedChip);

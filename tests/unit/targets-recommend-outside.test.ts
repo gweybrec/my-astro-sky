@@ -70,6 +70,7 @@ const prefs = (over: Partial<TargetsPrefs> = {}): TargetsPrefs =>
     minAltDeg: 30,
     maxAltDeg: 60,
     excludePhotographed: true,
+    excludeOversized: true,
     ...over,
   }) as TargetsPrefs;
 
@@ -108,7 +109,7 @@ describe('the search with the objects outside the criteria', () => {
   });
 
   it('has no photographed or too-big reason when those criteria are off', () => {
-    const r = run(prefs({ excludePhotographed: false, includeOversized: true }));
+    const r = run(prefs({ excludePhotographed: false, excludeOversized: false }));
     expect(r.suggestions.map((s) => s.dso.id).sort()).toEqual(['BIG', 'INSIDE', 'SHOT']);
     expect(Object.keys(reasons(r)).sort()).toEqual(['HIGH', 'LOW']);
   });

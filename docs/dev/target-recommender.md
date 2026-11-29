@@ -34,6 +34,7 @@ Applied before `recommendTargets` is called. Each object is excluded if:
 | Rating               | `enabledRatings`        | 1–5          |
 | Difficulty           | `enabledDifficulties`   | 1–5          |
 | Primary catalog      | `enabledCatalogs`       | All catalogs |
+| Larger than the frame | `excludeOversized`    | Off          |
 | Already photographed | `excludePhotographed`   | Off          |
 | Constellation        | `enabledConstellations` | All          |
 
@@ -105,7 +106,7 @@ Piecewise function of `ratio = frameFill(…)`: the object is an ellipse of its 
 | 0.70–1.00   | 1.0→0.7     | Slightly large              |
 | >1.00       | 0.7→0       | Too large for frame         |
 
-An object **fits** the frame when `frameFill ≤ fitTolerance(preset)`: `FIT_TOLERANCE` (1.1, up to 10 % larger is only cut at its faint edges) or, on a smart telescope, `SMART_FIT_TOLERANCE` (1.25: its targets are framed for their bright core, such as the Pleiades' stars). The same margin applies to its mosaic area. With `allowOversized` ("Include objects larger than FOV"), an object that does not fit is counted in mosaic panels (`oversizePanels`: 20 % overlap, the orientation needing fewer). Up to `MAX_OVERSIZE_PANELS` (9, a 3×3) it is kept with a fit of 0.55 (2 panels) down to 0.15 (9 panels), so it ranks below well-framed objects; beyond that it stays out (`too-big`). Objects that fit keep the table above.
+An object **fits** the frame when `frameFill ≤ fitTolerance(preset)`: `FIT_TOLERANCE` (1.1, up to 10 % larger is only cut at its faint edges) or, on a smart telescope, `SMART_FIT_TOLERANCE` (1.25: its targets are framed for their bright core, such as the Pleiades' stars). The same margin applies to its mosaic area. With `allowOversized` (on in the apps unless "Exclude objects larger than FOV" is ticked), an object that does not fit is counted in mosaic panels (`oversizePanels`: 20 % overlap, the orientation needing fewer). Up to `MAX_OVERSIZE_PANELS` (9, a 3×3) it is kept with a fit of 0.55 (2 panels) down to 0.15 (9 panels), so it ranks below well-framed objects; beyond that it stays out (`too-big`). Objects that fit keep the table above.
 
 **Smart telescopes.** A setup whose telescope has a mosaic mode (`GearPreset.smartMosaic`, from the catalogue's `mosaic`) can enlarge its single frame up to `smartMosaicEnvelope` (Seestar and Dwarf: each side × its `scale`; Vespera: a long-edge and an area cap). An object larger than the frame but within that area (`needsSmartMosaic`) is kept whatever `allowOversized` says, never `too-big`, and marked `needsMosaic`. Its fit is scored against the mosaic area × 0.85, a little below an object that fits the frame. The apps show a violet "Mosaïque" chip on the result (its tooltip on desktop and the phone detail say "Mosaïque recommandée"); there is no panel count, since the user sizes the frame. Beyond the mosaic area the panel rule above applies.
 
@@ -168,7 +169,7 @@ Page size: `prefs.pageSize` (default 15, options 5–50).
 With `includeOutside` (both Targets tabs ask for it), objects that miss **only** the altitude range, the frame size or "Already photographed" are kept and returned apart in `result.outside`. Each carries its reasons in `outside` (`too-low`, `too-high`, `too-big`, `photographed`). The recommender's `keepOutside` option does this:
 
 - `too-low` / `too-high` for an object that does not spend an hour in the altitude range: `too-high` when its peak is above the maximum, else `too-low`, and only when its peak is still above 0°. An object that never rises stays out.
-- `too-big` when `includeOversized` is off, or when the object needs more than a 3×3 mosaic; and `photographed` only when `excludePhotographed` is on.
+- `too-big` when `excludeOversized` is on, or when the object needs more than a 3×3 mosaic; and `photographed` only when `excludePhotographed` is on.
 - `finish` ranks only the objects inside the criteria. The sky-area filter (directions or region) applies to both lists.
 
 The other criteria still leave objects out as before: type, catalogue, rating, difficulty, constellation, magnitude limit and terrain horizon.

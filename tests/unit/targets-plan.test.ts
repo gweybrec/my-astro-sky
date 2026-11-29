@@ -237,11 +237,11 @@ describe('scorePlanEntry', () => {
     expect(r.recipe.totalHours).toBeGreaterThan(0);
   });
 
-  it('ignores the field fit of an oversized target when asked', () => {
+  it('scores an oversized target by its mosaic panels unless they are excluded', () => {
     const preset = presetForSetupId('s1', gear)!;
     const big = dso('Big', { majAxis: 600 });
-    const strict = scorePlanEntry(big, preset, 70, {});
-    const lax = scorePlanEntry(big, preset, 70, { includeOversized: true });
+    const strict = scorePlanEntry(big, preset, 70, { excludeOversized: true });
+    const lax = scorePlanEntry(big, preset, 70, {});
     expect(lax.scorePct).toBeGreaterThanOrEqual(strict.scorePct);
   });
 });

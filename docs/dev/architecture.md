@@ -22,7 +22,7 @@
   - Gear preset selector (telescope + camera combos defined in `gear-presets.ts`)
   - Location input (decimal or DMS) with browser geolocation
   - Date picker for the observation night
-  - Collapsible filter form: DSO type, horizon direction chips, rating/difficulty/catalog chips, include oversized toggle
+  - Collapsible filter form: DSO type, horizon direction chips, rating/difficulty/catalog chips, exclude oversized toggle
   - "Best targets" button (sorted by composite score) and "Random targets" button (shuffled pool)
   - Paginated results grid (page size dropdown + `« ‹ [pages] › »` navigation)
   - Sort bar: score, altitude, transit time, magnitude, size, FOV fit, name, rating, difficulty

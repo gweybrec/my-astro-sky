@@ -144,7 +144,7 @@ function prepare(
   const dark = twilightWindow(dateNight, lat, lon);
   const noAstroDarkness = dark && dark.limitDeg === -18 ? null : nightWindow(location, dateNight);
   const recommender = createRecommender(preset, location, dateNight, {
-    allowOversized: prefs.includeOversized ?? false,
+    allowOversized: !prefs.excludeOversized,
     ...altRange,
     timeWindow: timeWindow ?? undefined,
     horizonProfile: prefs.respectHorizon ? (input.horizonProfile ?? null) : null,

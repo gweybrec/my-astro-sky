@@ -44,7 +44,8 @@ export interface TargetsPrefs {
   enabledRatings?: number[];
   enabledDifficulties?: number[];
   enabledCatalogs?: string[];
-  includeOversized?: boolean;
+  /** Leaves out the objects larger than the frame (default off: they are kept, ranked by their mosaic panels). */
+  excludeOversized?: boolean;
   excludePhotographed?: boolean;
   pageSize?: number;
   enabledConstellations?: string[];
@@ -70,9 +71,16 @@ export function loadTargetsPrefs(): TargetsPrefs {
           parsed.enabledCatalogs = renameLegacyCatalogs(parsed.enabledCatalogs);
         // A record saved before the 'PPN' type existed: tick it once beside the planetary nebulae
         // (the mark is storage only: kept out of the preferences, which are compared to tell a new search)
-        const { ppnTypeAdded, gxlTypeAdded, ...prefs } = parsed as TargetsPrefs & {
+        // `includeOversized` (opt-in, replaced by the opt-out `excludeOversized`) is dropped: oversized objects are now kept by default.
+        const {
+          ppnTypeAdded,
+          gxlTypeAdded,
+          includeOversized: _includeOversized,
+          ...prefs
+        } = parsed as TargetsPrefs & {
           ppnTypeAdded?: boolean;
           gxlTypeAdded?: boolean;
+          includeOversized?: boolean;
         };
         if (prefs.enabledTypes && !ppnTypeAdded)
           prefs.enabledTypes = addProtoplanetaryType(prefs.enabledTypes);
@@ -99,7 +107,6 @@ export function loadTargetsPrefs(): TargetsPrefs {
         enabledRatings: old.enabledRatings,
         enabledDifficulties: old.enabledDifficulties,
         enabledCatalogs: old.enabledCatalogs && renameLegacyCatalogs(old.enabledCatalogs),
-        includeOversized: old.includeOversized,
         pageSize: old.pageSize,
       };
     }

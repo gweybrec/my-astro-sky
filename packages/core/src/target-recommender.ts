@@ -152,8 +152,8 @@ export function createRecommender(
       const majAxisArcmin = dso.majAxis;
       if (!isMultipleStar && !majAxisArcmin) continue;
 
-      // Objects larger than the frame are left out unless the user asked for them ("Include objects larger than
-      // FOV"), and even then when they would need more than a 3×3 mosaic: a low FOV-fit score alone would still
+      // Objects larger than the frame are left out when `allowOversized` is off (the apps turn it off with "Exclude objects
+      // larger than FOV"), and in any case when they would need more than a 3×3 mosaic: a low FOV-fit score alone would still
       // list them, only further down.
       // A smart telescope covers what its mosaic mode reaches: such a target is kept, marked `needsMosaic`.
       const outside: OutsideReason[] = [];

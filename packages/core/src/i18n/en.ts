@@ -1423,11 +1423,11 @@ const en: Translations = {
     ratingFilter: 'DSO interest',
     difficultyFilter: 'Difficulty',
     catalogFilter: 'Catalogs',
-    includeOversized: 'Include objects larger than FOV',
+    excludeOversized: 'Exclude objects larger than FOV',
     mosaic: 'Mosaic',
     mosaicRecommended: 'Mosaic recommended',
-    includeOversizedTooltip:
-      'Include objects larger than the field of view, up to a 3 × 3 mosaic. They rank below those that fit in the frame.',
+    excludeOversizedTooltip:
+      'Exclude objects larger than the field of view. Without this option, they are kept up to a 3 × 3 mosaic and rank below those that fit in the frame.',
     excludePhotographed: 'Exclude already photographed objects',
     excludePhotographedTooltip:
       'Excludes objects present in the DSO metadata of your photos. Useful for discovering new targets.',
