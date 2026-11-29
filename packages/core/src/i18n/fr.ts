@@ -455,13 +455,16 @@ const fr = {
       "Lorsque vous utilisez le solveur astrometry.net, un fichier FITS est envoyé tel quel à nova.astrometry.net, avec tous ses en-têtes (télescope, caméra, pose, lieu et date s'ils y figurent). Toute autre photo (JPEG, PNG, TIFF, XISF…) est envoyée comme image, sans ses en-têtes. Une clé API est requise. Seul l'indice que vous saisissez est envoyé en plus : la position de l'objet cible et la largeur du champ (FOV).",
     privacyHorizonTitle: "Calcul de l'horizon",
     privacyHorizon:
-      "Lorsque vous calculez l'horizon d'un lieu, la zone autour de ce lieu est envoyée aux serveurs de tuiles d'altitude (Amazon S3) et à un serveur Overpass d'OpenStreetMap, pour obtenir le relief et le nom des sommets. Aucune autre donnée n'est transmise. C'est la seule fonction qui envoie votre position hors de votre appareil.",
+      "Lorsque vous calculez l'horizon d'un lieu, la zone autour de ce lieu est envoyée aux serveurs de tuiles d'altitude (Amazon S3) et à un serveur Overpass d'OpenStreetMap, pour obtenir le relief et le nom des sommets. Aucune autre donnée n'est transmise. En dehors des en-têtes d'un fichier FITS envoyé à astrometry.net, c'est la seule fonction qui envoie la position d'un lieu hors de votre appareil.",
     privacyIdentifyTitle: 'Identification des astéroïdes, comètes et supernovae',
     privacyIdentify:
       "Lorsque vous identifiez les objets d'une photo résolue, la position du champ dans le ciel et la date de la photo sont envoyées à IMCCE SkyBoT (astéroïdes) et au Transient Name Server (supernovae) ; la liste des orbites de comètes est téléchargée depuis le Minor Planet Center. Aucune autre donnée n'est transmise.",
     privacyGeolocTitle: 'Géolocalisation par adresse IP',
     privacyGeoloc:
       "Lorsque vous utilisez le bouton de géolocalisation automatique dans l'onglet Cibles, votre adresse IP est envoyée à ip-api.com pour estimer vos coordonnées géographiques. Aucune autre donnée n'est transmise.",
+    privacyUpdateTitle: 'Recherche de mise à jour',
+    privacyUpdate:
+      "Au démarrage, l'application demande à GitHub (api.github.com) si une nouvelle version existe. Seule l'adresse IP de votre ordinateur parvient à GitHub ; aucune autre donnée n'est transmise.",
     privacySharedTitle: 'Ciels partagés',
     privacyShared:
       "« Partager mon ciel » crée un fichier sur votre appareil : les photos choisies en taille réelle, leur position sur le ciel et leurs informations (cibles, étiquettes, notes, date, poses et, si vous le cochez, matériel et détails de prise de vue). Les coordonnées GPS enregistrées dans les images en sont retirées et les en-têtes des fichiers FITS/TIFF (qui peuvent indiquer le lieu de prise de vue) n'y figurent pas ; votre lieu d'observation, votre horizon, vos réglages et vos plans n'y figurent jamais. L'application n'envoie ce fichier nulle part : vous choisissez à qui le donner, et toute personne qui le reçoit peut voir ces photos.",

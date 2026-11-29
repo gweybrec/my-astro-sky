@@ -91,7 +91,7 @@ In the Electron desktop app, `.env` is never loaded. `DB_PATH`, `UPLOADS_DIR`, `
 
 ### Security headers / CSP
 
-Express (via `helmet`) sends a Content-Security-Policy on every response. It restricts scripts to same-origin (`script-src 'self'`), allows images from same-origin plus `data:`/`blob:` (thumbnails and previews), and permits the Google Fonts CDN (`fonts.googleapis.com` / `fonts.gstatic.com`). All `fetch`/XHR is same-origin (`connect-src 'self'`). `upgrade-insecure-requests` is intentionally **not** set, so plain-HTTP LAN access works; put the app behind an HTTPS reverse proxy for any internet-facing deployment. The same header is served to the Electron renderer (it loads from this server). The dev-only Swagger UI at `/api/docs` is exempt from the CSP.
+Express (via `helmet`) sends a Content-Security-Policy on every response. It restricts scripts to same-origin (`script-src 'self'`), allows images from same-origin plus `data:`/`blob:` (thumbnails and previews), and fonts from same-origin only (they are bundled with the app). All `fetch`/XHR is same-origin (`connect-src 'self'`). `upgrade-insecure-requests` is intentionally **not** set, so plain-HTTP LAN access works; put the app behind an HTTPS reverse proxy for any internet-facing deployment. The same header is served to the Electron renderer (it loads from this server). The dev-only Swagger UI at `/api/docs` is exempt from the CSP.
 
 ---
 

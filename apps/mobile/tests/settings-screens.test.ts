@@ -1276,7 +1276,7 @@ describe('the privacy page', () => {
     expect(texts[5]).toContain('Aucune donnée personnelle');
     expect(texts[0]).toContain('stockées localement sur votre appareil');
     expect(texts[1]).toContain('nova.astrometry.net');
-    expect(texts[2]).toContain('seule fonction qui envoie votre position');
+    expect(texts[2]).toContain("seule fonction qui envoie la position d'un lieu");
     expect(texts[3]).toContain('IMCCE SkyBoT');
     expect(texts[4]).toContain('Les coordonnées GPS enregistrées dans les images en sont retirées');
   });

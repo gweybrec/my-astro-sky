@@ -460,13 +460,16 @@ const de: Translations = {
       'Wenn du den astrometry.net-Solver verwendest, wird eine FITS-Datei unverändert an nova.astrometry.net hochgeladen, mit allen ihren Headern (Teleskop, Kamera, Belichtung, Ort und Datum, falls enthalten). Jedes andere Foto (JPEG, PNG, TIFF, XISF …) wird als Bild ohne seine Header hochgeladen. Ein API-Schlüssel ist erforderlich. Zusätzlich wird nur der Hinweis übertragen, den du eingibst: die Position des Zielobjekts und die Feldbreite (FOV).',
     privacyHorizonTitle: 'Horizontberechnung',
     privacyHorizon:
-      'Wenn du den Horizont eines Ortes berechnest, wird das Gebiet um diesen Ort an die Server der Höhenkacheln (Amazon S3) und an einen Overpass-Server von OpenStreetMap gesendet, um das Gelände und die Namen der Gipfel abzurufen. Es werden keine weiteren Daten übertragen. Dies ist die einzige Funktion, die deine Position an einen Server außerhalb deines Geräts sendet.',
+      'Wenn du den Horizont eines Ortes berechnest, wird das Gebiet um diesen Ort an die Server der Höhenkacheln (Amazon S3) und an einen Overpass-Server von OpenStreetMap gesendet, um das Gelände und die Namen der Gipfel abzurufen. Es werden keine weiteren Daten übertragen. Abgesehen von den Headern einer an astrometry.net gesendeten FITS-Datei ist dies die einzige Funktion, die die Position eines Ortes an einen Server außerhalb deines Geräts sendet.',
     privacyIdentifyTitle: 'Identifizierung von Asteroiden, Kometen und Supernovae',
     privacyIdentify:
       'Wenn du die Objekte eines gelösten Fotos identifizierst, werden die Position des Feldes am Himmel und das Aufnahmedatum an IMCCE SkyBoT (Asteroiden) und an den Transient Name Server (Supernovae) gesendet; die Liste der Kometenbahnen wird vom Minor Planet Center heruntergeladen. Es werden keine weiteren Daten übertragen.',
     privacyGeolocTitle: 'IP-basierte Geolokalisierung',
     privacyGeoloc:
       'Wenn du die automatische Standorterkennung im Tab Ziele verwendest, wird deine IP-Adresse an ip-api.com gesendet, um deine geografischen Koordinaten zu schätzen. Es werden keine weiteren Daten übertragen.',
+    privacyUpdateTitle: 'Suche nach Updates',
+    privacyUpdate:
+      'Beim Start fragt die App bei GitHub (api.github.com) nach, ob eine neuere Version existiert. Nur die IP-Adresse deines Computers erreicht GitHub; es werden keine weiteren Daten übertragen.',
     privacySharedTitle: 'Geteilte Himmel',
     privacyShared:
       '„Meinen Himmel teilen“ erstellt eine Datei auf Ihrem Gerät: die gewählten Fotos in voller Größe, ihre Position am Himmel und ihre Angaben (Ziele, Etiketten, Notizen, Datum, Belichtungen und, wenn Sie es ankreuzen, Ausrüstung und Aufnahmedetails). In den Bildern gespeicherte GPS-Koordinaten werden daraus entfernt, und die Header von FITS/TIFF-Dateien (die den Aufnahmeort angeben können) sind nicht darin enthalten; Ihr Beobachtungsort, Ihr Horizont, Ihre Einstellungen und Ihre Pläne sind nie darin enthalten. Die App sendet diese Datei nirgendwohin: Sie entscheiden, wem Sie sie geben, und jede Person, die sie erhält, kann diese Fotos sehen.',

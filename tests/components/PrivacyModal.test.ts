@@ -1,6 +1,6 @@
 /**
  * Tests for PrivacyModal.vue: the local-storage paragraph, then one block per feature that reaches an outside server
- * (astrometry.net, the horizon, the identifications), and the IP geolocation block only in the desktop app.
+ * (astrometry.net, the horizon, the identifications, the update check), and the IP geolocation block only in the desktop app.
  */
 import { describe, it, expect, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
@@ -29,6 +29,7 @@ describe('PrivacyModal', () => {
       t('settings.privacyHorizonTitle'),
       t('settings.privacyIdentifyTitle'),
       t('settings.privacySharedTitle'),
+      t('settings.privacyUpdateTitle'),
       t('settings.privacyErrorLogTitle'),
     ]);
     expect(document.body.textContent).toContain(t('settings.privacyErrorLog'));
@@ -36,6 +37,7 @@ describe('PrivacyModal', () => {
     expect(document.body.textContent).not.toContain(t('settings.privacyCrashDumps'));
     expect(document.body.textContent).toContain(t('settings.privacyHorizon'));
     expect(document.body.textContent).toContain(t('settings.privacyIdentify'));
+    expect(document.body.textContent).toContain(t('settings.privacyUpdate'));
     w.unmount();
   });
 

@@ -108,6 +108,9 @@
     "vue-tsc": "^3.3.6"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/dm-mono": "^5.3.0",
+    "@fontsource/outfit": "^5.3.0",
     "@types/compression": "^1.8.1",
     "@vue/devtools-api": "^8.2.1",
     "archiver": "^8.0.0",

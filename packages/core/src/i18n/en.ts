@@ -456,13 +456,16 @@ const en: Translations = {
       'When you use the astrometry.net solver, a FITS file is uploaded to nova.astrometry.net as it is, with all its headers (telescope, camera, exposure, location and date if they are in them). Any other photo (JPEG, PNG, TIFF, XISF…) is uploaded as an image, without its headers. An API key is required. Only the hint you type is sent as well: the position of the target object and the field width (FOV).',
     privacyHorizonTitle: 'Horizon calculation',
     privacyHorizon:
-      'When you compute the horizon of a place, the area around that place is sent to the elevation tile servers (Amazon S3) and to an OpenStreetMap Overpass server, to get the terrain and the names of the peaks. No other data is transmitted. This is the only feature that sends your position off your device.',
+      'When you compute the horizon of a place, the area around that place is sent to the elevation tile servers (Amazon S3) and to an OpenStreetMap Overpass server, to get the terrain and the names of the peaks. No other data is transmitted. Apart from the headers of a FITS file sent to astrometry.net, this is the only feature that sends the position of a place off your device.',
     privacyIdentifyTitle: 'Identification of asteroids, comets and supernovae',
     privacyIdentify:
       'When you identify the objects in a solved photo, the position of the field in the sky and the date of the photo are sent to IMCCE SkyBoT (asteroids) and to the Transient Name Server (supernovae); the list of comet orbits is downloaded from the Minor Planet Center. No other data is transmitted.',
     privacyGeolocTitle: 'IP-based geolocation',
     privacyGeoloc:
       'When you use the auto-detect location button in the Targets tab, your IP address is sent to ip-api.com to estimate your geographic coordinates. No other data is transmitted.',
+    privacyUpdateTitle: 'Update check',
+    privacyUpdate:
+      'At start-up, the app asks GitHub (api.github.com) whether a newer version exists. Only the IP address of your computer reaches GitHub; no other data is transmitted.',
     privacySharedTitle: 'Shared skies',
     privacyShared:
       '"Share my sky" creates a file on your device: the chosen photos at full size, their position on the sky and their information (targets, labels, notes, date, exposures and, if you tick it, gear and capture details). GPS coordinates stored in the images are removed from it, and the headers of FITS/TIFF files (which may give the shooting site) are not in it; your observing site, your horizon, your settings and your plans are never in it. The app sends this file nowhere: you choose whom to give it to, and anyone who gets it can see these photos.',

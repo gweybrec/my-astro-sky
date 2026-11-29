@@ -22,6 +22,11 @@
       <div class="privacy-warning-title">{{ t('settings.privacySharedTitle') }}</div>
       <p class="text-para">{{ t('settings.privacyShared') }}</p>
     </div>
+    <!-- The update check runs at start-up of the desktop app only; the phone app does not have it. -->
+    <div class="privacy-warning-block">
+      <div class="privacy-warning-title">{{ t('settings.privacyUpdateTitle') }}</div>
+      <p class="text-para">{{ t('settings.privacyUpdate') }}</p>
+    </div>
     <div class="privacy-warning-block">
       <div class="privacy-warning-title">{{ t('settings.privacyErrorLogTitle') }}</div>
       <p class="text-para">{{ t('settings.privacyErrorLog') }}</p>

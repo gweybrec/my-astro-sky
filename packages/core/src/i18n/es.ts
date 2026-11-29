@@ -458,13 +458,16 @@ const es: Translations = {
       'Cuando usas el solver astrometry.net, un archivo FITS se sube tal cual a nova.astrometry.net, con todas sus cabeceras (telescopio, cámara, exposición, lugar y fecha si figuran en ellas). Cualquier otra foto (JPEG, PNG, TIFF, XISF…) se sube como imagen, sin sus cabeceras. Se requiere una clave API. Solo se envía además la pista que escribes: la posición del objeto objetivo y la anchura del campo (FOV).',
     privacyHorizonTitle: 'Cálculo del horizonte',
     privacyHorizon:
-      'Cuando calculas el horizonte de un lugar, la zona alrededor de ese lugar se envía a los servidores de teselas de altitud (Amazon S3) y a un servidor Overpass de OpenStreetMap, para obtener el relieve y el nombre de las cumbres. No se transmiten otros datos. Es la única función que envía tu posición fuera de tu dispositivo.',
+      'Cuando calculas el horizonte de un lugar, la zona alrededor de ese lugar se envía a los servidores de teselas de altitud (Amazon S3) y a un servidor Overpass de OpenStreetMap, para obtener el relieve y el nombre de las cumbres. No se transmiten otros datos. Aparte de las cabeceras de un archivo FITS enviado a astrometry.net, es la única función que envía la posición de un lugar fuera de tu dispositivo.',
     privacyIdentifyTitle: 'Identificación de asteroides, cometas y supernovas',
     privacyIdentify:
       'Cuando identificas los objetos de una foto resuelta, la posición del campo en el cielo y la fecha de la foto se envían a IMCCE SkyBoT (asteroides) y al Transient Name Server (supernovas); la lista de órbitas de cometas se descarga del Minor Planet Center. No se transmiten otros datos.',
     privacyGeolocTitle: 'Geolocalización por IP',
     privacyGeoloc:
       'Cuando usas el botón de detección automática de ubicación en la pestaña Objetivos, tu dirección IP se envía a ip-api.com para estimar tus coordenadas geográficas. No se transmiten otros datos.',
+    privacyUpdateTitle: 'Búsqueda de actualizaciones',
+    privacyUpdate:
+      'Al iniciarse, la aplicación pregunta a GitHub (api.github.com) si existe una versión más reciente. Solo la dirección IP de tu ordenador llega a GitHub; no se transmiten otros datos.',
     privacySharedTitle: 'Cielos compartidos',
     privacyShared:
       '«Compartir mi cielo» crea un archivo en su dispositivo: las fotos elegidas a tamaño completo, su posición en el cielo y su información (objetivos, etiquetas, notas, fecha, exposiciones y, si lo marca, equipo y detalles de captura). Las coordenadas GPS guardadas en las imágenes se eliminan y los encabezados de los archivos FITS/TIFF (que pueden indicar el lugar de captura) no figuran en él; su lugar de observación, su horizonte, sus ajustes y sus planes nunca figuran en él. La aplicación no envía este archivo a ningún sitio: usted elige a quién dárselo, y cualquier persona que lo reciba puede ver estas fotos.',

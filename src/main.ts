@@ -40,6 +40,7 @@ import { loadTheme, applyTheme } from './theme';
 import { THEME_CHANGED_EVENT } from '@myastrosky/core/theme';
 import { configureBatchKeep, createIndexedDbBatchStore, restoreBatch } from './batch-keep';
 import 'virtual:uno.css';
+import './styles/fonts.css';
 import './styles/tokens.css';
 import './style.css';
 import './styles/canvas.css';
