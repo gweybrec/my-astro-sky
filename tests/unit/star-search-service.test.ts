@@ -67,6 +67,22 @@ describe('search', () => {
     expect(res[0].label).toBe('Vega (α Lyr)');
   });
 
+  it('finds a name typed without its accents', async () => {
+    const s = createStarSearchService({
+      stars: [{ hip: 1, ra: 0, dec: 0, mag: 3, bv: 0, name: 'Bételgeuse' }],
+    });
+    expect((await s.search('betelgeuse'))[0].score).toBe((await s.search('Bételgeuse'))[0].score);
+    expect(await s.search('BETEL')).toHaveLength(1);
+  });
+
+  it('finds a name holding every typed word, in any order', async () => {
+    const s = createStarSearchService({
+      stars: [{ hip: 1, ra: 0, dec: 0, mag: 1.8, bv: 0, name: 'Kaus Australis' }],
+    });
+    expect(await s.search('australis kaus')).toHaveLength(1);
+    expect(await s.search('kaus borealis')).toEqual([]);
+  });
+
   it('labels a star without a name by designation, Flamsteed number or HIP', async () => {
     const s = service();
     expect((await s.search('epsilon lyr'))[0].label).toBe('ε Lyr');

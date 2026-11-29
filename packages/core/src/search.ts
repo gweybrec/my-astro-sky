@@ -5,6 +5,7 @@ import { dsoQueryVariants } from './dso-query';
 import type { StarSearchResult } from './domain/stars';
 import { searchStarsRemote } from './platform/star-search';
 import { t } from './i18n';
+import { foldText, foldedWords, includesEveryWord } from './text-fold';
 
 // Greek letter mapping for Latin input (alpha -> α, beta -> β, etc.)
 const greekLetterMap: Record<string, string> = {
@@ -74,7 +75,8 @@ export function searchStars(query: string, limit = 10): SearchResult[] {
   if (!query || query.length < 1) return [];
 
   const normalized = normalizeGreekLetters(query);
-  const q = normalized.toLowerCase().trim();
+  const q = foldText(normalized).trim();
+  const words = foldedWords(q);
 
   // Direct HIP lookup: "hip 12345" or "HIP12345" or pure number
   const hipMatch = q.match(/^hip\s*(\d+)$/i) || q.match(/^(\d+)$/);
@@ -95,10 +97,11 @@ export function searchStars(query: string, limit = 10): SearchResult[] {
 
     // Match by proper name
     if (star.name) {
-      const n = star.name.toLowerCase();
+      const n = foldText(star.name);
       if (n === q) score = 100;
       else if (n.startsWith(q)) score = 80;
       else if (n.includes(q)) score = 60;
+      else if (words.length > 1 && includesEveryWord(n, words)) score = 55;
 
       if (score > 0) {
         label = starLabel(star);
@@ -107,8 +110,8 @@ export function searchStars(query: string, limit = 10): SearchResult[] {
 
     // Match by Bayer designation
     if (score === 0 && star.desig) {
-      const d = star.desig.toLowerCase();
-      const full = star.constellation ? `${star.desig} ${star.constellation}`.toLowerCase() : d;
+      const d = foldText(star.desig);
+      const full = star.constellation ? foldText(`${star.desig} ${star.constellation}`) : d;
 
       if (full.startsWith(q) || d.startsWith(q)) score = 50;
       else if (full.includes(q) || d.includes(q)) score = 30;
@@ -120,7 +123,7 @@ export function searchStars(query: string, limit = 10): SearchResult[] {
 
     // Match by Flamsteed designation (e.g. "47 UMa")
     if (score === 0 && star.flam && star.constellation) {
-      const flamFull = `${star.flam} ${star.constellation}`.toLowerCase();
+      const flamFull = foldText(`${star.flam} ${star.constellation}`);
       if (flamFull.startsWith(q)) score = 45;
       else if (flamFull.includes(q)) score = 25;
 
@@ -131,7 +134,7 @@ export function searchStars(query: string, limit = 10): SearchResult[] {
 
     // Match by constellation
     if (score === 0 && star.constellation) {
-      if (star.constellation.toLowerCase().startsWith(q)) {
+      if (foldText(star.constellation).startsWith(q)) {
         score = 20;
         label = starLabel(star);
       }
@@ -179,15 +182,30 @@ function dsoLabel(dso: DSO): string {
  * "PK 217+14  1". Collapsing both to "pk217+141" lets either form match.
  */
 function normCatId(s: string): string {
-  return s.toLowerCase().replace(/[\s.]+/g, '');
+  return foldText(s).replace(/[\s.]+/g, '');
 }
 
-/** How well an object matches a search (lower-cased `q`, and `qId` as {@link normCatId} reads it); 0 when it does not. */
-function dsoMatchScore(dso: DSO, q: string, qId: string): number {
+/** Each object's name as {@link foldText} reads it, with the name it was folded from (it changes with the language). */
+const foldedNames = new WeakMap<DSO, { name: string; folded: string }>();
+function foldedName(dso: DSO): string {
+  const name = dso.displayName ?? '';
+  let cached = foldedNames.get(dso);
+  if (cached?.name !== name) {
+    cached = { name, folded: foldText(name) };
+    foldedNames.set(dso, cached);
+  }
+  return cached.folded;
+}
+
+/**
+ * How well an object matches a search (`q` as {@link foldText} reads it, `qId` as {@link normCatId} reads it, `words`
+ * its words); 0 when it does not.
+ */
+function dsoMatchScore(dso: DSO, q: string, qId: string, words: readonly string[]): number {
   // Normalize the id the same way as the query so id comparisons are symmetric
   // (an id carrying a dot, e.g. "PK"-style, still matches its dot-stripped query).
   const idNorm = normCatId(dso.id);
-  const nameLower = dso.displayName ? dso.displayName.toLowerCase() : '';
+  const nameLower = foldedName(dso);
   // Check all catalog aliases (e.g. NGC1976 and LBN974 both find M42, and
   // Barnard33 finds IC434). Distinguish exact from prefix: an exact alias is
   // the precise designation the user typed and must rank with an exact id.
@@ -208,6 +226,8 @@ function dsoMatchScore(dso: DSO, q: string, qId: string): number {
   if (nameLower && nameLower.includes(q)) return 40;
   // 7. Partial ID match (e.g. "ngc70" matches "NGC7000")
   if (idNorm.includes(qId)) return 30;
+  // 8. Name holds every word, each on its own ("nebuleuse amerique" finds "Nébuleuse de l'Amérique du Nord")
+  if (words.length > 1 && includesEveryWord(nameLower, words)) return 20;
   return 0;
 }
 
@@ -217,16 +237,17 @@ export function searchDSOs(query: string, limit = 10): DSOSearchResult[] {
   // The typed text, and its reading with a mistyped catalogue prefix corrected ("ngv7000" → "ngc7000"): an object
   // takes the better score of the two.
   const queries = dsoQueryVariants(query).map((variant) => {
-    const q = normalizeGreekLetters(variant).toLowerCase().trim();
+    const q = foldText(normalizeGreekLetters(variant)).trim();
     // Match catalog ids space- and dot-insensitively: "barnard 33", "ngc 1976",
     // "m 42" and "PK 217+14.1" resolve like "barnard33", "pk217+141", etc.
-    return { q, qId: normCatId(q) };
+    return { q, qId: normCatId(q), words: foldedWords(q) };
   });
   const results: DSOSearchResult[] = [];
 
   for (const dso of getDSOs()) {
     let score = 0;
-    for (const { q, qId } of queries) score = Math.max(score, dsoMatchScore(dso, q, qId));
+    for (const { q, qId, words } of queries)
+      score = Math.max(score, dsoMatchScore(dso, q, qId, words));
 
     if (score > 0) {
       // Brightness boost — capped below the 10-point tier gap so an exact match

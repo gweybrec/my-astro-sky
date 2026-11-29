@@ -439,6 +439,17 @@ describe('filterCatalogEntries()', () => {
     const named = filterCatalogEntries(entries(), 'all', entries()[0].dso.displayName.slice(0, 5));
     expect(named.map((e) => e.dso.id)).toContain(entries()[0].dso.id);
   });
+
+  it('finds a name by its words typed in any order, without accents', () => {
+    const first = entries()[0].dso;
+    const reversed = first.displayName.split(' ').reverse().join(' ');
+    const shown = filterCatalogEntries(
+      entries(),
+      'all',
+      reversed.normalize('NFD').replace(/[̀-ͯ]/g, ''),
+    );
+    expect(shown.map((e) => e.dso.id)).toEqual([first.id]);
+  });
 });
 
 describe('sortCatalogEntries()', () => {

@@ -20,6 +20,33 @@ function makePhoto(overrides: Partial<Photo> = {}): Photo {
 }
 
 describe('buildPhotoQueryMatches', () => {
+  it('ignores accents and ligatures in the query and the photo', () => {
+    const photo = makePhoto({
+      originalName: 'Cœur.jpg',
+      dsoIds: [],
+      labels: ['nébuleuse'],
+      pointsOfInterest: [],
+      notes: '',
+    });
+    expect(buildPhotoQueryMatches([photo], 'coeur')).toHaveLength(1);
+    const [match] = buildPhotoQueryMatches([photo], 'Nebuleuse');
+    expect(match.matchingLabels).toEqual(['nébuleuse']);
+  });
+
+  it('matches every word of the query on its own, in any order, inside one field', () => {
+    const photo = makePhoto({
+      originalName: 'Orion_2024-01_stack.jpg',
+      dsoIds: [],
+      labels: ['north america'],
+      notes: '',
+    });
+    expect(buildPhotoQueryMatches([photo], 'stack orion')).toHaveLength(1);
+    expect(buildPhotoQueryMatches([photo], 'america north')[0].matchingLabels).toEqual([
+      'north america',
+    ]);
+    expect(buildPhotoQueryMatches([photo], 'orion america')).toEqual([]);
+  });
+
   it('returns empty list for empty query', () => {
     const matches = buildPhotoQueryMatches([makePhoto()], '   ');
     expect(matches).toEqual([]);

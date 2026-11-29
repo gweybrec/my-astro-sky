@@ -1,6 +1,7 @@
 import type { DSO, DSOType, DSOUserOverride, PhotoCorrespondence, Point } from '../types';
 import { invalidateProjections } from '../projection';
 import { fitPhotoSkyModel, type PhotoSkyModel } from '../photo-sky-model';
+import { foldText, foldedWords, includesEveryWord } from '../text-fold';
 
 const dsos: DSO[] = [];
 const dsoById = new Map<string, DSO>();
@@ -529,19 +530,21 @@ export function listCatalogEntries(
   return entries;
 }
 
-const compactQuery = (s: string) => s.toLowerCase().replace(/[\s-]+/g, '');
+const compactQuery = (s: string) => foldText(s).replace(/[\s-]+/g, '');
 
 /**
  * The entries to show: by `show`, then by the search text, matched against the designation and the object's other
- * ids (spaces and dashes ignored, so "ngc 7000" finds NGC7000) and against its name in the language.
+ * ids (spaces and dashes ignored, so "ngc 7000" finds NGC7000) and against its name in the language (case, accents
+ * and ligatures ignored, so "coeur" finds "Cœur"; each word on its own, in any order).
  */
 export function filterCatalogEntries(
   entries: readonly CatalogEntry[],
   show: CatalogEntryShow,
   query: string,
 ): CatalogEntry[] {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query.trim());
   const qc = compactQuery(q);
+  const words = foldedWords(q);
   return entries.filter((e) => {
     if (show === 'missing' && e.photographed) return false;
     if (show === 'photographed' && !e.photographed) return false;
@@ -549,7 +552,7 @@ export function filterCatalogEntries(
     return (
       e.dso.catalogs.some((id) => compactQuery(id).includes(qc)) ||
       compactQuery(e.designation).includes(qc) ||
-      (e.dso.displayName ?? '').toLowerCase().includes(q)
+      includesEveryWord(foldText(e.dso.displayName ?? ''), words)
     );
   });
 }

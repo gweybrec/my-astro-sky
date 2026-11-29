@@ -5,6 +5,7 @@
  */
 import { DomainError } from '../domain/errors';
 import type { DeepStar, NearbyStarsQuery, StarSearchResult } from '../domain/stars';
+import { foldText, foldedWords, includesEveryWord } from '../text-fold';
 
 /** The stars, sorted by magnitude (brightest first), or a function that returns them. */
 export type StarCatalogSource =
@@ -114,7 +115,8 @@ export function createStarSearchService(deps: StarSearchServiceDeps): StarSearch
       const max = clampLimit(limit, 10, 50);
       if (typeof query !== 'string' || query.length < 1) return [];
 
-      const q = normalizeGreekLetters(query).toLowerCase().trim();
+      const q = foldText(normalizeGreekLetters(query)).trim();
+      const words = foldedWords(q);
 
       // Direct HIP lookup
       const hipMatch = q.match(/^hip\s*(\d+)$/i) || q.match(/^(\d+)$/);
@@ -129,16 +131,17 @@ export function createStarSearchService(deps: StarSearchServiceDeps): StarSearch
 
         // Match by proper name
         if (star.name) {
-          const n = star.name.toLowerCase();
+          const n = foldText(star.name);
           if (n === q) score = 100;
           else if (n.startsWith(q)) score = 80;
           else if (n.includes(q)) score = 60;
+          else if (words.length > 1 && includesEveryWord(n, words)) score = 55;
         }
 
         // Match by Bayer designation
         if (score === 0 && star.desig) {
-          const d = star.desig.toLowerCase();
-          const full = star.constellation ? `${star.desig} ${star.constellation}`.toLowerCase() : d;
+          const d = foldText(star.desig);
+          const full = star.constellation ? foldText(`${star.desig} ${star.constellation}`) : d;
 
           if (full.startsWith(q) || d.startsWith(q)) score = 50;
           else if (full.includes(q) || d.includes(q)) score = 30;
@@ -146,14 +149,14 @@ export function createStarSearchService(deps: StarSearchServiceDeps): StarSearch
 
         // Match by Flamsteed designation
         if (score === 0 && star.flam && star.constellation) {
-          const flamFull = `${star.flam} ${star.constellation}`.toLowerCase();
+          const flamFull = foldText(`${star.flam} ${star.constellation}`);
           if (flamFull.startsWith(q)) score = 45;
           else if (flamFull.includes(q)) score = 25;
         }
 
         // Match by constellation
         if (score === 0 && star.constellation) {
-          if (star.constellation.toLowerCase().startsWith(q)) {
+          if (foldText(star.constellation).startsWith(q)) {
             score = 20;
           }
         }

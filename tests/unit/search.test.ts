@@ -490,6 +490,59 @@ describe('searchDSOs()', () => {
     expect(searchDSOs('Xyz123')[0].label).toBe('Xyz123 (dso.types.PN)');
     mockGetDSOs.mockReturnValue(TEST_DSOS);
   });
+
+  it('finds a name typed without its accents or ligatures, with the same score', () => {
+    const heart: DSO = {
+      ...N2024,
+      id: 'IC1805',
+      catalogs: ['IC1805'],
+      displayName: 'Nébuleuse du Cœur',
+    };
+    mockGetDSOs.mockReturnValue([...TEST_DSOS, heart]);
+    const exact = searchDSOs('Nébuleuse du Cœur')[0];
+    expect(exact.dso.id).toBe('IC1805');
+    for (const typed of ['nebuleuse du coeur', 'NEBULEUSE DU COEUR', 'nébuleuse du cœur']) {
+      expect(searchDSOs(typed)[0].score).toBe(exact.score);
+    }
+    for (const typed of ['coeur', 'cœur', 'Coeur', 'nebuleuse', 'nèbuleuse']) {
+      expect(searchDSOs(typed).map((r) => r.dso.id)).toContain('IC1805');
+    }
+    expect(searchDSOs('coeurs')).toEqual([]);
+    mockGetDSOs.mockReturnValue(TEST_DSOS);
+  });
+
+  it('finds a name holding every typed word, in any order, below a name holding the whole text', () => {
+    const america: DSO = {
+      ...N2024,
+      id: 'NGC7000',
+      catalogs: ['NGC7000'],
+      displayName: "Nébuleuse de l'Amérique du Nord",
+    };
+    mockGetDSOs.mockReturnValue([...TEST_DSOS, america]);
+    for (const typed of ['nebuleuse amerique', 'nord amerique', 'Amérique  NÉBULEUSE']) {
+      expect(searchDSOs(typed).map((r) => r.dso.id)).toEqual(['NGC7000']);
+    }
+    expect(searchDSOs('amerique nebuleuse')[0].score).toBeLessThan(
+      searchDSOs("de l'amerique")[0].score,
+    );
+    expect(searchDSOs('nebuleuse europe')).toEqual([]);
+    mockGetDSOs.mockReturnValue(TEST_DSOS);
+  });
+
+  it('follows a name that changes with the language', () => {
+    const heart: DSO = {
+      ...N2024,
+      id: 'IC1805',
+      catalogs: ['IC1805'],
+      displayName: 'Nébuleuse du Cœur',
+    };
+    mockGetDSOs.mockReturnValue([heart]);
+    expect(searchDSOs('coeur')).toHaveLength(1);
+    heart.displayName = 'Heart Nebula';
+    expect(searchDSOs('coeur')).toEqual([]);
+    expect(searchDSOs('heart')).toHaveLength(1);
+    mockGetDSOs.mockReturnValue(TEST_DSOS);
+  });
 });
 
 // ─── getDSOTypeName ───────────────────────────────────────────────────────────

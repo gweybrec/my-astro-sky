@@ -1,6 +1,7 @@
 import type { Photo, PointOfInterest } from './types';
 import { DSO_CATALOGS_ALL, sortDsoIdsByImportance, type DSOCatalog } from './catalog/dso-registry';
 import { dsoQueryVariants } from './dso-query';
+import { foldText, foldedWords, includesEveryWord } from './text-fold';
 
 export interface PhotoQueryMatch {
   photo: Photo;
@@ -10,22 +11,23 @@ export interface PhotoQueryMatch {
 }
 
 export function buildPhotoQueryMatches(photos: Photo[], query: string): PhotoQueryMatch[] {
-  const q = query.trim().toLowerCase();
+  const q = foldText(query.trim());
   if (!q) return [];
+  // Names, labels, points of interest and notes hold every word, each on its own and in any order.
+  const words = foldedWords(q);
+  const holdsWords = (text: string) => includesEveryWord(foldText(text), words);
 
   // The objects are matched with a mistyped catalogue prefix corrected too ("ngv7000" finds NGC7000).
   const objectQueries = dsoQueryVariants(q);
   const matches: PhotoQueryMatch[] = [];
   for (const photo of photos) {
     const matchingDsoIds = photo.dsoIds.filter((id) =>
-      objectQueries.some((oq) => id.toLowerCase().includes(oq)),
+      objectQueries.some((oq) => foldText(id).includes(oq)),
     );
-    const matchingLabels = photo.labels.filter((label) => label.toLowerCase().includes(q));
-    const matchingPois = (photo.pointsOfInterest ?? []).filter((poi) =>
-      poi.name.toLowerCase().includes(q),
-    );
-    const matchesName = photo.originalName.toLowerCase().includes(q);
-    const matchesNotes = photo.notes.toLowerCase().includes(q);
+    const matchingLabels = photo.labels.filter(holdsWords);
+    const matchingPois = (photo.pointsOfInterest ?? []).filter((poi) => holdsWords(poi.name));
+    const matchesName = holdsWords(photo.originalName);
+    const matchesNotes = holdsWords(photo.notes);
 
     if (
       !matchesName &&

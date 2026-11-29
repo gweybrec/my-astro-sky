@@ -531,12 +531,23 @@ describe('matchesTargetQuery', () => {
 
   it('matches the name without accents or case, the designations and the constellation', () => {
     expect(matchesTargetQuery(target, '')).toBe(true);
-    expect(matchesTargetQuery(target, 'nebuleuse amerique')).toBe(false);
     expect(matchesTargetQuery(target, 'NEBULEUSE')).toBe(true);
     expect(matchesTargetQuery(target, 'ngc 7000')).toBe(true);
     expect(matchesTargetQuery(target, 'c20')).toBe(true);
     expect(matchesTargetQuery(target, 'cyg')).toBe(true);
     expect(matchesTargetQuery(target, 'M31')).toBe(false);
+  });
+
+  it('matches each typed word of the name on its own, in any order', () => {
+    expect(matchesTargetQuery(target, 'nebuleuse amerique')).toBe(true);
+    expect(matchesTargetQuery(target, 'nord  Amérique')).toBe(true);
+    expect(matchesTargetQuery(target, 'nebuleuse europe')).toBe(false);
+  });
+
+  it('reads a ligature typed as two letters', () => {
+    const heart = dso('IC1805', { displayName: 'Nébuleuse du Cœur', catalogs: ['IC1805'] });
+    expect(matchesTargetQuery(heart, 'coeur')).toBe(true);
+    expect(matchesTargetQuery(heart, 'du cœur')).toBe(true);
   });
 
   it('formats a local time on the 24-hour clock', () => {
