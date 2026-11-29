@@ -37,6 +37,15 @@ import { isDatabaseUpdateError } from '@myastrosky/core/db/schema';
 import { backupFileName } from '@myastrosky/core/domain/backup';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// Unpackaged (`npm run electron:dev`), the app would share the installed app's folder (named after
+// productName): its encryption key, logs and single-instance lock. Give it a folder of its own, before
+// anything reads that path.
+if (!app.isPackaged) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'MyAstroSky-dev'));
+  app.setPath('crashDumps', path.join(app.getPath('userData'), 'Crashpad'));
+}
+
 const SETTINGS_KEY_FILE = 'settings-encryption-key.bin';
 
 function isValidKeyBase64(value: string): boolean {
@@ -261,6 +270,15 @@ async function main() {
     process.env.PUBLIC_DATA_DIR = distDataDir;
     process.env.STAR_CATALOG_PATH = path.join(distDataDir, 'stars.14.json');
     process.env.RESOURCES_DIR = path.join(appPath, 'resources');
+  } else {
+    // Unpackaged (`npm run electron:dev`): the server code runs from .vite/build, where its own defaults
+    // ("one folder up") would look inside .vite/. Use the development data and files of the repository.
+    const root = app.getAppPath();
+    process.env.DB_PATH ??= path.join(root, 'data.db');
+    process.env.UPLOADS_DIR ??= path.join(root, 'uploads');
+    process.env.RESOURCES_DIR ??= path.join(root, 'resources');
+    process.env.DIST_DIR ??= path.join(root, 'dist');
+    process.env.PUBLIC_DATA_DIR ??= path.join(root, 'public', 'data');
   }
 
   // Dynamic import AFTER env vars are set — static ESM imports are hoisted and

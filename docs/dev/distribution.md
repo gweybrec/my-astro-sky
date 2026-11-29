@@ -151,6 +151,10 @@ Important limitation (expected behavior):
 - In browser/web deployments (Docker, Node.js server, hosted URL), this action is intentionally unavailable and this is **not a bug**.
 - Reason: opening a local OS folder requires Electron desktop APIs, which are not present in standard browsers.
 
+### Running the desktop app in development
+
+`npm run electron:dev` builds the page into `dist/` and starts the desktop app without packaging it: it uses the development data (`./data.db`, `uploads/`), its own app folder (`%APPDATA%\MyAstroSky-dev` on Windows, for its encryption key, logs and single-instance lock) and the first free port above 3002, so it never touches the installed app's data and runs beside it. Forge rebuilds the main process when a file in `electron/` or `server/` changes, but does not restart it: type `rs` in its terminal, or run the command again. A change to the page also needs the command again. Pass files after `--` to test "Open with": `npm run electron:dev -- -- C:\photos\M31.fit`.
+
 ### Building the packages
 
 End-user download, install, and uninstall steps live in [Installing MyAstroSky](/user/installing-app.md) — this section is about producing the packages, for whoever cuts a release.
