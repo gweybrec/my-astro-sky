@@ -107,8 +107,8 @@ ESLint (flat config, `eslint.config.js`) + Prettier (`.prettierrc.json`).
 ```bash
 npm run lint          # ESLint over the repo — CAN fail, see below
 npm run lint:fix      # ESLint with --fix
-npm run format        # Prettier --write (format everything)
-npm run format:check  # Prettier --check (CI gate; must pass)
+npm run format        # Prettier --write on the repo's files (local untracked folders untouched)
+npm run format:check  # Prettier --check on the repo's files, new ones included (CI gate)
 ```
 
 **Warn-only convention — and its limit.** Every rule the project configures itself in

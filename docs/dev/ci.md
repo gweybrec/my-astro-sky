@@ -21,7 +21,7 @@ All workflows live in `.github/workflows/`. They are independent — each serves
    `npm run typecheck:mobile` (`vue-tsc --noEmit -p apps/mobile/tsconfig.json`) type-checks the phone app (`apps/mobile`)
 5. `cmp public/icon.png docs/icon.png` — **blocking**: `docs/icon.png` is a committed copy kept in sync by `npm run generate-icons` (see [Building the packages](distribution.md#building-the-packages)); this catches drift since the workflow-free GitHub Pages docs site can't regenerate it at deploy time
 6. `npm run lint` (`eslint .`) — **blocking for errors only**: the rules `eslint.config.js` sets itself are `warn` and only show in the log, but the rules inherited from the `recommended` presets (`js`, `tseslint`, `vue`) keep `error` and fail the step (see `eslint.config.js` and `CLAUDE.md`)
-7. `npm run format:check` (`prettier --check .`) — **blocking**: fails if any file isn't Prettier-formatted
+7. `npm run format:check` (`scripts/prettier-repo.mjs`: Prettier over the tracked files plus new files in folders that already hold tracked files) — **blocking**: fails if any file isn't Prettier-formatted
 8. `node apps/mobile/scripts/check-no-nudges.mjs` and `node apps/mobile/scripts/check-sheets.mjs` — **blocking**: the phone app's style rules (no pixel nudges or raw sizes in `apps/mobile/src`; every sheet is a `PhoneSheet` or `PhoneMapSheet`)
 9. `npx vite build` — verifies the desktop frontend bundles without errors
 10. `npm run mobile:build` — verifies the phone app's production bundle (`vite build apps/mobile`, after copying the bundled data)
