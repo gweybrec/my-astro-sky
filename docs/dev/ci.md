@@ -52,7 +52,7 @@ This workflow does **not** build or run Electron or the Android project (Gradle)
 
 **Steps:**
 
-1. `docker/setup-buildx-action` + `docker/build-push-action` — build the image (`load: true`) with GitHub Actions layer cache (`cache-from`/`cache-to: type=gha`). Cold builds take a few minutes (two `npm ci` passes + native `better-sqlite3`/`sharp` rebuild + `vite build`); cached runs are much faster.
+1. `docker/setup-buildx-action` + `docker/build-push-action` — build the image (`load: true`) with GitHub Actions layer cache (`cache-from`/`cache-to: type=gha`). Cold builds take a few minutes (two `npm ci --ignore-scripts` passes + `vite build`; `better-sqlite3` and `sharp` use their prebuilt binaries, so the image has no compiler); cached runs are much faster.
 2. **Smoke test** — `docker run` the image, poll `GET /api/config` until healthy, then hit `GET /api/telescopes`. `/api/config` proves the server booted; `/api/telescopes` returns the built-in gear catalog read from `resources/*.json` at startup, proving the Dockerfile wired up `RESOURCES_DIR` (and, alongside `PUBLIC_DATA_DIR` / `STAR_CATALOG_PATH`, the catalog assets). On failure the container logs are dumped.
 
 This guards the **recommended self-hosting path** (walkthrough in [installing-app.md](/user/installing-app.md#self-hosting-for-a-group-docker), operator reference in [distribution.md](/dev/distribution.md#option-4--self-hosted-docker-share-via-url)). It exists because the Dockerfile previously rotted unnoticed — nothing in CI ever built it.

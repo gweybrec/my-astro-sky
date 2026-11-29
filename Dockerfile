@@ -13,7 +13,10 @@ COPY package.json package-lock.json* ./
 COPY packages/ packages/
 # The phone app's workspace: only its package.json, so that the lockfile matches and `npm ci` works.
 COPY apps/mobile/package.json apps/mobile/package.json
-RUN npm ci
+# No install scripts: `vite build` needs none, and `npm ci` would otherwise compile
+# better-sqlite3 from source (it ignores the package's `gypfile: false`), which needs a
+# compiler this image does not have.
+RUN npm ci --ignore-scripts
 
 # Everything Vite needs to build the frontend bundle.
 COPY index.html vite.config.ts uno.config.ts tsconfig.json ./
@@ -25,12 +28,6 @@ RUN npx vite build
 # --- Production stage ---
 FROM node:24-slim AS production
 
-# better-sqlite3 and sharp may need build tools for native compilation when no
-# prebuilt binary matches this platform.
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 make g++ \
-  && rm -rf /var/lib/apt/lists/*
-
 WORKDIR /app
 
 COPY package.json package-lock.json* ./
@@ -39,14 +36,14 @@ COPY package.json package-lock.json* ./
 COPY packages/ packages/
 COPY apps/mobile/package.json apps/mobile/package.json
 
-# Install runtime deps only, skipping install scripts of dependencies; the
-# native modules are then built explicitly with `npm rebuild`. The phone app's
+# Install runtime deps only, skipping install scripts of dependencies: the native modules
+# need no build step, better-sqlite3 ships its Linux binaries in its own prebuilds/ folder
+# and sharp gets them from its @img/sharp-linux-* packages. The phone app's
 # workspace (apps/mobile: Ionic, Capacitor) is left out, and so is packages/render (the
 # sky map's canvas drawing, already in the frontend bundle; the server never imports it).
 RUN npm ci --omit=dev --ignore-scripts --include-workspace-root \
     --workspace=packages/core --workspace=packages/backend-local \
-    --workspace=packages/backend-http --workspace=packages/app-state \
-  && npm rebuild better-sqlite3 sharp
+    --workspace=packages/backend-http --workspace=packages/app-state
 
 # The server runs as TypeScript via tsx (no transpile step). tsx is declared as a
 # runtime dependency so it is present after `npm ci --omit=dev`.
