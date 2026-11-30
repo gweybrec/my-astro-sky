@@ -3,14 +3,10 @@ import { configureStorage, createMemoryStore, storage } from '@myastrosky/core/p
 import {
   TARGETS_PREFS_KEY,
   formatDms,
-  formatLatLon,
   isValidLatLon,
   parseDms,
   parseCoordinate,
   readExactObserverLocation,
-  readObserverLocation,
-  readTargetsLocation,
-  roundCoordinate,
   writeObserverLocation,
 } from '@myastrosky/core/observer-location';
 import {
@@ -44,9 +40,6 @@ describe('observer location', () => {
     expect(isValidLatLon(48.58, 7.75)).toBe(true);
     expect(isValidLatLon(91, 0)).toBe(false);
     expect(isValidLatLon(0, -181)).toBe(false);
-    expect(roundCoordinate(48.5849)).toBe(48.58);
-    expect(formatLatLon({ lat: 48.58, lon: 7.75 })).toBe('48.58, 7.75');
-    expect(formatLatLon({ lat: null, lon: null })).toBe('');
   });
 
   it('converts degrees, minutes and seconds both ways', () => {
@@ -88,7 +81,7 @@ describe('observer location', () => {
       lat: 48.58,
       lon: 7.75,
     });
-    expect(readObserverLocation()).toEqual({ lat: 48.58, lon: 7.75 });
+    expect(readExactObserverLocation()).toEqual({ lat: 48.58, lon: 7.75 });
   });
 
   it('creates preferences the desktop accepts (with a setupId) and turns local sky off without a location', () => {
@@ -98,18 +91,13 @@ describe('observer location', () => {
     expect(JSON.parse(storage().get('sky-time-settings')!).localSkyMode).toBe(false);
   });
 
-  it('gives every reader the location rounded to 2 decimals, and the exact one only when asked', () => {
+  it('reads the single location of before exactly, else the sky map one', () => {
     const lat = 48 + 35 / 60;
     storage().set(TARGETS_PREFS_KEY, JSON.stringify({ setupId: null, lat, lon: -0.5 }));
-    expect(readObserverLocation()).toEqual({ lat: 48.58, lon: -0.5 });
-    expect(readTargetsLocation()).toEqual({ lat: 48.58, lon: -0.5 });
     expect(readExactObserverLocation()).toEqual({ lat, lon: -0.5 });
-    expect(formatLatLon({ lat, lon: 7.7512 })).toBe('48.58, 7.75');
-  });
-
-  it('falls back to the sky map location', () => {
+    storage().remove(TARGETS_PREFS_KEY);
     storage().set('sky-time-settings', JSON.stringify({ lat: 10, lon: 20 }));
-    expect(readObserverLocation()).toEqual({ lat: 10, lon: 20 });
+    expect(readExactObserverLocation()).toEqual({ lat: 10, lon: 20 });
   });
 });
 
@@ -181,6 +169,32 @@ describe('backup selection', () => {
         new Set(['a', 'b']),
       ),
     ).toBe(5);
+  });
+
+  it('asks for the observatories only when ticked, and restores them only when the backup has some', () => {
+    const flags = {
+      dsoOverrides: false,
+      customGear: false,
+      setups: false,
+      poiCategories: false,
+      skyRegions: false,
+      plans: false,
+      shortcuts: false,
+    };
+    expect(buildExportOptions(flags, 0).includeObservatories).toBe(false);
+    expect(buildExportOptions({ ...flags, observatories: true }, 0).includeObservatories).toBe(
+      true,
+    );
+    expect(canExport({ ...flags, observatories: true }, 0)).toBe(true);
+    const p = preview({ hasObservatories: true });
+    expect(canImport(p, sel())).toBe(false);
+    expect(canImport(p, sel({ importObservatories: true }))).toBe(true);
+    expect(buildImportOptions(p, sel({ importObservatories: true })).importObservatories).toBe(
+      true,
+    );
+    expect(
+      buildImportOptions(preview(), sel({ importObservatories: true })).importObservatories,
+    ).toBe(false);
   });
 
   it('locks a setup a ticked plan needs, and asks a choice for a different one', () => {

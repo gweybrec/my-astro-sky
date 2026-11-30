@@ -9,14 +9,6 @@ import {
   type SkyTimeSettings,
 } from '@myastrosky/core/sky-time-settings';
 import { twilightWindow } from '@myastrosky/core/astro-time';
-import { readTargetsLocation } from '@myastrosky/core/observer-location';
-
-// Read-only, one-shot default seed for the location fields — see seedLocationIfNeeded().
-// This store never writes back to the Targets preferences, so the two locations can diverge after the first seed.
-function seedLocationFromTargetsPrefs(): { lat: number | null; lon: number | null } {
-  return readTargetsLocation();
-}
-
 // Coarse cadence: Moon/horizon motion is slow, so this only needs to be smooth enough
 // for a readout, not a 60fps animation.
 const TICK_MS = 500;
@@ -32,6 +24,7 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
   const simDate = ref<Date>(new Date(s.simDateISO));
   const lat = ref<number | null>(s.lat);
   const lon = ref<number | null>(s.lon);
+  const observatoryId = ref<string | null>(s.observatoryId ?? null);
   const timeRateIndex = ref(s.timeRateIndex);
   const timeRateSign = ref<1 | -1>(s.timeRateSign);
   const paused = ref(s.paused);
@@ -49,7 +42,6 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
   );
   const showTrajectory = ref(s.showTrajectory);
 
-  let hasSeededLocation = lat.value !== null || lon.value !== null;
   // Reset every fresh page load/app launch (module-scope-per-store-instance, not persisted) —
   // see activateDateMode() below for why the very first date-mode activation of a session is
   // special-cased to a clean "now, 1x" baseline rather than resuming stale persisted state.
@@ -71,6 +63,7 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
       simDateISO: simDate.value.toISOString(),
       lat: lat.value,
       lon: lon.value,
+      observatoryId: observatoryId.value,
       timeRateIndex: timeRateIndex.value,
       timeRateSign: timeRateSign.value,
       paused: paused.value,
@@ -190,10 +183,16 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
     if ((newLat === null || newLon === null) && localSkyWanted.value) localSkyWanted.value = false;
     lat.value = newLat;
     lon.value = newLon;
-    hasSeededLocation = true;
     canvasStore.skyMap?.setObserverLocation(newLat, newLon);
     if (localSkyMode.value !== localBefore) applyLocalSky();
     persist();
+  }
+
+  /** Sees the sky from an observatory: its id is remembered and its position becomes the map's (null: none). */
+  function setObservatory(site: { id: string; lat: number; lon: number } | null) {
+    observatoryId.value = site?.id ?? null;
+    if (site) setLocation(site.lat, site.lon);
+    else persist();
   }
 
   /**
@@ -218,23 +217,6 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
     canvasStore.skyMap?.setLocalSkyMode(localSkyMode.value);
     ov?.setBorderParams(displayStore.hemisphere, displayStore.borderLatDeg);
     ov?.updateTransforms();
-  }
-
-  /**
-   * Pre-fills lat/lon from the Targets tab's saved location, once, the first time the
-   * location popover is opened with nothing set yet. Read-only, one-shot — this feature
-   * does not stay in sync with Targets afterwards.
-   */
-  function seedLocationIfNeeded() {
-    if (hasSeededLocation) return;
-    hasSeededLocation = true;
-    const seeded = seedLocationFromTargetsPrefs();
-    if (seeded.lat !== null || seeded.lon !== null) {
-      lat.value = seeded.lat;
-      lon.value = seeded.lon;
-      canvasStore.skyMap?.setObserverLocation(lat.value, lon.value);
-      persist();
-    }
   }
 
   function setShowMoon(v: boolean) {
@@ -396,7 +378,8 @@ export const useSkyTimeStore = defineStore('sky-time', () => {
     setSimDate,
     stepSimDate,
     setLocation,
-    seedLocationIfNeeded,
+    observatoryId,
+    setObservatory,
     setShowMoon,
     setShowSun,
     setShowPlanets,

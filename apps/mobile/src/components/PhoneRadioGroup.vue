@@ -5,7 +5,8 @@ import { IonRadio, IonRadioGroup } from '@ionic/vue';
 // the whole row is the tap target, and a tap reports `pick` even on the row already chosen. Nothing is chosen while
 // `modelValue` is undefined.
 defineProps<{
-  options: readonly { value: V; label: string }[];
+  /** `sub`: a second line under the name (an observatory's position). */
+  options: readonly { value: V; label: string; sub?: string }[];
   /** The accessible name of the group (the item the choice is about). */
   label?: string;
 }>();
@@ -31,6 +32,7 @@ const emit = defineEmits<{ pick: [value: V] }>();
     >
       <span class="mob-row-body">
         <span class="mob-row-title mob-row-title--wrap m-body">{{ o.label }}</span>
+        <span v-if="o.sub" class="mob-row-sub m-secondary">{{ o.sub }}</span>
       </span>
     </IonRadio>
   </IonRadioGroup>

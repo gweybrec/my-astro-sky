@@ -20,6 +20,8 @@ import { getGearSetups, getPhotos } from '@myastrosky/app-state/api';
 import { useHorizonProfileStore } from '@myastrosky/app-state/stores/horizon-profile';
 import { usePlansStore } from '@myastrosky/app-state/stores/plans';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { withObservatoryPlace } from '@myastrosky/core/observatory-site';
 import { catalogsReady } from '../catalogs';
 import { targetCard } from '../target-card';
 import { useErrorToast } from '../composables/useErrorToast';
@@ -65,6 +67,16 @@ const plans = usePlansStore();
 const { showError, showNotice } = useErrorToast();
 const horizonStore = useHorizonProfileStore();
 const regionsStore = useSkyRegionsStore();
+const observatories = useObservatoriesStore();
+/** The observatory searched from (the plan's, else the Targets' one): its horizon and its observable sky. */
+const observatory = computed(() =>
+  searchPrefs.value.observatoryId
+    ? observatories.byId.get(searchPrefs.value.observatoryId)
+    : undefined,
+);
+const searchHorizon = computed(() =>
+  observatory.value ? horizonStore.profileFor(observatory.value.id) : horizonStore.profile,
+);
 
 /** Rows drawn at first, and added each time the list is scrolled to its end (the search can find thousands). */
 const CHUNK = 15;
@@ -97,15 +109,29 @@ let lastSettingsKey = '';
 /** Counts the searches: one that a newer search started after writes nothing when it ends. */
 let searchRun = 0;
 
+/**
+ * No observatory to search from: the list when there are some to choose from, else the editor of a new one, which then
+ * becomes the search's (or the plan's).
+ */
+function chooseObservatory() {
+  if (observatories.observatories.length > 0) void router.push('/settings/observatories');
+  else if (planId.value) void router.push(`/settings/observatories/new?plan=${planId.value}`);
+  else void router.push('/settings/observatories/new?targets=1');
+}
+
 /** The plan the list adds to, when it was opened from one. */
 const planId = computed(() => (route.params.id ? String(route.params.id) : null));
 const plan = computed(() =>
   planId.value ? plans.plans.find((p) => p.id === planId.value) : undefined,
 );
-/** What the search reads: the Cibles settings, with the plan's place, night and setup over them. */
-const searchPrefs = computed(() =>
-  plan.value ? planSearchPrefs({ ...targetsPrefs }, plan.value) : { ...targetsPrefs },
-);
+/**
+ * What the search reads: the Cibles settings, with the plan's place, night and setup over them, and the position of
+ * the observatory searched from (the settings keep a copy of it).
+ */
+const searchPrefs = computed(() => {
+  const own = withObservatoryPlace({ ...targetsPrefs }, observatories.byId);
+  return plan.value ? planSearchPrefs(own, plan.value) : own;
+});
 
 // In landscape the plan's title bar holds the search too (one bar, as the landscape board draws it).
 const landscape = useLandscape();
@@ -182,6 +208,7 @@ async function loadOnce() {
       getCameras(),
       getAccessories(),
       regionsStore.ensureLoaded(),
+      observatories.ensureLoaded(),
     ]);
     gear.value = { setups, telescopes, cameras, accessories };
     if (!setups.some((s) => s.id === targetsPrefs.setupId) && setups.length > 0) {
@@ -215,7 +242,8 @@ async function runSearch() {
     inputs,
     gear.value.setups,
     nightISO.value,
-    horizonStore.profile ? 1 : 0,
+    searchHorizon.value ? 1 : 0,
+    observatory.value?.skyRegionId ?? null,
     regionsStore.regions,
   ]);
   const key = JSON.stringify([settingsKey, photographedIds ? [...photographedIds].sort() : null]);
@@ -232,7 +260,8 @@ async function runSearch() {
         dateStr: nightISO.value,
         gear: gear.value,
         photographedIds,
-        horizonProfile: horizonStore.profile,
+        horizonProfile: searchHorizon.value,
+        observatoryRegionId: observatory.value?.skyRegionId ?? null,
         regions: regionsStore.regions,
         includeOutside: true,
       },
@@ -389,7 +418,7 @@ function openTarget(id: string) {
           :text="t('targets.location.notSet')"
           :button-label="t('targets.location.label')"
           :button-icon="mapPinIcon"
-          @action="router.push('/settings/location')"
+          @action="chooseObservatory"
         />
         <PhoneEmptyState
           v-else-if="emptyKind === 'no-window-overlap'"

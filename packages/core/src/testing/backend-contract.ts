@@ -190,6 +190,7 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
       position,
       nightOf: todayISO(),
       setupId: null,
+      observatoryId: null,
       lat: null,
       lon: null,
       sortBy: 'transit',
@@ -535,6 +536,44 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
     expectEqual(await b.skyRegions.list(), [], 'a region removed');
   });
 
+  add('observatories: a full life cycle, and in use by a plan', async () => {
+    const { backend: b } = await makeBackend();
+    expectEqual(await b.observatories.list(), [], 'a new backend has no observatory');
+    const id = (await b.observatories.create({ name: 'Jardin', lat: 48.58, lon: 7.75 })).id;
+    await b.observatories.update(id, { elevationM: 142, eyeHeightM: 1.5 });
+    expectEqual(
+      await b.observatories.list(),
+      [
+        {
+          id,
+          name: 'Jardin',
+          lat: 48.58,
+          lon: 7.75,
+          elevationM: 142,
+          elevationManual: false,
+          eyeHeightM: 1.5,
+          skyRegionId: null,
+          timeZone: null,
+          horizon: null,
+          position: 0,
+        },
+      ],
+      'an observatory added and changed',
+    );
+    const planId = (await b.plans.create({ name: 'Plan at the observatory' })).id;
+    await b.plans.update(planId, { observatoryId: id });
+    await expectDomainError(
+      b.observatories.remove(id),
+      'conflict',
+      'OBSERVATORY_IN_USE',
+      'deleting an observatory a plan uses',
+    );
+    await b.plans.update(planId, { observatoryId: null });
+    await b.observatories.remove(id);
+    expectEqual(await b.observatories.list(), [], 'an observatory removed');
+    await b.plans.remove(planId);
+  });
+
   // ── Photos ───────────────────────────────────────────────────────────────
 
   add('photos: upload, list with size, metadata, placement, order, removal', async () => {
@@ -568,6 +607,7 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
         observationDate: null,
         captureDetails: {},
         gearSetupId: null,
+        observatoryId: null,
         thumbFilename: `${first.id}_thumb.jpg`,
         mediumFilename: null,
         quarterTurns: 0,

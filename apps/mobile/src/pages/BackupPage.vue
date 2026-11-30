@@ -39,6 +39,7 @@ const flags = reactive<ExportFlags>({
   setups: true,
   poiCategories: false,
   skyRegions: false,
+  observatories: true,
   plans: true,
   shortcuts: false,
 });
@@ -48,6 +49,7 @@ const EXPORT_ROWS: { flag: keyof ExportFlags; label: string }[] = [
   { flag: 'setups', label: 'settings.exportSetups' },
   { flag: 'poiCategories', label: 'settings.exportPoiCategories' },
   { flag: 'skyRegions', label: 'settings.exportSkyRegions' },
+  { flag: 'observatories', label: 'settings.exportObservatories' },
   { flag: 'plans', label: 'settings.exportPlans' },
 ];
 

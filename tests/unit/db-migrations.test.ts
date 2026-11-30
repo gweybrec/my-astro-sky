@@ -12,6 +12,9 @@ const DROP_FITS_HEADERS = 'ALTER TABLE photos DROP COLUMN fits_headers';
 const DROP_ONLINE_SOLVE = 'ALTER TABLE photos DROP COLUMN online_solve';
 /** What migration 24 added (a mosaic's observation windows), taken away the same way. */
 const DROP_MOSAIC_WINDOWS = 'ALTER TABLE plan_mosaics DROP COLUMN observation_windows';
+/** What migration 25 added (observatories, and the observatory of a photo and of a plan), taken away the same way. */
+const DROP_OBSERVATORIES =
+  'DROP TABLE observatories; ALTER TABLE photos DROP COLUMN observatory_id; ALTER TABLE plans DROP COLUMN observatory_id';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -486,6 +489,7 @@ describe('applyMigrations — v9 supernova type + ISS recolor', () => {
     db.exec(DROP_VISIT_TABLES);
     db.exec(DROP_PLAN_ARCHIVED);
     db.exec(DROP_MOSAIC_WINDOWS);
+    db.exec(DROP_OBSERVATORIES);
     // Migration 15 on is plain SQL, run once: what it added goes too.
     db.exec('ALTER TABLE photos DROP COLUMN quarter_turns');
     const ins = db.prepare(
@@ -920,6 +924,7 @@ describe('applyMigrations — v15 photo quarter turns', () => {
     db.exec(DROP_VISIT_TABLES);
     db.exec(DROP_PLAN_ARCHIVED);
     db.exec(DROP_MOSAIC_WINDOWS);
+    db.exec(DROP_OBSERVATORIES);
     db.prepare(
       'INSERT INTO photos (id, filename, original_name, width, height) VALUES (?, ?, ?, ?, ?)',
     ).run('p1', 'p1.jpg', 'p1.jpg', 30, 20);
@@ -938,6 +943,7 @@ describe('applyMigrations — v16 photo dates in ISO form', () => {
     db.exec(DROP_VISIT_TABLES);
     db.exec(DROP_PLAN_ARCHIVED);
     db.exec(DROP_MOSAIC_WINDOWS);
+    db.exec(DROP_OBSERVATORIES);
     const ins = db.prepare(
       'INSERT INTO photos (id, filename, original_name, width, height, created_at) VALUES (?, ?, ?, ?, ?, ?)',
     );
@@ -1034,6 +1040,7 @@ describe('applyMigrations — v20 author of a visited photo', () => {
     db.prepare('UPDATE schema_version SET version = 19').run();
     db.exec(DROP_PLAN_ARCHIVED);
     db.exec(DROP_MOSAIC_WINDOWS);
+    db.exec(DROP_OBSERVATORIES);
     db.exec(DROP_FITS_HEADERS);
     db.exec(DROP_ONLINE_SOLVE);
     db.prepare(

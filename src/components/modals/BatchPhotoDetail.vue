@@ -52,7 +52,7 @@
 
     <!-- 2. Equipment and labels, at the top so they are not forgotten -->
     <div
-      class="grid grid-cols-[260px_1fr] gap-x-7 items-start [&>*:has(>select)]:order-first [&>.metadata-field]:!mt-0 [&_select]:!py-[var(--space-2h)] [&_select]:!h-[25.2px] [&_.tag-chips:empty]:hidden"
+      class="grid grid-cols-[240px_190px_1fr] gap-x-7 items-start [&>*:has(>select)]:order-first [&>.metadata-field]:!mt-0 [&_select]:!py-[var(--space-2h)] [&_select]:!h-[25.2px] [&_.tag-chips:empty]:hidden"
     >
       <MetadataEditorPanel
         fields="top"
@@ -64,12 +64,14 @@
         v-model:observationDate="item.observationDate"
         v-model:captureDetails="item.captureDetails"
         v-model:gearSetupId="item.gearSetupId"
+        v-model:observatoryId="item.observatoryId"
         v-model:notes="item.notes"
         :knownFilterMap="knownFilterMap"
         :gearSetups="gearSetups"
         :photo="item.photo"
         @update:labels="changed"
         @update:gearSetupId="changed"
+        @update:observatoryId="changed"
       />
     </div>
 

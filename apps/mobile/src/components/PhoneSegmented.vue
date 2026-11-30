@@ -2,7 +2,8 @@
 // A choice among a few short values side by side (`.mob-seg` of the design system): one row of equal buttons, the
 // chosen one filled. For values that fit a row whatever the screen; a longer list is a `PhoneRadioGroup`.
 defineProps<{
-  options: readonly { value: V; label: string }[];
+  /** A `disabled` choice is greyed out and cannot be pressed. */
+  options: readonly { value: V; label: string; disabled?: boolean }[];
   /** The accessible name of the group (what the choice is about). */
   label: string;
 }>();
@@ -20,6 +21,7 @@ const model = defineModel<V | undefined>();
         class="mob-seg-btn m-body"
         role="radio"
         :aria-checked="model === o.value"
+        :disabled="o.disabled"
         @mousedown.prevent
         @click="model = o.value"
       >

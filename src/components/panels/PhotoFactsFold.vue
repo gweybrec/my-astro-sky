@@ -123,6 +123,7 @@ import { reportError } from '@myastrosky/core/platform/error-hook';
 import { photoFacts, photoSummaryParts } from '@myastrosky/core/photo-facts';
 import { filterBadgeAttrs, catalogBadgeTitle } from '../../chip-utils';
 import type { Photo } from '@myastrosky/core/types';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 
 /**
  * The main facts of the photo selected on the map, read only: one summary line (equipment, total exposure, date)
@@ -157,10 +158,21 @@ watch(
   { immediate: true },
 );
 
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+const observatoryName = computed(() =>
+  props.photo.observatoryId ? observatories.byId.get(props.photo.observatoryId)?.name : undefined,
+);
+
 const summaryParts = computed(() => photoSummaryParts(props.photo, setupName.value));
 // The equipment name (the summary's first part, when the photo has one) is the only part that may break.
 const wrappingPart = computed(() => ((setupName.value ?? props.photo.sharedGear?.setup) ? 0 : -1));
 const facts = computed(() =>
-  photoFacts(props.photo, { setupName: setupName.value, brief: true, noChips: true }),
+  photoFacts(props.photo, {
+    setupName: setupName.value,
+    observatoryName: observatoryName.value,
+    brief: true,
+    noChips: true,
+  }),
 );
 </script>

@@ -22,6 +22,8 @@ import { repairStoredPhotoSizes } from './photo-sizes';
 import { resumeImport } from './composables/usePhotoImport';
 import { installLivePlan } from './composables/useLivePlan';
 import { reportError } from '@myastrosky/core/platform/error-hook';
+import { startObservatories } from './observatories';
+import { startNativeClock } from './precise-clock-native';
 
 // An error nothing caught (a promise left unhandled, a component that throws) is still logged, as on the desktop.
 window.addEventListener('error', (event) => {
@@ -58,6 +60,10 @@ async function start(): Promise<void> {
   };
   app.use(IonicVue).use(createPinia()).use(router).mount('#app');
   installBackButton(router);
+  // The single location of earlier versions becomes observatories (once); the map is seen from its own.
+  void startObservatories();
+  // The goto initialisation page's precise clock: on the phone, the native time server and satellites.
+  if (isNativePlatform()) startNativeClock();
   // An import left unsaved when the app was closed opens again, then the files opened with MyAstroSky from another
   // app join it, then the astrometry.net key is checked.
   void router

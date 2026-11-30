@@ -37,6 +37,7 @@ vi.mock('@myastrosky/core/catalog/star-registry', async (importOriginal) => ({
     ].map(([id, displayName]) => ({ id, name: id, displayName, ra: 0, dec: 0 })),
 }));
 const getCurrentPosition = vi.fn();
+const hasPreciseLocation = vi.fn();
 const pickFile = vi.fn();
 const { LocationDeniedError } = vi.hoisted(() => ({
   LocationDeniedError: class LocationDeniedError extends Error {},
@@ -44,6 +45,7 @@ const { LocationDeniedError } = vi.hoisted(() => ({
 vi.mock('../src/platform-device', () => ({
   LocationDeniedError,
   getCurrentPosition: () => getCurrentPosition(),
+  hasPreciseLocation: () => hasPreciseLocation(),
   pickFile: (...a: unknown[]) => pickFile(...a),
   HORIZON_FILE_TYPES: {},
   BACKUP_FILE_TYPES: {},
@@ -52,7 +54,9 @@ vi.mock('../src/platform-device', () => ({
 import SettingsPage from '../src/pages/SettingsPage.vue';
 import SetupsPage from '../src/pages/SetupsPage.vue';
 import SetupEditPage from '../src/pages/SetupEditPage.vue';
-import LocationPage from '../src/pages/LocationPage.vue';
+import ObservatoriesPage from '../src/pages/ObservatoriesPage.vue';
+import ObservatoryEditPage from '../src/pages/ObservatoryEditPage.vue';
+import GotoInitPage from '../src/pages/GotoInitPage.vue';
 import BackupPage from '../src/pages/BackupPage.vue';
 import RestorePage from '../src/pages/RestorePage.vue';
 import { useRestore } from '../src/composables/useRestore';
@@ -67,6 +71,7 @@ import PhoneToggleRow from '../src/components/PhoneToggleRow.vue';
 import SkyCheckSheet from '../src/pages/sky/SkyCheckSheet.vue';
 import { DSO_CATALOGS_ALL } from '@myastrosky/core/catalog/dso-registry';
 import { applySavedTheme } from '../src/app-theme';
+import { targetsPrefs } from '../src/composables/useTargets';
 
 const GEAR = {
   telescope: [
@@ -150,7 +155,15 @@ const backend = {
   settings: { readPublic: vi.fn(), update: vi.fn(), removeApiKey: vi.fn() },
   photos: { listWithSizes: vi.fn() },
   backup: { exportToUser: vi.fn(), preview: vi.fn(), restore: vi.fn() },
-  horizon: { getProfile: vi.fn() },
+  horizon: { getProfile: vi.fn(), getElevation: vi.fn() },
+  observatories: {
+    list: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    remove: vi.fn(),
+    removeAll: vi.fn(),
+  },
+  skyRegions: { list: vi.fn() },
   dsoOverrides: { getAll: vi.fn() },
 };
 
@@ -159,6 +172,8 @@ function app() {
     history: createMemoryHistory(),
     routes: [
       { path: '/settings/setups/:id', component: { template: '<div />' } },
+      { path: '/settings/observatories/:id', component: { template: '<div />' } },
+      { path: '/settings/observatories/:id/goto', component: { template: '<div />' } },
       { path: '/settings/backup/restore/:step', component: { template: '<div />' } },
       { path: '/:p(.*)*', component: { template: '<div />' } },
     ],
@@ -180,6 +195,11 @@ beforeEach(() => {
   backend.settings.removeApiKey.mockResolvedValue(undefined);
   backend.photos.listWithSizes.mockResolvedValue([]);
   backend.dsoOverrides.getAll.mockResolvedValue({});
+  backend.observatories.list.mockResolvedValue(OBS);
+  backend.observatories.create.mockResolvedValue({ id: 'obs-3' });
+  backend.observatories.remove.mockResolvedValue(undefined);
+  backend.skyRegions.list.mockResolvedValue([]);
+  backend.horizon.getElevation.mockResolvedValue({ elevationM: 100 });
   setBackend(backend as never);
   useRestore().reset();
 });
@@ -278,11 +298,6 @@ describe('the astrometry.net key page', () => {
 
 describe('the Réglages page', () => {
   it('shows the board rows with their real values, and disables the ones without a screen yet', async () => {
-    // A position typed in degrees, minutes and seconds (48° 35′, 7° 45′ 4″) shows rounded, as on its own page.
-    storage().set(
-      'targets-prefs-v3',
-      JSON.stringify({ setupId: null, lat: 48 + 35 / 60, lon: 7 + 45 / 60 + 4 / 3600 }),
-    );
     const { global } = app();
     const w = mount(SettingsPage, { global });
     await flushPromises();
@@ -290,7 +305,8 @@ describe('the Réglages page', () => {
     expect(text).toContain('Setups');
     const setups = w.findAll('.mob-row').find((r) => r.text().includes('Setups'))!;
     expect(setups.text()).toContain('2');
-    expect(text).toContain('48.58, 7.75');
+    const observatories = w.findAll('.mob-row').find((r) => r.text().includes('Observatoires'))!;
+    expect(observatories.text()).toContain('2');
     expect(text).toContain('✓ Configurée');
     expect(text).toContain('Froid moderne (défaut)');
     const rows = w.findAll('.mob-row');
@@ -777,90 +793,244 @@ describe('the setup editor', () => {
   });
 });
 
-describe('the location page', () => {
-  it('stores a typed position under the desktop keys, and rolls back an out-of-range one', async () => {
+const OBS = [
+  {
+    id: 'obs-1',
+    name: 'Jardin',
+    lat: 48.58,
+    lon: 7.75,
+    elevationM: 142,
+    elevationManual: false,
+    eyeHeightM: 1.7,
+    skyRegionId: null,
+  },
+  {
+    id: 'obs-2',
+    name: 'Col du Donon',
+    lat: 48.5131,
+    lon: 7.165,
+    elevationM: 727,
+    elevationManual: false,
+    eyeHeightM: 1.7,
+    skyRegionId: null,
+  },
+];
+const commitField = (w: ReturnType<typeof mount>, index: number) =>
+  (
+    w.findAllComponents({ name: 'PhoneField' })[index].vm as unknown as {
+      $emit: (e: string) => void;
+    }
+  ).$emit('commit');
+const buttonNamed = (w: ReturnType<typeof mount>, text: string) =>
+  w.findAll('button').find((b) => b.text().includes(text))!;
+
+describe('the observatories page', () => {
+  it('lists each observatory with its position and elevation, searched by name without accents', async () => {
     const { global } = app();
-    const w = mount(LocationPage, { global });
-    const [lat, lon] = w.findAll('input');
-    await lat.setValue('48.58');
-    await lon.setValue('7.75');
-    await lon.trigger('change');
-    // The stub input has no ionChange: commit through the field's own event.
-    (
-      w.findAllComponents({ name: 'PhoneField' })[1].vm as unknown as { $emit: (e: string) => void }
-    ).$emit('commit');
-    expect(JSON.parse(storage().get('targets-prefs-v3')!)).toMatchObject({ lat: 48.58, lon: 7.75 });
-    await lat.setValue('95');
-    (
-      w.findAllComponents({ name: 'PhoneField' })[0].vm as unknown as { $emit: (e: string) => void }
-    ).$emit('commit');
+    const w = mount(ObservatoriesPage, { global });
     await flushPromises();
-    expect((lat.element as HTMLInputElement).value).toBe('48.58');
+    const rows = () => w.findAll('.mob-row').map((r) => r.text());
+    expect(rows()).toHaveLength(2);
+    expect(rows()[0]).toContain('Jardin');
+    expect(rows()[0]).toContain('48° 34′ 48″ N');
+    expect(rows()[0]).toContain('142 m');
+    await w.find('input').setValue('donon col');
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toContain('Col du Donon');
   });
 
-  it('uses the device position, rounded to 2 decimals, and turns the button red when refused', async () => {
-    const { global } = app();
-    const w = mount(LocationPage, { global });
-    const button = () =>
-      w
-        .findAll('button')
-        .find(
-          (b) =>
-            b.text().includes('Utiliser ma position') || b.text().includes("Impossible d'obtenir"),
-        )!;
-    getCurrentPosition.mockResolvedValueOnce({ latitude: 48.5849, longitude: 7.7512 });
-    await button().trigger('click');
+  it('opens an observatory from its row, and a new one from the plus', async () => {
+    const { global, router } = app();
+    const w = mount(ObservatoriesPage, { global });
     await flushPromises();
-    expect(JSON.parse(storage().get('targets-prefs-v3')!)).toMatchObject({ lat: 48.58, lon: 7.75 });
-    getCurrentPosition.mockRejectedValueOnce(new Error('denied'));
-    await button().trigger('click');
+    await w.findAll('.mob-row')[1].trigger('click');
     await flushPromises();
-    expect(button().text()).toBe("Impossible d'obtenir la position");
-    expect(button().classes()).toContain('mob-btn--danger');
-    // Only a refused permission says where to give it back.
-    expect(w.find('.mob-helper').exists()).toBe(false);
-    getCurrentPosition.mockRejectedValueOnce(new LocationDeniedError());
-    await button().trigger('click');
+    expect(router.currentRoute.value.path).toBe('/settings/observatories/obs-2');
+    await w.find('[aria-label="Ajouter un observatoire"]').trigger('click');
     await flushPromises();
-    expect(w.find('.mob-helper.mob-status--danger').text()).toContain(
-      'Applications › MyAstroSky › Autorisations › Position',
+    expect(router.currentRoute.value.path).toBe('/settings/observatories/new');
+  });
+
+  it("opens an observatory's goto initialisation info from its row's telescope, not its editor", async () => {
+    const { global, router } = app();
+    const w = mount(ObservatoriesPage, { global });
+    await flushPromises();
+    await w.findAll('[aria-label="Info initialisation goto"]')[1].trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/settings/observatories/obs-2/goto');
+  });
+});
+
+describe('the observatory editor', () => {
+  async function editor(id: string) {
+    const { global, router } = app();
+    await router.push(`/settings/observatories/${id}`);
+    const w = mount(ObservatoryEditPage, { global });
+    await flushPromises();
+    return { w, router };
+  }
+
+  it('looks the elevation up from a typed position and saves a new observatory with it', async () => {
+    backend.horizon.getElevation.mockResolvedValue({ elevationM: 978 });
+    const { w } = await editor('new');
+    const [name, lat, lon] = w.findAll('input');
+    await name.setValue('  Champ du Feu ');
+    await lat.setValue('48.39');
+    await lon.setValue('7.27');
+    commitField(w, 2);
+    await flushPromises();
+    expect(backend.horizon.getElevation).toHaveBeenCalledWith({ lat: 48.39, lon: 7.27 });
+    expect((w.find('#obs-elevation').element as HTMLInputElement).value).toBe('978');
+    expect(w.text()).toContain("Calculée d'après la position");
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    await flushPromises();
+    expect(backend.observatories.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Champ du Feu',
+        lat: 48.39,
+        lon: 7.27,
+        elevationM: 978,
+        elevationManual: false,
+        eyeHeightM: 1.7,
+        skyRegionId: null,
+      }),
     );
-    getCurrentPosition.mockResolvedValueOnce({ latitude: 48.5849, longitude: 7.7512 });
-    await button().trigger('click');
-    await flushPromises();
-    expect(w.find('.mob-helper').exists()).toBe(false);
   });
 
-  it('asks before clearing the horizon, and clears it only after a yes', async () => {
-    const { global } = app();
-    const w = mount(LocationPage, { global });
-    const horizon = useHorizonProfileStore(global.plugins[1] as never);
-    horizon.applyProfile({ azimuths: [0], altitudes: [3] } as never, true);
-    const clearButton = () => w.findAll('button').find((b) => b.text() === "Effacer l'horizon")!;
+  it('makes a new observatory made from Cibles the one the search uses', async () => {
+    const { w } = await editor('new?targets=1');
+    const [name, lat, lon] = w.findAll('input');
+    await name.setValue('Champ du Feu');
+    await lat.setValue('48.39');
+    await lon.setValue('7.27');
+    backend.observatories.list.mockResolvedValue([
+      ...OBS,
+      { ...OBS[0], id: 'obs-3', name: 'Champ du Feu', lat: 48.39, lon: 7.27 },
+    ]);
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    await flushPromises();
+    expect(targetsPrefs).toMatchObject({ observatoryId: 'obs-3', lat: 48.39, lon: 7.27 });
+  });
+
+  it("starts on the device's time zone and saves the one chosen in the sheet, found by search", async () => {
+    const { w } = await editor('obs-1');
+    const field = w.find('[aria-label^="Fuseau horaire"]');
+    expect(field.text()).toContain("Celui de l'appareil");
+    await field.trigger('click');
+    await flushPromises();
+    await w.find('input[type="search"]').setValue('tokyo');
+    const rows = w
+      .findAll('.mob-sheet-body .mob-row, .mob-row')
+      .filter((r) => r.text() === 'Asia/Tokyo');
+    expect(rows).toHaveLength(1);
+    await rows[0].trigger('click');
+    await flushPromises();
+    expect(w.find('[aria-label^="Fuseau horaire"]').text()).toContain('Asia/Tokyo');
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    await flushPromises();
+    expect(backend.observatories.update).toHaveBeenCalledWith(
+      'obs-1',
+      expect.objectContaining({ timeZone: 'Asia/Tokyo' }),
+    );
+  });
+
+  it('keeps the stored position of an observatory saved as it was shown (rounded)', async () => {
+    backend.observatories.list.mockResolvedValue([{ ...OBS[0], lat: 48.5812345678 }]);
+    const { w } = await editor('obs-1');
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    await flushPromises();
+    expect(backend.observatories.update).toHaveBeenCalledWith(
+      'obs-1',
+      expect.objectContaining({ lat: 48.5812345678, lon: 7.75 }),
+    );
+  });
+
+  it('explains the precise position before Android asks for it, and asks nothing once it is allowed', async () => {
+    getCurrentPosition.mockResolvedValue({ latitude: 45.15, longitude: 5.75 });
+    hasPreciseLocation.mockResolvedValue(false);
     confirm.mockResolvedValueOnce(false);
-    await clearButton().trigger('click');
+    const { w } = await editor('new');
+    await buttonNamed(w, 'Utiliser ma position').trigger('click');
     await flushPromises();
     expect(confirm).toHaveBeenCalledWith(
-      expect.objectContaining({ message: "Effacer l'horizon ?", destructive: true }),
+      expect.objectContaining({ title: 'Position du téléphone', confirmLabel: 'Continuer' }),
     );
-    expect(horizon.profile).not.toBeNull();
+    expect(confirm.mock.calls[0][0].message).toContain('choisissez « Précise »');
+    // Annuler: no position is asked.
+    expect(getCurrentPosition).not.toHaveBeenCalled();
     confirm.mockResolvedValueOnce(true);
-    await clearButton().trigger('click');
+    await buttonNamed(w, 'Utiliser ma position').trigger('click');
     await flushPromises();
-    expect(horizon.profile).toBeNull();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    // Allowed already (or a browser): straight to the position.
+    confirm.mockClear();
+    hasPreciseLocation.mockResolvedValue(true);
+    await buttonNamed(w, 'Utiliser ma position').trigger('click');
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses to save without a name or with a position out of range', async () => {
+    const { w } = await editor('new');
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    expect(showError).toHaveBeenCalledWith('Le nom est obligatoire.');
+    const [name, lat, lon] = w.findAll('input');
+    await name.setValue('X');
+    await lat.setValue('95');
+    await lon.setValue('7');
+    await buttonNamed(w, 'Enregistrer').trigger('click');
+    expect(showError).toHaveBeenCalledWith('Latitude ou longitude invalide.');
+    expect(backend.observatories.create).not.toHaveBeenCalled();
+  });
+
+  it('shows the position in degrees, minutes and seconds', async () => {
+    const { w } = await editor('obs-1');
+    await w
+      .findAll('[role="radio"]')
+      .find((b) => b.text().startsWith('DMS'))!
+      .trigger('click');
+    const values = w
+      .findAll('.mob-coord-fields input')
+      .map((i) => (i.element as HTMLInputElement).value);
+    expect(values).toEqual(['48', '34', '48', '7', '45', '0']);
+  });
+
+  it('cannot delete an observatory a plan uses, and asks before deleting another', async () => {
+    backend.plans.list.mockResolvedValue([
+      { id: 'p1', name: 'Nuit au Donon', observatoryId: 'obs-2', entries: [] },
+    ]);
+    const used = await editor('obs-2');
+    expect(used.w.text()).toContain('Nuit au Donon');
+    const usedDelete = used.w
+      .findAll('.mob-row')
+      .find((r) => r.text().includes("Supprimer l'observatoire"))!;
+    expect(usedDelete.classes()).toContain('mob-row--disabled');
+
+    const { w } = await editor('obs-1');
+    const remove = () =>
+      w.findAll('.mob-row').find((r) => r.text().includes("Supprimer l'observatoire"))!;
+    confirm.mockResolvedValueOnce(false);
+    await remove().trigger('click');
+    await flushPromises();
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Supprimer l’observatoire « Jardin » ?',
+        destructive: true,
+      }),
+    );
+    expect(backend.observatories.remove).not.toHaveBeenCalled();
+    confirm.mockResolvedValueOnce(true);
+    await remove().trigger('click');
+    await flushPromises();
+    expect(backend.observatories.remove).toHaveBeenCalledWith('obs-1');
   });
 
   it('shows the red toast when the horizon cannot be computed', async () => {
-    storage().set('targets-prefs-v3', JSON.stringify({ setupId: null, lat: 48.58, lon: 7.75 }));
     backend.horizon.getProfile.mockRejectedValue(new Error('x'));
-    const { global } = app();
-    const w = mount(LocationPage, { global });
-    await w
-      .findAll('button')
-      .find((b) => b.text() === "Calculer l'horizon")!
-      .trigger('click');
+    const { w } = await editor('obs-1');
+    await buttonNamed(w, 'Calculer').trigger('click');
     await flushPromises();
-    // The failure itself (for its reference), shown with the board's text.
     expect(showError).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -868,74 +1038,43 @@ describe('the location page', () => {
       }),
     );
   });
+});
 
-  it('switches to degrees, minutes and seconds, keeps the choice for the desktop, and stores what is typed', async () => {
-    storage().set('targets-prefs-v3', JSON.stringify({ setupId: 's1', lat: 48.58, lon: -0.5 }));
-    const { global } = app();
-    const w = mount(LocationPage, { global });
-    const commit = (index: number) =>
-      (
-        w.findAllComponents({ name: 'PhoneField' })[index].vm as unknown as {
-          $emit: (e: string) => void;
-        }
-      ).$emit('commit');
-    const formatButton = (name: string) =>
-      w.findAll('[role="radio"]').find((b) => b.text().startsWith(name))!;
-    expect(formatButton('Décimal').attributes('aria-checked')).toBe('true');
-
-    await formatButton('DMS').trigger('click');
-    expect(JSON.parse(storage().get('targets-prefs-v3')!)).toMatchObject({
-      setupId: 's1',
-      coordFormat: 'dms',
-    });
-    const values = () =>
-      w.findAll('.mob-coord-fields input').map((i) => (i.element as HTMLInputElement).value);
-    // 48.58 = 48° 34′ 48″; -0.5 keeps its sign on the degrees.
-    expect(values()).toEqual(['48', '34', '48', '-0', '30', '0']);
-
-    const inputs = w.findAll('.mob-coord-fields input');
-    await inputs[1].setValue('35');
-    await inputs[2].setValue('0');
-    commit(1);
-    const prefs = JSON.parse(storage().get('targets-prefs-v3')!);
-    expect(prefs.lat).toBeCloseTo(48 + 35 / 60, 10);
-    expect(prefs.lon).toBe(-0.5);
-
-    // Minutes out of range go back to the stored values.
-    await inputs[1].setValue('75');
-    commit(1);
+describe('the goto initialisation page', () => {
+  it('shows what a mount asks for at the chosen observatory', async () => {
+    const { global, router } = app();
+    await router.push('/settings/observatories/obs-1/goto');
+    const w = mount(GotoInitPage, { global });
     await flushPromises();
-    expect(values()).toEqual(['48', '35', '0', '-0', '30', '0']);
-
-    await formatButton('Décimal').trigger('click');
-    expect(JSON.parse(storage().get('targets-prefs-v3')!).coordFormat).toBe('decimal');
-    expect(
-      w
-        .findAll('input')
-        .map((i) => (i.element as HTMLInputElement).value)
-        .slice(0, 2),
-    ).toEqual(['48.58', '-0.5']);
-    // Only the display is rounded: the seconds typed are kept.
-    expect(JSON.parse(storage().get('targets-prefs-v3')!).lat).toBeCloseTo(48 + 35 / 60, 10);
+    const text = w.text();
+    expect(text).toContain('Jardin');
+    expect(text).toContain('48° 34′ 48″ N');
+    expect(text).toContain('7° 45′ 00″ E');
+    expect(text).toContain('142 m');
+    expect(text).toContain('466 ft');
+    expect(text).toMatch(/UTC[+−-]\d\d:\d\d/);
+    expect(text).toContain('sans heure d’été');
+    w.unmount();
   });
 
-  it('opens in degrees, minutes and seconds when that was the last choice, and fills them from the device position', async () => {
-    storage().set(
-      'targets-prefs-v3',
-      JSON.stringify({ setupId: null, lat: null, lon: null, coordFormat: 'dms' }),
-    );
-    const { global } = app();
-    const w = mount(LocationPage, { global });
-    expect(w.findAll('.mob-coord-fields input')).toHaveLength(6);
-    getCurrentPosition.mockResolvedValueOnce({ latitude: -33.8688, longitude: 151.2093 });
-    await w
-      .findAll('button')
-      .find((b) => b.text().includes('Utiliser ma position'))!
-      .trigger('click');
+  it('turns the dial half a turn for the upside-down view of the polar scope, remembered', async () => {
+    const { global, router } = app();
+    await router.push('/settings/observatories/obs-1/goto');
+    const w = mount(GotoInitPage, { global });
     await flushPromises();
-    expect(
-      w.findAll('.mob-coord-fields input').map((i) => (i.element as HTMLInputElement).value),
-    ).toEqual(['-33', '52', '12', '151', '12', '36']);
+    const reading = () => w.find('.goto-polar-text .goto-bright').text();
+    const hours = (s: string) => Number(s.split(':')[0]) % 12;
+    const box = w
+      .findAll('[role="checkbox"]')
+      .find((c) => c.text().includes('Vue renversée, comme dans le viseur polaire'))!;
+    expect(box.attributes('aria-checked')).toBe('false');
+    expect(w.text()).toContain('Vue renversée, comme dans le viseur polaire');
+    const before = hours(reading());
+    await box.trigger('click');
+    await flushPromises();
+    expect((hours(reading()) - before + 12) % 12).toBe(6);
+    expect(storage().get('goto-scope-inverted-v1')).toBe('1');
+    w.unmount();
   });
 });
 
@@ -975,8 +1114,35 @@ describe('the backup page', () => {
           includePlans: true,
           includeImages: true,
           includeDsoOverrides: false,
+          includeObservatories: true,
         }),
         ids: ['p1'],
+      }),
+    );
+  });
+
+  it('lists the observatories after the sky regions, ticked, and leaves them out once unticked', async () => {
+    const { global } = app();
+    const w = mount(BackupPage, { global });
+    await flushPromises();
+    const titles = w
+      .findAll('.mob-list')[0]
+      .findAll('.mob-row-title')
+      .map((r) => r.text());
+    expect(titles.indexOf('Inclure les observatoires')).toBe(
+      titles.indexOf('Inclure les régions du ciel enregistrées') + 1,
+    );
+    const box = w
+      .findAll('.mob-list')[0]
+      .findAll('[role="checkbox"]')
+      .find((c) => c.text() === 'Inclure les observatoires')!;
+    expect(box.attributes('aria-checked')).toBe('true');
+    await box.trigger('click');
+    await button(w, 'Créer une sauvegarde').trigger('click');
+    await flushPromises();
+    expect(backend.backup.exportToUser).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({ includeObservatories: false }),
       }),
     );
   });
@@ -1237,6 +1403,48 @@ describe('the backup page', () => {
     expect(showInfo).not.toHaveBeenCalled();
   });
 
+  it('offers the observatories in the last step when the backup has some, and reads them again after', async () => {
+    const ctx = await chooseBackup(
+      previewOf({ setups: [], hasSkyRegions: true, hasObservatories: true }),
+    );
+    expect(ctx.router.currentRoute.value.path).toBe('/settings/backup/restore/other');
+    const w = await stepPage(ctx);
+    const titles = w.findAll('.mob-row-title').map((r) => r.text());
+    expect(titles).toEqual(['Régions du ciel enregistrées', 'Observatoires']);
+    const box = w.findAll('[role="checkbox"]').find((c) => c.text() === 'Observatoires')!;
+    expect(box.attributes('aria-checked')).toBe('true');
+    backend.observatories.list.mockClear();
+    await button(w, 'Restaurer une sauvegarde').trigger('click');
+    await flushPromises();
+    expect(backend.backup.restore).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ importObservatories: true }),
+    );
+    expect(backend.observatories.list).toHaveBeenCalled();
+  });
+
+  it('sends no observatories when their row is unticked, and shows no row when the backup has none', async () => {
+    const ctx = await chooseBackup(
+      previewOf({ setups: [], hasSkyRegions: true, hasObservatories: true }),
+    );
+    const w = await stepPage(ctx);
+    await w
+      .findAll('[role="checkbox"]')
+      .find((c) => c.text() === 'Observatoires')!
+      .trigger('click');
+    await button(w, 'Restaurer une sauvegarde').trigger('click');
+    await flushPromises();
+    expect(backend.backup.restore).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ importObservatories: false, importSkyRegions: true }),
+    );
+
+    useRestore().reset();
+    const none = await chooseBackup(previewOf({ setups: [], hasSkyRegions: true }));
+    const v = await stepPage(none);
+    expect(v.text()).not.toContain('Observatoires');
+  });
+
   it('goes back to the backup page when a step is opened with no backup read', async () => {
     const { global, router } = app();
     await router.push('/settings/backup/restore/plans');
@@ -1266,19 +1474,21 @@ describe('the privacy page', () => {
     expect(w.find('h1').text()).toBe('Confidentialité');
     expect(w.findAll('.mob-text-title').map((h) => h.text())).toEqual([
       'Solveur astrometry.net',
-      "Calcul de l'horizon",
+      "Calcul de l'horizon et de l'altitude",
       'Identification des astéroïdes, comètes et supernovae',
+      'Horloge précise (info initialisation goto)',
       'Ciels partagés',
       'Journal des erreurs',
     ]);
     const texts = w.findAll('.mob-text').map((p) => p.text());
-    expect(texts).toHaveLength(6);
-    expect(texts[5]).toContain('Aucune donnée personnelle');
+    expect(texts).toHaveLength(7);
+    expect(texts[6]).toContain('Aucune donnée personnelle');
     expect(texts[0]).toContain('stockées localement sur votre appareil');
     expect(texts[1]).toContain('nova.astrometry.net');
-    expect(texts[2]).toContain("seule fonction qui envoie la position d'un lieu");
+    expect(texts[2]).toContain("seules fonctions qui envoient la position d'un lieu");
     expect(texts[3]).toContain('IMCCE SkyBoT');
-    expect(texts[4]).toContain('Les coordonnées GPS enregistrées dans les images en sont retirées');
+    expect(texts[4]).toContain('pool.ntp.org');
+    expect(texts[5]).toContain('Les coordonnées GPS enregistrées dans les images en sont retirées');
   });
 
   it('leaves out the IP geolocation block: the phone takes its position from the device', async () => {

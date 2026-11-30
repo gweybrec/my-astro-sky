@@ -29,6 +29,14 @@
 
     <hr class="settings-separator" />
 
+    <!-- Observatories: the list opens in its own window (it may be long) -->
+    <div class="settings-section-label">{{ t('observatory.title') }}</div>
+    <button class="btn-action btn-action--full" @click="onObservatories">
+      {{ t('observatory.openList', { n: String(observatories.observatories.length) }) }}
+    </button>
+
+    <hr class="settings-separator" />
+
     <!-- Import / Export -->
     <div class="settings-section-label">{{ t('settings.importExportLabel') }}</div>
     <div class="settings-io-btns">
@@ -97,6 +105,8 @@
 import { ref, onMounted } from 'vue';
 import BaseModal from '../base/BaseModal.vue';
 import { useSettingsStore } from '@myastrosky/app-state/stores/settings';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { openObservatoriesList } from '../../observatory-ui';
 import { useI18n } from '../../composables/useI18n';
 import { openVueModal } from '../../modal-host';
 import { showToast } from '../../toast';
@@ -110,6 +120,12 @@ import type { Lang } from '../../i18n';
 const emit = defineEmits<{ close: [] }>();
 const { t, lang: currentLang, setLang } = useI18n();
 const settingsStore = useSettingsStore();
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+
+function onObservatories() {
+  void openObservatoriesList();
+}
 
 // Language
 function onLangChange(e: Event) {

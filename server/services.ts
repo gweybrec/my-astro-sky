@@ -12,6 +12,7 @@ export const {
   dsoOverrides,
   poiCategories,
   skyRegions,
+  observatories,
   settings,
   plans,
   photos,

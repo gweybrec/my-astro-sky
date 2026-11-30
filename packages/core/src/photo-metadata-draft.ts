@@ -21,6 +21,8 @@ export interface PhotoMetadataDraft {
   observationDate: string;
   captureDetails: CaptureDetails;
   gearSetupId: string | null;
+  /** The observatory the photo was taken from, or null. */
+  observatoryId: string | null;
   notes: string;
 }
 
@@ -46,6 +48,7 @@ export function draftFromPhoto(photo: Photo): PhotoMetadataDraft {
     observationDate: photo.observationDate ?? '',
     captureDetails: sanitizeCaptureDetails(photo.captureDetails ?? {}),
     gearSetupId: photo.gearSetupId ?? null,
+    observatoryId: photo.observatoryId ?? null,
     notes: photo.notes ?? '',
   };
 }
@@ -55,6 +58,7 @@ export function isDraftDirty(draft: PhotoMetadataDraft, original: PhotoMetadataD
   if (draft.displayName !== original.displayName) return true;
   if (draft.observationDate !== original.observationDate) return true;
   if (draft.gearSetupId !== original.gearSetupId) return true;
+  if (draft.observatoryId !== original.observatoryId) return true;
   if (
     JSON.stringify(sanitizeCaptureDetails(draft.captureDetails)) !==
     JSON.stringify(original.captureDetails)
@@ -97,6 +101,7 @@ export function draftToMetadata(draft: PhotoMetadataDraft, currentName: string) 
     observationDate: draft.observationDate || null,
     captureDetails: sanitizeCaptureDetails(draft.captureDetails),
     gearSetupId: draft.gearSetupId || null,
+    observatoryId: draft.observatoryId || null,
     notes: draft.notes,
     originalName: draft.displayName.trim() || currentName,
   };

@@ -14,6 +14,7 @@ import { resolveCategory } from '@myastrosky/core/poi';
 import { searchDSOs } from '@myastrosky/core/search';
 import { sortDsoIdsByImportance } from '@myastrosky/core/catalog/dso-registry';
 import type { GearSetupData } from '@myastrosky/app-state/api';
+import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { useErrorToast } from '../../composables/useErrorToast';
 import { poiTypeIcon } from '../../poi-icons';
@@ -51,6 +52,8 @@ const props = defineProps<{
   /** The filters of the photos' exposure rows, the most recently used first: offered first when a filter is chosen. */
   usedFilters: string[];
   setups: GearSetupData[];
+  /** The observatories to choose from (the page reads them, as the setups). */
+  observatories?: ObservatoryData[];
   solved: boolean;
   wcsLoading: boolean;
   /** The page's footer: the toasts sit above it. */
@@ -197,6 +200,22 @@ const setupName = computed(
   () => setupOptions.value.find((o) => o.value === setupChoice.value)?.label ?? '',
 );
 
+// The observatory the photo was taken from (none by default).
+const observatoryOpen = ref(false);
+const observatoryChoice = computed({
+  get: () => draft.value.observatoryId ?? '',
+  set: (id: string | undefined) => {
+    draft.value.observatoryId = id || null;
+  },
+});
+const observatoryOptions = computed(() => [
+  { value: '', label: t('observatory.noneDash') },
+  ...(props.observatories ?? []).map((o) => ({ value: o.id, label: o.name })),
+]);
+const observatoryName = computed(
+  () => observatoryOptions.value.find((o) => o.value === observatoryChoice.value)?.label ?? '',
+);
+
 // ── Capture details ───────────────────────────────────────────────────────────────────────────────
 // A field's row shows only when its id is in the details; the list offers the others, in the catalog's order.
 
@@ -294,6 +313,24 @@ function addCapture() {
       @click="setupOpen = true"
     >
       <span class="mob-btn-label">{{ setupName }}</span>
+      <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+    </PhoneButton>
+  </div>
+  <div class="mob-form-row">
+    <PhoneButton
+      variant="field"
+      text-style="body"
+      block
+      :aria-label="
+        t('mobile.format.labelValue', {
+          label: t('observatory.label'),
+          value: observatoryName,
+        })
+      "
+      @click="observatoryOpen = true"
+    >
+      <span class="mob-btn-key">{{ t('observatory.label') }}</span>
+      <span class="mob-btn-value mob-btn-value--swatch">{{ observatoryName }}</span>
       <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
     </PhoneButton>
   </div>
@@ -457,6 +494,12 @@ function addCapture() {
     v-model:value="setupChoice"
     :title="t('modal.metadataGearSetup')"
     :options="setupOptions"
+  />
+  <PhoneRadioSheet
+    v-model:open="observatoryOpen"
+    v-model:value="observatoryChoice"
+    :title="t('observatory.label')"
+    :options="observatoryOptions"
   />
   <FilterPickSheet
     v-model:open="filterOpen"

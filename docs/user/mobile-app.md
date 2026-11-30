@@ -15,11 +15,13 @@ The phone app runs on **Android** only. It is not yet published as a download: f
 Everything is stored on the phone itself. No server or computer is needed, and the app works without a network connection except for the few features that need one (online plate solving, terrain horizon, identifying asteroids, comets and supernovae).
 
 - **Sky map**: the same interactive map as on the desktop, with your placed photos, constellations, deep-sky objects, regions and the terrain horizon. Search finds objects and your own photos.
-- **Targets**: recommendations for tonight from your location, your gear and the sky conditions, as on the desktop ([Targets tab](/user/user-guide.md#targets-tab)). Your own gear and filters, including smart telescopes and their mosaics, are available.
+- **Targets**: recommendations for tonight from one of your observatories, your gear and the sky conditions, as on the desktop ([Targets tab](/user/user-guide.md#targets-tab)). Your own gear and filters, including smart telescopes and their mosaics, are available.
 - **Observing plans**: create plans, add targets, reorder them, change their night, view them on the map, export them as a PDF and archive them ([Observing plans](/user/user-guide.md#observing-plans)).
 - **Photos**: import photos from the phone, place them on the sky map, and browse them in a gallery. Supported formats: JPEG, PNG, WEBP, TIFF, FITS, XISF. Max size: 200 MB. You can also send photos to MyAstroSky from another app, with **Open with** (a file manager) or **Share** (a gallery app): they open in the import list. When a single file has the same name as one of your photos, the app first asks whether to show that photo or add the file as a new one.
 - **Shared skies**: share your sky as a file through any app of the phone, and open the files others send you to see their photos beside or instead of yours, read-only (Settings → Ciels partagés; tick the skies shown in the Affichage sheet of the map or the gallery). See [Sharing your sky](/user/user-guide.md#sharing-your-sky).
-- **Settings**: location, language (French, English, Spanish, German), theme, display options and your astrometry.net key.
+- **Settings**: observatories (with the goto initialization info, its clock read from a time server or the GPS satellites; the satellites need precise location, see [Goto initialization info](/user/user-guide.md#goto-initialization-info)), language (French, English, Spanish, German), theme, display options and your astrometry.net key.
+
+The sky map is seen from one of your [observatories](/user/user-guide.md#observatories): switch it from the observatory field of the time bar (date mode), which also opens its goto initialization info. Each plan has its observatory field, and each photo can name the one it was taken from. With no observatory yet, the sky map and Cibles open the editor of a new one, which they then use.
 
 ### Placing a photo
 
@@ -41,6 +43,6 @@ The local plate solvers, the automatic star detection, and exporting the map as 
 
 ## Moving data between desktop and phone
 
-The desktop and the phone do not synchronise. To move your photos, plans, gear and settings from one to the other, **export a backup** on one (Settings → export) and **import it** on the other. Both apps read the same backup files, so the backup also serves to move to a new phone.
+The desktop and the phone do not synchronise. To move your photos, plans, gear and settings from one to the other, **export a backup** on one (Settings → export) and **import it** on the other. Both apps read the same backup files, so the backup also serves to move to a new phone. Observatories go with their terrain horizon and time zone.
 
 Your astrometry.net key is never put in a backup: enter it again on the other device.

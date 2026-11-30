@@ -20,6 +20,7 @@ import { createSharedSkyService } from './shared-skies';
 import { createStarSearchService, type StarCatalogSource } from './star-search';
 import { createVersionService } from './version';
 import { createSkyRegionService } from './sky-regions';
+import { createObservatoryService } from './observatories';
 
 export interface ServiceDeps {
   db: SqlDb;
@@ -74,6 +75,7 @@ export function createServices(deps: ServiceDeps) {
   });
   const dsoOverrides = createDsoOverrideService({ db });
   const skyRegions = createSkyRegionService({ db, newId });
+  const observatories = createObservatoryService({ db, newId });
   const poiCategories = createPoiCategoryService({ db, newId });
   const gear = createGearService({ db, newId, catalog: gearCatalog });
   const plans = createPlanService({ db, newId, now });
@@ -91,6 +93,7 @@ export function createServices(deps: ServiceDeps) {
   return {
     dsoOverrides,
     skyRegions,
+    observatories,
     poiCategories,
     settings,
     gear,
@@ -103,6 +106,7 @@ export function createServices(deps: ServiceDeps) {
       dsoOverrides,
       poiCategories,
       skyRegions,
+      observatories,
       blobs,
       images,
       newId,

@@ -18,7 +18,8 @@ export type SortKey =
   | 'rating'
   | 'difficulty';
 
-export type SkyAreaMode = 'directions' | 'region';
+/** The sky filter: the N/S/E/W directions, a chosen region, or the observable sky of the chosen observatory. */
+export type SkyAreaMode = 'directions' | 'region' | 'observatory';
 
 /** The sky filter in use: the stored mode, else 'region' for a record saved before the mode existed that names a region. */
 export function skyAreaModeOf(p: Pick<TargetsPrefs, 'skyAreaMode' | 'skyRegionId'>): SkyAreaMode {
@@ -28,10 +29,11 @@ export function skyAreaModeOf(p: Pick<TargetsPrefs, 'skyAreaMode' | 'skyRegionId
 /** The Targets tab's preferences, stored under {@link TARGETS_PREFS_KEY}; the desktop and the phone read and write the same record. */
 export interface TargetsPrefs {
   setupId: string | null;
+  /** The observatory the search is for; its position is copied into `lat`/`lon` when it is chosen. */
+  observatoryId?: string | null;
   lat: number | null;
   lon: number | null;
   lastDateISO: string | null;
-  coordFormat?: 'decimal' | 'dms';
   enabledTypes?: string[];
   resultLimit?: number;
   sortBy?: SortKey;
@@ -99,7 +101,6 @@ export function loadTargetsPrefs(): TargetsPrefs {
         lat: old.lat ?? null,
         lon: old.lon ?? null,
         lastDateISO: old.lastDateISO ?? null,
-        coordFormat: old.coordFormat,
         enabledTypes:
           old.enabledTypes && addLenticularType(addProtoplanetaryType(old.enabledTypes)),
         sortBy: old.sortBy,

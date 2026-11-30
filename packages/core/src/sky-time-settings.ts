@@ -14,6 +14,8 @@ export interface SkyTimeSettings {
   simDateISO: string;
   lat: number | null;
   lon: number | null;
+  /** The observatory the sky map is seen from; its position is kept in `lat`/`lon`. */
+  observatoryId: string | null;
   /** 0 = the 1x baseline; otherwise an index into RATE_LADDER (1-based: index 1 = ladder[0]). */
   timeRateIndex: number;
   timeRateSign: 1 | -1;
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: SkyTimeSettings = {
   simDateISO: new Date().toISOString(),
   lat: null,
   lon: null,
+  observatoryId: null,
   timeRateIndex: 0,
   timeRateSign: 1,
   paused: false,

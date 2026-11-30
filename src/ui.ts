@@ -95,6 +95,7 @@ function formatDifficulty(difficulty: number | null): string {
 
 export { positionPopup } from './popup-utils';
 import { positionPopup } from './popup-utils';
+import { initObservatories } from './observatory-ui';
 
 export let triggerSelectDSOForPhotoChip: (dsoId: string) => void = () => {};
 export let triggerBatchModal: (files: File[]) => void = () => {};
@@ -479,6 +480,8 @@ export function setupUI(skyMap: SkyMap, overlay: PhotoOverlay, gallery: Gallery)
   skyMap.setLocalSkyMode(useSkyTimeStore(pinia).localSkyMode);
   // Restore the persisted terrain (mountain) horizon profile onto the map.
   useHorizonStore(pinia).applyToCanvas();
+  // Observatories: the single location of earlier versions becomes one (once); the map is seen from its own.
+  void initObservatories();
 
   // ─── Hook into view change (dismiss tooltip, persist rotation, sync store) ──────────────
   const origOnViewChange = (skyMap as any)['onViewChange'] as ViewChangeCallback | null;

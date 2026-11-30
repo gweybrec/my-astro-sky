@@ -116,6 +116,7 @@ export function getPlanObserverFor(
 export function planSearchPrefs<
   P extends {
     setupId?: string | null;
+    observatoryId?: string | null;
     lat: number | null;
     lon: number | null;
     lastDateISO: string | null;
@@ -124,6 +125,7 @@ export function planSearchPrefs<
   prefs: P,
   plan: {
     setupId?: string | null;
+    observatoryId?: string | null;
     lat?: number | null;
     lon?: number | null;
     nightOf?: string | null;
@@ -132,6 +134,7 @@ export function planSearchPrefs<
   return {
     ...prefs,
     setupId: plan.setupId ?? prefs.setupId,
+    observatoryId: plan.observatoryId ?? prefs.observatoryId,
     lat: plan.lat ?? prefs.lat,
     lon: plan.lon ?? prefs.lon,
     lastDateISO: plan.nightOf ?? prefs.lastDateISO,

@@ -191,6 +191,19 @@ describe.each(SQL_ADAPTERS)('SkyRegionService (%s)', (_adapter, wrap) => {
       expect((await svc.list()).map((r) => r.id)).toEqual([b.id]);
     });
 
+    it('leaves an observatory that saw the region with the whole sky', async () => {
+      const a = await svc.create({ name: 'A', points });
+      await db.run(
+        "INSERT INTO observatories (id, name, lat, lon, sky_region_id) VALUES ('o1', 'Jardin', 1, 2, ?)",
+        [a.id],
+      );
+      await svc.remove(a.id);
+      const row = await db.get<{ sky_region_id: string | null }>(
+        "SELECT sky_region_id FROM observatories WHERE id = 'o1'",
+      );
+      expect(row?.sky_region_id).toBeNull();
+    });
+
     it('throws notFound for an unknown id', async () => {
       const err = await rejection(svc.remove('nope'));
       expect(err.kind).toBe('notFound');
@@ -262,6 +275,7 @@ describe.each(SQL_ADAPTERS)('SkyRegionService round trips (%s)', (_adapter, wrap
     expect(
       await trips(() => svc.importOne({ id: 'z', name: 'z', color: '#fff', points, position: 9 })),
     ).toBe(1);
-    expect(await trips(() => svc.remove('b'))).toBe(1);
+    // delete + clear it from the observatories that saw it
+    expect(await trips(() => svc.remove('b'))).toBe(2);
   });
 });

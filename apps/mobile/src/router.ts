@@ -73,7 +73,17 @@ const routes: RouteRecordRaw[] = [
   { path: '/settings/setups/:id', component: () => import('./pages/SetupEditPage.vue') },
   { path: '/settings/gear/:type', component: () => import('./pages/gear/GearManagePage.vue') },
   { path: '/settings/gear/:type/new', component: () => import('./pages/gear/GearAddPage.vue') },
-  { path: '/settings/location', component: () => import('./pages/LocationPage.vue') },
+  // The observatories (boards "Réglages, observatoires", "Observatoire, modifier", "…, info initialisation goto").
+  { path: '/settings/location', redirect: '/settings/observatories' },
+  { path: '/settings/observatories', component: () => import('./pages/ObservatoriesPage.vue') },
+  {
+    path: '/settings/observatories/:id/goto',
+    component: () => import('./pages/GotoInitPage.vue'),
+  },
+  {
+    path: '/settings/observatories/:id',
+    component: () => import('./pages/ObservatoryEditPage.vue'),
+  },
   { path: '/settings/statistics', component: () => import('./pages/StatisticsPage.vue') },
   {
     path: '/settings/statistics/:catalog',

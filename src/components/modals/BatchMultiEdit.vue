@@ -24,7 +24,7 @@
       {{ t('batch.batchNote', { n: String(items.length) }) }}
     </div>
 
-    <div class="grid grid-cols-[260px_1fr] gap-7 items-start">
+    <div class="grid grid-cols-[240px_190px_1fr] gap-7 items-start">
       <!-- Equipment -->
       <label class="flex flex-col gap-2">
         <span class="bw-field-label">{{ t('modal.metadataGearSetup') }}</span>
@@ -38,6 +38,26 @@
           <option v-if="setup.mixed" :value="MIXED" disabled>{{ t('batch.mixedValues') }}</option>
           <option value="">{{ t('modal.metadataGearSetupNone') }}</option>
           <option v-for="s in gearSetups" :key="s.id" :value="s.id">{{ s.name || s.id }}</option>
+        </select>
+      </label>
+
+      <!-- Observatory -->
+      <label class="flex flex-col gap-2">
+        <span class="bw-field-label">{{ t('observatory.label') }}</span>
+        <select
+          class="dialog-input !py-[var(--space-2h)] !h-[25.2px] !text-base"
+          :class="{ 'italic text-dim': observatory.mixed }"
+          :value="observatory.mixed ? MIXED : (observatory.value ?? '')"
+          data-test="multi-observatory"
+          @change="onObservatoryChange"
+        >
+          <option v-if="observatory.mixed" :value="MIXED" disabled>
+            {{ t('batch.mixedValues') }}
+          </option>
+          <option value="">{{ t('observatory.noneDash') }}</option>
+          <option v-for="o in observatories.observatories" :key="o.id" :value="o.id">
+            {{ o.name }}
+          </option>
         </select>
       </label>
 
@@ -163,6 +183,7 @@ import type { BatchItem } from '../../batch-types';
 import type { GearSetupData } from '../../api';
 import { t } from '../../i18n';
 import { commonLabels, commonValue, markChanged } from '../../batch-utils';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { CAPTURE_FIELDS } from '@myastrosky/core/capture-fields';
 import { filterLabelCandidates } from '@myastrosky/core/photo-metadata-draft';
 import { isoToDatetimeLocal, datetimeLocalToIso } from '@myastrosky/core/datetime-local';
@@ -196,6 +217,16 @@ function onSetupChange(e: Event) {
   const value = (e.target as HTMLSelectElement).value;
   if (value === MIXED) return;
   applyAll((i) => (i.gearSetupId = value || null));
+}
+
+// ─── Observatory ──────────────────────────────────────────────────────────────
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+const observatory = computed(() => commonValue(props.items, (i) => i.observatoryId ?? null));
+function onObservatoryChange(e: Event) {
+  const value = (e.target as HTMLSelectElement).value;
+  if (value === MIXED) return;
+  applyAll((i) => (i.observatoryId = value || null));
 }
 
 // ─── Common labels ────────────────────────────────────────────────────────────

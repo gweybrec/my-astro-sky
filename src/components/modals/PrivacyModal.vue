@@ -19,6 +19,10 @@
       <p class="text-para">{{ t('settings.privacyIdentify') }}</p>
     </div>
     <div class="privacy-warning-block">
+      <div class="privacy-warning-title">{{ t('settings.privacyClockTitle') }}</div>
+      <p class="text-para">{{ t('settings.privacyClock') }}</p>
+    </div>
+    <div class="privacy-warning-block">
       <div class="privacy-warning-title">{{ t('settings.privacySharedTitle') }}</div>
       <p class="text-para">{{ t('settings.privacyShared') }}</p>
     </div>

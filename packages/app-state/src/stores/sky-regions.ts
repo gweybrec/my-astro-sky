@@ -3,6 +3,7 @@ import { ref, computed } from 'vue';
 import { getSkyRegions, createSkyRegion, updateSkyRegion, deleteSkyRegionAPI } from '../api';
 import type { SkyRegionData } from '../api';
 import { reportError } from '@myastrosky/core/platform/error-hook';
+import { useObservatoriesStore } from './observatories';
 
 /**
  * Single source of truth for user-drawn sky regions (freehand Alt/Az polygons
@@ -54,6 +55,9 @@ export const useSkyRegionsStore = defineStore('skyRegions', () => {
   async function remove(id: string): Promise<void> {
     await deleteSkyRegionAPI(id);
     await load();
+    // An observatory that saw it now sees the whole sky.
+    const observatories = useObservatoriesStore();
+    if (observatories.loaded) await observatories.load();
   }
 
   return { regions, loaded, byId, load, ensureLoaded, create, update, remove };

@@ -459,6 +459,37 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
       },
     },
 
+    clock: {
+      // The answer was made about half a round trip before it arrived: the sample is taken at the midpoint.
+      async sample() {
+        const sentAt = performance.now();
+        const reply = await call<{ utcMs: number; uncertaintyMs: number }>('GET', '/api/clock');
+        const receivedAt = performance.now();
+        const halfTrip = (receivedAt - sentAt) / 2;
+        return {
+          source: 'ntp' as const,
+          utcMs: reply.utcMs + halfTrip,
+          monotonicMs: receivedAt,
+          uncertaintyMs: reply.uncertaintyMs + halfTrip,
+        };
+      },
+    },
+
+    observatories: {
+      list: () => call('GET', '/api/observatories'),
+      create: (input) => call('POST', '/api/observatories', input),
+      async update(observatoryId, changes) {
+        await call('PATCH', `/api/observatories/${id(observatoryId)}`, changes);
+      },
+      async remove(observatoryId) {
+        await call('DELETE', `/api/observatories/${id(observatoryId)}`);
+      },
+      async removeAll() {
+        const { deleted } = await call<{ deleted: number }>('DELETE', '/api/observatories');
+        return deleted;
+      },
+    },
+
     settings: {
       readPublic: () => call('GET', '/api/settings'),
       async update(changes) {
@@ -498,6 +529,10 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
         if (query.radiusKm != null) params.set('radiusKm', String(query.radiusKm));
         if (query.obsHeightM != null) params.set('obsHeightM', String(query.obsHeightM));
         return call('GET', `/api/horizon?${params}`);
+      },
+      getElevation(query) {
+        const params = new URLSearchParams({ lat: String(query.lat), lon: String(query.lon) });
+        return call('GET', `/api/elevation?${params}`);
       },
     },
 
@@ -718,6 +753,7 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
           importDsoOverrides: opts.importDsoOverrides ? '1' : undefined,
           importPoiCategories: opts.importPoiCategories ? '1' : undefined,
           importSkyRegions: opts.importSkyRegions ? '1' : undefined,
+          importObservatories: opts.importObservatories ? '1' : undefined,
           selectedImages: json(opts.selectedImages),
           selectedPlans: json(opts.selectedPlans),
           selectedSetups: json(opts.selectedSetups),

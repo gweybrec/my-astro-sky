@@ -4,7 +4,7 @@ import { IonPage, IonContent, IonButton, onIonViewWillEnter } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import type { SkyRegionData } from '@myastrosky/core/domain/regions';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
-import { readObserverLocation } from '@myastrosky/core/observer-location';
+import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import { skyRegionDraw, skyRegionView } from '../sky-modes';
 import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
@@ -38,7 +38,8 @@ const choose = (id: string | null) =>
 
 // The map replaces this page and opens it again when the mode ends.
 function toMap(start: () => void) {
-  const { lat, lon } = readObserverLocation();
+  // Regions are drawn on the sky map, which needs a position (its observatory's).
+  const { lat, lon } = useSkyTimeStore();
   if (lat === null || lon === null) {
     void showError(t('horizon.error.noLocation'));
     return;

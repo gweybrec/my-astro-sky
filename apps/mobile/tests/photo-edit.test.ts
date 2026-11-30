@@ -14,6 +14,7 @@ vi.mock('@myastrosky/app-state/api', () => ({
   setPhotoFitsHeaders: (...a: unknown[]) => setPhotoFitsHeaders(...a),
   getPhotos: () => getPhotos(),
   getGearSetups: () => getGearSetups(),
+  getObservatories: () => Promise.resolve([]),
   updatePhotoMetadata: (...a: unknown[]) => updatePhotoMetadata(...a),
   deletePhotoAPI: (...a: unknown[]) => deletePhotoAPI(...a),
 }));
@@ -200,6 +201,7 @@ describe("a photo's edit page", () => {
       observationDate: '2025-09-14T12:00:00.000Z',
       captureDetails: { gain: 100, ccdTemp: -10 },
       gearSetupId: 's1',
+      observatoryId: null,
       notes: 'Seeing moyen',
       originalName: 'M31_stack.jpg',
     });

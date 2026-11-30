@@ -140,7 +140,6 @@ const es: Translations['mobile'] = {
     tonight: 'Esta noche',
     fieldGear: 'Equipo',
     fieldNight: 'Noche',
-    fieldPlace: 'Lugar',
     fieldAria: '{name}: {value}',
     typesValue: '{n} tipos',
     // The magnitude's short label in a target's figures.
@@ -229,12 +228,6 @@ const es: Translations['mobile'] = {
     summary: 'Distancia focal efectiva: {value}',
   },
   location: {
-    horizonSection: 'Horizonte del relieve',
-    decimal: 'Decimal',
-    dms: 'DMS (° ′ ″)',
-    denied:
-      'El acceso a la ubicación está denegado. Permítelo en los ajustes de Android: Aplicaciones › MyAstroSky › Permisos › Ubicación.',
-    format: 'Formato de coordenadas',
     clearHorizon: '¿Borrar el horizonte?',
   },
   sky: {

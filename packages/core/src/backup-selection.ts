@@ -20,6 +20,8 @@ export interface ExportFlags {
   setups: boolean;
   poiCategories: boolean;
   skyRegions: boolean;
+  /** Absent: not ticked (the plans and the photo data still bring the observatories they use). */
+  observatories?: boolean;
   plans: boolean;
   shortcuts: boolean;
 }
@@ -34,6 +36,7 @@ export function buildExportOptions(flags: ExportFlags, selectedPhotoCount: numbe
     includeSetups: flags.setups,
     includePoiCategories: flags.poiCategories,
     includeSkyRegions: flags.skyRegions,
+    includeObservatories: flags.observatories === true,
     includePlans: flags.plans,
     includeShortcuts: flags.shortcuts,
   };
@@ -51,6 +54,7 @@ export const FULL_BACKUP_OPTIONS: ExportOptions = {
   includeSetups: true,
   includePoiCategories: true,
   includeSkyRegions: true,
+  includeObservatories: true,
   includePlans: true,
   includeShortcuts: false,
 };
@@ -75,6 +79,8 @@ export interface ImportSelection {
   importDso: boolean;
   importPoiCategories: boolean;
   importSkyRegions: boolean;
+  /** Absent: not ticked. */
+  importObservatories?: boolean;
   importShortcuts: boolean;
   images: ReadonlySet<string>;
   plans: ReadonlySet<string>;
@@ -178,6 +184,7 @@ export function canImport(preview: ImportPreviewResult, sel: ImportSelection): b
     (preview.hasDsoOverrides && sel.importDso) ||
     (preview.hasPoiCategories && sel.importPoiCategories) ||
     (preview.hasSkyRegions && sel.importSkyRegions) ||
+    (preview.hasObservatories === true && sel.importObservatories === true) ||
     (preview.hasShortcuts && sel.importShortcuts)
   );
 }
@@ -193,6 +200,7 @@ export function buildImportOptions(
     importDsoOverrides: preview.hasDsoOverrides && sel.importDso,
     importPoiCategories: preview.hasPoiCategories && sel.importPoiCategories,
     importSkyRegions: preview.hasSkyRegions && sel.importSkyRegions,
+    importObservatories: preview.hasObservatories === true && sel.importObservatories === true,
     selectedImages: preview.images.length > 0 ? Array.from(sel.images) : null,
     selectedPlans: Array.from(sel.plans),
     selectedSetups: Array.from(sel.setups),

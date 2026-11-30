@@ -11,6 +11,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(OpenedFilesPlugin.class);
         // The live plan's notifications (src/live-alerts-native.ts).
         registerPlugin(LivePlanPlugin.class);
+        // The precise clock of the goto initialisation page (src/precise-clock-native.ts).
+        registerPlugin(PreciseClockPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

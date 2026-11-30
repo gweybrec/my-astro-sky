@@ -87,6 +87,7 @@ interface PlanRow {
   position: number;
   night_of: string | null;
   setup_id: string | null;
+  observatory_id?: string | null;
   lat: number | null;
   lon: number | null;
   sort_by: string | null;
@@ -128,12 +129,12 @@ const SELECT_PLAN = 'SELECT * FROM plans WHERE id = ?';
 const SELECT_PLAN_NAMES = 'SELECT id, name FROM plans ORDER BY position ASC, rowid ASC';
 // The new plan goes at the end: its position follows the last one, read by the same statement.
 const INSERT_PLAN_AT_END =
-  'INSERT INTO plans (id, name, position, created_at, night_of, setup_id, lat, lon, sort_by, archived) VALUES (?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM plans), ?, ?, ?, ?, ?, ?, ?)';
+  'INSERT INTO plans (id, name, position, created_at, night_of, setup_id, lat, lon, sort_by, archived, observatory_id) VALUES (?, ?, (SELECT COALESCE(MAX(position) + 1, 0) FROM plans), ?, ?, ?, ?, ?, ?, ?, ?)';
 const INSERT_PLAN =
-  'INSERT INTO plans (id, name, position, created_at, night_of, setup_id, lat, lon, sort_by, archived) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+  'INSERT INTO plans (id, name, position, created_at, night_of, setup_id, lat, lon, sort_by, archived, observatory_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
 const RENAME_PLAN = 'UPDATE plans SET name = ? WHERE id = ?';
 const UPDATE_PLAN_SETTINGS =
-  'UPDATE plans SET night_of = ?, setup_id = ?, lat = ?, lon = ? WHERE id = ?';
+  'UPDATE plans SET night_of = ?, setup_id = ?, observatory_id = ?, lat = ?, lon = ? WHERE id = ?';
 const UPDATE_PLAN_SORT = 'UPDATE plans SET sort_by = ? WHERE id = ?';
 const UPDATE_PLAN_ARCHIVED = 'UPDATE plans SET archived = ? WHERE id = ?';
 const UPDATE_PLAN_POSITION = 'UPDATE plans SET position = ? WHERE id = ?';
@@ -406,6 +407,11 @@ function planImportStatements(
       (PLAN_SORT_KEYS as readonly string[]).includes(p.sortBy) ? p.sortBy : 'transit',
       // A backup from before archiving existed has no field: its plans come back current.
       p.archived === true ? 1 : 0,
+      options.observatoryId !== undefined
+        ? options.observatoryId
+        : typeof p.observatoryId === 'string'
+          ? p.observatoryId
+          : null,
     ],
   });
   if (Array.isArray(p.entries)) {
@@ -475,6 +481,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         position: p.position,
         nightOf: p.night_of ?? null,
         setupId: p.setup_id ?? null,
+        observatoryId: p.observatory_id ?? null,
         lat: p.lat ?? null,
         lon: p.lon ?? null,
         sortBy: (p.sort_by ?? 'transit') as PlanSortKey,
@@ -504,6 +511,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         null,
         'transit',
         0,
+        null,
       ]);
       return { id };
     },
@@ -517,7 +525,12 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
     async update(id, changes) {
       const body = (changes ?? {}) as Record<string, any>;
       const hasName = 'name' in body;
-      const hasSettings = 'nightOf' in body || 'setupId' in body || 'lat' in body || 'lon' in body;
+      const hasSettings =
+        'nightOf' in body ||
+        'setupId' in body ||
+        'observatoryId' in body ||
+        'lat' in body ||
+        'lon' in body;
       const hasSort = 'sortBy' in body;
       const hasArchived = 'archived' in body;
       if (!hasName && !hasSettings && !hasSort && !hasArchived) {
@@ -539,6 +552,12 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
       if (hasSettings) {
         const nightOf = 'nightOf' in body ? body.nightOf || null : (existing.night_of ?? null);
         const setupId = 'setupId' in body ? body.setupId || null : (existing.setup_id ?? null);
+        const observatoryId =
+          'observatoryId' in body
+            ? typeof body.observatoryId === 'string' && body.observatoryId
+              ? body.observatoryId
+              : null
+            : (existing.observatory_id ?? null);
         // A coordinate is a number or null (cleared); anything else is refused, never stored as null.
         const lat = 'lat' in body ? body.lat : (existing.lat ?? null);
         const lon = 'lon' in body ? body.lon : (existing.lon ?? null);
@@ -554,7 +573,10 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         ) {
           throw err('invalid', 'lon must be between -180 and 180', 'PLAN_LON_OUT_OF_RANGE');
         }
-        writes.push({ sql: UPDATE_PLAN_SETTINGS, params: [nightOf, setupId, lat, lon, id] });
+        writes.push({
+          sql: UPDATE_PLAN_SETTINGS,
+          params: [nightOf, setupId, observatoryId, lat, lon, id],
+        });
       }
       if (hasSort) {
         const sortBy = body.sortBy;

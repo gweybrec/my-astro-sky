@@ -14,6 +14,7 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneBadge from '../components/PhoneBadge.vue';
 import PhoneCheckRow from '../components/PhoneCheckRow.vue';
 import PhoneRadioGroup from '../components/PhoneRadioGroup.vue';
+import PhoneSegmented from '../components/PhoneSegmented.vue';
 import PhoneFab from '../components/PhoneFab.vue';
 import PhoneFacts from '../components/PhoneFacts.vue';
 import PhoneFilterBadge from '../components/PhoneFilterBadge.vue';
@@ -89,6 +90,7 @@ const switchOn = ref(true);
 const switchOff = ref(false);
 const tickOn = ref(true);
 const radioChoice = ref<string>();
+const segChoice = ref<string>('a');
 const tickOff = ref(false);
 const opacity = ref(0.6);
 const steps = ref(2);
@@ -221,6 +223,21 @@ function raiseError() {
             button
           />
           <PhoneRow title="Icône" :lead="telescopeIcon" chevron button />
+          <PhoneRow
+            title="Col du Donon"
+            :subs="['48° 30′ 47″ N · 7° 09′ 54″ E · 727 m']"
+            roomy
+            button
+            chevron
+          >
+            <template #trail>
+              <span @click.stop>
+                <PhoneIconButton label="Info initialisation goto"
+                  ><AppIcon :svg="telescopeIcon"
+                /></PhoneIconButton>
+              </span>
+            </template>
+          </PhoneRow>
           <PhoneRow title="Supprimer" :lead="trashIcon" danger button />
           <PhoneRow title="Deneb (α Cyg)" :number="1" button>
             <template #trail
@@ -663,6 +680,11 @@ function raiseError() {
               /></PhoneIconButton>
             </template>
           </PhoneCheckRow>
+          <PhoneCheckRow v-model="tickOff" title="Vue renversée, comme dans le viseur polaire">
+            <template #trail>
+              <PhoneInfoButton title="Vue renversée" message="Visez de jour un objet lointain." />
+            </template>
+          </PhoneCheckRow>
           <PhoneCheckLeadRow v-model="tickOn" title="Tout sélectionner" indeterminate />
           <PhoneCheckLeadRow
             v-model="tickOff"
@@ -683,6 +705,29 @@ function raiseError() {
           :options="[
             { value: 'a', label: 'Première' },
             { value: 'b', label: 'Seconde' },
+          ]"
+        />
+        <!-- Choice rows with a second line (the observatories of Ciel, changer d'observatoire). -->
+        <PhoneRadioGroup
+          v-model="radioChoice"
+          label="Choix avec position"
+          :options="[
+            {
+              value: 'a',
+              label: 'Jardin, Strasbourg',
+              sub: '48° 34′ 48″ N · 7° 45′ 00″ E · 142 m',
+            },
+            { value: 'b', label: 'Col du Donon', sub: '48° 30′ 47″ N · 7° 09′ 54″ E · 727 m' },
+          ]"
+        />
+        <!-- A switch with a choice greyed out (Observatoire without an observatory). -->
+        <PhoneSegmented
+          v-model="segChoice"
+          label="Ciel observable"
+          :options="[
+            { value: 'a', label: 'Directions' },
+            { value: 'b', label: 'Région' },
+            { value: 'c', label: 'Observatoire', disabled: true },
           ]"
         />
         <PhoneFacts

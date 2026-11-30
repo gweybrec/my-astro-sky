@@ -73,28 +73,6 @@ export function parseDms(fields: DmsFields): number | null {
   return sign * (Math.abs(d) + m / 60 + s / 3600);
 }
 
-/** A coordinate rounded to 2 decimals (about 1 km), as the desktop's "use my location" does. */
-export function roundCoordinate(value: number): number {
-  return Math.round(value * 100) / 100;
-}
-
-/**
- * The location as every screen and calculation gets it: rounded to 2 decimals. A position typed in degrees, minutes and
- * seconds is stored exact (0.01° is 36″), so the reads below all go through this one rounding.
- */
-function rounded(loc: ObserverLatLon): ObserverLatLon {
-  return {
-    lat: loc.lat === null ? null : roundCoordinate(loc.lat),
-    lon: loc.lon === null ? null : roundCoordinate(loc.lon),
-  };
-}
-
-/** "48.58, 7.75" (rounded to 2 decimals), or an empty string when no location is set. */
-export function formatLatLon(loc: ObserverLatLon): string {
-  const { lat, lon } = rounded(loc);
-  return lat === null || lon === null ? '' : `${lat}, ${lon}`;
-}
-
 function readTargetsPrefs(): Record<string, unknown> | null {
   try {
     const raw = storage().get(TARGETS_PREFS_KEY);
@@ -108,24 +86,10 @@ function readTargetsPrefs(): Record<string, unknown> | null {
   return null;
 }
 
-/** The location in the Targets preferences alone, rounded to 2 decimals (null fields when there are none). */
-export function readTargetsLocation(): ObserverLatLon {
-  const prefs = readTargetsPrefs();
-  return rounded({
-    lat: (prefs?.lat as number | undefined) ?? null,
-    lon: (prefs?.lon as number | undefined) ?? null,
-  });
-}
-
 /**
- * The observer's location, rounded to 2 decimals: the Targets tab's saved one, else the sky map's. The desktop keeps
- * the two apart; the phone has one location and writes both (`writeObserverLocation`).
+ * The single location of versions before observatories, as stored: the Targets tab's, else the sky map's. Read once,
+ * when it becomes an observatory.
  */
-export function readObserverLocation(): ObserverLatLon {
-  return rounded(readExactObserverLocation());
-}
-
-/** The observer's location as stored, for the degrees, minutes and seconds fields only (their seconds are kept). */
 export function readExactObserverLocation(): ObserverLatLon {
   const prefs = readTargetsPrefs();
   const num = (v: unknown): number | null => (typeof v === 'number' ? v : null);
@@ -136,7 +100,7 @@ export function readExactObserverLocation(): ObserverLatLon {
 }
 
 /**
- * Stores the location under the keys the desktop reads: the Targets preferences (the other fields are kept; a
+ * Stores a location the way versions before observatories did (the tests set up a location with it): the Targets preferences (the other fields are kept; a
  * missing `setupId` is added because the desktop ignores preferences without it) and the sky map's settings
  * (where leaving the location empty also turns the local-sky view off, as the desktop does).
  */

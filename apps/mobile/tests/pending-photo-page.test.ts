@@ -19,6 +19,7 @@ vi.mock('@myastrosky/app-state/api', () => ({
   storedPhotoFile: async () => new File(['x'], 'w1.png', { type: 'image/png' }),
   getPhotos: () => getPhotos(),
   getGearSetups: () => getGearSetups(),
+  getObservatories: () => Promise.resolve([]),
   loadServerSettings: () => loadServerSettings(),
   submitPlateSolve: (...a: unknown[]) => submitPlateSolve(...a),
   // The job never answers here.

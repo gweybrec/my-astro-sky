@@ -111,80 +111,29 @@
         align-right
         min-width="180px"
       >
-        <div class="flex flex-col gap-2 px-5 py-3">
+        <div class="flex flex-col gap-3 px-5 py-3 w-[300px] max-w-[80vw]">
           <label class="text-micro uppercase text-[var(--text-label)]">
-            {{ t('skyTime.locationLatLabel') }}
+            {{ t('observatory.label') }}
           </label>
-          <input
-            v-model="latInput"
-            type="number"
-            class="targets-coord-input"
-            step="0.01"
-            @change="applyLocation"
+          <ObservatorySelect
+            :model-value="store.observatoryId"
+            @update:model-value="onObservatory"
           />
-          <label class="text-micro uppercase text-[var(--text-label)]">
-            {{ t('skyTime.locationLonLabel') }}
-          </label>
-          <input
-            v-model="lonInput"
-            type="number"
-            class="targets-coord-input"
-            step="0.01"
-            @change="applyLocation"
-          />
+          <span v-if="observatorySummary" class="text-small text-[var(--text-dim)] truncate">
+            {{ observatorySummary }}
+          </span>
           <button
             type="button"
-            class="targets-loc-btn sky-time-use-location"
-            :disabled="locateStatus === 'locating'"
-            @click="useMyLocation"
+            class="btn-action inline-flex items-center justify-center gap-2"
+            :disabled="!store.observatoryId"
+            @click="openGotoInit(store.observatoryId)"
           >
-            {{ locateLabel }}
+            <span class="inline-flex w-4 h-4" aria-hidden="true" v-html="telescopeSvg"></span>
+            {{ t('observatory.goto') }}
           </button>
-
-          <!-- Terrain (mountain) horizon controls -->
-          <div class="border-t border-[var(--border-subtle)] mt-1 pt-2 flex flex-col gap-2">
-            <label class="text-micro uppercase text-[var(--text-label)]">
-              {{ t('horizon.eyeHeightLabel') }}
-            </label>
-            <input
-              v-model="eyeHeightInput"
-              type="number"
-              class="targets-coord-input"
-              step="1"
-              min="0"
-              placeholder="1.7"
-              @change="applyEyeHeight"
-            />
-            <button
-              type="button"
-              class="targets-loc-btn"
-              :disabled="horizon.loading || store.lat === null || store.lon === null"
-              @click="horizon.computeForCurrentLocation()"
-            >
-              {{ horizon.loading ? t('horizon.computing') : t('horizon.compute') }}
-            </button>
-            <button type="button" class="targets-loc-btn" @click="triggerImport">
-              {{ t('horizon.import') }}
-            </button>
-            <input
-              ref="fileInputRef"
-              type="file"
-              accept=".txt,.csv,.hor,.dat"
-              class="hidden"
-              @change="onImportFile"
-            />
-            <button
-              v-if="horizon.profile"
-              type="button"
-              class="targets-loc-btn"
-              @click="horizon.clear()"
-            >
-              {{ t('horizon.clear') }}
-            </button>
-            <p v-if="horizon.error" class="text-micro text-[var(--color-danger)]">
-              {{ horizon.error }}
-            </p>
-          </div>
+          <p v-if="horizon.error" class="text-micro text-[var(--color-danger)] m-0">
+            {{ horizon.error }}
+          </p>
         </div>
       </DropdownPanel>
 
@@ -325,6 +274,11 @@ import azimuthGridSvg from '../../icons/azimuth-grid.svg?raw';
 import localSkySvg from '../../icons/local-sky.svg?raw';
 import skyTrajectorySvg from '../../icons/sky-trajectory.svg?raw';
 import mountainSvg from '../../icons/mountain.svg?raw';
+import telescopeSvg from '../../icons/telescope.svg?raw';
+import ObservatorySelect from '../observatories/ObservatorySelect.vue';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { formatDmsHemisphere } from '@myastrosky/core/goto-init';
+import { openGotoInit, showSkyFrom } from '../../observatory-ui';
 
 const store = useSkyTimeStore();
 const horizon = useHorizonStore();
@@ -435,101 +389,23 @@ watch(
   () => void nextTick(measureFit),
 );
 
-// Vue's v-model on <input type="number"> coerces the bound value to a `number`
-// once non-empty (via its built-in looseToNumber), so these refs are a string
-// only while the field is empty — never assume `.trim()`/string methods on them.
-const latInput = ref<string | number>('');
-const lonInput = ref<string | number>('');
-watch(
-  () => [store.lat, store.lon] as const,
-  ([la, lo]) => {
-    latInput.value = la === null ? '' : la;
-    lonInput.value = lo === null ? '' : lo;
-  },
-  { immediate: true },
-);
-
-function toNullableNumber(v: string | number): number | null {
-  if (v === '') return null;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : null;
-}
-
-function applyLocation() {
-  store.setLocation(toNullableNumber(latInput.value), toNullableNumber(lonInput.value));
-}
-
 function openLocation() {
-  store.seedLocationIfNeeded();
   locationOpen.value = !locationOpen.value;
 }
 
-// "Use my location" — same Electron-bridge-first / browser-geolocation-fallback
-// pattern as the Targets tab's location picker (src/targets-view.ts), reusing its
-// i18n strings (targets.location.*) rather than duplicating them.
-const locateStatus = ref<'idle' | 'locating' | 'error'>('idle');
-const locateLabel = computed(() => {
-  if (locateStatus.value === 'locating') return t('targets.location.locating');
-  if (locateStatus.value === 'error') return t('targets.location.error');
-  return t('targets.location.useBrowser');
+// ── Observatory: the sky is seen from one; the horizon and eye height are its own ──
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+
+const observatorySummary = computed(() => {
+  const o = store.observatoryId ? observatories.byId.get(store.observatoryId) : undefined;
+  if (!o) return '';
+  const parts = [formatDmsHemisphere(o.lat, 'N', 'S'), formatDmsHemisphere(o.lon, 'E', 'W')];
+  if (o.elevationM !== null) parts.push(`${o.elevationM} m`);
+  return parts.join(' · ');
 });
 
-// ── Terrain (mountain) horizon ──────────────────────────────────────────────
-const fileInputRef = ref<HTMLInputElement>();
-const eyeHeightInput = ref<string | number>('');
-watch(
-  () => horizon.obsHeightM,
-  (h) => {
-    eyeHeightInput.value = h === null ? '' : h;
-  },
-  { immediate: true },
-);
-
-function applyEyeHeight() {
-  horizon.setObsHeight(toNullableNumber(eyeHeightInput.value));
-}
-
-function triggerImport() {
-  fileInputRef.value?.click();
-}
-
-async function onImportFile(e: Event) {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  const text = await file.text();
-  horizon.importFromText(text);
-  input.value = ''; // allow re-importing the same file
-}
-
-function useMyLocation() {
-  locateStatus.value = 'locating';
-  const onSuccess = (latitude: number, longitude: number) => {
-    const la = Math.round(latitude * 100) / 100;
-    const lo = Math.round(longitude * 100) / 100;
-    latInput.value = la;
-    lonInput.value = lo;
-    store.setLocation(la, lo);
-    locateStatus.value = 'idle';
-  };
-  const onError = () => {
-    locateStatus.value = 'error';
-  };
-  const electronAPI = (
-    window as unknown as {
-      electronAPI?: { getLocation: () => Promise<{ latitude: number; longitude: number }> };
-    }
-  ).electronAPI;
-  if (electronAPI) {
-    electronAPI
-      .getLocation()
-      .then((c) => onSuccess(c.latitude, c.longitude))
-      .catch(onError);
-  } else {
-    navigator.geolocation.getCurrentPosition(
-      (pos) => onSuccess(pos.coords.latitude, pos.coords.longitude),
-      onError,
-    );
-  }
+function onObservatory(id: string | null) {
+  showSkyFrom(id ? (observatories.byId.get(id) ?? null) : null);
 }
 </script>

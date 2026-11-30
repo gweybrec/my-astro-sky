@@ -43,6 +43,8 @@ export interface NewPhotoInput {
   pointsOfInterest?: readonly PointOfInterest[];
   captureDetails?: CaptureDetails | null;
   gearSetupId?: string | null;
+  /** The observatory the photo was taken from; absent leaves it as it is, null clears it. */
+  observatoryId?: string | null;
   /** The astrometry.net solve of a photo stored without a placement, saved with it. */
   onlineSolve?: OnlineSolve | null;
 }
@@ -60,6 +62,7 @@ export interface UploadFields {
   observationDate?: string;
   captureDetails?: string;
   gearSetupId?: string;
+  observatoryId?: string;
   displayName?: string;
   /**
    * JSON `OnlineSolve` of a photo stored without a placement: saved in the same request as the photo, so a photo is
@@ -80,6 +83,7 @@ export interface UploadMetadata {
   observationDate: string | null;
   captureDetails: CaptureDetails;
   gearSetupId: string | null;
+  observatoryId: string | null;
   /** The name the user gave, or the name of the file. */
   displayName: string;
   /** The online solve sent with the photo, cleaned; null when there is none or it is not valid. */
@@ -98,6 +102,8 @@ export interface PhotoMetadataChanges {
   pointsOfInterest?: readonly PointOfInterest[];
   captureDetails?: CaptureDetails | null;
   gearSetupId?: string | null;
+  /** The observatory the photo was taken from; absent leaves it as it is, null clears it. */
+  observatoryId?: string | null;
 }
 
 /** A placement as the API takes it: `null` (or any falsy value) clears it. */
@@ -122,6 +128,7 @@ export interface BackupPhoto {
   pointsOfInterest?: unknown;
   captureDetails?: unknown;
   gearSetupId?: unknown;
+  observatoryId?: unknown;
   quarterTurns?: unknown;
   /** The header cards of the file the photo's data was read from (written by exports since schema 22). */
   fitsHeaders?: unknown;

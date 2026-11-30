@@ -29,7 +29,7 @@ export interface SkyRegionService {
   create(input: SkyRegionInput): Promise<{ id: string }>;
   /** Changes the fields that are given and valid; others keep their value. Throws `notFound` for an unknown id. */
   update(id: string, input: SkyRegionChanges): Promise<void>;
-  /** Removes a region. Throws `notFound` for an unknown id. */
+  /** Removes a region (an observatory that saw it then sees the whole sky). Throws `notFound` for an unknown id. */
   remove(id: string): Promise<void>;
   /** Writes a region from a backup file, replacing the one with the same id, without the checks of `create`. */
   importOne(region: ImportedSkyRegion): Promise<void>;
@@ -150,6 +150,8 @@ export function createSkyRegionService(deps: SkyRegionServiceDeps): SkyRegionSer
       if (changes === 0) {
         throw new DomainError('notFound', 'Region not found', { code: 'REGION_NOT_FOUND' });
       }
+      // An observatory that saw this region now sees the whole sky.
+      await db.run('UPDATE observatories SET sky_region_id = NULL WHERE sky_region_id = ?', [id]);
     },
 
     async importOne(region) {

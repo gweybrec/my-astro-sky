@@ -23,6 +23,16 @@ export class LocationDeniedError extends Error {
 }
 
 /**
+ * Whether the app may read the precise position, which the phone's satellite clock needs too; null outside the phone
+ * (a browser has no such choice).
+ */
+export async function hasPreciseLocation(): Promise<boolean | null> {
+  if (!isNativePlatform()) return null;
+  const { Geolocation } = await import('@capacitor/geolocation');
+  return (await Geolocation.checkPermissions()).location === 'granted';
+}
+
+/**
  * The current position (coordinates only). Rejects with a {@link LocationDeniedError} when the permission is refused,
  * with another error when no position is available.
  */
@@ -34,7 +44,8 @@ export async function getCurrentPosition(): Promise<DevicePosition> {
     const isGranted = (p: { location: string; coarseLocation: string }) =>
       p.location === 'granted' || p.coarseLocation === 'granted';
     let permission = await Geolocation.checkPermissions();
-    if (!isGranted(permission)) permission = await Geolocation.requestPermissions();
+    // Asked again while only the approximate position is allowed: Android then offers the precise one.
+    if (permission.location !== 'granted') permission = await Geolocation.requestPermissions();
     if (!isGranted(permission)) throw new LocationDeniedError();
     const { coords } = await Geolocation.getCurrentPosition({
       enableHighAccuracy: false,

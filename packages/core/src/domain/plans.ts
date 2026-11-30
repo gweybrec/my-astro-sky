@@ -115,6 +115,8 @@ export interface PlanChanges {
   name?: string;
   nightOf?: string | null;
   setupId?: string | null;
+  /** The observatory the plan is for, or null. */
+  observatoryId?: string | null;
   lat?: number | null;
   lon?: number | null;
   sortBy?: PlanSortKey;
@@ -149,6 +151,8 @@ export interface PlanImportOptions {
   replaceIds: readonly string[];
   /** The setup id the plan points at, after the import's remap, or null. */
   setupId: string | null;
+  /** The observatory id the plan points at, after the import's remap, or null (absent: kept as the backup has it). */
+  observatoryId?: string | null;
   /** Position of the plan in the backup list, used when the plan has no position of its own. */
   index: number;
 }
@@ -161,6 +165,8 @@ export interface Plan {
   nightOf: string | null;
   /** Gear setup id used for this plan's FOV/recipe, or null. */
   setupId: string | null;
+  /** The observatory the plan is for, or null (then `lat`/`lon`, kept from before observatories, still apply). */
+  observatoryId: string | null;
   /** Observing latitude (°N), or null to fall back to the global location. */
   lat: number | null;
   /** Observing longitude (°E), or null to fall back to the global location. */

@@ -4,9 +4,8 @@ import { useRouter } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter } from '@ionic/vue';
 import { getLang, setLang, t, type Lang } from '@myastrosky/core/i18n/index';
 import { reportError } from '@myastrosky/core/platform/error-hook';
-import { formatLatLon, readObserverLocation } from '@myastrosky/core/observer-location';
 import { THEMES, THEME_LABEL_KEYS, type Theme } from '@myastrosky/core/theme';
-import { getGearSetups, loadServerSettings } from '@myastrosky/app-state/api';
+import { getGearSetups, getObservatories, loadServerSettings } from '@myastrosky/app-state/api';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneRow from '../components/PhoneRow.vue';
@@ -27,7 +26,7 @@ interface RowDef {
 }
 
 const setupCount = ref<number | null>(null);
-const location = ref('');
+const observatoryCount = ref<number | null>(null);
 const keyConfigured = ref(false);
 const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '';
 
@@ -45,9 +44,9 @@ const sections: { title: string; rows: RowDef[] }[] = [
         value: () => (setupCount.value === null ? undefined : String(setupCount.value)),
       },
       {
-        title: 'targets.location.label',
-        to: '/settings/location',
-        value: () => location.value || undefined,
+        title: 'observatory.title',
+        to: '/settings/observatories',
+        value: () => (observatoryCount.value === null ? undefined : String(observatoryCount.value)),
       },
     ],
   },
@@ -99,7 +98,11 @@ const currentName = languages.find((l) => l.code === current)?.name ?? '';
 const router = useRouter();
 
 async function refresh() {
-  location.value = formatLatLon(readObserverLocation());
+  try {
+    observatoryCount.value = (await getObservatories()).length;
+  } catch (error) {
+    reportError('SettingsPage.getObservatories', error);
+  }
   try {
     setupCount.value = (await getGearSetups()).length;
   } catch (error) {

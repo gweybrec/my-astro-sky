@@ -295,30 +295,6 @@ describe('sky-time store', () => {
     expect(JSON.parse(raw!).showTrajectory).toBe(true);
   });
 
-  it('seedLocationIfNeeded pre-fills from the Targets tab location, once', () => {
-    localStorage.setItem('targets-prefs-v3', JSON.stringify({ lat: 48.85, lon: 2.35 }));
-    const store = useSkyTimeStore();
-    expect(store.lat).toBeNull();
-
-    store.seedLocationIfNeeded();
-    expect(store.lat).toBe(48.85);
-    expect(store.lon).toBe(2.35);
-
-    // A later change to the Targets prefs must not retroactively override an explicit set.
-    store.setLocation(10, 20);
-    localStorage.setItem('targets-prefs-v3', JSON.stringify({ lat: 0, lon: 0 }));
-    store.seedLocationIfNeeded();
-    expect(store.lat).toBe(10);
-    expect(store.lon).toBe(20);
-  });
-
-  it('does not seed location when nothing is saved in the Targets tab', () => {
-    const store = useSkyTimeStore();
-    store.seedLocationIfNeeded();
-    expect(store.lat).toBeNull();
-    expect(store.lon).toBeNull();
-  });
-
   it('ticks simDate forward at the effective rate while in date mode', () => {
     vi.useFakeTimers();
     const store = useSkyTimeStore();

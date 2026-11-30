@@ -142,7 +142,6 @@ const de: Translations['mobile'] = {
     tonight: 'Heute Nacht',
     fieldGear: 'Ausrüstung',
     fieldNight: 'Nacht',
-    fieldPlace: 'Ort',
     fieldAria: '{name}: {value}',
     typesValue: '{n} Typen',
     // The magnitude's short label in a target's figures.
@@ -231,12 +230,6 @@ const de: Translations['mobile'] = {
     summary: 'Effektive Brennweite: {value}',
   },
   location: {
-    horizonSection: 'Geländehorizont',
-    decimal: 'Dezimal',
-    dms: 'DMS (° ′ ″)',
-    denied:
-      'Der Zugriff auf den Standort wurde verweigert. Erlauben Sie ihn in den Android-Einstellungen: Apps › MyAstroSky › Berechtigungen › Standort.',
-    format: 'Koordinatenformat',
     clearHorizon: 'Horizont löschen?',
   },
   sky: {

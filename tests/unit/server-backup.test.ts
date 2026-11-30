@@ -501,6 +501,7 @@ describe('export and import round trip', () => {
         'gear',
         'hasCustomGear',
         'hasDsoOverrides',
+        'hasObservatories',
         'hasMetadata',
         'hasPlans',
         'hasPoiCategories',

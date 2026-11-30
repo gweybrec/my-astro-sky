@@ -196,6 +196,7 @@ backupRouter.post('/api/import/preview', uploadBundle.single('bundle'), async (r
  *               importDsoOverrides: { type: string, description: "'1' to import DSO overrides" }
  *               importPoiCategories: { type: string, description: "'1' to import POI categories" }
  *               importSkyRegions: { type: string, description: "'1' to import sky regions" }
+ *               importObservatories: { type: string, description: "'1' to import every observatory (the selected plans and the photo metadata bring the ones they use anyway)" }
  *               selectedImages: { type: string, description: "JSON string[] of image file names" }
  *               selectedPlans: { type: string, description: "JSON string[] of plan ids" }
  *               selectedSetups: { type: string, description: "JSON string[] of setup ids" }
@@ -262,6 +263,7 @@ backupRouter.post('/api/import', uploadBundle.single('bundle'), async (req, res)
       importDsoOverrides: req.body?.importDsoOverrides === '1',
       importPoiCategories: req.body?.importPoiCategories === '1',
       importSkyRegions: req.body?.importSkyRegions === '1',
+      importObservatories: req.body?.importObservatories === '1',
       // null means "no image filter" (metadata-only import)
       selectedImages: req.body?.selectedImages
         ? (JSON.parse(req.body.selectedImages) as string[])

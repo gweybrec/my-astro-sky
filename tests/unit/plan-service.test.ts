@@ -173,6 +173,7 @@ describe.each(SQL_ADAPTERS)('PlanService (%s)', (_adapter, wrap) => {
         position: 0,
         nightOf: todayISO(new Date(NOW)),
         setupId: null,
+        observatoryId: null,
         lat: null,
         lon: null,
         sortBy: 'transit',
@@ -357,6 +358,16 @@ describe.each(SQL_ADAPTERS)('PlanService (%s)', (_adapter, wrap) => {
           'PLAN_LON_OUT_OF_RANGE',
         );
       }
+    });
+
+    it('sets and clears the observatory, keeping the other settings', async () => {
+      const id = (await svc.create({ name: 'A' })).id;
+      await svc.update(id, { setupId: 's1', observatoryId: 'obs-1' });
+      expect(await plan(id)).toMatchObject({ setupId: 's1', observatoryId: 'obs-1' });
+      await svc.update(id, { lat: 45, lon: 6 });
+      expect(await plan(id)).toMatchObject({ observatoryId: 'obs-1', lat: 45 });
+      await svc.update(id, { observatoryId: '' });
+      expect(await plan(id)).toMatchObject({ setupId: 's1', observatoryId: null });
     });
 
     it('rejects a coordinate that is not a number or null instead of clearing it', async () => {

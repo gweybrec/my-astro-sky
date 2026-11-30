@@ -135,10 +135,15 @@ describe('the layers sheet ("Ciel, calques de la carte")', () => {
     located();
     const w = mountSheet();
     expect(row(w, 'Horizon du relief').props('disabled')).toBe(true);
-    useHorizonProfileStore().applyProfile(
-      { lat: 48, lon: 7, obsHeightM: null, azStepDeg: 1, alts: [1, 2, 3], summits: [] } as never,
-      false,
-    );
+    useHorizonProfileStore().profile = {
+      lat: 48,
+      lon: 7,
+      obsHeightM: null,
+      azStepDeg: 1,
+      alts: [1, 2, 3],
+      summits: [],
+      source: 'auto',
+    };
     await w.vm.$nextTick();
     expect(row(w, 'Horizon du relief').props('disabled')).toBe(false);
   });

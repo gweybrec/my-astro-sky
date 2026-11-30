@@ -38,6 +38,7 @@ const backend = {
   gear: { removeAllCustom: vi.fn(), removeAllSetups: vi.fn() },
   backup: { exportToUser: vi.fn() },
   sharedSkies: { list: vi.fn(), listPhotos: vi.fn(), remove: vi.fn() },
+  observatories: { list: vi.fn(), removeAll: vi.fn() },
 };
 
 async function open() {
@@ -56,7 +57,7 @@ async function open() {
 
 const button = (w: ReturnType<typeof mount>, label: string) =>
   w.findAll('button').find((b) => b.text() === label)!;
-/** The tick boxes of the page (the four kinds of data), then of the photos sheet. */
+/** The tick boxes of the page (the five kinds of data), then of the photos sheet. */
 const pageBoxes = (w: ReturnType<typeof mount>) =>
   w.findAll('.mob-list')[0].findAll('[role="checkbox"]');
 const sheetBoxes = (w: ReturnType<typeof mount>) =>
@@ -83,6 +84,8 @@ beforeEach(() => {
   backend.sharedSkies.list.mockResolvedValue([]);
   backend.sharedSkies.listPhotos.mockResolvedValue([]);
   backend.sharedSkies.remove.mockImplementation(track('sharedSkies.remove', { bytesFreed: 1 }));
+  backend.observatories.list.mockImplementation(track('observatories.list', []));
+  backend.observatories.removeAll.mockImplementation(track('observatories.removeAll'));
   setBackend(backend as never);
 });
 
@@ -96,6 +99,7 @@ describe('the delete data page', () => {
     expect(text).toContain('Supprimer les modifications DSO');
     expect(text).toContain('Supprimer le matériel personnalisé');
     expect(text).toContain('Supprimer les setups');
+    expect(text).toContain('Supprimer les observatoires');
     expect(text).toContain('0 / 3');
     expect(button(w, 'Supprimer').attributes('disabled')).toBeDefined();
     await pageBoxes(w)[3].trigger('click');
@@ -167,7 +171,7 @@ describe('the delete data page', () => {
     const visit = (id: string) => ({ id, senderName: id, poiCategories: [] });
     const none = await open();
     expect(none.w.text()).not.toContain('Supprimer les ciels visités');
-    expect(pageBoxes(none.w)).toHaveLength(4);
+    expect(pageBoxes(none.w)).toHaveLength(5);
 
     backend.sharedSkies.list.mockResolvedValue([visit('sky-marie'), visit('sky-club')]);
     confirm.mockResolvedValueOnce(true);
@@ -176,11 +180,24 @@ describe('the delete data page', () => {
     // Unticked at first, like the other kinds of data.
     expect(button(w, 'Supprimer').attributes('disabled')).toBeDefined();
     backend.sharedSkies.list.mockResolvedValue([]);
-    await pageBoxes(w)[4].trigger('click');
+    await pageBoxes(w)[5].trigger('click');
     await button(w, 'Supprimer').trigger('click');
     await flushPromises();
     expect(confirm.mock.calls[0][0].message).toBe('• Tous les ciels visités (2)');
     expect(calls).toEqual(['sharedSkies.remove("sky-marie")', 'sharedSkies.remove("sky-club")']);
+  });
+
+  it('deletes the observatories once confirmed, unticked at first, then reads them again', async () => {
+    confirm.mockResolvedValueOnce(true);
+    const { w } = await open();
+    const row = pageBoxes(w)[4];
+    expect(row.text()).toBe('Supprimer les observatoires');
+    expect(row.attributes('aria-checked')).toBe('false');
+    await row.trigger('click');
+    await button(w, 'Supprimer').trigger('click');
+    await flushPromises();
+    expect(confirm.mock.calls[0][0].message).toBe('• Tous les observatoires');
+    expect(calls).toEqual(['observatories.list', 'observatories.removeAll', 'observatories.list']);
   });
 
   it('deletes every photo at once when the photo metadata is ticked', async () => {

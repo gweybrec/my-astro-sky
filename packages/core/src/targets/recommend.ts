@@ -28,6 +28,10 @@ export interface RecommendationInput {
   photographedIds?: Set<string> | null;
   /** The terrain horizon, used when `prefs.respectHorizon` is on. */
   horizonProfile?: HorizonProfile | null;
+  /**
+   * The region visible from the chosen observatory (null: the whole sky), read in 'observatory' mode only.
+   */
+  observatoryRegionId?: string | null;
   /** The saved sky regions; in region mode, the one named by `prefs.skyRegionId` filters the result. */
   regions?: readonly { id: string; points: { azDeg: number; altDeg: number }[] }[];
   /** The objects to choose among; the catalogue by default. */
@@ -154,9 +158,17 @@ function prepare(
   const midnightUTC = dateNight.getTime() + (12 - lon / 15) * 3600 * 1000;
   // The sky area is either the N/S/E/W directions or one drawn region, as the mode says; never both.
   // Region mode with no region chosen (or a deleted one) leaves the sky unfiltered.
-  const regionMode = skyAreaModeOf(prefs) === 'region';
+  // 'observatory' mode uses the region visible from the observatory, the whole sky when it has none.
+  const areaMode = skyAreaModeOf(prefs);
+  const regionMode = areaMode !== 'directions';
+  const regionId =
+    areaMode === 'region'
+      ? prefs.skyRegionId
+      : areaMode === 'observatory'
+        ? input.observatoryRegionId
+        : null;
   const activeRegion =
-    regionMode && prefs.skyRegionId ? input.regions?.find((r) => r.id === prefs.skyRegionId) : null;
+    regionMode && regionId ? input.regions?.find((r) => r.id === regionId) : null;
   /** The sky-area filter, applied to both lists. */
   const inSkyArea = (s: TargetSuggestion): boolean => {
     if (!regionMode && dirFilterActive) {

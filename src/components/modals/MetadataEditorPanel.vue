@@ -177,6 +177,19 @@
     @update:pois="emit('update:pointsOfInterest', $event)"
   />
 
+  <!-- Observatory: where the photo was taken from (only where the caller passes it). Ordered first like the
+       equipment in "Ajouter des photos", whose grid puts the lists before the labels. -->
+  <div v-if="shows('top') && observatoryId !== undefined" class="metadata-field order-first">
+    <label class="metadata-label">{{ t('observatory.label') }}</label>
+    <ObservatorySelect
+      :model-value="observatoryId"
+      allow-none
+      inline-new
+      select-class="dialog-input"
+      @update:model-value="emit('update:observatoryId', $event)"
+    />
+  </div>
+
   <!-- Labels -->
   <div class="metadata-field" v-if="shows('top')">
     <label class="metadata-label">{{ t('modal.metadataLabels') }}</label>
@@ -288,6 +301,7 @@ import { isoToDatetimeLocal, datetimeLocalToIso } from '@myastrosky/core/datetim
 import FilterInput from './FilterInput.vue';
 import PoiEditor from './PoiEditor.vue';
 import trashSvg from '../../icons/trash.svg?raw';
+import ObservatorySelect from '../observatories/ObservatorySelect.vue';
 import penSvg from '../../icons/pen.svg?raw';
 import checkSvg from '../../icons/check.svg?raw';
 
@@ -299,6 +313,8 @@ const props = defineProps<{
   observationDate: string;
   captureDetails: CaptureDetails;
   gearSetupId: string | null;
+  /** The photo's observatory; the field is shown only when this is passed (null: none chosen). */
+  observatoryId?: string | null;
   gearSetups: GearSetupData[];
   notes: string;
   displayName: string;
@@ -328,6 +344,7 @@ const emit = defineEmits<{
   'update:observationDate': [string];
   'update:captureDetails': [CaptureDetails];
   'update:gearSetupId': [string | null];
+  'update:observatoryId': [string | null];
   'update:notes': [string];
   'update:displayName': [string];
 }>();

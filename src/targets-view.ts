@@ -42,7 +42,7 @@ import {
   computeFovTargetScale,
 } from '@myastrosky/core/gear-presets';
 import { getHemisphere } from '@myastrosky/core/projection';
-import { formatDms, parseDms } from '@myastrosky/core/observer-location';
+import { withObservatoryPlace } from '@myastrosky/core/observatory-site';
 import { buildSetupInfoRows } from '@myastrosky/core/setup-info';
 import type { ObserverLocation } from '@myastrosky/core/target-recommender';
 import { formatPaDeg } from '@myastrosky/core/frame-orientation';
@@ -105,6 +105,8 @@ import { useUiStore } from './stores/ui';
 import { useHorizonStore } from './stores/horizon';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
 import { openManageRegionsModal } from './region-overlay';
+import { mountObservatorySelect } from './observatory-ui';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { deleteFrameWithUndo } from './frame-delete';
 import { getDSOById } from './dso-catalog';
 import {
@@ -1052,10 +1054,15 @@ export class TargetsView {
   private recommendRoot: HTMLElement | null = null;
   /** The recommend form's setup row, rebuilt on every reopen (see getRecommendElement). */
   private recommendGearField: HTMLElement | null = null;
+  /** Greys the "Observatory" sky choice out without an observatory and redraws its note (set by buildForm). */
+  private refreshObservatorySky: (() => void) | null = null;
   private plansStore = usePlansStore(pinia);
   private fovFramesStore = useFovFramesStore(pinia);
   private uiStore = useUiStore(pinia);
   private skyRegionsStore = useSkyRegionsStore(pinia);
+  private observatoriesStore = useObservatoriesStore(pinia);
+  /** The observatory pickers of the plan sections, unmounted when the plans view is rebuilt. */
+  private planObservatoryPickers: (() => void)[] = [];
   /** Live per-entry position-angle value spans, keyed by entryId (rebuilt each render). */
   private paSpans = new Map<string, HTMLElement>();
   private planBadgeEl: HTMLElement | null = null;
@@ -1092,6 +1099,7 @@ export class TargetsView {
     // since the recommend form — unlike the plans view — is built once and never
     // rebuilt by this.render()).
     this.skyRegionsStore.ensureLoaded();
+    void this.observatoriesStore.ensureLoaded();
   }
 
   /**
@@ -1211,186 +1219,6 @@ export class TargetsView {
 
   // ─── Form ─────────────────────────────────────────────────────────────────
 
-  /**
-   * Build the shared "Observing location" widget ("Use my location" button +
-   * Lat/Lon inputs + decimal/DMS toggle). Used both by the recommend form (bound
-   * to the global prefs) and by each plan section (bound to the plan's own
-   * coords). The decimal/DMS format is a global display preference; only the
-   * coordinate values flow through the provided getters/`onChange` callback.
-   */
-  private buildLocationWidget(opts: {
-    getLat: () => number | null;
-    getLon: () => number | null;
-    onChange: (lat: number | null, lon: number | null) => void;
-  }): HTMLElement {
-    const { getLat, getLon, onChange } = opts;
-
-    const locControls = document.createElement('div');
-    locControls.className = 'targets-loc-controls';
-    const locBtn = document.createElement('button');
-    locBtn.type = 'button';
-    locBtn.className = 'targets-loc-btn';
-    locBtn.textContent = t('targets.location.useBrowser');
-
-    if ((window as any).electronAPI) {
-      const ipHint = document.createElement('span');
-      ipHint.className = 'targets-loc-hint';
-      ipHint.textContent = t('targets.location.ipBased');
-      locControls.appendChild(locBtn);
-      locControls.appendChild(ipHint);
-    } else {
-      locControls.appendChild(locBtn);
-    }
-
-    const coordEntry = document.createElement('div');
-    coordEntry.className = 'targets-coord-entry';
-    const fmtToggle = document.createElement('button');
-    fmtToggle.type = 'button';
-    fmtToggle.className = 'targets-coord-fmt-toggle';
-    let coordFmt: 'decimal' | 'dms' = this.prefs.coordFormat ?? 'decimal';
-
-    const geoLocate = (onDone: () => void): void => {
-      locBtn.textContent = t('targets.location.locating');
-      locBtn.disabled = true;
-      const onSuccess = (latitude: number, longitude: number) => {
-        onChange(Math.round(latitude * 100) / 100, Math.round(longitude * 100) / 100);
-        onDone();
-        locBtn.textContent = t('targets.location.useBrowser');
-        locBtn.disabled = false;
-      };
-      const onError = () => {
-        locBtn.textContent = t('targets.location.error');
-        locBtn.disabled = false;
-      };
-      if ((window as any).electronAPI) {
-        (window as any).electronAPI
-          .getLocation()
-          .then((c: { latitude: number; longitude: number }) => onSuccess(c.latitude, c.longitude))
-          .catch(onError);
-      } else {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => onSuccess(pos.coords.latitude, pos.coords.longitude),
-          onError,
-        );
-      }
-    };
-
-    const buildCoordEntry = (fmt: 'decimal' | 'dms'): void => {
-      coordEntry.innerHTML = '';
-      fmtToggle.textContent = fmt === 'decimal' ? 'DMS (° ′ ″)' : 'Decimal';
-      fmtToggle.title =
-        fmt === 'decimal' ? 'Switch to degrees/arcminutes/arcseconds' : 'Switch to decimal degrees';
-      if (fmt === 'decimal') {
-        const latIn = document.createElement('input');
-        latIn.type = 'number';
-        latIn.className = 'targets-coord-input';
-        latIn.placeholder = t('targets.location.lat');
-        latIn.step = '0.01';
-        latIn.min = '-90';
-        latIn.max = '90';
-        if (getLat() !== null) latIn.value = String(getLat());
-        const lonIn = document.createElement('input');
-        lonIn.type = 'number';
-        lonIn.className = 'targets-coord-input';
-        lonIn.placeholder = t('targets.location.lon');
-        lonIn.step = '0.01';
-        lonIn.min = '-180';
-        lonIn.max = '180';
-        if (getLon() !== null) lonIn.value = String(getLon());
-        const sync = (): void => {
-          const la = isNaN(parseFloat(latIn.value)) ? null : parseFloat(latIn.value);
-          const lo = isNaN(parseFloat(lonIn.value)) ? null : parseFloat(lonIn.value);
-          onChange(la, lo);
-        };
-        latIn.addEventListener('change', sync);
-        lonIn.addEventListener('change', sync);
-        locBtn.onclick = () =>
-          geoLocate(() => {
-            if (getLat() !== null) latIn.value = String(getLat());
-            if (getLon() !== null) lonIn.value = String(getLon());
-          });
-        const makeDecimalGroup = (label: string, input: HTMLInputElement): HTMLElement => {
-          const wrap = document.createElement('div');
-          wrap.className = 'targets-dms-group';
-          const lbl = document.createElement('span');
-          lbl.className = 'targets-dms-label';
-          lbl.textContent = label;
-          wrap.appendChild(lbl);
-          wrap.appendChild(input);
-          return wrap;
-        };
-        coordEntry.appendChild(makeDecimalGroup('Lat', latIn));
-        coordEntry.appendChild(makeDecimalGroup('Lon', lonIn));
-      } else {
-        const makeDMSGroup = (isLat: boolean): { el: HTMLElement; getVal: () => number | null } => {
-          const initial = isLat ? getLat() : getLon();
-          const dms = initial === null ? null : formatDms(initial);
-          const wrap = document.createElement('div');
-          wrap.className = 'targets-dms-group';
-          const lbl = document.createElement('span');
-          lbl.className = 'targets-dms-label';
-          lbl.textContent = isLat ? 'Lat' : 'Lon';
-          const dIn = document.createElement('input');
-          dIn.type = 'number';
-          dIn.className = 'targets-dms-input';
-          dIn.min = isLat ? '-90' : '-180';
-          dIn.max = isLat ? '90' : '180';
-          dIn.step = '1';
-          if (dms) dIn.value = dms.degrees;
-          const sep1 = document.createElement('span');
-          sep1.className = 'targets-dms-sep';
-          sep1.textContent = '°';
-          const mIn = document.createElement('input');
-          mIn.type = 'number';
-          mIn.className = 'targets-dms-input targets-dms-sub';
-          mIn.min = '0';
-          mIn.max = '59';
-          mIn.step = '1';
-          mIn.placeholder = '0';
-          if (dms) mIn.value = dms.minutes;
-          const sep2 = document.createElement('span');
-          sep2.className = 'targets-dms-sep';
-          sep2.textContent = "'";
-          const sIn = document.createElement('input');
-          sIn.type = 'number';
-          sIn.className = 'targets-dms-input targets-dms-sub';
-          sIn.min = '0';
-          sIn.max = '59';
-          sIn.step = '1';
-          sIn.placeholder = '0';
-          if (dms) sIn.value = dms.seconds;
-          const sep3 = document.createElement('span');
-          sep3.className = 'targets-dms-sep';
-          sep3.textContent = '″';
-          wrap.append(lbl, dIn, sep1, mIn, sep2, sIn, sep3);
-          const getVal = (): number | null =>
-            parseDms({ degrees: dIn.value, minutes: mIn.value, seconds: sIn.value });
-          return { el: wrap, getVal };
-        };
-        const latGroup = makeDMSGroup(true);
-        const lonGroup = makeDMSGroup(false);
-        const sync = (): void => {
-          onChange(latGroup.getVal(), lonGroup.getVal());
-        };
-        latGroup.el.querySelectorAll('input').forEach((i) => i.addEventListener('change', sync));
-        lonGroup.el.querySelectorAll('input').forEach((i) => i.addEventListener('change', sync));
-        locBtn.onclick = () => geoLocate(() => buildCoordEntry('dms'));
-        coordEntry.appendChild(latGroup.el);
-        coordEntry.appendChild(lonGroup.el);
-      }
-    };
-    buildCoordEntry(coordFmt);
-    fmtToggle.addEventListener('click', () => {
-      coordFmt = coordFmt === 'decimal' ? 'dms' : 'decimal';
-      this.prefs.coordFormat = coordFmt;
-      savePrefs(this.prefs);
-      buildCoordEntry(coordFmt);
-    });
-    locControls.appendChild(coordEntry);
-    locControls.appendChild(fmtToggle);
-    return locControls;
-  }
-
   private buildForm(): HTMLElement {
     // One "search settings" area (old layout + label) holding everything — setup,
     // location, date and all filters — laid out in two columns:
@@ -1443,20 +1271,21 @@ export class TargetsView {
     this.buildGearSection(gearField);
     filterColL.appendChild(gearField);
 
-    // ── Location ──
+    // ── Observatory: the search is made from its position (the settings keep a copy of it) ──
     const locControl = document.createElement('div');
-    locControl.appendChild(
-      this.buildLocationWidget({
-        getLat: () => this.prefs.lat,
-        getLon: () => this.prefs.lon,
-        onChange: (la, lo) => {
-          this.prefs.lat = la;
-          this.prefs.lon = lo;
-          savePrefs(this.prefs);
-        },
-      }),
-    );
-    filterColL.appendChild(formRow(t('targets.location.label'), locControl));
+    mountObservatorySelect(locControl, {
+      value: this.prefs.observatoryId ?? null,
+      onChange: (o) => {
+        this.prefs.observatoryId = o?.id ?? null;
+        if (o) {
+          this.prefs.lat = o.lat;
+          this.prefs.lon = o.lon;
+        }
+        savePrefs(this.prefs);
+        this.refreshObservatorySky?.();
+      },
+    });
+    filterColL.appendChild(formRow(t('observatory.label'), locControl));
 
     // ── Date ──
     const dateField = buildNightDateField(this.prefs.lastDateISO ?? todayISO(), (dateISO) => {
@@ -1685,6 +1514,7 @@ export class TargetsView {
     const MODE_DEFS = [
       ['directions', 'targets.skyArea.directions', 'targets.horizon.tooltip'],
       ['region', 'targets.skyArea.region', 'targets.skyRegion.tooltip'],
+      ['observatory', 'observatory.optionObservatory', 'observatory.sky'],
     ] as const;
     for (const [mode, labelKey, tipKey] of MODE_DEFS) {
       const btn = document.createElement('button');
@@ -1784,6 +1614,41 @@ export class TargetsView {
     regionControls.appendChild(noRegionEl);
     regionControls.appendChild(manageRegionsBtn);
 
+    // Observatory side: what the chosen observatory sees (its region, or the whole sky).
+    const obsNote = document.createElement('div');
+    obsNote.className =
+      'flex items-center gap-2 px-4 py-2 rounded-md text-base text-[var(--text-secondary)] bg-[var(--accent-fill-sm)] border border-solid border-[var(--accent-fill-lg)]';
+    const renderObsNote = (): void => {
+      const o = this.prefs.observatoryId
+        ? this.observatoriesStore.byId.get(this.prefs.observatoryId)
+        : undefined;
+      obsNote.replaceChildren();
+      if (!o) {
+        obsNote.textContent = t('observatory.skyNoteNone');
+        return;
+      }
+      const region = o.skyRegionId
+        ? this.skyRegionsStore.regions.find((r) => r.id === o.skyRegionId)
+        : undefined;
+      const bold = (text: string): HTMLElement => {
+        const b = document.createElement('b');
+        b.className = 'font-medium text-[var(--text-bright)]';
+        b.textContent = text;
+        return b;
+      };
+      const sky = region
+        ? [
+            t('observatory.skyNoteRegion', { region: '\u0000' }).split('\u0000')[0],
+            bold(region.name),
+          ]
+        : [t('observatory.skyNoteWhole')];
+      const [before, after] = t('observatory.skyNote', { name: '\u0000', sky: '\u0001' }).split(
+        '\u0000',
+      );
+      const [middle, end] = after.split('\u0001');
+      obsNote.append(before, bold(o.name), middle, ...sky, end);
+    };
+
     /** Shows one side; a click on Region with no region chosen opens the list at once. */
     const setSkyMode = (mode: SkyAreaMode, fromClick: boolean): void => {
       for (const [m, btn] of modeBtns) {
@@ -1793,6 +1658,8 @@ export class TargetsView {
       }
       compassEl.classList.toggle('hidden', mode !== 'directions');
       regionControls.classList.toggle('hidden', mode !== 'region');
+      obsNote.classList.toggle('hidden', mode !== 'observatory');
+      if (mode === 'observatory') renderObsNote();
       if (!fromClick) return;
       this.prefs.skyAreaMode = mode;
       savePrefs(this.prefs);
@@ -1805,11 +1672,24 @@ export class TargetsView {
         }
       }
     };
+    // Greyed out while no observatory is chosen; without one, a stored 'observatory' choice falls back to directions.
+    this.refreshObservatorySky = (): void => {
+      // A deleted observatory counts as none (once the list is read).
+      const id = this.prefs.observatoryId;
+      const has = !!id && (!this.observatoriesStore.loaded || this.observatoriesStore.byId.has(id));
+      const btn = modeBtns.get('observatory')!;
+      btn.disabled = !has;
+      if (!has && skyAreaModeOf(this.prefs) === 'observatory') setSkyMode('directions', true);
+      else renderObsNote();
+    };
     setSkyMode(skyAreaModeOf(this.prefs), false);
+    this.refreshObservatorySky();
+    void this.observatoriesStore.ensureLoaded().then(() => this.refreshObservatorySky?.());
 
     skyBody.appendChild(modeSwitch);
     skyBody.appendChild(compassEl);
     skyBody.appendChild(regionControls);
+    skyBody.appendChild(obsNote);
     skyRow.appendChild(skyLabel);
     skyRow.appendChild(skyBody);
     filterColR.appendChild(skyRow);
@@ -2182,9 +2062,11 @@ export class TargetsView {
 
   private async runRecommendation(btn: HTMLButtonElement, mode: 'best' | 'random'): Promise<void> {
     const resultsEl = document.getElementById('targets-results')!;
+    // The observatory's own position: the settings only keep a copy of it.
+    const prefs = withObservatoryPlace(this.prefs, this.observatoriesStore.byId);
 
-    const lat = this.prefs.lat ?? NaN;
-    const lon = this.prefs.lon ?? NaN;
+    const lat = prefs.lat ?? NaN;
+    const lon = prefs.lon ?? NaN;
     if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
       resultsEl.innerHTML = `<div class="targets-empty">${t('targets.location.notSet')}</div>`;
       return;
@@ -2208,11 +2090,16 @@ export class TargetsView {
         ? new Set((await getPhotos()).flatMap((p) => p.dsoIds))
         : null;
       const result = runTargetRecommendation({
-        prefs: this.prefs,
+        prefs,
         dateStr,
         gear: await this.loadGearLists(),
         photographedIds,
-        horizonProfile: useHorizonStore(pinia).profile,
+        horizonProfile: this.prefs.observatoryId
+          ? useHorizonStore(pinia).profileFor(this.prefs.observatoryId)
+          : useHorizonStore(pinia).profile,
+        observatoryRegionId: this.prefs.observatoryId
+          ? (this.observatoriesStore.byId.get(this.prefs.observatoryId)?.skyRegionId ?? null)
+          : null,
         regions: this.skyRegionsStore.regions,
         includeOutside: true,
       });
@@ -3335,6 +3222,7 @@ export class TargetsView {
   }
 
   private buildPlansView(): HTMLElement {
+    for (const unmount of this.planObservatoryPickers.splice(0)) unmount();
     const wrap = document.createElement('div');
     wrap.className = 'targets-plans flex flex-col gap-4 p-4';
 
@@ -3588,23 +3476,22 @@ export class TargetsView {
     locRow.className = 'flex items-center gap-2';
     const locLabel = document.createElement('label');
     locLabel.className = 'text-base text-dim shrink-0';
-    locLabel.textContent = t('targets.location.label');
+    locLabel.textContent = t('observatory.label');
     locRow.appendChild(locLabel);
-    locRow.appendChild(
-      this.buildLocationWidget({
-        getLat: () => plan.lat,
-        getLon: () => plan.lon,
-        onChange: (la, lo) => {
-          plan.lat = la;
-          plan.lon = lo;
-          this.plansStore.updatePlanSettings(
-            plan.id,
-            plan.nightOf,
-            plan.setupId,
-            plan.lat,
-            plan.lon,
-          );
-          renderTrajectories();
+    const obsPicker = document.createElement('div');
+    locRow.appendChild(obsPicker);
+    this.planObservatoryPickers.push(
+      mountObservatorySelect(obsPicker, {
+        value: plan.observatoryId,
+        showGoto: true,
+        onChange: (o) => {
+          void this.plansStore.setPlanObservatory(plan.id, o).then(() => {
+            if (o) {
+              plan.lat = o.lat;
+              plan.lon = o.lon;
+            }
+            renderTrajectories();
+          });
         },
       }),
     );

@@ -19,6 +19,7 @@ import type { ConvertSolvedResult, SolveWcsResult } from './domain/solved-import
 import type { DsoOverrideService } from './services/dso-overrides';
 import type { GearService } from './services/gear';
 import type { HorizonService } from './services/horizon';
+import type { ObservatoryService } from './services/observatories';
 import type { IdentifyService } from './services/identify';
 import type { NovaResumeOptions, NovaSolveService } from './services/nova-solve';
 import type { PhotoService } from './services/photos';
@@ -30,6 +31,7 @@ import type { SkyRegionService } from './services/sky-regions';
 import type { StarSearchService } from './services/star-search';
 import type { VersionService } from './services/version';
 import type { Photo } from './types';
+import type { ClockSample } from './precise-clock';
 
 /** A file chosen by the user, readable on demand. */
 export interface FileSource {
@@ -120,9 +122,10 @@ export interface Backend {
   dsoOverrides: Pick<DsoOverrideService, 'getAll' | 'upsert' | 'remove' | 'removeAll'>;
   poiCategories: Pick<PoiCategoryService, 'list' | 'create' | 'update' | 'remove'>;
   skyRegions: Pick<SkyRegionService, 'list' | 'create' | 'update' | 'remove'>;
+  observatories: Pick<ObservatoryService, 'list' | 'create' | 'update' | 'remove' | 'removeAll'>;
   settings: Pick<SettingsService, 'readPublic' | 'update' | 'removeApiKey'>;
   stars: Pick<StarSearchService, 'search' | 'nearby' | 'getByHip'>;
-  horizon: Pick<HorizonService, 'getProfile'>;
+  horizon: Pick<HorizonService, 'getProfile' | 'getElevation'>;
   identify: Pick<IdentifyService, 'searchAsteroids' | 'searchTransients' | 'getCometElements'>;
   version: Pick<VersionService, 'getLatest'>;
   novaSolve: Pick<NovaSolveService, 'getJob' | 'listSubmissions'> & {
@@ -174,4 +177,9 @@ export interface Backend {
   };
   /** The solvers installed next to the server. Absent on a backend without them. */
   localSolvers?: LocalSolverApi;
+  /**
+   * The true time from an online time server, as a sample for the precise clock (`precise-clock.ts`), measured
+   * against this device's clocks. Absent on a backend that cannot ask one (the phone asks with its own code).
+   */
+  clock?: { sample(): Promise<ClockSample> };
 }

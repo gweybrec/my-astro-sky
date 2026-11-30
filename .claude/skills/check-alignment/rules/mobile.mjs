@@ -348,15 +348,40 @@ export async function seed({ ports }) {
     ],
   });
 
+  // Two observatories: the Targets search's own, and one whose observable sky is the region above (its note in the
+  // search settings). The summer plan is for the first.
+  const observatory = await api(base, 'POST', '/api/observatories', {
+    name: 'Jardin, Strasbourg',
+    lat,
+    lon,
+    elevationM: 142,
+  });
+  const regionObservatory = await api(base, 'POST', '/api/observatories', {
+    name: 'Col du Donon',
+    lat: 48.513,
+    lon: 7.165,
+    elevationM: 727,
+    skyRegionId: region.id,
+  });
+  await api(base, 'PUT', `/api/plans/${summer.id}`, { observatoryId: observatory.id });
+
   const visit = await visitSharedSky(base, 'Marie Dupont');
 
-  const prefs = { setupId: setup1.id, lastDateISO: null, lat, lon };
+  const prefs = { setupId: setup1.id, observatoryId: observatory.id, lastDateISO: null, lat, lon };
+  // The search settings on the Observatoire side of the sky switch, for the observatory with a region.
+  const observatoryPrefs = {
+    ...prefs,
+    observatoryId: regionObservatory.id,
+    skyAreaMode: 'observatory',
+  };
   // The search settings on the Région side of the sky switch, with the region above chosen.
   const regionPrefs = { ...prefs, skyAreaMode: 'region', skyRegionId: region.id };
   return {
     ids: {
       setup: setup1.id,
       regionPrefs: JSON.stringify(regionPrefs),
+      observatoryPrefs: JSON.stringify(observatoryPrefs),
+      observatory: observatory.id,
       photo: photoId,
       cometPhoto: cometPhotoId,
       visitSky: visit.sky,
@@ -735,6 +760,14 @@ export const views = [
     ...SHEET,
   },
   {
+    name: 'targets-settings-observatory',
+    storage: (ids) => ({ 'targets-prefs-v3': ids.observatoryPrefs }),
+    path: '/tabs/targets',
+    ready: '.mob-row--roomy',
+    open: [{ click: '.mob-topbar ion-button.mob-icon-btn:last-of-type' }, { wait: '.mob-sheet' }],
+    ...SHEET,
+  },
+  {
     name: 'targets-settings-region',
     storage: (ids) => ({ 'targets-prefs-v3': ids.regionPrefs }),
     path: '/tabs/targets',
@@ -810,6 +843,22 @@ export const views = [
       { wait: '.mob-timebar' },
       { pause: 600 },
     ],
+  },
+  // The observatory switch of the time bar: the observatories with their position, a new one, the goto info.
+  {
+    name: 'sky-observatory',
+    path: '/tabs/sky',
+    // The map opened in the date mode: the time bar shows, with no sheet over it.
+    storage: {
+      'sky-time-settings': JSON.stringify({ mode: 'date', simDateISO: '2026-10-03T20:15:00.000Z' }),
+    },
+    ready: '.mob-timebar',
+    open: [
+      { click: '.mob-timebar [aria-label^="Observatoire"]' },
+      { wait: 'ion-modal.show-modal .mob-sheet ion-radio' },
+      { pause: 600 },
+    ],
+    scope: '.mob-sheet:has(ion-radio)',
   },
   {
     name: 'sky-display',
@@ -1364,12 +1413,28 @@ export const views = [
   })),
   { name: 'setups', path: '/settings/setups', ready: 'ion-item.mob-row' },
   { name: 'setup', path: (ids) => `/settings/setups/${ids.setup}`, ready: '.mob-form-row' },
-  { name: 'location', path: '/settings/location', ready: '.mob-form-row' },
+  { name: 'observatories', path: '/settings/observatories', ready: 'ion-item.mob-row' },
   {
-    name: 'location-dms',
-    path: '/settings/location',
+    name: 'observatory',
+    path: (ids) => `/settings/observatories/${ids.observatory}`,
+    ready: '.mob-form-row',
+  },
+  {
+    name: 'observatory-dms',
+    path: (ids) => `/settings/observatories/${ids.observatory}`,
     ready: '.mob-seg',
     open: [{ click: '.mob-seg-btn:nth-of-type(2)' }, { wait: '.mob-coord-fields' }],
+  },
+  {
+    name: 'observatory-time-zone',
+    path: (ids) => `/settings/observatories/${ids.observatory}`,
+    ready: '.mob-form-row',
+    open: [{ click: '[aria-label^="Fuseau horaire"]' }, { wait: '.mob-sheet' }, { pause: 600 }],
+  },
+  {
+    name: 'goto-init',
+    path: (ids) => `/settings/observatories/${ids.observatory}/goto`,
+    ready: '.goto-facts',
   },
   { name: 'backup', path: '/settings/backup', ready: 'ion-checkbox.mob-row' },
   { name: 'delete-data', path: '/settings/delete', ready: 'ion-checkbox.mob-row' },

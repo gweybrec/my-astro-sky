@@ -12,6 +12,8 @@ export interface ExportOptions {
   includeShortcuts?: boolean;
   includePoiCategories?: boolean;
   includeSkyRegions?: boolean;
+  /** The observatories (also written with the plans or the photo data, which point at them). */
+  includeObservatories?: boolean;
 }
 
 export interface ImportPreviewImage {
@@ -68,6 +70,8 @@ export interface ImportPreviewResult {
   hasSetups: boolean;
   hasPoiCategories: boolean;
   hasSkyRegions: boolean;
+  /** The bundle has observatories (absent in an older bundle). */
+  hasObservatories?: boolean;
   hasPlans: boolean;
   hasShortcuts: boolean;
   /** Parsed shortcuts.json content, applied client-side to localStorage on import. */
@@ -80,7 +84,15 @@ export interface ImportPreviewResult {
 
 /** An item of a backup that could not be restored; a DSO override is named by its object's id. */
 export interface ImportFailure {
-  kind: 'plan' | 'setup' | 'gear' | 'photo' | 'dsoOverride' | 'poiCategory' | 'skyRegion';
+  kind:
+    | 'plan'
+    | 'setup'
+    | 'gear'
+    | 'photo'
+    | 'dsoOverride'
+    | 'poiCategory'
+    | 'skyRegion'
+    | 'observatory';
   name: string;
 }
 
@@ -97,6 +109,8 @@ export interface ImportOptions {
   importDsoOverrides: boolean;
   importPoiCategories?: boolean;
   importSkyRegions?: boolean;
+  /** Restore every observatory of the bundle (the ticked plans and the photo data bring the ones they use anyway). */
+  importObservatories?: boolean;
   /** null means no image filtering (metadata-only import). */
   selectedImages: string[] | null;
   /** ids of plans to import (name-collisions are replaced); null/empty ⇒ none. */
@@ -172,6 +186,7 @@ export interface ZipInspectResult {
   hasSetups: boolean;
   hasPoiCategories: boolean;
   hasSkyRegions: boolean;
+  hasObservatories: boolean;
   hasPlans: boolean;
   /** Individual night plans in plans.json (id + name), for per-item import selection. */
   planItems: Array<{ id: string; name: string }>;
@@ -232,6 +247,7 @@ export interface ImportPreviewResponse {
   hasSetups: boolean;
   hasPoiCategories: boolean;
   hasSkyRegions: boolean;
+  hasObservatories: boolean;
   hasPlans: boolean;
   hasShortcuts: boolean;
   shortcuts?: unknown;
@@ -268,6 +284,7 @@ export function buildZipPreviewResponse(
     hasSetups: inspect.hasSetups,
     hasPoiCategories: inspect.hasPoiCategories,
     hasSkyRegions: inspect.hasSkyRegions,
+    hasObservatories: inspect.hasObservatories,
     hasPlans: inspect.hasPlans,
     hasShortcuts: extra.hasShortcuts,
     shortcuts: extra.shortcuts,
@@ -516,6 +533,7 @@ export async function inspectZipContents(entries: ZipEntry[]): Promise<ZipInspec
     hasSetups: false,
     hasPoiCategories: false,
     hasSkyRegions: false,
+    hasObservatories: false,
     hasPlans: false,
     planItems: [],
     setupItems: [],
@@ -590,6 +608,13 @@ export async function inspectZipContents(entries: ZipEntry[]): Promise<ZipInspec
       try {
         const regions = JSON.parse(decodeUtf8(await entry.buffer()));
         if (Array.isArray(regions) && regions.length > 0) result.hasSkyRegions = true;
+      } catch {
+        /* ignore */
+      }
+    } else if (entry.path === 'observatories.json') {
+      try {
+        const sites = JSON.parse(decodeUtf8(await entry.buffer()));
+        if (Array.isArray(sites) && sites.length > 0) result.hasObservatories = true;
       } catch {
         /* ignore */
       }

@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonPage, IonContent, IonList } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
+import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
 import { reportError } from '@myastrosky/core/platform/error-hook';
 import {
   applyWcsChanges,
@@ -15,6 +16,7 @@ import type { Photo } from '@myastrosky/core/types';
 import {
   deletePhotoAPI,
   getGearSetups,
+  getObservatories,
   getPhotos,
   loadServerSettings,
   type GearSetupData,
@@ -89,12 +91,14 @@ const draft = reactive<PhotoMetadataDraft>({
   observationDate: '',
   captureDetails: {},
   gearSetupId: null,
+  observatoryId: null,
   notes: '',
 });
 const knownLabels = ref<string[]>([]);
 const usedFilters = ref<string[]>([]);
 const addRowFilter = useRowFilterAdd(() => draft.integrations);
 const setups = ref<GearSetupData[]>([]);
+const observatories = ref<ObservatoryData[]>([]);
 const saving = ref(false);
 /** The page is being left on purpose (saved, given up, deleted): nothing asks again. */
 let leaving = false;
@@ -133,6 +137,10 @@ onMounted(async () => {
     knownLabels.value = [...new Set(photos.flatMap((p) => p.labels))];
     usedFilters.value = recentIntegrationFilters(photos, Infinity);
     setups.value = await getGearSetups();
+    // The observatories to choose from: a failure leaves the list empty, the rest of the form still loads.
+    getObservatories()
+      .then((list) => (observatories.value = list))
+      .catch((error) => void showError(error));
     void categoriesStore.ensureLoaded();
     // The objects' search needs the catalogues; until they are read it finds nothing.
     catalogsReady().catch(() => undefined);
@@ -424,6 +432,7 @@ async function deletePhoto() {
           :known-labels="knownLabels"
           :used-filters="usedFilters"
           :setups="setups"
+          :observatories="observatories"
           :solved="false"
           :wcs-loading="wcsLoading"
           :footer-id="FOOTER_ID"

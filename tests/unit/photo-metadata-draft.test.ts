@@ -52,6 +52,7 @@ describe('draftFromPhoto', () => {
       observationDate: '2025-09-14T21:40:00.000Z',
       captureDetails: { gain: 100 },
       gearSetupId: 's1',
+      observatoryId: null,
       notes: 'n',
     });
     draft.dsoIds.push('M32');
@@ -120,6 +121,7 @@ describe('draftToMetadata', () => {
       observationDate: null,
       captureDetails: { iso: 800 },
       gearSetupId: null,
+      observatoryId: null,
       notes: 'n',
       originalName: 'M31.jpg',
     });

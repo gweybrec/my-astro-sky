@@ -103,6 +103,7 @@ export interface Photo {
   observationDate?: string | null; // UTC ISO 8601 observation start (from DATE-OBS or user input)
   captureDetails?: CaptureDetails | null; // Optional parsed/manual capture fields (see capture-fields.ts)
   gearSetupId?: string | null; // Optional link to a gear setup (gear_setups.id)
+  observatoryId?: string | null; // Optional link to the observatory it was taken from (observatories.id)
   notes: string;
   fileSize?: number | null; // Server-computed file size in bytes (present when loaded from API)
   thumbFilename?: string | null; // Low-res thumbnail filename (generated on upload)

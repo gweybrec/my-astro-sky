@@ -347,6 +347,7 @@ function baseItem(file: File): BatchItem {
     observationDate: '',
     captureDetails: {},
     gearSetupId: null,
+    observatoryId: null,
     notes: '',
     customName: stripExtension(file.name),
     elapsedSeconds: 0,
@@ -383,6 +384,7 @@ function itemFromPhoto(photo: Photo, file: File): BatchItem {
     observationDate: photo.observationDate ?? '',
     captureDetails: { ...(photo.captureDetails ?? {}) },
     gearSetupId: photo.gearSetupId ?? null,
+    observatoryId: photo.observatoryId ?? null,
     notes: photo.notes,
   });
   if (isPlacedPhoto(photo)) {

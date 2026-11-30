@@ -48,6 +48,8 @@ const EXPECTED_API_ROUTES = [
   'PUT /api/settings',
   'DELETE /api/settings/astrometry-api-key',
   'GET /api/horizon',
+  'GET /api/elevation',
+  'GET /api/clock',
   'POST /api/settings/probe-astap',
   'POST /api/settings/probe-solve-field',
   'POST /api/settings/probe-data-dir',
@@ -79,6 +81,11 @@ const EXPECTED_API_ROUTES = [
   'POST /api/sky-regions',
   'PATCH /api/sky-regions/:id',
   'DELETE /api/sky-regions/:id',
+  'GET /api/observatories',
+  'POST /api/observatories',
+  'PATCH /api/observatories/:id',
+  'DELETE /api/observatories/:id',
+  'DELETE /api/observatories',
   'GET /api/plans',
   'POST /api/plans',
   'PUT /api/plans/order',
@@ -217,10 +224,10 @@ describe('route table', () => {
     ]);
   });
 
-  it('registers exactly the 96 documented /api routes', () => {
+  it('registers exactly the 103 documented /api routes', () => {
     const all = listRoutes(app);
     const api = all.filter((r) => r.split(' ')[1].startsWith('/api/'));
-    expect(EXPECTED_API_ROUTES).toHaveLength(96);
+    expect(EXPECTED_API_ROUTES).toHaveLength(103);
     expect([...api].sort()).toEqual([...EXPECTED_API_ROUTES].sort());
   });
 
@@ -406,6 +413,7 @@ describe('plans', () => {
         position: 0,
         nightOf: todayISO(),
         setupId: null,
+        observatoryId: null,
         lat: null,
         lon: null,
         sortBy: 'transit',
@@ -816,6 +824,60 @@ describe('sky regions', () => {
       status: 404,
       body: { error: 'Region not found', code: 'REGION_NOT_FOUND' },
     });
+  });
+});
+
+describe('observatories', () => {
+  it('runs a full round trip', async () => {
+    const created = await call('POST', '/api/observatories', {
+      name: ' Jardin ',
+      lat: 48.58,
+      lon: 7.75,
+    });
+    expect(created.status).toBe(200);
+    expect(created.body.id).toMatch(/^obs-/);
+    const id: string = created.body.id;
+
+    expect(
+      await call('PATCH', `/api/observatories/${id}`, { elevationM: 142, skyRegionId: 'region-1' }),
+    ).toEqual(OK);
+    expect((await call('GET', '/api/observatories')).body).toEqual([
+      {
+        id,
+        name: 'Jardin',
+        lat: 48.58,
+        lon: 7.75,
+        elevationM: 142,
+        elevationManual: false,
+        eyeHeightM: 1.7,
+        skyRegionId: 'region-1',
+        timeZone: null,
+        horizon: null,
+        position: 0,
+      },
+    ]);
+
+    expect(await call('DELETE', `/api/observatories/${id}`)).toEqual(OK);
+    expect((await call('GET', '/api/observatories')).body).toEqual([]);
+    await call('POST', '/api/observatories', { name: 'B', lat: 1, lon: 2 });
+    expect(await call('DELETE', '/api/observatories')).toEqual({
+      status: 200,
+      body: { deleted: 1 },
+    });
+  });
+
+  it('rejects bad requests', async () => {
+    expect(
+      (await call('POST', '/api/observatories', { name: 'x', lat: 95, lon: 0 })).body.code,
+    ).toBe('INVALID_LAT_LON');
+    expect((await call('PATCH', '/api/observatories/nope', { name: 'x' })).status).toBe(404);
+    expect((await call('DELETE', '/api/observatories/nope')).body.code).toBe(
+      'OBSERVATORY_NOT_FOUND',
+    );
+  });
+
+  it('refuses a bad position for the elevation before any request', async () => {
+    expect((await call('GET', '/api/elevation?lat=95&lon=0')).body.code).toBe('INVALID_LAT_LON');
   });
 });
 

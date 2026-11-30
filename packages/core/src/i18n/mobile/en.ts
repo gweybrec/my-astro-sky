@@ -140,7 +140,6 @@ const en: Translations['mobile'] = {
     tonight: 'Tonight',
     fieldGear: 'Gear',
     fieldNight: 'Night',
-    fieldPlace: 'Location',
     fieldAria: '{name}: {value}',
     typesValue: '{n} types',
     // The magnitude's short label in a target's figures.
@@ -229,12 +228,6 @@ const en: Translations['mobile'] = {
     summary: 'Effective focal length: {value}',
   },
   location: {
-    horizonSection: 'Terrain horizon',
-    decimal: 'Decimal',
-    dms: 'DMS (° ′ ″)',
-    denied:
-      'Location access is denied. Allow it in the Android settings: Apps › MyAstroSky › Permissions › Location.',
-    format: 'Coordinate format',
     clearHorizon: 'Clear the horizon?',
   },
   sky: {

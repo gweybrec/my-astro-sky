@@ -28,15 +28,15 @@ Ranks DSOs for a given night, observer location, and gear preset. Returns up to 
 
 Applied before `recommendTargets` is called. Each object is excluded if:
 
-| Filter               | Prefs key               | Default      |
-| -------------------- | ----------------------- | ------------ |
-| DSO type             | `enabledTypes`          | All 11 types |
-| Rating               | `enabledRatings`        | 1–5          |
-| Difficulty           | `enabledDifficulties`   | 1–5          |
-| Primary catalog      | `enabledCatalogs`       | All catalogs |
-| Larger than the frame | `excludeOversized`    | Off          |
-| Already photographed | `excludePhotographed`   | Off          |
-| Constellation        | `enabledConstellations` | All          |
+| Filter                | Prefs key               | Default      |
+| --------------------- | ----------------------- | ------------ |
+| DSO type              | `enabledTypes`          | All 11 types |
+| Rating                | `enabledRatings`        | 1–5          |
+| Difficulty            | `enabledDifficulties`   | 1–5          |
+| Primary catalog       | `enabledCatalogs`       | All catalogs |
+| Larger than the frame | `excludeOversized`      | Off          |
+| Already photographed  | `excludePhotographed`   | Off          |
+| Constellation         | `enabledConstellations` | All          |
 
 Catalog detection uses `getDSOCatalog(id)` which parses the DSO's primary ID prefix (`/^M\d/` → M, `NGC` → NGC, etc.).
 
@@ -126,11 +126,12 @@ brightnessScore = min(1, (magLimit − mag) / 4)      (0 below the limit)
 
 ---
 
-### Stage 5 — Sky area: directions or region
+### Stage 5 — Sky area: directions, region or observatory
 
 Applied in `finish` (`inSkyArea`, `packages/core/src/targets/recommend.ts`). `prefs.skyAreaMode` picks one filter, never both (`skyAreaModeOf`: a record without the mode is in `'region'` mode when it names a region).
 
 - `'region'`: keeps the objects whose Alt/Az at their best time lies inside the region `prefs.skyRegionId`. No region, or a deleted one, filters nothing.
+- `'observatory'`: the observable sky of the search's observatory (`prefs.observatoryId`): the region passed as `observatoryRegionId` (its `skyRegionId`), kept as in `'region'` mode; an observatory with the whole sky filters nothing. The caller also passes that observatory's terrain horizon as `horizonProfile`.
 - `'directions'`: the N/S/E/W cut below, active only when `enabledDirs.size < 4`.
 
 | Filter        | Condition                                                            |
@@ -170,7 +171,7 @@ With `includeOutside` (both Targets tabs ask for it), objects that miss **only**
 
 - `too-low` / `too-high` for an object that does not spend an hour in the altitude range: `too-high` when its peak is above the maximum, else `too-low`, and only when its peak is still above 0°. An object that never rises stays out.
 - `too-big` when `excludeOversized` is on, or when the object needs more than a 3×3 mosaic; and `photographed` only when `excludePhotographed` is on.
-- `finish` ranks only the objects inside the criteria. The sky-area filter (directions or region) applies to both lists.
+- `finish` ranks only the objects inside the criteria. The sky-area filter (directions, region or observatory) applies to both lists.
 
 The other criteria still leave objects out as before: type, catalogue, rating, difficulty, constellation, magnitude limit and terrain horizon.
 

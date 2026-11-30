@@ -252,6 +252,7 @@ export interface PhotoRow {
   observation_date: string | null;
   capture_details: string | null;
   gear_setup_id?: string | null;
+  observatory_id?: string | null;
   quarter_turns: number | null;
   /** JSON list of header cards; absent in the visit photos table. */
   fits_headers?: string | null;
@@ -282,10 +283,10 @@ export interface CorrespondenceRow {
   star_dec: number | null;
 }
 
-const INSERT_PHOTO = `INSERT INTO photos (id, filename, original_name, width, height, created_at, manual_placement, dso_ids, labels, points_of_interest, notes, integrations, display_order, thumb_filename, observation_date, capture_details, gear_setup_id, medium_filename, online_solve)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT MAX(display_order) + 1 FROM photos), 0), ?, ?, ?, ?, ?, ?)`;
-const INSERT_PHOTO_WITH_ID = `INSERT OR IGNORE INTO photos (id, filename, original_name, width, height, created_at, manual_placement, dso_ids, labels, points_of_interest, notes, integrations, display_order, thumb_filename, observation_date, capture_details, gear_setup_id, quarter_turns, fits_headers, online_solve)
+const INSERT_PHOTO = `INSERT INTO photos (id, filename, original_name, width, height, created_at, manual_placement, dso_ids, labels, points_of_interest, notes, integrations, display_order, thumb_filename, observation_date, capture_details, gear_setup_id, medium_filename, online_solve, observatory_id)
    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT MAX(display_order) + 1 FROM photos), 0), ?, ?, ?, ?, ?, ?, ?)`;
+const INSERT_PHOTO_WITH_ID = `INSERT OR IGNORE INTO photos (id, filename, original_name, width, height, created_at, manual_placement, dso_ids, labels, points_of_interest, notes, integrations, display_order, thumb_filename, observation_date, capture_details, gear_setup_id, quarter_turns, fits_headers, online_solve, observatory_id)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT MAX(display_order) + 1 FROM photos), 0), ?, ?, ?, ?, ?, ?, ?, ?)`;
 const INSERT_CORRESPONDENCE =
   'INSERT INTO star_correspondences (photo_id, point_index, photo_x, photo_y, star_hip, star_name, star_ra, star_dec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)';
 const SELECT_PHOTOS = 'SELECT * FROM photos ORDER BY display_order ASC, created_at ASC, id ASC';
@@ -308,9 +309,9 @@ const DELETE_CORRESPONDENCES_OF = 'DELETE FROM star_correspondences WHERE photo_
 const UPDATE_ONLINE_SOLVE = 'UPDATE photos SET online_solve = ? WHERE id = ?';
 const UPDATE_TURN_RIGHT = 'UPDATE photos SET quarter_turns = (quarter_turns + 1) % 4 WHERE id = ?';
 const UPDATE_METADATA =
-  'UPDATE photos SET dso_ids = ?, labels = ?, points_of_interest = ?, notes = ?, integrations = ?, observation_date = ?, capture_details = ?, gear_setup_id = ? WHERE id = ?';
+  'UPDATE photos SET dso_ids = ?, labels = ?, points_of_interest = ?, notes = ?, integrations = ?, observation_date = ?, capture_details = ?, gear_setup_id = ?, observatory_id = CASE WHEN ? THEN ? ELSE observatory_id END WHERE id = ?';
 const UPDATE_METADATA_WITH_NAME =
-  'UPDATE photos SET dso_ids = ?, labels = ?, points_of_interest = ?, notes = ?, integrations = ?, observation_date = ?, capture_details = ?, gear_setup_id = ?, original_name = ? WHERE id = ?';
+  'UPDATE photos SET dso_ids = ?, labels = ?, points_of_interest = ?, notes = ?, integrations = ?, observation_date = ?, capture_details = ?, gear_setup_id = ?, observatory_id = CASE WHEN ? THEN ? ELSE observatory_id END, original_name = ? WHERE id = ?';
 const SELECT_FITS_HEADERS = 'SELECT fits_headers FROM photos WHERE id = ?';
 const UPDATE_FITS_HEADERS = 'UPDATE photos SET fits_headers = ? WHERE id = ?';
 const UPDATE_DRAW_ORDER = 'UPDATE photos SET display_order = ? WHERE id = ?';
@@ -501,6 +502,7 @@ export function rowToPhoto(p: PhotoRow, corr: readonly CorrespondenceRow[]): Pho
     observationDate: p.observation_date ?? null,
     captureDetails: parseSanitized(p.capture_details, sanitizeCaptureDetails, {}),
     gearSetupId: p.gear_setup_id ?? null,
+    observatoryId: p.observatory_id ?? null,
     thumbFilename: p.thumb_filename ?? null,
     mediumFilename: p.medium_filename || null,
     quarterTurns: cleanQuarterTurns(p.quarter_turns),
@@ -720,6 +722,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
           pointsOfInterest: meta.pointsOfInterest,
           captureDetails: meta.captureDetails,
           gearSetupId: meta.gearSetupId,
+          observatoryId: meta.observatoryId,
           // A placed photo has no online solve to follow.
           onlineSolve: correspondences.length || meta.manualPlacement ? null : meta.onlineSolve,
         });
@@ -801,6 +804,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
             cleanSetupId(input.gearSetupId),
             input.mediumFilename ?? null,
             onlineSolveJson(input.onlineSolve),
+            cleanSetupId(input.observatoryId),
           ],
         },
         ...correspondenceStatements(input.id, input.correspondences),
@@ -903,6 +907,10 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
         typeof f.gearSetupId === 'string' && f.gearSetupId.trim()
           ? f.gearSetupId.trim().slice(0, 64)
           : null;
+      const observatoryId =
+        typeof f.observatoryId === 'string' && f.observatoryId.trim()
+          ? f.observatoryId.trim().slice(0, 64)
+          : null;
       const displayName =
         typeof f.displayName === 'string' && f.displayName.trim()
           ? f.displayName.trim().slice(0, 255)
@@ -924,6 +932,7 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
         observationDate,
         captureDetails,
         gearSetupId,
+        observatoryId,
         displayName,
         onlineSolve,
       };
@@ -946,6 +955,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
           ? b.observationDate.trim().slice(0, 50)
           : null;
       const gearSetupId = cleanSetupId(b.gearSetupId);
+      const hasObservatory = 'observatoryId' in b ? 1 : 0;
+      const observatoryId = cleanSetupId(b.observatoryId);
 
       const values: SqlValue[] = [
         JSON.stringify(dsoIds),
@@ -956,6 +967,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
         observationDate,
         JSON.stringify(captureDetails),
         gearSetupId,
+        hasObservatory,
+        observatoryId,
       ];
       const result =
         originalName !== undefined
@@ -1214,5 +1227,6 @@ function importParams(p: Record<string, any>, nowIso: string): SqlValue[] {
     fitsHeadersJson(p.fitsHeaders),
     // A placed photo has no online solve to follow.
     hasPlacement(p) ? null : onlineSolveJson(p.onlineSolve),
+    cleanSetupId(p.observatoryId),
   ];
 }

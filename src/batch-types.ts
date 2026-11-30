@@ -87,6 +87,8 @@ export interface BatchItem {
   observationDate: string;
   captureDetails: CaptureDetails;
   gearSetupId: string | null;
+  /** The observatory the photo was taken from, or null. */
+  observatoryId: string | null;
   /** The header cards of the raw or solved file read for this photo, saved with it. */
   fitsHeaders?: FitsCard[] | null;
   /** Shown when the file read has no plate solution (its capture data was still taken). */

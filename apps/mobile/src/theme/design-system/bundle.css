@@ -372,6 +372,13 @@ input:focus-visible {
   background: var(--accent-fill-lg);
   background-clip: padding-box;
 }
+.mob-seg-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.mob-seg-btn:disabled:active {
+  background: transparent;
+}
 .mob-seg-btn[aria-checked='true'] {
   background: var(--accent-bg);
   background-clip: padding-box;

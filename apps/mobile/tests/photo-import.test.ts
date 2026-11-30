@@ -11,6 +11,7 @@ vi.mock('@myastrosky/app-state/api', () => ({
   setPhotoFitsHeaders: (...a: unknown[]) => setPhotoFitsHeaders(...a),
   setPhotoOnlineSolve: (...a: unknown[]) => setPhotoOnlineSolve(...a),
   getGearSetups: () => getGearSetups(),
+  getObservatories: () => Promise.resolve([]),
 }));
 // The saved setups' optics: one Seestar S30, which a Seestar header points to.
 vi.mock('@myastrosky/core/gear-catalog', async (importOriginal) => ({
@@ -230,6 +231,7 @@ describe('the photo import', () => {
       observationDate: '2025-02-02T21:00:00',
       captureDetails: { ccdTemp: 9.9 },
       gearSetupId: 's30',
+      observatoryId: null,
     });
     expect(setPhotoFitsHeaders).toHaveBeenCalledWith('p9', cards);
     expect(stored).toEqual([{ id: 'p9', hasFitsHeaders: true }]);

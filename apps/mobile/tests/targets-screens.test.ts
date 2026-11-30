@@ -103,7 +103,32 @@ const regions = [
   { id: 'r2', name: 'Ciel du nord', color: '#5ec27a', points: [] },
 ];
 
+// The Targets search's observatory, and another one whose observable sky is a region.
+const observatories = [
+  {
+    id: 'obs-1',
+    name: 'Jardin',
+    lat: 48.58,
+    lon: 7.75,
+    elevationM: 142,
+    elevationManual: false,
+    eyeHeightM: 1.7,
+    skyRegionId: null,
+  },
+  {
+    id: 'obs-2',
+    name: 'Col du Donon',
+    lat: 48.51,
+    lon: 7.17,
+    elevationM: 142,
+    elevationManual: false,
+    eyeHeightM: 1.7,
+    skyRegionId: 'r2',
+  },
+];
+
 const backend = {
+  observatories: { list: vi.fn() },
   gear: { listSetups: vi.fn(), listCatalog: vi.fn() },
   photos: { listWithSizes: vi.fn() },
   skyRegions: { list: vi.fn(), remove: vi.fn() },
@@ -242,6 +267,7 @@ beforeEach(() => {
     'targets-prefs-v3',
     JSON.stringify({
       setupId: 's1',
+      observatoryId: 'obs-1',
       lat: 48.58,
       lon: 7.75,
       lastDateISO: null,
@@ -258,6 +284,7 @@ beforeEach(() => {
   backend.skyRegions.remove.mockResolvedValue(undefined);
   backend.horizon.getProfile.mockResolvedValue(null);
   backend.plans.list.mockResolvedValue([PLAN]);
+  backend.observatories.list.mockResolvedValue(observatories);
   search.mockResolvedValue(
     ok([
       suggestion(dso({}), 86, 21),
@@ -599,11 +626,23 @@ describe('the Cibles page', () => {
     const { global, router } = app();
     const w = show(TargetsPage, { global });
     await settle();
-    expect(w.text()).toContain('Non défini — entrez des coordonnées');
+    expect(w.text()).toContain('Aucun observatoire choisi');
+    expect(w.text()).toContain('Choisir un observatoire');
     expect(w.text()).not.toContain('Aucune cible trouvée');
     await w.find('.mob-empty button').trigger('click');
     await settle();
-    expect(router.currentRoute.value.path).toBe('/settings/location');
+    expect(router.currentRoute.value.path).toBe('/settings/observatories');
+  });
+
+  it('opens the editor of a new observatory for the search when there is none yet', async () => {
+    backend.observatories.list.mockResolvedValue([]);
+    search.mockResolvedValue({ kind: 'empty', reason: 'no-location' });
+    const { global, router } = app();
+    const w = show(TargetsPage, { global });
+    await settle();
+    await w.find('.mob-empty button').trigger('click');
+    await settle();
+    expect(router.currentRoute.value.fullPath).toBe('/settings/observatories/new?targets=1');
   });
 
   it('says when the observation window is outside the night, with a button to the search settings', async () => {
@@ -893,8 +932,8 @@ describe('the search settings sheet', () => {
       'Intérêt photo',
       'Nuit',
       'Ce soir',
-      'Lieu',
-      '48.58, 7.75',
+      'Observatoire',
+      'Jardin',
       'Ciel observable',
       'Directions',
       'Région',
@@ -978,13 +1017,51 @@ describe('the search settings sheet', () => {
     expect(field.text()).toContain('2031');
   });
 
-  it('opens the observing location from the "Lieu" field and closes the sheet', async () => {
-    const { w, router } = mountSheet();
+  it('searches from the observatory chosen in the "Observatoire" field, at its position', async () => {
+    const { w } = mountSheet();
     await settle();
-    await w.find('button[aria-label^="Lieu"]').trigger('click');
+    await w.find('button[aria-label^="Observatoire"]').trigger('click');
+    const list = w
+      .findAllComponents(PhoneRadioSheet as Component)
+      .find((s) => (s.props() as { title: string }).title === 'Observatoire')!;
+    const props = list.props() as { open: boolean; options: { label: string }[] };
+    expect(props.open).toBe(true);
+    expect(props.options.map((o) => o.label)).toEqual(['Jardin', 'Col du Donon']);
+    list.vm.$emit('update:value', 'obs-2');
     await settle();
-    expect(router.currentRoute.value.path).toBe('/settings/location');
-    expect(w.emitted('update:open')?.at(-1)).toEqual([false]);
+    expect(prefsOf()).toMatchObject({ observatoryId: 'obs-2', lat: 48.51, lon: 7.17 });
+    expect(w.find('button[aria-label^="Observatoire"]').text()).toContain('Col du Donon');
+  });
+
+  it("uses the observatory's own sky on its side of the switch, greyed out without an observatory", async () => {
+    storage().set(
+      'targets-prefs-v3',
+      JSON.stringify({
+        setupId: 's1',
+        observatoryId: 'obs-2',
+        lat: 48.51,
+        lon: 7.17,
+        lastDateISO: null,
+      }),
+    );
+    reloadTargetsPrefs();
+    const { w } = mountSheet();
+    await settle();
+    await skySwitch(w, 'Observatoire').trigger('click');
+    expect(prefsOf().skyAreaMode).toBe('observatory');
+    expect(w.find('.mob-helper').text().replace(/\s+/g, ' ')).toBe(
+      'Le ciel observable de Col du Donon : région Ciel du nord',
+    );
+    expect(w.find('button[aria-label="Ouest"]').exists()).toBe(false);
+
+    storage().set(
+      'targets-prefs-v3',
+      JSON.stringify({ setupId: 's1', lat: 1, lon: 1, lastDateISO: null }),
+    );
+    reloadTargetsPrefs();
+    const none = mountSheet().w;
+    await settle();
+    expect(skySwitch(none, 'Observatoire').attributes('disabled')).toBeDefined();
   });
 
   it('stores a direction at once', async () => {
@@ -1134,7 +1211,9 @@ describe('the search settings sheet', () => {
     const sortRow = () => w.findAll('.mob-row').find((r) => r.text().includes('Trier par'))!;
     expect(sortRow().text()).toContain('Intérêt photo');
     await sortRow().trigger('click');
-    const list = w.findAllComponents(PhoneRadioSheet as Component)[0];
+    const list = w
+      .findAllComponents(PhoneRadioSheet as Component)
+      .find((s) => (s.props() as { title: string }).title === 'Trier par')!;
     const props = list.props() as { open: boolean; title: string; options: { label: string }[] };
     expect([props.open, props.title]).toEqual([true, 'Trier par']);
     expect(props.options.map((o) => o.label)).toEqual([

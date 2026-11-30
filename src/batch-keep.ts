@@ -32,6 +32,7 @@ export type KeptBatchState = Pick<
   | 'observationDate'
   | 'captureDetails'
   | 'gearSetupId'
+  | 'observatoryId'
   | 'fitsHeaders'
   | 'wcsNotice'
   | 'notes'
@@ -181,6 +182,7 @@ export function keptStateOf(item: BatchItem): KeptBatchState {
     observationDate: item.observationDate,
     captureDetails: item.captureDetails,
     gearSetupId: item.gearSetupId,
+    observatoryId: item.observatoryId,
     fitsHeaders: item.fitsHeaders,
     wcsNotice: item.wcsNotice,
     notes: item.notes,

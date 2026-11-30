@@ -5,6 +5,7 @@ import {
   createPlanAPI,
   renamePlanAPI,
   updatePlanSettingsAPI,
+  updatePlanObservatoryAPI,
   updatePlanSortAPI,
   updatePlanArchivedAPI,
   deletePlanAPI,
@@ -103,6 +104,42 @@ export const usePlansStore = defineStore('plans', () => {
 
   function plansContaining(dsoId: string): Plan[] {
     return plans.value.filter((p) => p.entries.some((e) => e.dsoId === dsoId));
+  }
+
+  /** Plans that point at the given observatory (used to guard its deletion). */
+  function plansUsingObservatory(observatoryId: string): Plan[] {
+    return plans.value.filter((p) => p.observatoryId === observatoryId);
+  }
+
+  /**
+   * Set a plan's observatory, and its position as the plan's coordinates (what the night, altitude and order
+   * calculations read). Mutates the local cache immediately then persists in the background, like
+   * `updatePlanSettings`.
+   */
+  async function setPlanObservatory(
+    id: string,
+    observatory: { id: string; lat: number; lon: number } | null,
+  ): Promise<void> {
+    const plan = plans.value.find((p) => p.id === id);
+    if (!plan) return;
+    plan.observatoryId = observatory?.id ?? null;
+    try {
+      await updatePlanObservatoryAPI(id, plan.observatoryId);
+      if (observatory) {
+        await updatePlanSettings(id, plan.nightOf, plan.setupId, observatory.lat, observatory.lon);
+      }
+    } catch (err) {
+      reportError('plan_update_observatory_failed', err, { id });
+    }
+  }
+
+  /** An observatory moved: the plans for it take its new position. */
+  async function followObservatory(observatory: { id: string; lat: number; lon: number }) {
+    for (const p of plansUsingObservatory(observatory.id)) {
+      if (p.lat !== observatory.lat || p.lon !== observatory.lon) {
+        await updatePlanSettings(p.id, p.nightOf, p.setupId, observatory.lat, observatory.lon);
+      }
+    }
   }
 
   /** Plans that reference the given gear setup (used to guard setup deletion). */
@@ -457,6 +494,9 @@ export const usePlansStore = defineStore('plans', () => {
     isInPlan,
     plansContaining,
     plansUsingSetup,
+    plansUsingObservatory,
+    setPlanObservatory,
+    followObservatory,
     load,
     ensureLoaded,
     createPlan,

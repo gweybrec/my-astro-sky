@@ -66,6 +66,10 @@
   --mobile-dialog-width: 400px;
   /* A dialog button's share of its row: half, less half the gap between the two. */
   --mobile-dialog-button-basis: calc(50% - var(--space-2));
+  /* The goto initialisation page: its clock is read at arm's length in the dark, larger than any text style. */
+  --goto-clock-size: 40px;
+  --goto-clock-tenths-size: 20px;
+  --goto-dial-size: 96px;
   --mobile-footer-button-width: 200px;
   /* The sky's time bar in landscape: a card at the bottom right of the map. */
   --mobile-timebar-width: 480px;

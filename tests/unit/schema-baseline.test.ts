@@ -100,7 +100,7 @@ describe('baseline schema equals the server upgrade path', () => {
   });
 
   it('both report the baseline version', () => {
-    expect(SCHEMA_VERSION).toBe(24);
+    expect(SCHEMA_VERSION).toBe(26);
     expect(version(a)).toBe(SCHEMA_VERSION);
     expect(version(b)).toBe(SCHEMA_VERSION);
   });
@@ -255,7 +255,9 @@ describe.each(OPENERS)('the photos table rebuild of version 17 (%s)', (_adapter,
     conn.pragma('foreign_keys = ON');
     for (const sql of BASELINE_SCHEMA) conn.exec(sql.replace(NEW_DEFAULT, "datetime('now')"));
     // Tables of later versions, which the updates create again.
-    conn.exec('DROP TABLE shared_sky_photos; DROP TABLE shared_skies');
+    conn.exec('DROP TABLE shared_sky_photos; DROP TABLE shared_skies; DROP TABLE observatories');
+    conn.exec('ALTER TABLE photos DROP COLUMN observatory_id');
+    conn.exec('ALTER TABLE plans DROP COLUMN observatory_id');
     conn.exec('ALTER TABLE plans DROP COLUMN archived');
     conn.exec('ALTER TABLE plan_mosaics DROP COLUMN observation_windows');
     conn.exec('CREATE TABLE schema_version (version INTEGER NOT NULL DEFAULT 0)');
@@ -284,7 +286,10 @@ describe.each(OPENERS)('the photos table rebuild of version 17 (%s)', (_adapter,
     // initSchema's three calls, then: foreign-key state, switch off, begin, check, batch, check, commit, switch back
     expect(db.calls()).toBe(11);
     expect(dateDefault(conn)).toBe(NEW_DEFAULT);
-    expect(photoRows(conn)).toEqual(photos);
+    // Migration 25 adds the photo's observatory, empty for every existing photo.
+    expect(photoRows(conn)).toEqual(
+      (photos as object[]).map((p) => ({ ...p, observatory_id: null })),
+    );
     expect(matchRows(conn)).toEqual(matches);
     expect(conn.pragma('foreign_keys', { simple: true })).toBe(1);
     // the star matches still belong to the photos: deleting one takes its matches along

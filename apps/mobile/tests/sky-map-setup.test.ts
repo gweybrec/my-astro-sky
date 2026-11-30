@@ -40,6 +40,8 @@ import { writeObserverLocation } from '@myastrosky/core/observer-location';
 import { DEFAULT_SETTINGS } from '@myastrosky/core/sky-time-settings';
 import { DEFAULT_SETTINGS as DISPLAY_DEFAULTS } from '@myastrosky/core/display-settings';
 import { useMapPortStore } from '@myastrosky/app-state/stores/map-port';
+import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { PhotoLayer } from '@myastrosky/render/photo-layer';
 import { createPhoneSkyMap, MAX_PIXEL_RATIO, PHOTOS_FROZEN_MS } from '../src/sky-map-setup';
 import { skyLayersOpen, skySelection } from '../src/composables/useSkySelection';
@@ -253,9 +255,30 @@ describe('the Ciel tab sky map', () => {
     expect(calls.requestRender.length).toBe(before + 1);
   });
 
-  it('reads the location again after Réglages changed it', () => {
+  it('takes the position of the observatory the map is seen from again, moved meanwhile', () => {
+    writeObserverLocation(48.58, 7.75);
     const sky = make();
-    writeObserverLocation(-33.9, 18.4);
+    const time = useSkyTimeStore();
+    time.observatoryId = 'obs-1';
+    useObservatoriesStore().observatories = [
+      {
+        id: 'obs-1',
+        name: 'Cap',
+        lat: -33.9,
+        lon: 18.4,
+        elevationM: null,
+        elevationManual: false,
+        eyeHeightM: 1.7,
+        skyRegionId: null,
+        timeZone: null,
+        horizon: null,
+        position: 0,
+      },
+    ];
+    sky.refreshLocation();
+    expect(created[0].calls.setObserverLocation.at(-1)).toEqual([-33.9, 18.4]);
+    // Seen from no observatory: the position it had stays.
+    time.observatoryId = null;
     sky.refreshLocation();
     expect(created[0].calls.setObserverLocation.at(-1)).toEqual([-33.9, 18.4]);
   });

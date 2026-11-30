@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { setLang } from '@myastrosky/core/i18n/index';
 import PhotoFactsFold from '../../src/components/panels/PhotoFactsFold.vue';
 import type { Photo } from '@myastrosky/core/types';
 
 const getGearSetups = vi.hoisted(() => vi.fn(async () => [{ id: 'setup-b', name: 'Seestar S50' }]));
 vi.mock('../../src/api', () => ({ getGearSetups: () => getGearSetups() }));
+// The photo's observatory name comes from the observatories store (none here).
+vi.mock('@myastrosky/app-state/api', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getObservatories: async () => [],
+}));
 
 function makePhoto(over: Partial<Photo> = {}): Photo {
   return {
@@ -35,6 +41,7 @@ describe('PhotoFactsFold', () => {
   beforeEach(() => {
     setLang('en');
     localStorage.clear();
+    setActivePinia(createPinia());
   });
 
   it('shows nothing for a photo with no facts', () => {

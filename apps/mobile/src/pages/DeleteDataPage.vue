@@ -13,6 +13,7 @@ import {
   deleteAllCustomGear,
   deleteAllDsoOverrides,
   deleteAllGearSetupsAPI,
+  deleteAllObservatoriesAPI,
   deleteAllPhotoMetadata,
   deleteBulkPhotos,
   exportData,
@@ -20,6 +21,8 @@ import {
   getPhotos,
 } from '@myastrosky/app-state/api';
 import { useSharedSkiesStore } from '@myastrosky/app-state/stores/shared-skies';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { observatoryRemoved } from '../observatories';
 import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
 import { gallerySort } from '../gallery-display';
@@ -43,6 +46,7 @@ const flags = reactive({
   dsoOverrides: false,
   customGear: false,
   gearSetups: false,
+  observatories: false,
 });
 /** The skies other people shared, kept as visits: never deleted unless ticked. */
 const sharedSkies = useSharedSkiesStore();
@@ -52,6 +56,7 @@ const ROWS: { flag: keyof typeof flags; label: string }[] = [
   { flag: 'dsoOverrides', label: 'settings.deleteDsoOverrides' },
   { flag: 'customGear', label: 'settings.deleteCustomGear' },
   { flag: 'gearSetups', label: 'settings.deleteGearSetups' },
+  { flag: 'observatories', label: 'settings.deleteObservatories' },
 ];
 
 // No photo is ticked at first; the photos list in the gallery's order.
@@ -95,7 +100,7 @@ function tickAllPhotos(on: boolean) {
   selected.value = new Set(on ? photos.value.map((p) => p.id) : []);
 }
 
-// The backup holds everything this page can delete: every photo, the setups, the gear and the DSO changes.
+// The backup holds everything this page can delete: every photo, the setups, the observatories, the gear and the DSO changes.
 async function backup() {
   if (backingUp.value) return;
   backingUp.value = true;
@@ -133,7 +138,7 @@ async function remove() {
   if (!yes) return;
   deleting.value = true;
   try {
-    // In the desktop's order: the photos, then the DSO changes (shown again at once), the gear, the setups.
+    // In the desktop's order: the photos, then the DSO changes (shown again at once), the gear, the setups, the observatories.
     if (flags.photoMetadata) await deleteAllPhotoMetadata();
     else if (photoIds.length) await deleteBulkPhotos(photoIds);
     if (flags.dsoOverrides) {
@@ -146,6 +151,15 @@ async function remove() {
     }
     if (flags.customGear) await deleteAllCustomGear();
     if (flags.gearSetups) await deleteAllGearSetupsAPI();
+    if (flags.observatories) {
+      const observatories = useObservatoriesStore();
+      await observatories.ensureLoaded();
+      const gone = observatories.observatories.map((o) => o.id);
+      await deleteAllObservatoriesAPI();
+      await observatories.load();
+      // Their horizons went with them; the sky map keeps its position, Cibles points at none.
+      for (const id of gone) observatoryRemoved(id);
+    }
     if (deleteVisits.value) {
       for (const sky of [...sharedSkies.skies]) await sharedSkies.remove(sky.id);
     }

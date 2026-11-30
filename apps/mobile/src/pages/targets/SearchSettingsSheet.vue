@@ -4,11 +4,11 @@ import { useRouter } from 'vue-router';
 import { getLang, t } from '@myastrosky/core/i18n/index';
 import { DSO_CATALOGS_ALL } from '@myastrosky/core/catalog/dso-registry';
 import { getConstellationInfos } from '@myastrosky/core/catalog/star-registry';
-import { formatLatLon } from '@myastrosky/core/observer-location';
 import { todayISO } from '@myastrosky/core/targets/format';
 import { formatPlanDate } from '@myastrosky/core/targets/plan';
 import { skyAreaModeOf, type SkyAreaMode, type SortKey } from '@myastrosky/core/targets/prefs';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import PhoneSheet from '../../components/PhoneSheet.vue';
 import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneButton from '../../components/PhoneButton.vue';
@@ -18,6 +18,7 @@ import PhoneSliderRow from '../../components/PhoneSliderRow.vue';
 import PhoneSegmented from '../../components/PhoneSegmented.vue';
 import PhoneToggleRow from '../../components/PhoneToggleRow.vue';
 import PhoneField from '../../components/PhoneField.vue';
+import PhoneHelper from '../../components/PhoneHelper.vue';
 import PhoneNativePicker from '../../components/PhoneNativePicker.vue';
 import PhoneDateSheet from '../../components/PhoneDateSheet.vue';
 import AppIcon from '../../components/AppIcon.vue';
@@ -39,12 +40,12 @@ import {
 } from '../../composables/useTargets';
 
 // The board "Cibles, paramètres de recherche": everything the targets list is searched and ordered by. The sort, the
-// night (the calendar sheet, PhoneDateSheet) and the location (the "Lieu d'observation" page), then the sky (a switch
-// between the directions and a region, only the chosen side shown; altitude), the observation window (the phone's time picker), the filters (interest, difficulty, and the catalogues
+// night (the calendar sheet, PhoneDateSheet) and the observatory (a list of the observatories), then the sky (a switch
+// between the directions, a region and the observatory's own sky, only the chosen side shown; altitude), the observation window (the phone's time picker), the filters (interest, difficulty, and the catalogues
 // and constellations, each a list of tick boxes: "Cibles, catalogues" / "Cibles, constellations") and the three
 // switches. Each change is stored at once; "Réinitialiser" puts the sky, the window, the filters and the switches back
-// to the desktop's defaults and keeps the sort, the night and the location; "Appliquer" closes the sheet (the list is
-// searched again then). For the Cibles list of a plan (`planMode`) the night and the location are the plan's: their two
+// to the desktop's defaults and keeps the sort, the night and the observatory; "Appliquer" closes the sheet (the list is
+// searched again then). For the Cibles list of a plan (`planMode`) the night and the observatory are the plan's: their two
 // fields are left out.
 defineProps<{ planMode?: boolean }>();
 const open = defineModel<boolean>('open', { required: true });
@@ -56,6 +57,10 @@ const toPicker = ref<InstanceType<typeof PhoneNativePicker> | null>(null);
 const sortOpen = ref(false);
 const catalogsOpen = ref(false);
 const constellationsOpen = ref(false);
+const observatoryOpen = ref(false);
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+void regionsStore.ensureLoaded();
 
 const LEVELS = [1, 2, 3, 4, 5];
 
@@ -124,14 +129,45 @@ const nightLabel = computed(() =>
     ? t('mobile.targets.tonight')
     : formatPlanDate(nightISO.value, getLang()),
 );
-const place = computed(() =>
-  formatLatLon({ lat: targetsPrefs.lat ?? null, lon: targetsPrefs.lon ?? null }),
+const observatory = computed(() =>
+  targetsPrefs.observatoryId ? observatories.byId.get(targetsPrefs.observatoryId) : undefined,
+);
+const observatoryOptions = computed(() =>
+  observatories.observatories.map((o) => ({ value: o.id, label: o.name })),
+);
+/** Choosing an observatory also searches from its position. */
+const observatoryId = computed<string | undefined>({
+  get: () => observatory.value?.id,
+  set: (id) => {
+    const o = id ? observatories.byId.get(id) : undefined;
+    if (o) updateTargetsPrefs({ observatoryId: o.id, lat: o.lat, lon: o.lon });
+  },
+});
+const observatoryRegion = computed(() => {
+  const id = observatory.value?.skyRegionId;
+  return id ? regionsStore.regions.find((r) => r.id === id) : undefined;
+});
+/** The note's text around the observatory's name and its sky, and around the region's name (the names in bold). */
+const noteParts = computed(() => {
+  const [before, rest = ''] = t('observatory.skyNote', { name: '\u0000', sky: '\u0001' }).split(
+    '\u0000',
+  );
+  const [middle, after = ''] = rest.split('\u0001');
+  return [before, middle, after];
+});
+const regionParts = computed(() =>
+  t('observatory.skyNoteRegion', { region: '\u0000' }).split('\u0000'),
 );
 const dirs = computed(() => new Set(targetsPrefs.horizonDirs ?? ['N', 'S', 'E', 'W']));
 /** The sky filter in use: the directions or the region, never both (the switch above them). */
 const skyModes = computed(() => [
   { value: 'directions' as const, label: t('targets.skyArea.directions') },
   { value: 'region' as const, label: t('targets.skyArea.region') },
+  {
+    value: 'observatory' as const,
+    label: t('observatory.optionObservatory'),
+    disabled: !observatory.value,
+  },
 ]);
 const skyMode = computed<SkyAreaMode | undefined>({
   get: () => skyAreaModeOf(targetsPrefs),
@@ -205,11 +241,18 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
           variant="field"
           block
           text-style="body"
-          :aria-label="aria(t('mobile.targets.fieldPlace'), place)"
-          @click="leaveTo('/settings/location')"
+          :aria-label="
+            t('mobile.format.labelValue', {
+              label: t('observatory.label'),
+              value: observatory?.name ?? t('observatory.choose'),
+            })
+          "
+          @click="observatoryOpen = true"
         >
-          <span class="mob-btn-key">{{ t('mobile.targets.fieldPlace') }}</span>
-          <span class="mob-btn-value mob-btn-value--swatch">{{ place }}</span>
+          <span class="mob-btn-key">{{ t('observatory.label') }}</span>
+          <span class="mob-btn-value mob-btn-value--swatch">{{
+            observatory?.name ?? t('observatory.choose')
+          }}</span>
           <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
         </PhoneButton>
       </div>
@@ -231,6 +274,18 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
         <AppIcon :svg="dir.icon" cls="mob-icon--sm mob-icon--dir" />{{ t(dir.label) }}
       </PhoneButton>
     </div>
+    <PhoneHelper v-else-if="skyMode === 'observatory'">
+      <template v-if="observatory"
+        >{{ noteParts[0] }}<b class="sky-note-name">{{ observatory.name }}</b
+        >{{ noteParts[1]
+        }}<template v-if="observatoryRegion"
+          >{{ regionParts[0] }}<b class="sky-note-name">{{ observatoryRegion.name }}</b
+          >{{ regionParts[1] }}</template
+        ><template v-else>{{ t('observatory.skyNoteWhole') }}</template
+        >{{ noteParts[2] }}</template
+      >
+      <template v-else>{{ t('observatory.skyNoteNone') }}</template>
+    </PhoneHelper>
     <div v-else class="mob-form-row" style="padding-bottom: var(--space-4)">
       <PhoneButton
         variant="field"
@@ -403,6 +458,12 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
     @pick="updateTargetsPrefs({ lastDateISO: $event })"
   />
   <PhoneRadioSheet
+    v-model:open="observatoryOpen"
+    v-model:value="observatoryId"
+    :title="t('observatory.label')"
+    :options="observatoryOptions"
+  />
+  <PhoneRadioSheet
     v-model:open="sortOpen"
     v-model:value="sortKey"
     :title="t('targets.sort.label')"
@@ -421,3 +482,11 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
     :options="constellationOptions"
   />
 </template>
+
+<style scoped>
+/* The names in the note of the observatory's sky (board "Cibles, paramètres de recherche"). */
+.sky-note-name {
+  color: var(--text-bright);
+  font-weight: 500;
+}
+</style>

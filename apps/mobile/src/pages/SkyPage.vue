@@ -11,6 +11,7 @@ import {
 } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { reportError } from '@myastrosky/core/platform/error-hook';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import { catalogsReady } from '../catalogs';
 import { photoMediumsMade, photoSizesRepaired } from '../photo-sizes';
@@ -374,7 +375,14 @@ const onSkyView = (listener: () => void) => sky?.onView(listener) ?? (() => unde
 
 const time = useSkyTimeStore();
 const located = computed(() => time.lat !== null && time.lon !== null);
-const openLocation = () => void router.push('/settings/location');
+// No observatory to see the sky from: the list when there are some, else the editor of a new one, which the map
+// is then seen from.
+const openLocation = () =>
+  void router.push(
+    useObservatoriesStore().observatories.length > 0
+      ? '/settings/observatories'
+      : '/settings/observatories/new?sky=1',
+  );
 
 // A chip of the selected photo goes to that deep-sky object, as a search result does.
 function goToDso(id: string) {

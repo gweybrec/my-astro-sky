@@ -40,7 +40,14 @@ const joined = (items: readonly string[]) => items.join(' · ');
  */
 export function photoFacts(
   photo: Photo,
-  options: { setupName?: string; fileName?: boolean; brief?: boolean; noChips?: boolean } = {},
+  options: {
+    setupName?: string;
+    /** The name of the observatory the photo was taken from. */
+    observatoryName?: string;
+    fileName?: boolean;
+    brief?: boolean;
+    noChips?: boolean;
+  } = {},
 ): PhotoFact[] {
   const out: PhotoFact[] = [];
   // A visited sky's photo: its author first, on a line of its own (boards "Photo d'un ciel visité" and "Ciel,
@@ -77,6 +84,9 @@ export function photoFacts(
       stop: true,
       wide: true,
     });
+  }
+  if (options.observatoryName) {
+    out.push({ label: t('observatory.label'), value: options.observatoryName, wide: true });
   }
   // A visited sky's photo carries its gear as the sender named it (board "Photo d'un ciel visité").
   const gear = photo.sharedGear;

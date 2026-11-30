@@ -3,6 +3,8 @@ export interface DeleteOptions {
   dsoOverrides: boolean;
   customGear: boolean;
   gearSetups: boolean;
+  /** Absent: not ticked. */
+  observatories?: boolean;
   /** How many visited skies are deleted (0 or absent: none). */
   sharedSkies?: number;
   photoIds: string[];
@@ -30,6 +32,10 @@ export function buildDeleteSummaryLines(
 
   if (opts.gearSetups) {
     lines.push(t('settings.deleteSummaryGearSetups'));
+  }
+
+  if (opts.observatories) {
+    lines.push(t('settings.deleteSummaryObservatories'));
   }
 
   if (opts.sharedSkies) {

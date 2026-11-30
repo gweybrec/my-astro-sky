@@ -28,6 +28,7 @@ describe('PrivacyModal', () => {
       t('settings.privacyAstrometryTitle'),
       t('settings.privacyHorizonTitle'),
       t('settings.privacyIdentifyTitle'),
+      t('settings.privacyClockTitle'),
       t('settings.privacySharedTitle'),
       t('settings.privacyUpdateTitle'),
       t('settings.privacyErrorLogTitle'),

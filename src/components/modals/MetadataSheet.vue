@@ -154,6 +154,25 @@
         </template>
       </InlineEditRow>
 
+      <InlineEditRow
+        :label="t('observatory.label')"
+        :edit-label="t('gallery.sheet.edit')"
+        :value-class="observatoryName ? '' : 'sheet-value--dim'"
+        :save="saveObservatory"
+        test-id="row-observatory"
+        @open="observatoryBuf = draft.observatoryId ?? ''"
+      >
+        {{ observatoryName ?? t('observatory.none') }}
+        <template #editor>
+          <select v-model="observatoryBuf" class="sheet-input" data-test="observatory-select">
+            <option value="">{{ t('observatory.noneDash') }}</option>
+            <option v-for="o in observatories.observatories" :key="o.id" :value="o.id">
+              {{ o.name }}
+            </option>
+          </select>
+        </template>
+      </InlineEditRow>
+
       <!-- No exposure yet: a placeholder whose pen opens a new row's editor. -->
       <div v-if="rows.length === 0" class="sheet-row group" data-test="row-no-exposure">
         <span class="sheet-value col-span-2 sheet-value--dim">{{
@@ -499,6 +518,7 @@
 import { ref, reactive, computed, watch, nextTick, provide, onMounted, onBeforeUnmount } from 'vue';
 import type { Photo, PhotoIntegration, PointOfInterest } from '@myastrosky/core/types';
 import type { PhotoMetadataDraft } from '@myastrosky/core/photo-metadata-draft';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { filterLabelCandidates } from '@myastrosky/core/photo-metadata-draft';
 import { CAPTURE_FIELDS } from '@myastrosky/core/capture-fields';
 import { searchDSOs } from '@myastrosky/core/search';
@@ -746,6 +766,17 @@ const setupName = computed(() => {
 const setupBuf = ref('');
 function saveSetup(): Promise<boolean> {
   return props.save({ gearSetupId: setupBuf.value || null });
+}
+
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+const observatoryName = computed(() => {
+  const id = props.draft.observatoryId;
+  return id ? (observatories.byId.get(id)?.name ?? null) : null;
+});
+const observatoryBuf = ref('');
+function saveObservatory(): Promise<boolean> {
+  return props.save({ observatoryId: observatoryBuf.value || null });
 }
 
 const has = (id: string) => Object.prototype.hasOwnProperty.call(props.draft.captureDetails, id);

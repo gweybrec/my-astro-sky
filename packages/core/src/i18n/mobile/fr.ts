@@ -139,7 +139,6 @@ const fr = {
     tonight: 'Ce soir',
     fieldGear: 'Équipement',
     fieldNight: 'Nuit',
-    fieldPlace: 'Lieu',
     fieldAria: '{name} : {value}',
     typesValue: '{n} types',
     // The magnitude's short label in a target's figures.
@@ -228,12 +227,6 @@ const fr = {
     summary: 'Focale effective : {value}',
   },
   location: {
-    horizonSection: 'Horizon du relief',
-    decimal: 'Décimal',
-    dms: 'DMS (° ′ ″)',
-    denied:
-      "L'accès à la position est refusé. Autorisez-le dans les paramètres Android : Applications › MyAstroSky › Autorisations › Position.",
-    format: 'Format des coordonnées',
     clearHorizon: "Effacer l'horizon ?",
   },
   sky: {

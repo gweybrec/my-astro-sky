@@ -44,6 +44,7 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneIconButton from '../components/PhoneIconButton.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PlanSetupField from './plans/PlanSetupField.vue';
+import PlanObservatoryField from './plans/PlanObservatoryField.vue';
 import PhoneFacts from '../components/PhoneFacts.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneBadge from '../components/PhoneBadge.vue';
@@ -395,6 +396,7 @@ async function remove() {
           :locked="isLive"
           @new-setup="router.push('/settings/setups/new')"
         />
+        <PlanObservatoryField :plan="plan" :locked="isLive" />
         <template v-if="canStart">
           <div class="mob-form-row" style="padding-bottom: var(--space-4)">
             <PhoneButton variant="confirm" size="lg" block @click="start">{{

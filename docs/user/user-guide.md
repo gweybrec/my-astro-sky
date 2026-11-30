@@ -16,6 +16,7 @@ MyAstroSky overlays your astrophotographs onto an interactive sky map using auto
 - [Photo organization](#photo-organization)
 - [Gallery mode](#gallery-mode)
 - [Targets tab](#targets-tab)
+- [Observatories](#observatories)
 - [Terrain horizon (mountains)](#terrain-horizon-mountains)
 - [Observing plans](#observing-plans)
 - [Sharing your sky](#sharing-your-sky)
@@ -147,17 +148,17 @@ For integrated (smart) telescopes such as the Seestar S50 or Vespera, the camera
 
 Below the gear section you can narrow down which objects are recommended:
 
-| Filter                        | Description                                                                                                                                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Observing location**        | Latitude and longitude. Click _Use my location_ for automatic geolocation, or type coordinates manually (decimal or DMS).                                                                                             |
-| **Date**                      | Night to plan for. Defaults to today.                                                                                                                                                                                 |
-| **Object types**              | Toggle which DSO categories are included (spiral galaxy, elliptical galaxy, lenticular galaxy, open cluster, globular cluster, emission nebula, reflection nebula, planetary nebula, supernova remnant, dark nebula). |
-| **Observable sky**            | Choose _Directions_ or _Region_. Directions: untick the N/S/E/W directions a wall or tree blocks. Region: keep only objects inside a sky region you drew (_Manage regions…_). One applies at a time.                  |
-| **Respect horizon**           | When enabled, excludes objects that stay hidden behind your computed/imported terrain horizon even at their highest point. See [Terrain horizon (mountains)](#terrain-horizon-mountains).                             |
-| **DSO interest**              | Filter by interest rating (1–5 stars, as assigned in the catalog).                                                                                                                                                    |
-| **Difficulty**                | Filter by imaging difficulty (1–5 diamonds).                                                                                                                                                                          |
-| **Catalogs**                  | Limit results to specific catalogs (Messier, NGC, IC, Sharpless 2, …).                                                                                                                                                |
-| **Exclude objects larger than FOV** | When enabled, objects larger than the field of view are left out. Otherwise they are kept, up to a 3 × 3 mosaic, and rank below the objects that fit in the frame.                                                                                         |
+| Filter                              | Description                                                                                                                                                                                                                                                                 |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Observatory**                     | The [observatory](#observatories) the night is planned from: its position, its horizon and its observable sky. **+** creates one, the pencil edits it.                                                                                                                      |
+| **Date**                            | Night to plan for. Defaults to today.                                                                                                                                                                                                                                       |
+| **Object types**                    | Toggle which DSO categories are included (spiral galaxy, elliptical galaxy, lenticular galaxy, open cluster, globular cluster, emission nebula, reflection nebula, planetary nebula, supernova remnant, dark nebula).                                                       |
+| **Observable sky**                  | Choose _Directions_, _Region_ or _Observatory_. Directions: untick the N/S/E/W directions a wall or tree blocks. Region: keep only objects inside a sky region you drew (_Manage regions…_). Observatory: the observable sky set on the observatory. One applies at a time. |
+| **Respect horizon**                 | When enabled, excludes objects that stay hidden behind your computed/imported terrain horizon even at their highest point. See [Terrain horizon (mountains)](#terrain-horizon-mountains).                                                                                   |
+| **DSO interest**                    | Filter by interest rating (1–5 stars, as assigned in the catalog).                                                                                                                                                                                                          |
+| **Difficulty**                      | Filter by imaging difficulty (1–5 diamonds).                                                                                                                                                                                                                                |
+| **Catalogs**                        | Limit results to specific catalogs (Messier, NGC, IC, Sharpless 2, …).                                                                                                                                                                                                      |
+| **Exclude objects larger than FOV** | When enabled, objects larger than the field of view are left out. Otherwise they are kept, up to a 3 × 3 mosaic, and rank below the objects that fit in the frame.                                                                                                          |
 
 ### Generating recommendations
 
@@ -206,20 +207,46 @@ Below the three gear dropdowns is a **Manage filters** button. Unlike a telescop
 
 ---
 
+## Observatories
+
+An **observatory** is a place you observe from: a name, a position, an elevation, an eye height, a terrain horizon and an observable sky. Manage them in **Settings → Observatories**: search the list, add one with **+**, click one to edit or delete it (an observatory a plan uses cannot be deleted).
+
+- **Position**: decimal degrees or degrees-minutes-seconds, or _Use my position_.
+- **Elevation**: looked up from the position as soon as you type it or use _Use my position_ (it needs an internet connection); type your own value to keep it, or click _Recompute elevation_. It is the ground's height from open elevation data, good to a few tens of metres.
+- **Time zone**: the site's time zone, used by the goto initialization info. Leave it on _The device's_ to use the time zone of the computer or phone you are on.
+- **Observable sky**: the whole sky, or one of your sky regions (deleting the region gives it the whole sky back). The Targets tab uses it on its _Observatory_ side.
+
+Each photo can name the observatory it was taken from (next to its setup, when adding photos and in the gallery), and each plan has an observatory: its position is the plan's. The sky map is seen from an observatory too: switch it from the observatory field of the date-mode toolbar. Moving an observatory moves the plans, the Targets search and the sky map that use it.
+
+Earlier versions had a single observing location: it became the observatory **Mon lieu** (_My place_), with the plans that used it. The plans that had their own position each got an observatory at that place, and a desktop sky map set to another place got one named **Lieu de la carte** (_Map location_).
+
+**Backups**: _Include observatories_ saves all of them; without it, a backup carries only the observatories its plans and photos use. When you restore one, an observatory you already have is replaced only when _Observatories_ is ticked. Each observatory's terrain horizon and time zone go with it. **Settings → Delete data** can delete them all.
+
+### Goto initialization info
+
+**Goto initialization info** (in the observatory editor, the observatories list, a plan, and the sky map's observatory switch) shows everything a goto mount asks for when it starts, ticking every tenth of a second: the local time, the date (day/month/year and month/day/year), UTC, the time zone, summer time, the latitude and longitude, the elevation, the local sidereal time, the Julian date, and where Polaris (σ Octantis in the southern hemisphere) sits in a polar scope.
+
+- **Time zone**: the observatory's, else the device's. It shows the standard offset (without summer time) and, apart, whether summer time is on: that is what SynScan and NexStar hand controllers ask for. The current offset is under the clock.
+- **Polar scope**: the dial is the 12-hour clock of the polar scope's reticle, 12 at the top; the time under it says where to put the star on the small circle (for example _10:52_). The star goes round once in 24 hours. Most polar scopes have no erecting prism and show an upside-down image (top to bottom, left to right). To check yours, aim it at a distant tree or roof in daylight: if it appears upside down, tick **Upside-down view, as in the polar scope** and the dial shows the star where you see it in the eyepiece.
+
+The clock is the device's own, or the **precise** one: an online time server (the desktop and the phone), or the GPS satellites' time read by the phone. The line under the clock says which source answered and how far the device's clock is out. The phone reads the satellites' time only with **precise** location: when Android asks for the position (_Use my position_), choose _Precise_, or later turn on _Use precise location_ in the app's location permission. With approximate location, the time comes from the time server alone. The satellites' time counts only once the phone has decoded it from the sky (outdoors, with a clear view), and only when it agrees with the time server.
+
+---
+
 ## Terrain horizon (mountains)
 
 If mountains, hills, or buildings block part of your sky, you can overlay your **real skyline** on the sky map and have the target recommender respect it — so you don't plan a target that never clears a ridge.
 
-**Set it up** from the date-mode toolbar (switch the sky map to a date with the calendar button, then set your observing location via the map-pin button):
+Each [observatory](#observatories) has its own horizon. **Set it up** in the observatory's editor (**Settings → Observatories**):
 
-1. Open the **location** popover (map-pin icon) and make sure your latitude/longitude are set.
-2. Optionally enter your **eye height above ground** (metres) — leave blank for a standard ~1.7 m.
-3. Click **Compute horizon**. The app works out your real skyline for that spot. This needs an internet connection and takes a few seconds; the result is saved, so the same site is instant next time. **Named nearby peaks appear automatically as dots on the skyline** — there's nothing extra to do.
+1. Make sure its position is set.
+2. Optionally change its **eye height above ground** (metres; 1.7 m by default).
+3. Click **Compute horizon**. The app works out your real skyline for that spot. This needs an internet connection and takes a few seconds; the result is kept with the observatory (and in backups). Moving the observatory or changing its eye height removes it, since it no longer matches: compute it again. **Named nearby peaks appear automatically as dots on the skyline** — there's nothing extra to do.
 4. Alternatively, click **Import horizon file** to load a skyline you exported elsewhere — for example PeakFinder's **Export → Stellarium** file, or a simple text file of `azimuth altitude` pairs (one per line, degrees).
 
-Toggle the **mountain** button in the toolbar to show or hide the skyline on the sky map. In the local-sky (horizon) view the blocked ground is shaded and the jagged line follows the terrain height in each direction. **Hover a dot on the skyline to see that peak's name and height.**
+The sky map shows the horizon of the observatory it is seen from (the observatory field of the date-mode toolbar). Toggle the **mountain** button in the toolbar to show or hide the skyline on the sky map. In the local-sky (horizon) view the blocked ground is shaded and the jagged line follows the terrain height in each direction. **Hover a dot on the skyline to see that peak's name and height.**
 
-**In the Targets tab**, enable the **Respect horizon** filter to drop any object that stays hidden behind the terrain even at its highest point during the night.
+**In the Targets tab**, enable the **Respect horizon** filter (it uses the horizon of the search's observatory) to drop any object that stays hidden behind the terrain even at its highest point during the night.
 
 > The horizon is computed from open elevation data and works best in mountainous terrain; nearby buildings or very local obstructions may not appear. Use the import option for a hand-made or third-party profile when you need one.
 
@@ -237,6 +264,7 @@ Each plan has two optional settings, editable from the plan header:
 
 - **Night** — the observation date used to compute the "Highest at" times and altitude curves.
 - **Setup** — the gear setup (telescope + camera + accessory) used to size the FOV frames on the map.
+- **Observatory** — the [observatory](#observatories) the night is planned from; its **Goto initialization info** is one click away.
 
 ### Adding targets
 
@@ -267,7 +295,7 @@ On the night of a plan, **Démarrer le plan** (Start the plan) follows it as you
 
 - **Passer** (Skip) ends the current target now. **+10 min** extends it, and the targets after it move by the same amount. Neither one changes the plan itself, and a skipped target never makes the next one start before its own window.
 - The **Alertes** section sets a reminder 5 minutes before the end of each target, and an alert a few minutes before the current target crosses the meridian (time to flip an equatorial mount). You can change both at any time, also while the plan runs. When two windows of the same target follow each other with different filters, the alert says which filter to put in.
-- While the plan runs, its night, gear setup and location are locked. Observation windows can still be edited, and the alerts follow.
+- While the plan runs, its night, gear setup and observatory are locked. Observation windows can still be edited, and the alerts follow.
 - **Arrêter** (Stop) ends it. When the last window ends, the app asks whether to archive the plan.
 
 On the phone app a notification shows the current target. It vibrates (without sound) at the end of each target, at the start of the next one, and for the alerts. It keeps working when the app is closed or the phone restarts. Its buttons skip, extend or stop. For the alerts to arrive at the exact minute, allow **Alarms & reminders** for MyAstroSky in Android's settings; the app offers to open that page. On the desktop app the alerts are system notifications, shown while the app is open.

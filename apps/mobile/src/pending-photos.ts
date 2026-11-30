@@ -336,6 +336,7 @@ function draftOf(
     observationDate: capture?.observationDate ?? '',
     captureDetails: capture?.captureDetails ? { ...capture.captureDetails } : {},
     gearSetupId: capture?.gearSetupId ?? null,
+    observatoryId: null,
     notes: '',
   };
 }
@@ -518,6 +519,7 @@ export async function storePendingPhoto(id: string): Promise<Photo> {
         observationDate: metadata.observationDate,
         captureDetails,
         gearSetupId: metadata.gearSetupId,
+        observatoryId: metadata.observatoryId,
         ...(solve ? { onlineSolve: solve } : {}),
       },
     );

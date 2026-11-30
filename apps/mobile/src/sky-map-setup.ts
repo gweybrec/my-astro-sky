@@ -7,7 +7,7 @@ import { loadSettings } from '@myastrosky/core/display-settings';
 import { isIAUStyle } from '@myastrosky/core/types';
 import { computeFovTargetScale } from '@myastrosky/core/gear-presets';
 import { getHemisphere } from '@myastrosky/core/projection';
-import { readObserverLocation } from '@myastrosky/core/observer-location';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { shallowRef, watch } from 'vue';
 import { useDisplayStore } from '@myastrosky/app-state/stores/display';
 import { useMapPortStore } from '@myastrosky/app-state/stores/map-port';
@@ -262,9 +262,10 @@ export function createPhoneSkyMap(
   map.setShowAzimuthGrid(time.showAzimuthGrid);
   map.setShowCardinalPoints(time.showCardinalPoints);
   map.setShowTrajectory(time.showTrajectory);
+  // The map's position: the one of the observatory it is seen from (moved since, maybe), else the one it had.
   const refreshLocation = () => {
-    const { lat, lon } = readObserverLocation();
-    time.setLocation(lat, lon);
+    const o = time.observatoryId ? useObservatoriesStore().byId.get(time.observatoryId) : undefined;
+    time.setLocation(o?.lat ?? time.lat, o?.lon ?? time.lon);
   };
   refreshLocation();
   map.setLocalSkyMode(time.localSkyMode);

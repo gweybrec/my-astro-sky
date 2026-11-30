@@ -13,7 +13,7 @@
 import type { SqlDb } from '../ports/sql-db';
 
 /** Schema version produced by `BASELINE_SCHEMA` (the latest migration it includes). */
-export const SCHEMA_VERSION = 24;
+export const SCHEMA_VERSION = 26;
 
 /** The columns of the photos table at version 17, in their order (migration 17 copies them). */
 const PHOTO_COLUMNS_V17 =
@@ -42,7 +42,7 @@ function photosTable(name: string, atVersion17 = false): string {
     points_of_interest TEXT NOT NULL DEFAULT '[]',
     capture_details TEXT NOT NULL DEFAULT '{}',
     gear_setup_id TEXT,
-    quarter_turns INTEGER NOT NULL DEFAULT 0${atVersion17 ? '' : ',\n    medium_filename TEXT,\n    fits_headers TEXT,\n    online_solve TEXT'}
+    quarter_turns INTEGER NOT NULL DEFAULT 0${atVersion17 ? '' : ',\n    medium_filename TEXT,\n    fits_headers TEXT,\n    online_solve TEXT,\n    observatory_id TEXT'}
   )`;
 }
 
@@ -90,6 +90,20 @@ function sharedSkyPhotosTable(atVersion19: boolean): string {
     gear TEXT${atVersion19 ? '' : ",\n    author TEXT NOT NULL DEFAULT ''"}
   )`;
 }
+/** The observing sites (migration 25; migration 26 adds the time zone and the terrain horizon). */
+function observatoriesTable(atVersion25: boolean): string {
+  return `CREATE TABLE observatories (
+    id               TEXT PRIMARY KEY,
+    name             TEXT NOT NULL,
+    lat              REAL NOT NULL,
+    lon              REAL NOT NULL,
+    elevation_m      REAL,
+    elevation_manual INTEGER NOT NULL DEFAULT 0,
+    eye_height_m     REAL NOT NULL DEFAULT 1.7,
+    sky_region_id    TEXT,
+    position         INTEGER NOT NULL DEFAULT 0${atVersion25 ? '' : ',\n    time_zone        TEXT,\n    horizon_json     TEXT'}
+  )`;
+}
 const SHARED_SKY_PHOTOS_INDEX =
   'CREATE INDEX idx_shared_sky_photos_sky ON shared_sky_photos(shared_sky_id)';
 
@@ -116,6 +130,7 @@ export const BASELINE_SCHEMA: readonly string[] = [
     accessory_id TEXT,
     enabled      INTEGER NOT NULL DEFAULT 1
   )`,
+  observatoriesTable(false),
   `CREATE TABLE horizon_profiles (
     key  TEXT PRIMARY KEY,
     json TEXT NOT NULL
@@ -159,7 +174,8 @@ export const BASELINE_SCHEMA: readonly string[] = [
     lat        REAL,
     lon        REAL,
     sort_by    TEXT NOT NULL DEFAULT 'transit',
-    archived   INTEGER NOT NULL DEFAULT 0
+    archived   INTEGER NOT NULL DEFAULT 0,
+    observatory_id TEXT
   )`,
   `CREATE TABLE poi_categories (
     id       TEXT PRIMARY KEY,
@@ -277,6 +293,24 @@ export const MIGRATIONS: readonly DataMigration[] = [
     version: 24,
     statements: [
       "ALTER TABLE plan_mosaics ADD COLUMN observation_windows TEXT NOT NULL DEFAULT '[]'",
+    ],
+  },
+  // Observatories: the named observing sites, and the one a photo was taken from and a plan is for.
+  {
+    version: 25,
+    statements: [
+      observatoriesTable(true),
+      'ALTER TABLE photos ADD COLUMN observatory_id TEXT',
+      'ALTER TABLE plans ADD COLUMN observatory_id TEXT',
+    ],
+  },
+  // An observatory's time zone (for the goto initialisation) and its terrain horizon (JSON), kept with it in the data
+  // and in backups.
+  {
+    version: 26,
+    statements: [
+      'ALTER TABLE observatories ADD COLUMN time_zone TEXT',
+      'ALTER TABLE observatories ADD COLUMN horizon_json TEXT',
     ],
   },
 ];

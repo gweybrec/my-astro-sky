@@ -164,6 +164,7 @@ export function buildMetadataEditorPanel(
             observationDate: state.observationDate,
             captureDetails: state.captureDetails,
             gearSetupId: state.gearSetupId,
+            observatoryId: state.observatoryId,
             gearSetups: state.gearSetups,
             notes: state.notes,
             knownFilterMap,
@@ -193,6 +194,9 @@ export function buildMetadataEditorPanel(
             },
             'onUpdate:gearSetupId': (v: string | null) => {
               state.gearSetupId = v;
+            },
+            'onUpdate:observatoryId': (v: string | null) => {
+              state.observatoryId = v;
             },
             'onUpdate:notes': (v: string) => {
               state.notes = v;

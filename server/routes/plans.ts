@@ -168,6 +168,10 @@ plansRouter.put('/api/plans/order', async (req, res) => {
  *               setupId: { type: string, nullable: true }
  *               lat: { type: number, nullable: true }
  *               lon: { type: number, nullable: true }
+ *               observatoryId:
+ *                 type: string
+ *                 nullable: true
+ *                 description: The observatory the plan is for (its position is copied into lat and lon by the app)
  *               sortBy:
  *                 type: string
  *                 enum: [transit, altitude, rating, magnitude, size, name, difficulty, window]

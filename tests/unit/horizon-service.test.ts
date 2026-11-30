@@ -125,6 +125,36 @@ describe.each(SQL_ADAPTERS)('HorizonService (%s)', (_adapter, wrap) => {
   const tiles = () => requests.filter((r) => TILE_URL.test(r.url));
   const peaks = () => requests.filter((r) => !TILE_URL.test(r.url));
 
+  describe('getElevation', () => {
+    it('reads one tile and returns the rounded ground elevation, without caching', async () => {
+      db.reset();
+      const { elevationM } = await svc.getElevation({ lat: 45.123, lon: 6.456 });
+      expect(tiles()).toHaveLength(1);
+      expect(peaks()).toHaveLength(0);
+      // The test tile rises 2 m per pixel from 500 m on its west edge.
+      expect(elevationM).toBeGreaterThanOrEqual(500);
+      expect(elevationM).toBeLessThanOrEqual(500 + 2 * 255);
+      expect(Number.isInteger(elevationM)).toBe(true);
+      expect(cacheRows()).toEqual([]);
+    });
+
+    it('answers sea level where there is no tile', async () => {
+      tileReply = { status: 404, body: '' };
+      expect(await svc.getElevation({ lat: 10, lon: 10 })).toEqual({ elevationM: 0 });
+    });
+
+    it('refuses a bad position and fails upstream when the tile cannot be read', async () => {
+      expect((await rejection(svc.getElevation({ lat: 91, lon: 0 }))).code).toBe('INVALID_LAT_LON');
+      expect((await rejection(svc.getElevation({ lat: 89, lon: 0 }))).code).toBe(
+        'HORIZON_OUT_OF_COVERAGE',
+      );
+      tileReply = { status: 503, body: 'Slow Down' };
+      const err = await rejection(svc.getElevation({ lat: 45, lon: 6 }));
+      expect(err.kind).toBe('upstream');
+      expect(err.code).toBe('HORIZON_COMPUTE_FAILED');
+    });
+  });
+
   describe('getProfile validation', () => {
     it.each([
       ['a latitude above 90', { lat: 91, lon: 6 }],

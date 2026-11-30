@@ -60,6 +60,11 @@ import type { CustomGearType, GearSetupData } from '@myastrosky/core/domain/gear
 import type { UploadFields } from '@myastrosky/core/domain/photos';
 import type { SkyRegionData } from '@myastrosky/core/domain/regions';
 import type {
+  ObservatoryChanges,
+  ObservatoryData,
+  ObservatoryInput,
+} from '@myastrosky/core/domain/observatories';
+import type {
   ObservationWindow,
   PlanEntry,
   PlanMosaic,
@@ -91,6 +96,11 @@ export type {
 } from '@myastrosky/core/domain/backup';
 export type { GearSetupData } from '@myastrosky/core/domain/gear';
 export type { SkyRegionData } from '@myastrosky/core/domain/regions';
+export type {
+  ObservatoryChanges,
+  ObservatoryData,
+  ObservatoryInput,
+} from '@myastrosky/core/domain/observatories';
 export type {
   ObservationWindow,
   PlanEntry,
@@ -232,6 +242,7 @@ export function uploadPhoto(
     observationDate?: string | null;
     captureDetails?: CaptureDetails | null;
     gearSetupId?: string | null;
+    observatoryId?: string | null;
     /** The astrometry.net solve of a photo not placed: stored with it, in the same request. */
     onlineSolve?: OnlineSolve | null;
   },
@@ -249,6 +260,7 @@ export function uploadPhoto(
   if (metadata?.captureDetails && Object.keys(metadata.captureDetails).length > 0)
     fields.captureDetails = JSON.stringify(metadata.captureDetails);
   if (metadata?.gearSetupId) fields.gearSetupId = metadata.gearSetupId;
+  if (metadata?.observatoryId) fields.observatoryId = metadata.observatoryId;
   if (metadata?.onlineSolve) fields.onlineSolve = JSON.stringify(metadata.onlineSolve);
   return guard('errors.uploadFailed', () =>
     getBackend().photos.upload(fileSource(file), fields, { onProgress }),
@@ -315,6 +327,8 @@ export async function updatePhotoMetadata(
     observationDate?: string | null;
     captureDetails?: CaptureDetails | null;
     gearSetupId?: string | null;
+    /** Absent leaves the photo's observatory as it is; null clears it. */
+    observatoryId?: string | null;
   },
 ): Promise<void> {
   await guard('errors.updatePhoto', () => getBackend().photos.updateMetadata(photoId, metadata));
@@ -782,6 +796,37 @@ export async function deleteSkyRegionAPI(id: string): Promise<void> {
   return guard('errors.deleteSkyRegion', () => getBackend().skyRegions.remove(id));
 }
 
+// ─── Observatories ──────────────────────────────────────────────────────────
+
+export async function getObservatories(): Promise<ObservatoryData[]> {
+  return guard('errors.loadObservatories', () => getBackend().observatories.list());
+}
+
+export async function createObservatory(data: ObservatoryInput): Promise<{ id: string }> {
+  return guard('errors.saveObservatory', () => getBackend().observatories.create(data));
+}
+
+export async function updateObservatory(id: string, data: ObservatoryChanges): Promise<void> {
+  return guard('errors.saveObservatory', () => getBackend().observatories.update(id, data));
+}
+
+/** Deletes every observatory: the plans and photos that named one keep their position and lose the link. */
+export async function deleteAllObservatoriesAPI(): Promise<void> {
+  await guard('errors.deleteAllObservatories', () => getBackend().observatories.removeAll());
+}
+
+export async function deleteObservatoryAPI(id: string): Promise<void> {
+  return guard('errors.deleteObservatory', () => getBackend().observatories.remove(id));
+}
+
+/** The ground elevation of a place in metres (from the elevation tiles: sends the position to AWS). */
+export async function getGroundElevation(lat: number, lon: number): Promise<number> {
+  return guard('errors.loadElevation', async () => {
+    const { elevationM } = await getBackend().horizon.getElevation({ lat, lon });
+    return elevationM;
+  });
+}
+
 // ─── Night plans ───────────────────────────────────────────────────────────
 
 export async function getPlans(): Promise<Plan[]> {
@@ -806,6 +851,14 @@ export async function updatePlanSettingsAPI(
   return guard('errors.updatePlanSettings', () =>
     getBackend().plans.update(id, { nightOf, setupId, lat, lon }),
   );
+}
+
+/** Persist just a plan's observatory (partial update of the plan); null clears it. */
+export async function updatePlanObservatoryAPI(
+  id: string,
+  observatoryId: string | null,
+): Promise<void> {
+  return guard('errors.updatePlanSettings', () => getBackend().plans.update(id, { observatoryId }));
 }
 
 /** Persist just a plan's objects-list sort key (partial update of the plan). */

@@ -176,6 +176,14 @@ export function confirmSetupDelete(name: string): Promise<boolean> {
   );
 }
 
+export function confirmObservatoryDelete(name: string): Promise<boolean> {
+  return confirmDeleteDialog(
+    t('observatory.deleteLong'),
+    t('observatory.confirmDelete', { name }),
+    t('observatory.delete'),
+  );
+}
+
 export function confirmSkyRegionDelete(name: string): Promise<boolean> {
   return confirmDeleteDialog(
     t('targets.skyRegion.deleteConfirmTitle'),

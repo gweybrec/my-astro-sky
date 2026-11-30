@@ -38,6 +38,10 @@
           <input type="checkbox" class="checkbox-danger" v-model="deleteSetups" />
           {{ t('settings.deleteGearSetups') }}
         </label>
+        <label class="export-checkbox-row">
+          <input type="checkbox" class="checkbox-danger" v-model="deleteObservatories" />
+          {{ t('settings.deleteObservatories') }}
+        </label>
         <label v-if="sharedSkies.skies.length > 0" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteVisits" />
           {{ t('settings.deleteSharedSkies') }}
@@ -106,6 +110,9 @@ import {
   deleteAllCustomGear,
   deleteAllGearSetupsAPI,
 } from '../../api';
+import { deleteAllObservatoriesAPI } from '@myastrosky/app-state/api';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { observatoryRemoved } from '../../observatory-ui';
 import { reloadUserOverrides } from '../../dso-catalog';
 import { buildDeleteSummaryLines } from '@myastrosky/core/delete-utils';
 import { FULL_BACKUP_OPTIONS } from '@myastrosky/core/backup-selection';
@@ -126,6 +133,7 @@ const deleteMeta = ref(false);
 const deleteDso = ref(false);
 const deleteGear = ref(false);
 const deleteSetups = ref(false);
+const deleteObservatories = ref(false);
 /** The skies other people shared, kept as visits: never deleted unless ticked. */
 const deleteVisits = ref(false);
 const busy = ref(false);
@@ -144,6 +152,7 @@ const canDelete = computed(
     deleteDso.value ||
     deleteGear.value ||
     deleteSetups.value ||
+    deleteObservatories.value ||
     deleteVisits.value ||
     somePhotoChecked.value,
 );
@@ -170,7 +179,7 @@ async function doBackup() {
   backingUp.value = true;
   const ids = photos.value.map((p) => p.id);
   try {
-    // Everything this window can delete: the photos, the setups, the gear and the DSO changes.
+    // Everything this window can delete: the photos, the setups, the observatories, the gear and the DSO changes.
     await exportData(FULL_BACKUP_OPTIONS, ids);
   } catch (err: any) {
     showErrorToast(err, 'settings.importError', { category: 'delete_all_backup_failed' });
@@ -187,6 +196,7 @@ function onDelete() {
       dsoOverrides: deleteDso.value,
       customGear: deleteGear.value,
       gearSetups: deleteSetups.value,
+      observatories: deleteObservatories.value,
       sharedSkies: deleteVisits.value ? sharedSkies.skies.length : 0,
       photoIds: selectedPhotoIds,
       totalPhotos: photos.value.length,
@@ -221,6 +231,15 @@ async function onConfirmed() {
     }
     if (deleteSetups.value) {
       await deleteAllGearSetupsAPI();
+    }
+    if (deleteObservatories.value) {
+      const observatories = useObservatoriesStore();
+      await observatories.ensureLoaded();
+      const gone = observatories.observatories.map((o) => o.id);
+      await deleteAllObservatoriesAPI();
+      await observatories.load();
+      // Their horizons went with them; the sky map keeps its position, the Targets search points at none.
+      for (const id of gone) observatoryRemoved(id);
     }
     if (deleteVisits.value) {
       for (const sky of [...sharedSkies.skies]) await sharedSkies.remove(sky.id);

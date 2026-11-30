@@ -27,6 +27,7 @@ interface PhotoMetadata {
   observationDate: string | null;
   captureDetails: CaptureDetails | null;
   gearSetupId: string | null;
+  observatoryId: string | null;
 }
 
 /** What saving needs of the backend (the functions of `api.ts`; tests give their own). */
@@ -65,6 +66,7 @@ function metadataOf(item: BatchItem): PhotoMetadata {
     observationDate: item.observationDate || null,
     captureDetails: Object.keys(captureDetails).length ? captureDetails : null,
     gearSetupId: item.gearSetupId || null,
+    observatoryId: item.observatoryId || null,
   };
 }
 

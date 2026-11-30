@@ -29,6 +29,10 @@
           {{ t('settings.exportSkyRegions') }}
         </label>
         <label class="export-checkbox-row">
+          <input type="checkbox" v-model="includeObservatories" @change="update" />
+          {{ t('settings.exportObservatories') }}
+        </label>
+        <label class="export-checkbox-row">
           <input type="checkbox" v-model="includePlans" @change="update" />
           {{ t('settings.exportPlans') }}
         </label>
@@ -90,6 +94,7 @@ const includeGear = ref(false);
 const includeSetups = ref(false);
 const includePoiCategories = ref(false);
 const includeSkyRegions = ref(false);
+const includeObservatories = ref(false);
 const includePlans = ref(false);
 const includeShortcuts = ref(false);
 const busy = ref(false);
@@ -114,6 +119,7 @@ const flags = computed<ExportFlags>(() => ({
   setups: includeSetups.value,
   poiCategories: includePoiCategories.value,
   skyRegions: includeSkyRegions.value,
+  observatories: includeObservatories.value,
   plans: includePlans.value,
   shortcuts: includeShortcuts.value,
 }));

@@ -70,6 +70,46 @@ export interface HorizonService {
    * decoded or traced. A failure to get the named summits or to cache the profile never fails it.
    */
   getProfile(query: HorizonQuery): Promise<HorizonProfileResult>;
+  /**
+   * The ground elevation of a place in metres, rounded, read from one elevation tile (sea level where the
+   * tiles have no data). Throws `invalid` (INVALID_LAT_LON, HORIZON_OUT_OF_COVERAGE) as `getProfile` does,
+   * and `upstream` (HORIZON_COMPUTE_FAILED) when the tile cannot be fetched or decoded. Nothing is cached.
+   */
+  getElevation(query: { lat: number; lon: number }): Promise<{ elevationM: number }>;
+}
+
+/** Refuses a position the elevation tiles cannot answer for. */
+function checkTilePosition(lat: unknown, lon: unknown): void {
+  if (
+    typeof lat !== 'number' ||
+    typeof lon !== 'number' ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lon) ||
+    lat < -90 ||
+    lat > 90
+  ) {
+    throw new DomainError('invalid', 'Invalid or missing lat/lon', { code: 'INVALID_LAT_LON' });
+  }
+  if (Math.abs(lat) > MAX_TILE_LAT) {
+    throw new DomainError('invalid', 'No terrain data beyond 85° of latitude', {
+      code: 'HORIZON_OUT_OF_COVERAGE',
+    });
+  }
+}
+
+/** The elevation at fractional pixel (`gx`, `gy`) of one tile, interpolated between its four neighbours. */
+export function sampleTile(tile: Float32Array, gx: number, gy: number): number {
+  const x0 = Math.min(TILE_SIZE - 2, Math.max(0, Math.floor(gx)));
+  const y0 = Math.min(TILE_SIZE - 2, Math.max(0, Math.floor(gy)));
+  const fx = Math.min(1, Math.max(0, gx - x0));
+  const fy = Math.min(1, Math.max(0, gy - y0));
+  const i = y0 * TILE_SIZE + x0;
+  return (
+    tile[i] * (1 - fx) * (1 - fy) +
+    tile[i + 1] * fx * (1 - fy) +
+    tile[i + TILE_SIZE] * (1 - fx) * fy +
+    tile[i + TILE_SIZE + 1] * fx * fy
+  );
 }
 
 async function readCached(db: SqlDb, key: string): Promise<HorizonProfileResult | undefined> {
@@ -228,25 +268,31 @@ export function createHorizonService(deps: HorizonServiceDeps): HorizonService {
   }
 
   return {
+    async getElevation(query) {
+      const { lat, lon } = query ?? ({} as { lat: number; lon: number });
+      checkTilePosition(lat, lon);
+      try {
+        const tx = lon2tileX(lon, TILE_ZOOM);
+        const ty = lat2tileY(lat, TILE_ZOOM);
+        const tile = await fetchTile(TILE_ZOOM, Math.floor(tx), Math.floor(ty));
+        if (!tile) return { elevationM: 0 };
+        const gx = (tx - Math.floor(tx)) * TILE_SIZE;
+        const gy = (ty - Math.floor(ty)) * TILE_SIZE;
+        return { elevationM: Math.round(sampleTile(tile, gx, gy)) };
+      } catch (err) {
+        const message = 'Failed to read the elevation';
+        const failure = new DomainError('upstream', message, {
+          code: 'HORIZON_COMPUTE_FAILED',
+          body: { error: message },
+        });
+        failure.cause = err;
+        throw failure;
+      }
+    },
+
     async getProfile(query) {
       const { lat, lon } = query;
-      if (
-        typeof lat !== 'number' ||
-        typeof lon !== 'number' ||
-        !Number.isFinite(lat) ||
-        !Number.isFinite(lon) ||
-        lat < -90 ||
-        lat > 90
-      ) {
-        throw new DomainError('invalid', 'Invalid or missing lat/lon', {
-          code: 'INVALID_LAT_LON',
-        });
-      }
-      if (Math.abs(lat) > MAX_TILE_LAT) {
-        throw new DomainError('invalid', 'No terrain data beyond 85° of latitude', {
-          code: 'HORIZON_OUT_OF_COVERAGE',
-        });
-      }
+      checkTilePosition(lat, lon);
       const radiusKm =
         typeof query.radiusKm === 'number' && Number.isFinite(query.radiusKm) ? query.radiusKm : 40;
       const obsHeightM =

@@ -158,6 +158,14 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
     await a.plans.addEntry(plan.id, { dsoId: 'M31' });
     await a.plans.addEntry(plan.id, { ra: 10, dec: 20 });
     await a.plans.update(plan.id, { setupId: 'setup-1' });
+    const obs = await a.observatories.create({
+      name: 'Jardin',
+      lat: 48.58,
+      lon: 7.75,
+      elevationM: 142,
+    });
+    await a.plans.update(plan.id, { observatoryId: obs.id });
+    await a.photos.updateMetadata('p1', { observatoryId: obs.id });
     await a.skyRegions.importOne({
       id: 'r1',
       name: 'Zone',
@@ -210,6 +218,7 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
         'gear-setups.json',
         'poi-categories.json',
         'sky-regions.json',
+        'observatories.json',
         'plans.json',
         'shortcuts.json',
       ]);
@@ -224,10 +233,11 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
       expect(manifest.photos[1].fitsHeaders).toBeUndefined();
       expect(new TextDecoder().decode(writer.files[1][1])).toBe('image-1');
       expect(parse(writer.files[4][1])).toEqual({ M31: { name: 'Andromeda' } });
-      expect(parse(writer.files[10][1])).toEqual({ zoomIn: '+' });
+      expect(parse(writer.files[9][1])).toMatchObject([{ name: 'Jardin', elevationM: 142 }]);
+      expect(parse(writer.files[11][1])).toEqual({ zoomIn: '+' });
     });
 
-    it('takes images and metadata by default and nothing else', async () => {
+    it('takes images and metadata by default, with the observatories they point at, and nothing else', async () => {
       const a = await seed();
       const writer = memoryWriter();
       await createBackupService({ ...a, newId: () => 'x' }).exportTo(writer, {});
@@ -236,7 +246,24 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
         'images/p1.jpg',
         'images/thumb_p1.jpg',
         'images/p2.jpg',
+        'observatories.json',
       ]);
+    });
+
+    it('writes only the observatories the photos and plans point at, unless they are ticked', async () => {
+      const a = await seed();
+      await a.observatories.create({ name: 'Vacances', lat: 43, lon: 1 });
+      const names = async (options: object) => {
+        const writer = memoryWriter();
+        await createBackupService({ ...a, newId: () => 'x' }).exportTo(writer, { options });
+        const file = writer.files.find(([n]) => n === 'observatories.json');
+        return file ? (parse(file[1]) as { name: string }[]).map((o) => o.name) : [];
+      };
+      expect(await names({})).toEqual(['Jardin']);
+      expect(
+        await names({ includeImages: false, includeMetadata: false, includePlans: true }),
+      ).toEqual(['Jardin']);
+      expect(await names({ includeObservatories: true })).toEqual(['Jardin', 'Vacances']);
     });
 
     it('leaves out images, metadata and the shortcuts that were not asked for or are not an object', async () => {
@@ -257,6 +284,16 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
       expect(parse(writer.files[0][1]).photos).toHaveLength(1);
       expect(writer.files.some(([n]) => n === 'images/p2.jpg')).toBe(false);
       expect(writer.files.some(([n]) => n === 'images/thumb_p1.jpg')).toBe(false);
+    });
+
+    it('writes the observatories alone when only they are ticked', async () => {
+      const a = await seed();
+      const writer = memoryWriter();
+      await createBackupService({ ...a, newId: () => 'x' }).exportTo(writer, {
+        options: { includeImages: false, includeMetadata: false, includeObservatories: true },
+      });
+      expect(writer.files.map(([n]) => n)).toEqual(['observatories.json']);
+      expect(parse(writer.files[0][1])).toMatchObject([{ name: 'Jardin', lat: 48.58 }]);
     });
 
     it('selectPhotos treats an empty list as all the photos', async () => {
@@ -314,12 +351,66 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
       expect(await b.gear.listSetups()).toEqual(await a.gear.listSetups());
       expect(await b.gear.exportCustom()).toEqual(await a.gear.exportCustom());
       expect(await b.skyRegions.list()).toEqual(await a.skyRegions.list());
+      // The observatory comes back under its own id: the plan and the photo still point at it.
+      expect(await b.observatories.list()).toEqual(await a.observatories.list());
+      expect((await b.plans.list())[0].observatoryId).toBe((await a.observatories.list())[0].id);
       expect(await b.poiCategories.list()).toEqual(await a.poiCategories.list());
       expect(await b.dsoOverrides.getAll()).toEqual(await a.dsoOverrides.getAll());
       expect(new TextDecoder().decode(b.blobs.store.get('p1.jpg'))).toBe('image-1');
       // The thumbnail is not a selectable image, but comes with its image: the archive's own file is written.
       expect(new TextDecoder().decode(b.blobs.store.get('thumb_p1.jpg'))).toBe('thumb-1');
       expect(b.blobs.store.has('p2.jpg')).toBe(true);
+    });
+
+    it('restores the observatories alone when only they are ticked, and not when they are not', async () => {
+      const a = await seed();
+      const writer = memoryWriter();
+      await createBackupService({ ...a, newId: () => 'x' }).exportTo(writer, {
+        options: { includeImages: false, includeMetadata: false, includeObservatories: true },
+      });
+      const reader = memoryReader(writer.files);
+      const nothing: ImportOptions = {
+        importMetadata: false,
+        importDsoOverrides: false,
+        selectedImages: null,
+        selectedPlans: null,
+        selectedSetups: null,
+        selectedGear: null,
+      };
+
+      const b = await makeSet();
+      const svcB = createBackupService({ ...b, newId: () => 'y' });
+      expect(await svcB.preview(reader)).toMatchObject({ hasObservatories: true, photos: 0 });
+      await svcB.importFrom(reader, nothing);
+      expect(await b.observatories.list()).toEqual([]);
+      await svcB.importFrom(reader, { ...nothing, importObservatories: true });
+      expect(await b.observatories.list()).toEqual(await a.observatories.list());
+    });
+
+    it('keeps a local observatory with the same id unless the observatories are ticked', async () => {
+      const a = await seed();
+      const writer = memoryWriter();
+      await createBackupService({ ...a, newId: () => 'x' }).exportTo(writer, {
+        options: { includeImages: false, includeMetadata: false, includePlans: true },
+      });
+      const reader = memoryReader(writer.files);
+      const [jardin] = await a.observatories.list();
+      const b = await makeSet();
+      await b.observatories.importMany([{ ...jardin, name: 'Balcon', lat: 48.6 }]);
+      const svcB = createBackupService({ ...b, newId: () => 'y' });
+      const planIds = (await svcB.preview(reader)).plans.map((p) => p.id);
+      const options: ImportOptions = {
+        importMetadata: false,
+        importDsoOverrides: false,
+        selectedImages: null,
+        selectedPlans: planIds,
+        selectedSetups: null,
+        selectedGear: null,
+      };
+      await svcB.importFrom(reader, options);
+      expect((await b.observatories.list()).map((o) => o.name)).toEqual(['Balcon']);
+      await svcB.importFrom(reader, { ...options, importObservatories: true });
+      expect((await b.observatories.list()).map((o) => o.name)).toEqual(['Jardin']);
     });
 
     it("restores an unplaced photo's online solve, and drops one a placed photo's record carries", async () => {

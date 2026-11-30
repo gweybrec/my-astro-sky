@@ -7,6 +7,7 @@ function t(key: string): string {
     'settings.deleteSummaryPhotoMeta': 'All photo metadata',
     'settings.deleteSummaryDsoOverrides': 'All DSO overrides',
     'settings.deleteSummaryCustomGear': 'All custom gear',
+    'settings.deleteSummaryObservatories': 'All observatories',
     'settings.deleteSummaryPhotosAll': 'All {n} photo(s)',
     'settings.deleteSummarySharedSkies': 'All visited skies ({n})',
     'settings.deleteSummaryPhotosPartial': '{n} of {total} photo(s)',
@@ -43,6 +44,12 @@ describe('buildDeleteSummaryLines', () => {
   it('returns custom gear line only', () => {
     const lines = buildDeleteSummaryLines(opts({ customGear: true }), t);
     expect(lines).toEqual(['All custom gear']);
+  });
+
+  it('returns the observatories line only', () => {
+    expect(buildDeleteSummaryLines(opts({ observatories: true }), t)).toEqual([
+      'All observatories',
+    ]);
   });
 
   it('returns the visited skies line, with how many there are', () => {

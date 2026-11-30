@@ -165,6 +165,7 @@ export function createLocalBackend(deps: LocalBackendDeps): Backend {
     dsoOverrides: services.dsoOverrides,
     poiCategories: services.poiCategories,
     skyRegions: services.skyRegions,
+    observatories: services.observatories,
     settings: services.settings,
     stars: services.stars,
     horizon: services.horizon,

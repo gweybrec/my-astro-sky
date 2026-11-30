@@ -35,6 +35,7 @@ import {
 import { DomainError } from '../domain/errors';
 import { customGearName, isCustomGearType, type CustomGearType } from '../domain/gear';
 import type { BackupPhoto } from '../domain/photos';
+import type { ObservatoryData } from '../domain/observatories';
 import { isSafeBlobName, type BlobStore } from '../ports/blob-store';
 import type { BundleReader, BundleWriter } from '../ports/bundle';
 import type { ImageCodec } from '../ports/image-codec';
@@ -46,6 +47,7 @@ import { ALLOWED_PHOTO_EXTENSIONS, hasSafeFileNames, thumbnailNameOf } from './p
 import type { PlanService } from './plans';
 import type { PoiCategoryService } from './poi-categories';
 import type { SkyRegionService } from './sky-regions';
+import type { ObservatoryService } from './observatories';
 
 export interface BackupServiceDeps {
   photos: PhotoService;
@@ -54,6 +56,8 @@ export interface BackupServiceDeps {
   dsoOverrides: DsoOverrideService;
   poiCategories: PoiCategoryService;
   skyRegions: SkyRegionService;
+  /** Written whenever plans or photo data are, since they point at observatories. */
+  observatories: ObservatoryService;
   blobs: BlobStore;
   /** Reads the size of a picture of an archive before it is stored. */
   images: ImageCodec;
@@ -78,6 +82,8 @@ export interface BackupService {
    * Writes the archive: `manifest.json`, the images (and thumbnails that exist), then, for each ticked
    * option, `dso-overrides.json`, `custom-gear.json`, `gear-setups.json`, `poi-categories.json`,
    * `sky-regions.json`, `plans.json` and `shortcuts.json`, in that order. Images are read and added one by one.
+   * `observatories.json` when ticked, and with the plans or the photo data, which point at observatories (when there
+   * is one).
    */
   exportTo(writer: BundleWriter, request: ExportRequest): Promise<void>;
   /** What an archive holds and which of it already exists here; writes nothing. */
@@ -206,8 +212,18 @@ async function writeGrouped<T>(
 }
 
 export function createBackupService(deps: BackupServiceDeps): BackupService {
-  const { photos, plans, gear, dsoOverrides, poiCategories, skyRegions, blobs, images, newId } =
-    deps;
+  const {
+    photos,
+    plans,
+    gear,
+    dsoOverrides,
+    poiCategories,
+    skyRegions,
+    observatories,
+    blobs,
+    images,
+    newId,
+  } = deps;
 
   async function selectPhotos(ids?: readonly string[]): Promise<Photo[]> {
     const all = await photos.list();
@@ -483,6 +499,25 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       if (options.includeSkyRegions === true) {
         await writer.add('sky-regions.json', encode(await skyRegions.list()));
       }
+      if (
+        options.includeObservatories === true ||
+        options.includePlans === true ||
+        includeMetadata
+      ) {
+        // Ticked: every observatory. Otherwise only the ones the plans and the photos written here point at, so a
+        // few photos given to a friend do not carry every observing site along.
+        const used = new Set<string>();
+        if (options.includePlans === true) {
+          for (const p of await plans.list()) if (p.observatoryId) used.add(p.observatoryId);
+        }
+        if (includeMetadata) {
+          for (const p of selected) if (p.observatoryId) used.add(p.observatoryId);
+        }
+        const all = await observatories.list();
+        const sites =
+          options.includeObservatories === true ? all : all.filter((o) => used.has(o.id));
+        if (sites.length > 0) await writer.add('observatories.json', encode(sites));
+      }
       if (options.includePlans === true) {
         // The plan list carries mosaicId/mosaicWDeg/mosaicHDeg so tiles re-group on import.
         await writer.add('plans.json', encode(await plans.list()));
@@ -595,6 +630,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         hasSetups: false,
         hasPoiCategories: false,
         hasSkyRegions: false,
+        hasObservatories: false,
         hasPlans: false,
         hasShortcuts: false,
         images: [],
@@ -609,6 +645,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       const importDsoOverrides = selection.importDsoOverrides === true;
       const importPoiCategories = selection.importPoiCategories === true;
       const importSkyRegions = selection.importSkyRegions === true;
+      const importObservatories = selection.importObservatories === true;
       // null means "no image filter" (metadata-only import); a Set means "import only these filenames"
       const selectedImages: Set<string> | null = selection.selectedImages
         ? new Set(selection.selectedImages)
@@ -635,6 +672,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         !has('gear-setups.json') &&
         !has('poi-categories.json') &&
         !has('sky-regions.json') &&
+        !has('observatories.json') &&
         !has('plans.json')
       ) {
         throw new DomainError('invalid', 'Aucun contenu reconnu dans le ZIP', {
@@ -810,6 +848,58 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
           }
         } catch {
           /* ignore invalid sky-regions.json */
+        }
+      }
+
+      // Observatories come back when ticked, and with the plans or the photo data that point at them, under their own ids,
+      // so those links still resolve. Ticked, a re-imported observatory replaces the one with the same id; otherwise
+      // only the missing ones are added, and the local ones are kept as they are.
+      if (
+        has('observatories.json') &&
+        (importObservatories || selectedPlans.size > 0 || importMetadata)
+      ) {
+        try {
+          const raw = JSON.parse(
+            decodeUtf8((await reader.read('observatories.json')) ?? new Uint8Array()),
+          );
+          if (Array.isArray(raw)) {
+            const local = importObservatories
+              ? new Set<string>()
+              : new Set((await observatories.list()).map((o) => o.id));
+            const valid = raw.flatMap((o, oi) =>
+              typeof o?.id !== 'string' ||
+              typeof o?.name !== 'string' ||
+              !Number.isFinite(o.lat) ||
+              !Number.isFinite(o.lon) ||
+              local.has(o.id)
+                ? []
+                : [
+                    {
+                      id: o.id as string,
+                      name: o.name as string,
+                      lat: Number(o.lat),
+                      lon: Number(o.lon),
+                      elevationM: Number.isFinite(o.elevationM) ? Number(o.elevationM) : null,
+                      elevationManual: o.elevationManual === true,
+                      eyeHeightM: Number.isFinite(o.eyeHeightM) ? Number(o.eyeHeightM) : 1.7,
+                      skyRegionId: typeof o.skyRegionId === 'string' ? o.skyRegionId : null,
+                      timeZone: typeof o.timeZone === 'string' ? o.timeZone : null,
+                      horizon:
+                        o.horizon && typeof o.horizon === 'object' && Array.isArray(o.horizon.alts)
+                          ? (o.horizon as ObservatoryData['horizon'])
+                          : null,
+                      position: Number.isFinite(o.position) ? Number(o.position) : oi,
+                    },
+                  ],
+            );
+            await writeGrouped(
+              valid,
+              (group) => observatories.importMany(group),
+              (o, obsErr) => recordFailure('observatory', o.name, obsErr),
+            );
+          }
+        } catch {
+          /* ignore invalid observatories.json */
         }
       }
 

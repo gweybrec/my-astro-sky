@@ -110,6 +110,11 @@ async function restore() {
               v-model="r.sel.importSkyRegions"
               :title="t('settings.importSkyRegionsLabel')"
             />
+            <PhoneCheckRow
+              v-if="r.preview.value.hasObservatories"
+              v-model="r.sel.importObservatories"
+              :title="t('settings.importObservatoriesLabel')"
+            />
           </IonList>
         </template>
         <template v-if="section">

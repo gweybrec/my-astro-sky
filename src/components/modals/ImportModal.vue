@@ -60,6 +60,7 @@
             preview.hasDsoOverrides ||
             preview.hasPoiCategories ||
             preview.hasSkyRegions ||
+            preview.hasObservatories ||
             preview.hasShortcuts
           "
         >
@@ -75,6 +76,10 @@
           <label v-if="preview.hasSkyRegions" class="export-checkbox-row">
             <input type="checkbox" v-model="importSkyRegions" />
             {{ t('settings.importSkyRegionsLabel') }}
+          </label>
+          <label v-if="preview.hasObservatories" class="export-checkbox-row">
+            <input type="checkbox" v-model="importObservatories" />
+            {{ t('settings.importObservatoriesLabel') }}
           </label>
           <label v-if="preview.hasShortcuts" class="export-checkbox-row">
             <input type="checkbox" v-model="importShortcuts" />
@@ -318,6 +323,7 @@ import { useCanvasStore } from '../../stores/canvas';
 import { useShortcutsStore } from '../../stores/shortcuts';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { importPreview, importData, exportData, getPhotos } from '../../api';
 import type { ImportPreviewResult, ImportPreviewSetup, SetupImportChoice } from '../../api';
 import { reloadUserOverrides } from '../../dso-catalog';
@@ -358,6 +364,7 @@ const backingUp = ref(false);
 const importDso = ref(true);
 const importPoiCategories = ref(true);
 const importSkyRegions = ref(true);
+const importObservatories = ref(true);
 const importShortcuts = ref(true);
 
 /**
@@ -481,6 +488,7 @@ const importSelection = (): ImportSelection => ({
   importDso: importDso.value,
   importPoiCategories: importPoiCategories.value,
   importSkyRegions: importSkyRegions.value,
+  importObservatories: importObservatories.value,
   importShortcuts: importShortcuts.value,
   images: imgSel.selected,
   plans: planSel.selected,
@@ -527,6 +535,7 @@ async function onFilePicked(e: Event) {
     clearSetupChoices();
     importDso.value = true;
     importSkyRegions.value = true;
+    importObservatories.value = true;
     importShortcuts.value = true;
     phase.value = 'options';
   } catch (err: any) {
@@ -609,6 +618,13 @@ async function onImport() {
       } catch (err) {
         reportUnknownRendererError('import_reload_sky_regions_failed', err);
       }
+    }
+
+    // The observatories come back when ticked and with the plans and photos that use them.
+    try {
+      await useObservatoriesStore().load();
+    } catch (err) {
+      reportUnknownRendererError('import_reload_observatories_failed', err);
     }
 
     if (result.dsoOverridesImported) {

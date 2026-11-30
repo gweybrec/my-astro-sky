@@ -552,6 +552,7 @@ describe.each(SQL_ADAPTERS)('PhotoService (%s)', (_adapter, wrap) => {
         observationDate: null,
         captureDetails: {},
         gearSetupId: null,
+        observatoryId: null,
         displayName: 'orig.png',
         onlineSolve: null,
       });
@@ -652,6 +653,16 @@ describe.each(SQL_ADAPTERS)('PhotoService (%s)', (_adapter, wrap) => {
   });
 
   describe('updateMetadata', () => {
+    it('sets the observatory when it is sent, and keeps it when it is not', async () => {
+      await svc.insert(newPhoto('a'));
+      await svc.updateMetadata('a', { observatoryId: ' obs-1 ' });
+      expect((await svc.get('a'))?.observatoryId).toBe('obs-1');
+      await svc.updateMetadata('a', { notes: 'N' });
+      expect((await svc.get('a'))?.observatoryId).toBe('obs-1');
+      await svc.updateMetadata('a', { observatoryId: null });
+      expect((await svc.get('a'))?.observatoryId).toBeNull();
+    });
+
     it('replaces the metadata and leaves the name alone when none is given', async () => {
       await svc.insert(newPhoto('a', { originalName: 'Orion.jpg' }));
       const r = await svc.updateMetadata('a', {

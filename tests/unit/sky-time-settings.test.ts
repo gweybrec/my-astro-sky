@@ -38,6 +38,7 @@ describe('sky-time-settings', () => {
       simDateISO: '2026-01-15T22:30:00.000Z',
       lat: 45.5,
       lon: -73.6,
+      observatoryId: null,
       timeRateIndex: 3,
       timeRateSign: -1,
       paused: true,

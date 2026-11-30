@@ -22,6 +22,8 @@ import {
   importPreview,
   type ImportPreviewResult,
 } from '@myastrosky/app-state/api';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { reportError } from '@myastrosky/core/platform/error-hook';
 import { gallerySort } from '../gallery-display';
 import { BACKUP_FILE_TYPES, pickFile } from '../platform-device';
 
@@ -58,6 +60,7 @@ const sel = reactive({
   importDso: true,
   importPoiCategories: true,
   importSkyRegions: true,
+  importObservatories: true,
   images: new Set<string>(),
   plans: new Set<string>(),
   setups: new Set<string>(),
@@ -86,7 +89,13 @@ const steps = computed<RestoreStep[]>(() => {
   if (p.images.length) out.push('photos');
   if (p.setups.length) out.push('setups');
   if (p.plans.length) out.push('plans');
-  if (p.hasDsoOverrides || p.hasPoiCategories || p.hasSkyRegions || p.gear.length)
+  if (
+    p.hasDsoOverrides ||
+    p.hasPoiCategories ||
+    p.hasSkyRegions ||
+    p.hasObservatories ||
+    p.gear.length
+  )
     out.push('other');
   return out;
 });
@@ -137,7 +146,7 @@ async function chooseFile(): Promise<boolean> {
     preview.value = result;
     clearSetupChoices();
     // Everything is ticked at first; a setup identical to a local one has nothing to tick.
-    sel.importDso = sel.importPoiCategories = sel.importSkyRegions = true;
+    sel.importDso = sel.importPoiCategories = sel.importSkyRegions = sel.importObservatories = true;
     sel.images = new Set(result.images.map((i) => i.filename));
     sel.plans = new Set(result.plans.map((p) => p.id));
     sel.setups = new Set(result.setups.filter((s) => s.conflict !== 'identical').map((s) => s.id));
@@ -257,6 +266,12 @@ async function restore(): Promise<string[] | null> {
   importing.value = true;
   try {
     const result = await importData(file.value, buildImportOptions(p, selection()));
+    // The observatories come back when ticked and with the plans and photos that use them.
+    try {
+      await useObservatoriesStore().load();
+    } catch (error) {
+      reportError('import_reload_observatories_failed', error);
+    }
     const lines = [t('settings.importSuccess', { n: result.imported, s: result.skipped })];
     if (result.dsoOverridesImported) {
       lines.push(t('settings.importedDsoOverrides', { n: result.dsoOverridesImported }));

@@ -34,6 +34,9 @@ interface HorizonProfile {
 
 ## Auto-compute (backend)
 
+The same tiles give an observatory its elevation: `getElevation({ lat, lon })` samples one tile at
+`TILE_ZOOM` (`GET /api/elevation`).
+
 `packages/core/src/services/horizon.ts` — `createHorizonService(...).getProfile({ lat, lon, radiusKm, obsHeightM })` (the pure ray trace is in `packages/core/src/horizon-trace.ts`):
 
 1. **DEM source:** AWS `elevation-tiles-prod` **Terrarium** PNG tiles (open data, no key)
@@ -121,13 +124,22 @@ architecture (a DEM for terrain + a names database for labels). The gap is polis
 
 ## Frontend
 
-- `src/stores/horizon.ts` (Pinia) holds the active `profile`, whether it's shown
-  (`enabled`), `obsHeightM`, `loading`/`error`. Compute is **always an explicit user
-  action** (the "Compute horizon" button) — never automatic on a lat/lon keystroke — to
-  avoid hammering the tile server. Persisted to `localStorage` (`horizon-settings-v1`);
-  restored onto the canvas on boot via `applyToCanvas()` (called from `src/ui.ts`).
-- UI lives in the location popover of `src/components/overlay/SkyTimeControl.vue`: eye-height
-  input, Compute, Import (file picker → `parseHorizonFile`), Clear, plus a toolbar
+- `@myastrosky/app-state/stores/horizon-profile` (wrapped by the desktop's `src/stores/horizon.ts`,
+  which pushes it to the canvas) holds the profile shown, whether it's shown (`enabled`),
+  `obsHeightM`, `loading`/`error`. Compute is **always an explicit user action** (the "Compute
+  horizon" button) — never automatic on a lat/lon keystroke — to avoid hammering the tile server.
+  The profile shown is also kept in storage (`horizon-settings-v1`), so the map draws it at start-up
+  before the observatories are read (`applyToCanvas()`, called from `src/ui.ts`).
+- Each observatory keeps its own profile in the data: the `horizon_json` column of `observatories`
+  (`ObservatoryData.horizon`), so it travels in backups. `profileFor(id)` reads it; compute, import and
+  clear write it through the observatories store (`setHorizon`). The service clears it when the
+  observatory moves or its eye height changes, unless the change brings a new one. The map shows the
+  profile of the observatory it is seen from (`useObservatory`); the Targets search reads the profile of
+  its own observatory. At start-up, `moveLocalHorizons` moves once the profiles an earlier build kept
+  on the device (`observatory-horizons-v1`) into their observatories, and the single profile of
+  before observatories to the observatory nearest where it was made.
+- UI lives in the observatory editor (`ObservatoryEditDialog.vue`, phone `ObservatoryEditPage.vue`):
+  eye height, Compute, Import (file picker → `parseHorizonFile`), Clear; the toolbar keeps the
   show/hide toggle (mountain icon).
 
 ## Rendering
