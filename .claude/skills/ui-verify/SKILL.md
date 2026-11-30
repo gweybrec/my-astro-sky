@@ -16,6 +16,9 @@ After **any** structural/CSS/DOM edit, **before presenting**. The Stop hook
 (`ui-verify-guard.js`) blocks the reply until the tier below is satisfied. If the user
 will test it themselves, skip either tier with `<!-- ui-verified: <reason> -->`.
 
+Compare the result with its approved board (skill `mockup-boards`): the same elements, order,
+texts and states. A difference is a bug to fix, or a question for the user.
+
 ## Pick the tier
 
 - **Structural** — the edit adds or removes DOM (`createElement`, `appendChild`,

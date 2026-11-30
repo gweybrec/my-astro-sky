@@ -17,6 +17,14 @@ This skill covers features that touch both `server/routes/*.ts` (Express routers
 
 ---
 
+## Mockup first
+
+A visible change needs approved boards before any UI code (root `CLAUDE.md`, HARD RULE): follow
+the `mockup-boards` skill, then STOP for the user's yes. Backend work that the boards do not show
+may start before.
+
+---
+
 ## Unit Test Plan (mandatory, part of the plan)
 
 Before writing any code, the plan must explicitly address unit tests:

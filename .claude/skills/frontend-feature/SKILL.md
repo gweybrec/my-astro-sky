@@ -22,6 +22,15 @@ chunk on demand** (don't pull all of it up front):
 
 ---
 
+## Step 0 — Mockup first
+
+A visible change needs approved boards before any UI code (root `CLAUDE.md`, HARD RULE). Use the
+`mockup-boards` skill: propose the desktop board (and the phone boards when the phone changes too),
+then STOP and ask "Do you approve the mockups X? Yes or no." Build exactly what the approved board
+shows.
+
+---
+
 ## Unit Test Plan (mandatory, part of the plan)
 
 Before writing any code, the plan must explicitly address unit tests:

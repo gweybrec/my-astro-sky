@@ -38,6 +38,7 @@ Copilot instructions and skills must never duplicate knowledge — they always r
 | [`.claude/skills/test-placement/SKILL.md`](../.claude/skills/test-placement/SKILL.md)               | Guide for testing photo placement / plate solving                                                                                                                                                                                                                      |
 | [`.claude/skills/override-dso-metadata/SKILL.md`](../.claude/skills/override-dso-metadata/SKILL.md) | How to add or correct entries in `dso-metadata-overrides.json` and regenerate `dso.json`                                                                                                                                                                               |
 | [`.claude/skills/ui-verify/SKILL.md`](../.claude/skills/ui-verify/SKILL.md)                         | Visual verification tiers for a UI change: inline screenshot + checklist for a trivial token/class tweak, the cold-eyes `ui-verify-reviewer` subagent (`.claude/agents/ui-verify-reviewer.md`) for a structural change; enforced by the `ui-verify-guard.js` Stop hook |
+| [`.claude/skills/mockup-boards/SKILL.md`](../.claude/skills/mockup-boards/SKILL.md)                 | The three Claude Design canvases (desktop, phone portrait, phone landscape) and how to propose a board before any UI change                                                                                                                                            |
 
 ## How to use this as a Copilot agent
 
@@ -71,6 +72,7 @@ When asked about any of the following topics, **read the corresponding Claude fi
 - **Testing photo placement** → read `.claude/skills/test-placement/SKILL.md`
 - **Overriding/correcting DSO metadata** (wrong name, type, coords) → read `.claude/skills/override-dso-metadata/SKILL.md`
 - **Verifying a UI change before presenting it** → read `.claude/skills/ui-verify/SKILL.md` (structural changes go through the `.claude/agents/ui-verify-reviewer.md` subagent)
+- **Changing what the desktop or the phone shows** → first a mockup: read `.claude/skills/mockup-boards/SKILL.md`
 
 Do not answer from memory alone for these topics — the files may have been updated since your last read.
 

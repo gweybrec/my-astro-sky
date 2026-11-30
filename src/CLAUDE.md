@@ -3,6 +3,10 @@
 Auto-loaded when you touch a file under `src/`. Cross-cutting rules (commands, commit
 conventions, the CI gate, architecture overview) stay in the root `CLAUDE.md`.
 
+## Mockups first
+
+A visible change to the desktop starts with its board on the "MyAstroSky Bureau" canvas, approved by the user before any UI code (root `CLAUDE.md`, HARD RULE; skill `mockup-boards`). Build exactly what the approved board shows.
+
 ## Browser Testing
 
 **Every code change must be verified in the browser before considering it done.** Use the Playwright MCP tools to test visually and interactively.

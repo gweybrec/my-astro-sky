@@ -5,15 +5,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 It holds only **cross-cutting** guidance. Task-specific rules live in per-directory
 `CLAUDE.md` files, loaded automatically when you read or edit a file in that directory.
 
-## HARD RULE: NO PHONE CODE BEFORE THE USER APPROVES THE MOCKUPS
+## HARD RULE: NO UI CODE BEFORE THE USER APPROVES THE MOCKUPS
 
-Any change to the phone app (`apps/mobile/`) starts with mockups on the Claude Design canvas.
+Any change to what the user sees, on the phone app (`apps/mobile/`) **or the desktop app** (`.vue` files, TypeScript that builds the DOM in `src/`, `src/styles/`, `uno.config.ts`, on-screen texts), starts with mockups on the Claude Design canvases (skill `mockup-boards`).
 
-1. Propose the mockups.
+1. Propose the mockups: desktop and phone boards together when the change touches both apps.
 2. **STOP and ask explicitly:** "Do you approve the mockups X? Yes or no."
-3. **Write no phone code before the user answers yes.** That means nothing in `apps/mobile/`: no screen, no composable, no test, and not "the parts that do not need the mockup" either.
+3. **Write no UI code before the user answers yes.** No screen, component, composable, style or test of that UI, and not "the parts that do not need the mockup" either.
 
-**Approving the plan is NOT approving the mockups.** Each mockup needs its own explicit yes.
+**Approving the plan is NOT approving the mockups.** Each mockup needs its own explicit yes. No new mockup is needed for a logic-only change the boards still show correctly, or for a fix that brings the app back to what its board shows.
 
 ## HARD RULE: NO UPLOAD TO ASTROMETRY.NET WITHOUT THE USER'S EXPLICIT CONSENT
 
@@ -57,6 +57,7 @@ Project-specific skills live in `.claude/skills/`. The harness auto-invokes them
 | `mobile-device-test`    | Testing the phone app on the user's real Android phone (build, install, drive, restore settings; never an emulator)     |
 | `check-alignment`       | Measuring alignment in the phone app with one command (components page and real screens), after any row or theme change |
 | `ui-verify`             | Mandatory visual verification of any UI change before presenting it (enforced by the `ui-verify-guard.js` Stop hook)    |
+| `mockup-boards`         | Proposing or changing a mockup board (desktop, phone portrait or landscape) on the three Claude Design canvases         |
 
 ---
 
@@ -76,6 +77,8 @@ npm run typecheck:render  # tsc --noEmit -p packages/render/tsconfig.json (sky m
 npm run preview      # Preview production build
 npm test             # Run unit test suite (Vitest)
 npm run test:watch   # Vitest in watch mode
+npm run journeys:serve -- <scenario>  # The app on a scenario's test data, no network (tests/CLAUDE.md, Journeys)
+npm run journeys -- desktop  # Plays every screen of the journey map in Chrome (tests/CLAUDE.md, Journeys)
 npm run test:coverage  # Coverage report (v8)
 npx vitest run tests/unit/<file>.test.ts  # Run a single test file
 npm run swagger:generate  # Regenerate public/swagger.json from JSDoc annotations
