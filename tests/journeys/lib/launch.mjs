@@ -1,4 +1,4 @@
-// Starts and stops the processes of a run: free ports, a temporary folder, process trees, the check that ports are free.
+// Starts and stops the processes of a run (the alignment check, the journeys): free ports, a temporary folder, process trees, the check that ports are free.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
@@ -40,7 +40,8 @@ export function portInUse(port) {
   return Promise.all([tryHost('127.0.0.1'), tryHost('::1')]).then((r) => r.some(Boolean));
 }
 
-export const makeTempFolder = () => mkdtempSync(path.join(os.tmpdir(), 'check-alignment-'));
+export const makeTempFolder = (prefix = 'check-alignment-') =>
+  mkdtempSync(path.join(os.tmpdir(), prefix));
 export const removeFolder = (dir) => {
   try {
     rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });

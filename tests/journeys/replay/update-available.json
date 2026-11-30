@@ -1,0 +1,21 @@
+{
+  "description": "GitHub announces a newer release than the app (the update notice).",
+  "rules": [
+    {
+      "name": "GitHub latest release",
+      "method": "GET",
+      "url": "https://api.github.com/repos/",
+      "responses": [
+        {
+          "json": {
+            "tag_name": "v99.0.0",
+            "name": "v99.0.0",
+            "html_url": "https://github.com/gweybrec/my-astro-sky/releases/tag/v99.0.0",
+            "published_at": "2026-11-29T12:00:00Z",
+            "body": ""
+          }
+        }
+      ]
+    }
+  ]
+}

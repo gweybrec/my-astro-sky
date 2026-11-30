@@ -1,0 +1,202 @@
+// Starts a scenario: builds the desktop app (and the phone app when asked) into a temporary folder, starts the
+// desktop server in the sandbox (fixed clock, recorded answers, no network) on a free port with a new database,
+// seeds the scenario's data, and returns where to open it. `await stop()` ends every process and deletes the folder.
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  freePort,
+  killTree,
+  makeTempFolder,
+  removeFolder,
+  SetupError,
+  startNode,
+  waitReady,
+} from './launch.mjs';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const repo = path.resolve(here, '../../..');
+const node = (...parts) => path.join(repo, ...parts);
+export const scenariosDir = path.join(here, '../scenarios');
+const replayDir = path.join(here, '../replay');
+// The apps are built here, outside the repository, and kept: `reuseBuild` starts on the last build.
+export const BUILD_DIR = path.join(os.tmpdir(), 'myastrosky-journeys-build');
+
+/** The names of the scenarios (files of `scenarios/`). */
+export function scenarioNames() {
+  return fs
+    .readdirSync(scenariosDir)
+    .filter((f) => f.endsWith('.mjs'))
+    .map((f) => f.slice(0, -4))
+    .sort();
+}
+
+export async function loadScenario(name) {
+  if (!scenarioNames().includes(name))
+    throw new SetupError(`No scenario "${name}". Scenarios: ${scenarioNames().join(', ')}.`);
+  return import(pathToFileURL(path.join(scenariosDir, `${name}.mjs`)).href);
+}
+
+function build(args, label) {
+  const result = spawnSync(
+    process.execPath,
+    [node('node_modules/vite/bin/vite.js'), 'build', ...args],
+    {
+      cwd: repo,
+      stdio: 'pipe',
+      windowsHide: true,
+      encoding: 'utf8',
+    },
+  );
+  if (result.status !== 0)
+    throw new SetupError(
+      `Building ${label} failed:\n${(result.stderr || result.stdout).slice(-1500)}`,
+    );
+}
+
+/**
+ * Starts the scenario `name`. Options: `phone` (also serve the phone app), `log(line)` for progress.
+ * Returns `{ scenario, desktopUrl, phoneUrl, apiUrl, ids, storage, clock, stop }`.
+ */
+export async function startScenario(
+  name,
+  { phone = false, reuseBuild = false, log = () => {} } = {},
+) {
+  const scenario = await loadScenario(name);
+  const tmp = makeTempFolder('myastrosky-journeys-');
+  const handles = [];
+  // Windows keeps a killed process's files locked for a moment: the folder is removed again until it is gone.
+  const stop = async () => {
+    for (const h of handles.reverse()) killTree(h);
+    for (let attempt = 0; attempt < 20 && fs.existsSync(tmp); attempt += 1) {
+      removeFolder(tmp);
+      if (fs.existsSync(tmp)) await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+  };
+  try {
+    const desktopDist = path.join(BUILD_DIR, 'desktop');
+    if (!reuseBuild || !fs.existsSync(path.join(desktopDist, 'index.html'))) {
+      log('building the desktop app…');
+      // Hidden source maps (not named by the scripts): the code coverage maps the built code back to the sources.
+      build(
+        ['--outDir', desktopDist, '--emptyOutDir', '--sourcemap', 'hidden', '--logLevel', 'error'],
+        'the desktop app',
+      );
+    }
+    let phoneDist;
+    if (phone) {
+      log('building the phone app…');
+      const copy = spawnSync(process.execPath, [node('apps/mobile/scripts/copy-bundled.mjs')], {
+        cwd: repo,
+        stdio: 'pipe',
+        windowsHide: true,
+      });
+      if (copy.status !== 0) throw new SetupError('Copying the phone app’s bundled data failed.');
+      phoneDist = path.join(BUILD_DIR, 'phone');
+      if (!reuseBuild || !fs.existsSync(path.join(phoneDist, 'index.html')))
+        build(
+          [
+            'apps/mobile',
+            '--outDir',
+            phoneDist,
+            '--emptyOutDir',
+            '--sourcemap',
+            'hidden',
+            '--logLevel',
+            'error',
+          ],
+          'the phone app',
+        );
+    }
+
+    const apiPort = await freePort();
+    const replay = (scenario.replay ?? []).map((file) => path.join(replayDir, file));
+    const apiUrl = `http://127.0.0.1:${apiPort}`;
+    // The server runs on a data folder of its own: a reset starts a new one on the same address.
+    let generation = 0;
+    let server = null;
+    const startServer = async () => {
+      generation += 1;
+      const data = path.join(tmp, `data-${generation}`);
+      fs.mkdirSync(data, { recursive: true });
+      server = startNode({
+        name: 'the desktop server',
+        args: [
+          '--import',
+          'tsx',
+          '--import',
+          pathToFileURL(path.join(here, 'sandbox.mjs')).href,
+          'server/index.ts',
+        ],
+        cwd: repo,
+        env: {
+          PORT: String(apiPort),
+          DB_PATH: path.join(data, 'data.db'),
+          UPLOADS_DIR: path.join(data, 'uploads'),
+          DIST_DIR: desktopDist,
+          JOURNEY_SANDBOX: '1',
+          JOURNEY_CLOCK: scenario.clock ?? '',
+          JOURNEY_REPLAY: replay.join(path.delimiter),
+          JOURNEY_NTP: scenario.ntp ?? 'answer',
+        },
+      });
+      handles.push(server);
+      await waitReady(server, `${apiUrl}/api/plans`);
+    };
+    log(`starting the server (scenario "${name}", clock ${scenario.clock})…`);
+    await startServer();
+
+    let phoneUrl = null;
+    if (phone) {
+      const phonePort = await freePort();
+      const phoneServer = startNode({
+        name: 'the phone app',
+        args: [
+          node('node_modules/vite/bin/vite.js'),
+          'preview',
+          'apps/mobile',
+          '--outDir',
+          phoneDist,
+          '--port',
+          String(phonePort),
+          '--strictPort',
+        ],
+        cwd: repo,
+        env: { MOBILE_API_TARGET: apiUrl },
+      });
+      handles.push(phoneServer);
+      phoneUrl = `http://localhost:${phonePort}/`;
+      await waitReady(phoneServer, phoneUrl);
+    }
+
+    log('seeding the data…');
+    const seeded = (await scenario.seed({ base: apiUrl })) ?? {};
+    const run = {
+      scenario: name,
+      description: scenario.description,
+      clock: scenario.clock,
+      desktopUrl: `${apiUrl}/`,
+      phoneUrl,
+      apiUrl,
+      ids: seeded.ids ?? {},
+      storage: seeded.storage ?? {},
+      serverOutput: () => server.output,
+      stop,
+      /** Starts the server again on new data and seeds it again (after a journey changed the data). */
+      async reset() {
+        killTree(server);
+        handles.splice(handles.indexOf(server), 1);
+        await startServer();
+        const again = (await scenario.seed({ base: apiUrl })) ?? {};
+        run.ids = again.ids ?? {};
+        run.storage = again.storage ?? {};
+      },
+    };
+    return run;
+  } catch (err) {
+    await stop();
+    throw err;
+  }
+}

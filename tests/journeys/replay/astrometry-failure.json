@@ -1,0 +1,137 @@
+{
+  "description": "An astrometry.net solve whose job fails on its second poll.",
+  "rules": [
+    {
+      "name": "astrometry.net login",
+      "method": "POST",
+      "url": "https://nova.astrometry.net/api/login",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "message": "authenticated user",
+            "session": "journeys-session"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net upload",
+      "method": "POST",
+      "url": "https://nova.astrometry.net/api/upload",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "subid": 9000001,
+            "hash": "journeys"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net my jobs",
+      "method": "POST",
+      "url": "https://nova.astrometry.net/api/myjobs/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "jobs": [10796000]
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net submission",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/submissions/9000001",
+      "responses": [
+        {
+          "json": {
+            "processing_started": "2026-11-30 21:00:00",
+            "jobs": []
+          }
+        },
+        {
+          "json": {
+            "processing_started": "2026-11-30 21:00:00",
+            "jobs": [10796000]
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net calibration",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/10796000/calibration/",
+      "responses": [
+        {
+          "file": "../../fixtures/astrometry/10796000-calibration.json",
+          "headers": {
+            "content-type": "application/json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net objects",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/10796000/objects_in_field/",
+      "responses": [
+        {
+          "file": "../../fixtures/astrometry/10796000-objects.json",
+          "headers": {
+            "content-type": "application/json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/10796000/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "failure",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "photo.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/10796000",
+      "responses": [
+        {
+          "json": {
+            "status": "solving"
+          }
+        },
+        {
+          "json": {
+            "status": "failure"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net WCS file",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/wcs_file/10796000/",
+      "responses": [
+        {
+          "file": "../../fixtures/astrometry/10796000-wcs.fits",
+          "headers": {
+            "content-type": "application/fits"
+          }
+        }
+      ]
+    }
+  ]
+}

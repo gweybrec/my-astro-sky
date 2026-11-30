@@ -17,7 +17,7 @@ import {
   removeFolder,
   startNode,
   waitReady,
-} from './launch.mjs';
+} from '../../../../tests/journeys/lib/launch.mjs';
 import {
   cropFailure,
   describe,

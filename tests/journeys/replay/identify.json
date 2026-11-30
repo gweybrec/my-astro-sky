@@ -1,0 +1,44 @@
+{
+  "description": "The identifications: SkyBoT (asteroids), TNS (supernovae) and the MPC comet list, from tests/fixtures.",
+  "rules": [
+    {
+      "name": "SkyBoT cone search",
+      "method": "GET",
+      "url": "https://ssp.imcce.fr/webservices/skybot/api/conesearch.php",
+      "responses": [
+        {
+          "file": "../../fixtures/skybot/ngc4438-conesearch.json",
+          "headers": {
+            "content-type": "application/json"
+          }
+        }
+      ]
+    },
+    {
+      "name": "TNS search",
+      "method": "GET",
+      "url": "https://www.wis-tns.org/search",
+      "responses": [
+        {
+          "file": "../../fixtures/tns/ngc7331-search.csv",
+          "headers": {
+            "content-type": "text/csv"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MPC comet elements",
+      "method": "GET",
+      "url": "https://www.minorplanetcenter.net/iau/MPCORB/CometEls.txt",
+      "responses": [
+        {
+          "file": "../../fixtures/comets/CometEls-sample.txt",
+          "headers": {
+            "content-type": "text/plain"
+          }
+        }
+      ]
+    }
+  ]
+}

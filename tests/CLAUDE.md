@@ -31,3 +31,39 @@ The raw source images those solves came from are in the gitignored `test-photos/
 **No test may read `test-photos/` or any other gitignored file, and no photo files are committed as fixtures.** Build the input in the test (`fits-builders.ts`, `tiff-builders.ts`) with hard-coded values, or mock.
 
 CI runs the full suite on every push/PR via `.github/workflows/test.yml` (Node.js 24).
+
+## Journeys (`tests/journeys/`)
+
+Scenarios that run the real apps on test data with no network, for walking through every screen (the journey map) and capturing mockup boards. `npm run journeys:serve -- <scenario> [--phone]` builds the apps into a temporary folder, starts a desktop server on a free port with a new database, seeds it, and prints the addresses; Enter stops it and deletes everything. With no scenario it lists them.
+
+- `scenarios/<name>.mjs`: `description`, `clock` (the server's start time), `replay` (files of `replay/`), optional `ntp: 'offline'`, and `seed({ base })` that fills the data through the API (helpers in `lib/seed.mjs`; photos are generated, never files).
+- `replay/*.json`: recorded answers of the outside services (format in `lib/replay.mjs`), built from `tests/fixtures/`. The server runs under `lib/sandbox.mjs`: an outside request with no recorded answer is refused and logged, so a journey never reaches astrometry.net or any other service.
+- A state that needs another answer of a service (a solve that fails, an update) is a new replay file and a scenario, never a real request. `tests/unit/journeys-sandbox.test.ts` checks the sandbox, that every scenario and replay file is complete, and the shape of every map.
+
+### The journey maps (`maps/desktop.mjs`, `maps/phone.mjs`)
+
+Every state a user can see (a window, a dialog, a menu, an empty or error state), with how to reach it from the app as it opens, what must be true for it to exist (`when`), where it is in the code, the title of its mockup board and its canvas page. Shape: `lib/map.mjs`; steps and expectations: `lib/steps.mjs` (controls are found by their name, tooltip or label, as the user sees them).
+
+- `npm run journeys -- desktop`: plays every state in Chrome, each from a fresh page, and lists at the end what must be checked in Electron or on the phone (`runsOn`). `--only <id>` (a trailing `*` takes a prefix), `--shots` (pictures in `.playwright-mcp/journeys/`), `--headed`, `--reuse-build` (after a change to the map only), `--explore <id>` (prints what a step can name in that state), `--list`.
+- `npm run journeys:report -- desktop`: a page to review the map, with the pictures of the last `--shots` run and its coverage.
+- **Coverage** (`lib/coverage.mjs`, on every whole run, or `--coverage`): the controls seen on screen that no step ever used, listed under the nearest state where they show (a control named by one of the app's texts is one control; rows of a list named by data share one), and the lines of `src/` and `packages/` that never ran in Chrome (precise coverage mapped through the build's hidden source maps). Toggles (checkboxes, switches, pressed buttons) are swept: in each reached state each is clicked once and undone. One that shows or hides other controls, or greys out or enables one that is not a window's confirm button, is reported as a state to add; one that only enables or greys out a confirm button ("Supprimer") is covered, with that condition to note in the state's `when`; a change of labels or counts alone is no change. An unexplored control is a missing state or a missing step; code that never ran is a state no control reveals (a hover, a condition, an error). The journeys run under `node --import tsx` (the npm scripts do it) to read the app's texts.
+- **A change to what the app shows updates the map in the same change:** a new state gets its entry (and its board, skill `mockup-boards`), a changed path gets its steps fixed, and `npm run journeys` passes. A state that fails on its first try and passes on the second is reported as unsteady: make its path deterministic.
+
+### What a journey in Chrome cannot play
+
+Journeys play the desktop app and the phone app in Chrome (`playwright-core`, installed Chrome). The flows below behave differently, or exist only, in the Electron app or on the phone. In the journey map they are marked with where they must be checked (`electron` or `device`), and the replay lists them at the end of each run.
+
+Electron only (check with `npm run electron:dev`, root `CLAUDE.md`):
+
+- "Utiliser ma position": Electron asks `ip-api.com` through the main process (`electronAPI.getLocation`); Chrome uses its own geolocation.
+- "Ouvrir avec" MyAstroSky from Windows (files and `.myastrosky` packages passed at start-up or to the running app: `electronAPI.takeOpenedFiles` / `onOpenedFiles`).
+- The Privacy window's Electron part (`PrivacyModal.vue`), and the logs folder (`myAstroDiagnostics`: path, "open the folder").
+- Native file dialogs: a journey gives files to the page's own file input.
+- Links that open in the system browser, the window's crash reload, error and crash logs on disk.
+
+Phone only (check on the real phone, skill `mobile-device-test`):
+
+- The phone's own data: in Chrome the phone app uses the desktop server (`createHttpBackend`); on the phone it uses its local SQLite database and file storage (`createNativePhoneBackend`). Start-up database updates and "save a backup without updates" exist only there.
+- Location and its permission (`@capacitor/geolocation`), file and gallery pickers (`@capawesome/capacitor-file-picker`), the share sheet for exported files (`@capacitor/share`; Chrome downloads them).
+- "Ouvrir avec" from Android (`OpenedFiles` plugin), live plan notifications and alarms (`LivePlan` plugin), the GPS and online precise clock (`PreciseClock` plugin, the Info initialisation goto page).
+- The hardware back button, the system bars and safe areas (`--safe-top`/`--safe-bottom` are set by hand in Chrome), the on-screen keyboard, persistent storage.
