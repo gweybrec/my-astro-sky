@@ -22,7 +22,12 @@
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { api, COMET_FRAME, uploadPhoto, visitSharedSky } from '../../../../tests/journeys/lib/seed.mjs';
+import {
+  api,
+  COMET_FRAME,
+  uploadPhoto,
+  visitSharedSky,
+} from '../../../../tests/journeys/lib/seed.mjs';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
 const node = (...parts) => path.join(repo, ...parts);
@@ -81,7 +86,6 @@ export const servers = ({ ports, tmp }) => [
 ];
 
 export const baseUrl = ({ ports }) => `http://localhost:${ports[1]}`;
-
 
 export async function seed({ ports }) {
   const base = `http://127.0.0.1:${ports[0]}`;
