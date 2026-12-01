@@ -51,7 +51,14 @@ vi.mock('../src/sky-map-setup', () => ({
 }));
 
 import SkyPage from '../src/pages/SkyPage.vue';
-import { skyPlanView, skyRegionDraw, skyRegionView, skyTargetView } from '../src/sky-modes';
+import {
+  skyPlacement,
+  skyPlanView,
+  skyRegionDraw,
+  skyRegionView,
+  skyTargetView,
+} from '../src/sky-modes';
+import { pendingPhotos, type PendingPhoto } from '../src/pending-photos';
 import { framesSheetOpen } from '../src/sky-frames';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { skyFocus, skyLayersOpen, skySelection } from '../src/composables/useSkySelection';
@@ -179,6 +186,29 @@ describe('the Ciel page', () => {
     await w.find('button[aria-label="Retour"]').trigger('click');
     expect(skyRegionDraw.value).toBeNull();
     expect(w.find('.mob-map-mode').exists()).toBe(false);
+  });
+
+  it('opens the page "Photo à ajouter" again, above the import list, when placing it by hand is given up', async () => {
+    mountPage();
+    await flushPromises();
+    entered.forEach((enter) => enter());
+    pendingPhotos.value = [{ id: 'p1', inImport: true } as PendingPhoto];
+    skyPlacement.value = { pendingId: 'p1' };
+    replace.mockClear();
+    push.mockClear();
+    // The phone's back button, as the placement's Annuler: the map replaced the page, so going back is not enough.
+    document.dispatchEvent(
+      new CustomEvent('ionBackButton', {
+        detail: {
+          register: (_p: number, handler: (next: () => void) => void) => handler(() => {}),
+        },
+      }),
+    );
+    await flushPromises();
+    expect(skyPlacement.value).toBeNull();
+    expect(replace.mock.calls.map((c) => c[0])).toEqual(['/tabs/gallery']);
+    expect(push.mock.calls.map((c) => c[0])).toEqual(['/gallery/import', '/gallery/pending/p1']);
+    pendingPhotos.value = [];
   });
 
   describe('showing a target ("Ciel, voir une cible")', () => {

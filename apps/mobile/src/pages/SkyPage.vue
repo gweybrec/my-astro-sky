@@ -212,10 +212,12 @@ watch(skySelection, (selection) => {
   if (selection && placing.value) clearSkySelection();
 });
 function cancelPlacement() {
+  const p = skyPlacement.value;
   const photo = repositioned.value;
   skyPlacement.value = null;
   if (photo) skySelection.value = { kind: 'photo', photo };
-  else if (window.history.state?.back) router.back();
+  // The map replaced the page "Photo à ajouter": it opens again, where it was (the import list or the gallery).
+  else if (p && 'pendingId' in p) void openPendingPage(router, p.pendingId);
 }
 function photoRepositioned(photo: Photo) {
   skyPlacement.value = null;

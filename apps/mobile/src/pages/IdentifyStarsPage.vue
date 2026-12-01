@@ -20,6 +20,7 @@ import { useErrorToast } from '../composables/useErrorToast';
 import { holdPendingPlacement, pendingPhotoFile } from '../pending-photos';
 import { openPendingPage } from '../pending-display';
 import { skyStarPick } from '../sky-modes';
+import { openTab, swapPagesUnseen } from '../tab-navigation';
 import {
   clearPointStar,
   endIdentify,
@@ -211,8 +212,9 @@ function pickOnMap(index: number) {
     },
     returnTo: route.fullPath,
   };
-  // The map replaces this page and opens it again once the star is chosen: the points wait in the session.
-  void router.replace('/tabs/sky');
+  // The map replaces this page and opens it again once the star is chosen: the points wait in the session. Through the
+  // gallery tab: this page is two pages above the tabs, and going straight to the map left the gallery on screen.
+  void swapPagesUnseen(() => openTab(router, 'gallery', 'sky'));
 }
 
 // ── Naming a point by its coordinates ──────────────────────────────────────────────────────────────

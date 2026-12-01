@@ -215,8 +215,9 @@ describe('identifying the stars of a waiting photo', () => {
     await tap(w, 300, 300);
     await w.find('[aria-label="Choisir sur la carte"]').trigger('click');
     expect(skyStarPick.value?.point).toBe(1);
-    // The map replaces the page, and opens it again afterwards.
-    expect(replace).toHaveBeenCalledWith('/tabs/sky');
+    // The map replaces the page, through the gallery tab, and opens it again afterwards.
+    await flushPromises();
+    expect(replace.mock.calls.map((c) => c[0])).toEqual(['/tabs/gallery', '/tabs/sky']);
     expect(skyStarPick.value?.returnTo).toBe(route.fullPath);
     skyStarPick.value!.done({
       hip: 102098,

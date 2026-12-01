@@ -48,6 +48,7 @@ import {
 } from '../pending-solve';
 import { pendingStateText, pendingStatus, unsavedDrafts } from '../pending-display';
 import { skyPlacement } from '../sky-modes';
+import { openTab, swapPagesUnseen } from '../tab-navigation';
 import { endIdentify } from '../star-identify-session';
 import AppIcon from '../components/AppIcon.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
@@ -206,7 +207,9 @@ function placeByHand() {
   if (solving.value) return;
   keepTyped();
   skyPlacement.value = { pendingId: id };
-  void router.push('/tabs/sky');
+  // Through the gallery tab: from the import list, two pages above the tabs, going straight to the map left the
+  // gallery on screen. The map opens this page again when the placement ends.
+  void swapPagesUnseen(() => openTab(router, 'gallery', 'sky'));
 }
 
 // ── WCS file ──────────────────────────────────────────────────────────────────────────────────────

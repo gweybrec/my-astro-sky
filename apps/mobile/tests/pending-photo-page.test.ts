@@ -205,7 +205,9 @@ describe('the page "Photo à ajouter"', () => {
     await nameField(w).setValue('Galaxie du Moulinet');
     await rowWith(w, 'Placer à la main').trigger('click');
     expect(skyPlacement.value).toEqual({ pendingId: photo.id });
-    expect(push).toHaveBeenLastCalledWith('/tabs/sky');
+    await flushPromises();
+    // Through the gallery tab: straight from two pages above the tabs, Ionic left the gallery on screen.
+    expect(replace.mock.calls.map((c) => c[0])).toEqual(['/tabs/gallery', '/tabs/sky']);
     await rowWith(w, 'Identifier 3 étoiles').trigger('click');
     expect(push).toHaveBeenLastCalledWith(`/gallery/identify/${photo.id}`);
     await rowWith(w, 'Réutiliser une solution').trigger('click');
