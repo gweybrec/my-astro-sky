@@ -1073,7 +1073,6 @@ export class TargetsView {
   private planObservatoryPickers: (() => void)[] = [];
   /** Live per-entry position-angle value spans, keyed by entryId (rebuilt each render). */
   private paSpans = new Map<string, HTMLElement>();
-  private planBadgeEl: HTMLElement | null = null;
   /** The live panels of the plan sections shown (rebuilt each render). */
   private livePanels: LivePlanPanel[] = [];
   private planPickerEl: HTMLElement | null = null;
@@ -1140,7 +1139,6 @@ export class TargetsView {
         const yes = await confirmPlanFinished(live.plan?.name ?? '');
         asking = false;
         live.answerArchive(yes);
-        this.updatePlanBadge();
         this.render();
       },
       { immediate: true },
@@ -1216,13 +1214,6 @@ export class TargetsView {
     inner.className = 'targets-inner';
     this.container.appendChild(inner);
     inner.appendChild(this.buildPlansView());
-  }
-
-  private updatePlanBadge(): void {
-    if (this.planBadgeEl) {
-      const n = this.plansStore.activePlans.length;
-      this.planBadgeEl.textContent = n > 0 ? ` (${n})` : '';
-    }
   }
 
   // ─── Form ─────────────────────────────────────────────────────────────────
@@ -3279,7 +3270,6 @@ export class TargetsView {
     newBtn.textContent = '+ ' + t('targets.plan.newPlan');
     newBtn.addEventListener('click', async () => {
       await this.plansStore.createPlan(this.defaultPlanName());
-      this.updatePlanBadge();
       this.render();
     });
     wrap.appendChild(newBtn);
@@ -3324,7 +3314,6 @@ export class TargetsView {
     if (archived && sel.kind === 'plan' && sel.planId === plan.id) {
       this.fovFramesStore.setSelection({ kind: 'free' });
     }
-    this.updatePlanBadge();
     this.render();
   }
 
@@ -3644,7 +3633,6 @@ export class TargetsView {
                   plan.entries = plan.entries.filter((e) => e.id !== info.entryId);
                   currentInfos = currentInfos.filter((i) => i.entryId !== info.entryId);
                   setCount(itemCount());
-                  this.updatePlanBadge();
                   if (!plan.entries.some((e) => !e.mosaicId) && (plan.mosaics?.length ?? 0) === 0) {
                     trajWrap.innerHTML = '';
                     trajWrap.appendChild(this.buildPlanEmptyState(plan));
@@ -3718,7 +3706,6 @@ export class TargetsView {
       const confirmed = await confirmPlanDelete(plan.name);
       if (!confirmed) return;
       await this.plansStore.deletePlan(plan.id);
-      this.updatePlanBadge();
       this.render();
     });
 
@@ -5296,7 +5283,6 @@ export class TargetsView {
           await this.plansStore.addCustomEntry(id, customCoords.ra, customCoords.dec);
         else await this.plansStore.addEntry(id, dsoId);
       }
-      this.updatePlanBadge();
       if (customCoords) this.closePlanPicker();
       else renderList();
       this.refreshAllPlanButtons();

@@ -540,7 +540,6 @@ const en: Translations = {
     wcsNoMetadata:
       'No WCS metadata found in {filename}. This file was not plate-solved. Open it in Siril / PixInsight, run plate solving, then try again.',
     wcsParseError: 'Error reading {filename}: {detail}',
-    wcsDimensionMismatchTitle: 'Different dimensions',
     wcsDimensionMismatchBody:
       'The JPEG is {jpegW}×{jpegH} px and the FITS/TIFF is {fitsW}×{fitsH} px. The aspect ratios do not match — the overlay may be inaccurate.',
     wcsContinueAnyway: 'Continue anyway',

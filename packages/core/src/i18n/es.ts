@@ -544,7 +544,6 @@ const es: Translations = {
     wcsNoMetadata:
       'No se encontraron metadatos WCS en {filename}. Este archivo no ha sido resuelto astrométricamente. Ábrelo en Siril / PixInsight, ejecuta la solución de placa y vuelve a intentarlo.',
     wcsParseError: 'Error al leer {filename}: {detail}',
-    wcsDimensionMismatchTitle: 'Dimensiones diferentes',
     wcsDimensionMismatchBody:
       'El JPEG mide {jpegW}×{jpegH} px y el FITS/TIFF mide {fitsW}×{fitsH} px. Las proporciones no coinciden — la superposición puede ser inexacta.',
     wcsContinueAnyway: 'Continuar de todos modos',

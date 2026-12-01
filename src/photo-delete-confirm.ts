@@ -276,29 +276,6 @@ export function confirmFinishBatch(count: number): Promise<'back' | 'discard' | 
 }
 
 /**
- * A solved file whose picture does not have the photo's proportions is probably another photo's: the same warning as
- * when adding a photo, with Cancel / Continue anyway. Resolves true to continue.
- */
-export function confirmWcsDimensionMismatch(warning: {
-  sourceW: number;
-  sourceH: number;
-  targetW: number;
-  targetH: number;
-}): Promise<boolean> {
-  return confirmDeleteDialog(
-    t('modal.wcsDimensionMismatchTitle'),
-    t('modal.wcsDimensionMismatchBody', {
-      fitsW: String(warning.sourceW),
-      fitsH: String(warning.sourceH),
-      jpegW: String(warning.targetW),
-      jpegH: String(warning.targetH),
-    }),
-    t('modal.wcsContinueAnyway'),
-    'btn-confirm',
-  );
-}
-
-/**
  * A file opened with "Open with MyAstroSky" has the name of a photo already added: show that photo (in the sky, or
  * in the gallery when it is not placed), or add the file as a new photo. Escape and a click outside cancel.
  */

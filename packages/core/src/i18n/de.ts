@@ -544,7 +544,6 @@ const de: Translations = {
     wcsNoMetadata:
       'Keine WCS-Metadaten in {filename} gefunden. Diese Datei wurde nicht astrometrisch gelöst. Öffne sie in Siril / PixInsight, führe das Plate Solving durch und versuche es erneut.',
     wcsParseError: 'Fehler beim Lesen von {filename}: {detail}',
-    wcsDimensionMismatchTitle: 'Unterschiedliche Abmessungen',
     wcsDimensionMismatchBody:
       'Das JPEG hat {jpegW}×{jpegH} px und das FITS/TIFF hat {fitsW}×{fitsH} px. Die Seitenverhältnisse stimmen nicht überein — die Überlagerung könnte ungenau sein.',
     wcsContinueAnyway: 'Trotzdem fortfahren',

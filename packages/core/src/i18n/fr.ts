@@ -541,7 +541,6 @@ const fr = {
     wcsNoMetadata:
       "Aucune métadonnée WCS dans {filename}. Ce fichier n'a pas été résolu astro\u00e9métriquement. Ouvrez-le dans Siril / PixInsight et lancez la résolution de plaque, puis réessayez.",
     wcsParseError: 'Erreur de lecture du fichier {filename} : {detail}',
-    wcsDimensionMismatchTitle: 'Dimensions différentes',
     wcsDimensionMismatchBody:
       'La photo JPEG fait {jpegW}×{jpegH} px et le fichier FITS/TIFF fait {fitsW}×{fitsH} px. Les proportions ne sont pas identiques — la superposition pourrait être incorrecte.',
     wcsContinueAnyway: 'Continuer quand même',
