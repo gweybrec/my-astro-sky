@@ -5,6 +5,7 @@
  * `ImageCodec` port. It has no database and no file access.
  */
 import { DomainError } from '../domain/errors';
+import { dimensionsFromWcsHeader } from '../astrometry-solution';
 import type {
   ConvertSolvedResult,
   DimensionWarning,
@@ -49,7 +50,7 @@ export interface SolvedImportService {
    * the target picture size when one is given. A file without a usable solution is a result
    * (`success: false` and a code), not an error. Throws `invalid` (`NO_FILE`) when no file is
    * given and `invalid` (`UNSUPPORTED_FORMAT`) for an extension other than .tif, .tiff, .fits,
-   * .fit or .xisf.
+   * .fit, .xisf or .wcs (solve-field's solution alone, sized by its IMAGEW/IMAGEH).
    */
   solveWcs(request: SolveWcsRequest): Promise<SolveWcsResult>;
   /**
@@ -61,6 +62,11 @@ export interface SolvedImportService {
 }
 
 const ALLOWED_EXTENSIONS = new Set(['.tif', '.tiff', '.fits', '.fit', '.xisf']);
+/** A plate solution alone (solve-field's `.wcs`: a FITS header without an image), read for its solution, never converted. */
+const SOLUTION_EXTENSIONS = new Set([...ALLOWED_EXTENSIONS, '.wcs']);
+
+/** A file whose header is a FITS header (a solution alone included). */
+const isFitsHeaderFile = (ext: string) => ext === '.fits' || ext === '.fit' || ext === '.wcs';
 
 /** What a file's header holds: its keywords, raw cards, plate solution (if any), facts and image size. */
 interface FileHeader {
@@ -108,21 +114,23 @@ function readHeader(bytes: Uint8Array, ext: string): FileHeader {
       loc?.kind === 'attachment' && (loc.position ?? 0) + (loc.size ?? 0) > bytes.length;
     return { parsed, cards: header.fitsCards, wcs, width, height, truncated };
   }
-  const headerStr =
-    ext === '.fits' || ext === '.fit'
-      ? extractFITSHeaderFromFITS(bytes)
-      : extractFITSHeaderFromTIFF(bytes);
+  const headerStr = isFitsHeaderFile(ext)
+    ? extractFITSHeaderFromFITS(bytes)
+    : extractFITSHeaderFromTIFF(bytes);
   if (!headerStr) return EMPTY_HEADER;
   const parsed = parseFITSHeader(headerStr);
   const isFits = ext === '.fits' || ext === '.fit';
   // A text that is not a FITS header (a TIFF description, a file that is not FITS) has no keyword cards.
   if (Object.keys(parsed).length === 0) return EMPTY_HEADER;
+  // A solution alone (solve-field's .wcs, astrometry.net's wcs.fits) has no image, NAXIS 0: the picture's size is the
+  // one it was solved at (IMAGEW, IMAGEH).
+  const solvedSize = isFitsHeaderFile(ext) ? dimensionsFromWcsHeader(parsed) : {};
   return {
     parsed,
     cards: parseFitsCards(headerStr),
     wcs: wcsFromHeader(parsed),
-    width: (parsed.NAXIS1 as number) || 0,
-    height: (parsed.NAXIS2 as number) || 0,
+    width: (parsed.NAXIS1 as number) || solvedSize.width || 0,
+    height: (parsed.NAXIS2 as number) || solvedSize.height || 0,
     truncated: isFits && fitsDataTruncated(bytes.length, headerStr.length, parsed),
   };
 }
@@ -135,12 +143,12 @@ function extensionOf(fileName: string): string {
 }
 
 /** Checks the file and returns its extension. */
-function requireFile(file: SolvedFile): string {
+function requireFile(file: SolvedFile, allowed = ALLOWED_EXTENSIONS): string {
   if (!file || typeof file.fileName !== 'string' || !(file.bytes instanceof Uint8Array)) {
     throw new DomainError('invalid', 'No file provided', { code: 'NO_FILE' });
   }
   const ext = extensionOf(file.fileName);
-  if (!ALLOWED_EXTENSIONS.has(ext)) {
+  if (!allowed.has(ext)) {
     throw new DomainError('invalid', `Unsupported format: ${ext}`, { code: 'UNSUPPORTED_FORMAT' });
   }
   return ext;
@@ -192,7 +200,7 @@ export function createSolvedImportService(deps: SolvedImportServiceDeps): Solved
 
   return {
     async solveWcs(request) {
-      const ext = requireFile(request);
+      const ext = requireFile(request, SOLUTION_EXTENSIONS);
       const header = readHeader(request.bytes, ext);
       const meta = metadataOf(header);
 

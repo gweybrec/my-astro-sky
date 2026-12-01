@@ -70,7 +70,7 @@ describe('accept strings', () => {
   });
 
   it('the companion accept string only offers raw extensions', () => {
-    expect(RAW_COMPANION_ACCEPT).toBe('.fit,.fits,.tif,.tiff,.xisf');
+    expect(RAW_COMPANION_ACCEPT).toBe('.fit,.fits,.tif,.tiff,.xisf,.wcs');
   });
 });
 

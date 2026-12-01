@@ -4,6 +4,7 @@
  * method, the results (a file with no usable solution is a result, not an error), the rescale,
  * and the codec calls. The routes that use it are pinned by server-app-network.test.ts.
  */
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { isDomainError } from '@myastrosky/core/domain/errors';
 import { createSolvedImportService } from '@myastrosky/core/services/solved-import';
@@ -149,6 +150,40 @@ describe('solveWcs()', () => {
         'invalid:UNSUPPORTED_FORMAT',
       );
     }
+  });
+
+  it("reads solve-field's .wcs, a solution alone, at the size it was solved at", async () => {
+    const { service, probe } = setup();
+    const bytes = new Uint8Array(
+      readFileSync(new URL('../fixtures/solve-field/M1_CCD_siril.wcs', import.meta.url)),
+    );
+    const r = await service.solveWcs({ fileName: 'M1_CCD_siril.WCS', bytes });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    // NAXIS is 0: the size is IMAGEW × IMAGEH.
+    expect([r.sourceWidth, r.sourceHeight]).toEqual([1049, 754]);
+    expect(r.correspondences.length).toBeGreaterThanOrEqual(3);
+    expect(r.truncated).toBeUndefined();
+    expect(probe).not.toHaveBeenCalled();
+    // Rescaled to the photo shown, like any file.
+    const half = await service.solveWcs({
+      fileName: 'a.wcs',
+      bytes,
+      targetWidth: 524.5,
+      targetHeight: 377,
+    });
+    expect(half.success && half.dimensionWarning).toBeTruthy();
+  });
+
+  it("reads astrometry.net's wcs.fits, also a solution alone, at the size it was solved at", async () => {
+    const { service } = setup();
+    const bytes = new Uint8Array(
+      readFileSync(new URL('../fixtures/astrometry/10796000-wcs.fits', import.meta.url)),
+    );
+    const r = await service.solveWcs({ fileName: 'wcs.fits', bytes });
+    expect(r.success).toBe(true);
+    if (!r.success) return;
+    expect([r.sourceWidth, r.sourceHeight]).toEqual([3840, 2160]);
   });
 
   it('rejects a call without a file', async () => {
@@ -336,7 +371,8 @@ describe('convert()', () => {
   it('rejects a call without a file and an extension that is not FITS or TIFF', async () => {
     const { service } = setup();
     expect(await codeOf(service.convert({ fileName: 'a.fits' } as any))).toBe('invalid:NO_FILE');
-    for (const name of ['a.jpg', 'a.cr2', 'a']) {
+    // A solution alone (.wcs) has no picture to convert.
+    for (const name of ['a.jpg', 'a.cr2', 'a', 'a.wcs']) {
       expect(await codeOf(service.convert({ fileName: name, bytes: fits() }))).toBe(
         'invalid:UNSUPPORTED_FORMAT',
       );

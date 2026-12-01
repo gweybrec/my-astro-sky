@@ -16,8 +16,8 @@ export const ANY_PHOTO_EXT_RE = /\.(jpe?g|png|webp|tiff?|fits?|xisf)$/i;
 export const PHOTO_PICKER_ACCEPT =
   'image/jpeg,image/png,image/webp,image/jpg,.tif,.tiff,.fit,.fits,.xisf';
 
-/** Accept string for the WCS/metadata *companion* file picker (raw formats only). */
-export const RAW_COMPANION_ACCEPT = '.fit,.fits,.tif,.tiff,.xisf';
+/** Accept string for the WCS/metadata *companion* file picker (raw formats, and solve-field's `.wcs` solution). */
+export const RAW_COMPANION_ACCEPT = '.fit,.fits,.tif,.tiff,.xisf,.wcs';
 
 export function isRawAstroFile(name: string): boolean {
   return RAW_ASTRO_EXT_RE.test(name);
