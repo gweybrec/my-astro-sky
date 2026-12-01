@@ -38,6 +38,8 @@ A board titled "… (proposition)" waits for approval; once approved and built, 
 
 `tests/journeys/maps/desktop.mjs` (and `phone.mjs`) list every screen state with the title of its board and its canvas page, and how to reach it in the app (`tests/CLAUDE.md`, Journeys). A new state in a proposal gets its map entry when it is built; a board title used in the map is the one on the canvas.
 
+The desktop canvas's "Écrans de l'application" boards (`DeskApp<State>.dc.html`, 1400 × 900) are captured from the app with `npm run journeys -- desktop --capture`: the app's own markup and classes over `project/desk/app.css` (the app's built stylesheet). A desktop proposal starts from the captured board of its screen.
+
 ## Local copies
 
 The git-ignored `design/` folder holds working copies: `design/mobile/` (phone boards, generators, local server; see its `README.md`) and `design/desktop/` (desktop tools). The canvases are the source: refresh a local copy from the canvas before relying on it.

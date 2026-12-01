@@ -3,6 +3,7 @@
 //   --only <id>        this state and those under it (several: comma-separated; a trailing * matches a prefix)
 //   --headed           shows the Chrome window
 //   --shots            saves a picture of each state in .playwright-mcp/journeys/<map>/ (never committed)
+//   --capture          also writes each state as a mockup board in .playwright-mcp/journeys/<map>/capture/ (implies --shots)
 //   --list             prints the map as a tree, plays nothing
 //   --explore <id>     reaches the state ("-": the app as it opens) and prints what a step can name there
 //   --reuse-build      starts on the last build of the apps (after a change to the map, not to the app)
@@ -27,6 +28,7 @@ import {
   sweepToggles,
 } from './lib/coverage.mjs';
 import { validateMap } from './lib/map.mjs';
+import { captureBoard } from './lib/capture.mjs';
 
 const args = process.argv.slice(2);
 const mapName = args.find((a) => !a.startsWith('--')) ?? 'desktop';
@@ -35,7 +37,9 @@ const option = (name) => {
   return i === -1 ? undefined : args[i + 1];
 };
 const headed = args.includes('--headed');
-const shots = args.includes('--shots');
+// --capture: also writes each state as a mockup board (lib/capture.mjs), compared later with its picture.
+const capture = args.includes('--capture');
+const shots = args.includes('--shots') || capture;
 // --reuse-build: start on the last build of the apps (after a change to the map only, not to the app).
 let reuseBuild = args.includes('--reuse-build');
 
@@ -245,6 +249,14 @@ try {
               // Sheets and pages slide in (Ionic): the picture waits until nothing moves.
               await settle(page);
               await page.screenshot({ path: path.join(shotsDir, `${state.id}.png`) });
+              if (capture)
+                await captureBoard(page, {
+                  dir: path.join(shotsDir, 'capture'),
+                  id: state.id,
+                  title: state.title,
+                  pageId: state.page,
+                  size: page.viewportSize(),
+                });
             }
             // A gesture caught half-way is let go before anything else is touched.
             if ((state.steps ?? []).at(-1)?.hold) await page.mouse.up();
