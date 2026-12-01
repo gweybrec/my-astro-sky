@@ -27,9 +27,7 @@
         <div class="flex flex-col gap-2">
           <div class="font-mono text-[46px] leading-none text-[var(--text-bright)]" aria-live="off">
             {{ info.localTime
-            }}<span class="text-[22px] text-[var(--text-secondary)]"
-              >{{ decimal }}{{ info.tenths }}</span
-            >
+            }}<span class="text-[22px] text-[var(--text-secondary)]">.{{ info.tenths }}</span>
           </div>
           <span class="text-small text-[var(--text-secondary)]">
             {{ t('goto.localTime', { offset: info.utcOffset, zone: info.timeZone }) }}
@@ -178,7 +176,7 @@ import aboutSvg from '../../icons/info.svg?raw';
 
 const props = defineProps<{ observatoryId: string | null }>();
 const emit = defineEmits<{ close: [] }>();
-const { t, lang } = useI18n();
+const { t } = useI18n();
 const store = useObservatoriesStore();
 const clock = usePreciseClockStore();
 
@@ -190,9 +188,6 @@ const showInvertedHelp = ref(false);
 /** The polar scope shows the sky turned by half a turn (kept for every observatory). */
 const inverted = ref(loadScopeInverted());
 watch(inverted, saveScopeInverted);
-
-const numberFormat = computed(() => new Intl.NumberFormat(lang));
-const decimal = computed(() => (numberFormat.value.format(1.5).includes(',') ? ',' : '.'));
 
 const info = computed<GotoInitInfo | null>(() => {
   const o = observatory.value;
@@ -208,12 +203,8 @@ const info = computed<GotoInitInfo | null>(() => {
 const facts = computed(() => {
   const i = info.value;
   if (!i) return [];
-  const nf = (v: number, digits: number) =>
-    new Intl.NumberFormat(lang, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-      useGrouping: false,
-    }).format(v);
+  // Decimals keep a dot in every language, as everywhere in the app.
+  const nf = (v: number, digits: number) => v.toFixed(digits);
   return [
     { key: 'date', label: t('goto.date'), value: i.dateDmy, sub: t('goto.dmy') },
     { key: 'dateUs', label: t('goto.dateUs'), value: i.dateMdy, sub: t('goto.mdy') },
@@ -258,14 +249,14 @@ const star = computed(() => {
 const sourceLine = computed(() => {
   if (clock.mode === 'device') return t('goto.deviceClock');
   if (clock.source === 'device') return clock.failed ? t('goto.failed') : t('goto.waiting');
-  const offset = formatOffset(Math.abs(clock.deviceOffsetMs), decimal.value);
+  const offset = formatOffset(Math.abs(clock.deviceOffsetMs));
   const gap = t(clock.deviceOffsetMs >= 0 ? 'goto.computerAhead' : 'goto.computerBehind', {
     offset: offset.slice(1),
   });
   const u =
     clock.uncertaintyMs === null
       ? ''
-      : ` ${t('goto.uncertainty', { u: formatOffset(clock.uncertaintyMs, decimal.value).slice(1) })}`;
+      : ` ${t('goto.uncertainty', { u: formatOffset(clock.uncertaintyMs).slice(1) })}`;
   const source = clock.source === 'ntp' ? t('goto.sourceNtp') : t('goto.sourceGps');
   return `${source} · ${gap}${u}`;
 });

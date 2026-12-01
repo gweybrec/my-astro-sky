@@ -1414,7 +1414,7 @@ const de: Translations = {
           sensorHeightMm: 'Physische Sensorhöhe, in Millimetern',
           pixelSizeUm: 'Physische Pixelgröße, in Mikrometern',
           magnificationFactor:
-            'Brennweitenmultiplikator — Reducer < 1 (z. B. 0,63×), Barlows > 1 (z. B. 2×)',
+            'Brennweitenmultiplikator — Reducer < 1 (z. B. 0.63×), Barlows > 1 (z. B. 2×)',
           opticalDesign: 'Optisches System, z. B. SCT, Refraktor, Newton',
           mountInterface: 'Okularauszugsgewinde oder Back-Focus-Standard, z. B. M48, 2", T2',
           opticalNotes: 'Weitere relevante Hinweise zu diesem Teleskop',

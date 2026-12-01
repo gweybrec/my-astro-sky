@@ -162,10 +162,13 @@ export function ntpSample(
   };
 }
 
-/** The offset as shown to the user: `+0,42 s`, `−480 ms`, rounded to the precision that means something. */
-export function formatOffset(ms: number, decimalSeparator = ','): string {
+/**
+ * The offset as shown to the user: `+0.42 s`, `−480 ms`, rounded to the precision that means something. Decimals keep a
+ * dot in every language, as everywhere in the app.
+ */
+export function formatOffset(ms: number): string {
   const sign = ms < 0 ? '−' : '+';
   const abs = Math.abs(ms);
   if (abs < 1000) return `${sign}${Math.round(abs)} ms`;
-  return `${sign}${(abs / 1000).toFixed(abs < 10_000 ? 2 : 1).replace('.', decimalSeparator)} s`;
+  return `${sign}${(abs / 1000).toFixed(abs < 10_000 ? 2 : 1)} s`;
 }

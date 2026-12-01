@@ -1413,7 +1413,7 @@ const fr = {
           sensorHeightMm: 'Hauteur physique du capteur, en millimètres',
           pixelSizeUm: "Taille physique d'un pixel, en micromètres",
           magnificationFactor:
-            'Multiplicateur de focale — réducteurs < 1 (ex. 0,63×), barlows > 1 (ex. 2×)',
+            'Multiplicateur de focale — réducteurs < 1 (ex. 0.63×), barlows > 1 (ex. 2×)',
           opticalDesign: 'Architecture optique, ex. SCT, Réfracteur, Newton',
           mountInterface: 'Filetage du porte-oculaire ou standard back-focus, ex. M48, 2", T2',
           opticalNotes: 'Toute autre note pertinente sur ce télescope',

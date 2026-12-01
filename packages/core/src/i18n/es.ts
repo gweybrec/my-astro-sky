@@ -1407,7 +1407,7 @@ const es: Translations = {
           sensorHeightMm: 'Alto físico del sensor, en milímetros',
           pixelSizeUm: 'Tamaño físico de un píxel, en micrómetros',
           magnificationFactor:
-            'Multiplicador de focal — reductores < 1 (p. ej. 0,63×), barlows > 1 (p. ej. 2×)',
+            'Multiplicador de focal — reductores < 1 (p. ej. 0.63×), barlows > 1 (p. ej. 2×)',
           opticalDesign: 'Arquitectura óptica, p. ej. SCT, Refractor, Newtoniano',
           mountInterface: 'Rosca del portaocular o estándar back-focus, p. ej. M48, 2", T2',
           opticalNotes: 'Cualquier otra nota relevante sobre este telescopio',

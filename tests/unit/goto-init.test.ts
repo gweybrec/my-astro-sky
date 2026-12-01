@@ -265,8 +265,8 @@ describe('precise clock', () => {
   it('formats the offset of the device clock', () => {
     expect(formatOffset(420)).toBe('+420 ms');
     expect(formatOffset(-480)).toBe('−480 ms');
-    expect(formatOffset(3215)).toBe('+3,21 s');
-    expect(formatOffset(3215, '.')).toBe('+3.21 s');
-    expect(formatOffset(-12_340)).toBe('−12,3 s');
+    // A dot in every language.
+    expect(formatOffset(3215)).toBe('+3.21 s');
+    expect(formatOffset(-12_340)).toBe('−12.3 s');
   });
 });

@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter, onIonViewDidLeave } from '@ionic/vue';
-import { getLang, t } from '@myastrosky/core/i18n/index';
+import { t } from '@myastrosky/core/i18n/index';
 import { gotoInitInfo, loadScopeInverted, saveScopeInverted } from '@myastrosky/core/goto-init';
 import { formatOffset } from '@myastrosky/core/precise-clock';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
@@ -47,14 +47,8 @@ const mode = computed({
   set: (v) => clock.setMode(v),
 });
 
-const lang = getLang();
-const decimal = new Intl.NumberFormat(lang).format(1.5).includes(',') ? ',' : '.';
-const nf = (v: number, digits: number) =>
-  new Intl.NumberFormat(lang, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-    useGrouping: false,
-  }).format(v);
+// Decimals keep a dot in every language, as everywhere in the app.
+const nf = (v: number, digits: number) => v.toFixed(digits);
 
 const info = computed(() => {
   const o = observatory.value;
@@ -113,12 +107,12 @@ const star = computed(() => {
 const sourceLine = computed(() => {
   if (clock.mode === 'device') return t('goto.deviceClock');
   if (clock.source === 'device') return clock.failed ? t('goto.failed') : t('goto.waiting');
-  const offset = formatOffset(Math.abs(clock.deviceOffsetMs), decimal).slice(1);
+  const offset = formatOffset(Math.abs(clock.deviceOffsetMs)).slice(1);
   const gap = t(clock.deviceOffsetMs >= 0 ? 'goto.phoneAhead' : 'goto.phoneBehind', { offset });
   const u =
     clock.uncertaintyMs === null
       ? ''
-      : ` ${t('goto.uncertainty', { u: formatOffset(clock.uncertaintyMs, decimal).slice(1) })}`;
+      : ` ${t('goto.uncertainty', { u: formatOffset(clock.uncertaintyMs).slice(1) })}`;
   const source = clock.source === 'ntp' ? t('goto.sourceNtp') : t('goto.sourceGps');
   return `${source} · ${gap}${u}`;
 });
@@ -184,8 +178,7 @@ onBeforeUnmount(stop);
         <template v-if="info">
           <div class="goto-clock">
             <div class="goto-clock-time" aria-live="off">
-              {{ info.localTime
-              }}<span class="goto-clock-tenths">{{ decimal }}{{ info.tenths }}</span>
+              {{ info.localTime }}<span class="goto-clock-tenths">.{{ info.tenths }}</span>
             </div>
             <span class="m-secondary">{{
               t('goto.localTime', { offset: info.utcOffset, zone: info.timeZone })
