@@ -207,6 +207,10 @@ novaSolveRouter.post('/api/solve-plate/resume', async (req, res) => {
  *                 submissionId:
  *                   type: integer
  *                   description: The Astrometry.net submission, once the picture is sent (for /api/solve-plate/resume)
+ *                 errorCode:
+ *                   type: string
+ *                   enum: [SOLVE_FAILED, SOLVE_NO_REFERENCE_POINTS, SOLVE_UPLOAD_REFUSED]
+ *                   description: Why a failed solve failed, when that is known (`error` is English, for the logs)
  *       404:
  *         description: Job not found
  *         content:
@@ -299,7 +303,9 @@ novaSolveRouter.get('/api/astrometry/submissions', async (req, res) => {
  *       - multipart/form-data
  *     responses:
  *       200:
- *         description: Submission reused successfully
+ *         description: >
+ *           Submission reused ({ success: true, correspondences }), or not ({ success: false, error, code? }, the code
+ *           being REUSE_JOB_NOT_SOLVED, REUSE_OTHER_IMAGE or REUSE_NO_STARS when the reason is known)
  *       429:
  *         description: Astrometry.net refuses for too many requests (ASTROMETRY_RATE_LIMITED)
  */
@@ -346,7 +352,11 @@ novaSolveRouter.post('/api/astrometry/reuse', upload.single('photo'), async (req
     if (result.success) {
       res.json({ success: true, correspondences: result.correspondences });
     } else {
-      res.json({ success: false, error: result.error });
+      res.json({
+        success: false,
+        error: result.error,
+        ...(result.code ? { code: result.code } : {}),
+      });
     }
   } catch (err: any) {
     sendError(res, err, 'astrometry_reuse_failed');

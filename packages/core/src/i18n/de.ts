@@ -918,6 +918,13 @@ const de: Translations = {
     NO_WCS_DATA: 'Keine WCS-Daten in der Datei gefunden',
     NO_IMAGE_DIMENSIONS: 'Bildabmessungen nicht gefunden',
     NOT_ENOUGH_CATALOG_STARS: 'Nicht genügend Katalogsterne im Feld',
+    REUSE_JOB_NOT_SOLVED:
+      'Dieser astrometry.net-Job hat keine Lösung (noch nicht fertig oder fehlgeschlagen)',
+    REUSE_OTHER_IMAGE: 'Diese Lösung scheint zu einem anderen Bild zu gehören (andere Abmessungen)',
+    REUSE_NO_STARS: 'In dieser Lösung wurden keine Referenzsterne gefunden',
+    SOLVE_FAILED: 'astrometry.net hat dieses Himmelsfeld nicht gefunden',
+    SOLVE_NO_REFERENCE_POINTS: 'Gelöst, aber die Lösung liefert keine brauchbaren Referenzpunkte',
+    SOLVE_UPLOAD_REFUSED: 'astrometry.net hat das Foto abgelehnt',
     MISSING_FILE: 'Datei fehlt',
     ASTROMETRY_NOT_CONFIGURED: 'ASTROMETRY_API_KEY auf dem Server nicht konfiguriert',
     PHOTO_TOO_LARGE: 'Dieses Foto ist zu groß für dieses Gerät (höchstens 200 MB).',

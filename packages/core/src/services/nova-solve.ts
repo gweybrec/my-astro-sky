@@ -123,6 +123,8 @@ interface Job {
   status: NovaJobState;
   correspondences?: NovaCorrespondence[];
   error?: string;
+  /** Why the solve failed, when that is known (a message under `serverErrors`). */
+  errorCode?: NovaJobStatus['errorCode'];
   imageWidth: number;
   imageHeight: number;
   /** The picture sent is a FITS file: its rows count from the bottom. */
@@ -327,6 +329,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
       if (data.status !== 'success') {
         job.status = 'failed';
         job.error = data.errormessage || 'Upload rejected';
+        job.errorCode = 'SOLVE_UPLOAD_REFUSED';
         return localId;
       }
       job.submissionId = data.subid;
@@ -472,11 +475,13 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
           } else {
             job.status = 'failed';
             job.error = 'Calibration obtained but it gives no usable reference points';
+            job.errorCode = 'SOLVE_NO_REFERENCE_POINTS';
           }
           return;
         } else if (jobData.status === 'failure') {
           job.status = 'failed';
           job.error = 'Solving failed';
+          job.errorCode = 'SOLVE_FAILED';
           return;
         }
         // else still solving, continue polling
@@ -626,7 +631,11 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
         await http({ method: 'GET', url: `${API_BASE}/jobs/${jobId}` }),
       );
       if (jobData.status !== 'success') {
-        return { success: false, error: `Job ${jobId} status: ${jobData.status}` };
+        return {
+          success: false,
+          error: `Job ${jobId} status: ${jobData.status}`,
+          code: 'REUSE_JOB_NOT_SOLVED',
+        };
       }
       // The solution is in the pixels of the file astrometry.net solved: a FITS counts its rows from the bottom, as
       // the app draws it, whatever the type of the picture it is reused for (a PNG exported from that FITS shows
@@ -652,6 +661,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
             return {
               success: false,
               error: `Selected astrometry solution appears to be for a different image (solution ${originalWidth}x${originalHeight}, current ${imageWidth}x${imageHeight}).`,
+              code: 'REUSE_OTHER_IMAGE',
             };
           }
 
@@ -684,7 +694,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
       if (correspondences.length >= 3) {
         return { success: true, correspondences, dsoIds: await fetchObjectsInField(jobId) };
       }
-      return { success: false, error: 'No correspondences found' };
+      return { success: false, error: 'No correspondences found', code: 'REUSE_NO_STARS' };
     } catch (err) {
       if (isRateLimited(err)) throw err;
       log?.('astrometry_reuse_failed', err);
@@ -714,6 +724,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
         status: job.status,
         correspondences: job.correspondences,
         error: job.error,
+        ...(job.errorCode ? { errorCode: job.errorCode } : {}),
         dsoIds: job.dsoIds,
         submissionId: job.submissionId,
       };

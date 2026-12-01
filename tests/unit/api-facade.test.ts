@@ -173,6 +173,24 @@ describe('special cases', () => {
     expect(backend.novaSolve.reuse.mock.calls[0][1]).toBe(7);
   });
 
+  it("reuseAstrometrySubmission gives the message of a refusal's code, never the service's English words", async () => {
+    const file = new File(['x'], 'a.jpg');
+    backend.novaSolve.reuse.mockResolvedValueOnce({
+      success: false,
+      error: 'Job 7 status: solving',
+      code: 'REUSE_JOB_NOT_SOLVED',
+    });
+    expect(await api.reuseAstrometrySubmission(file, 7)).toEqual({
+      success: false,
+      error: t('serverErrors.REUSE_JOB_NOT_SOLVED'),
+    });
+    backend.novaSolve.reuse.mockResolvedValueOnce({ success: false, error: 'boom' });
+    expect(await api.reuseAstrometrySubmission(file, 7)).toEqual({
+      success: false,
+      error: t('errors.reuseSubmissionFailed'),
+    });
+  });
+
   it('listAstrometrySubmissions asks for a page, and keeps the code of a refusal for too many requests', async () => {
     backend.novaSolve.listSubmissions.mockResolvedValueOnce({ submissions: [], total: 0 });
     expect(await api.listAstrometrySubmissions(5, 5)).toEqual({ submissions: [], total: 0 });
@@ -195,6 +213,28 @@ describe('special cases', () => {
     expect(await api.pollPlateSolve('j1')).toEqual({ jobId: 'j1', status: 'solving' });
     backend.novaSolve.getJob.mockRejectedValueOnce(fail('notFound', 'gone', 'NO_SUCH_CODE'));
     expect((await thrown(api.pollPlateSolve('j1'))).message).toBe('gone');
+  });
+
+  it("pollPlateSolve gives a failed solve the message of its code, never the service's English words", async () => {
+    backend.novaSolve.getJob.mockResolvedValueOnce({
+      jobId: 'j1',
+      status: 'failed',
+      error: 'Solving failed',
+      errorCode: 'SOLVE_FAILED',
+    });
+    expect(await api.pollPlateSolve('j1')).toEqual({
+      jobId: 'j1',
+      status: 'failed',
+      error: t('serverErrors.SOLVE_FAILED'),
+    });
+    backend.novaSolve.getJob.mockResolvedValueOnce({
+      jobId: 'j1',
+      status: 'failed',
+      error: 'boom',
+    });
+    expect((await api.pollPlateSolve('j1')).error).toBe(t('modal.solveFailed'));
+    backend.novaSolve.getJob.mockResolvedValueOnce({ jobId: 'j1', status: 'solved', error: 'x' });
+    expect((await api.pollPlateSolve('j1')).error).toBe('x');
   });
 
   it('keeps the code of a refused call on the error, for a caller that acts on it', async () => {

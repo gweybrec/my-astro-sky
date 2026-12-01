@@ -918,6 +918,15 @@ const fr = {
     NO_WCS_DATA: 'Aucune donnée WCS trouvée dans le fichier',
     NO_IMAGE_DIMENSIONS: "Dimensions de l'image introuvables",
     NOT_ENOUGH_CATALOG_STARS: "Pas assez d'étoiles du catalogue dans le champ",
+    REUSE_JOB_NOT_SOLVED:
+      "Ce job astrometry.net n'a pas de solution (résolution pas finie ou échouée)",
+    REUSE_OTHER_IMAGE:
+      "Cette solution semble être celle d'une autre image (dimensions différentes)",
+    REUSE_NO_STARS: 'Aucune étoile de référence trouvée dans cette solution',
+    SOLVE_FAILED: "astrometry.net n'a pas trouvé ce champ du ciel",
+    SOLVE_NO_REFERENCE_POINTS:
+      'Résolue, mais la solution ne donne aucun point de référence utilisable',
+    SOLVE_UPLOAD_REFUSED: "astrometry.net a refusé l'envoi de la photo",
     MISSING_FILE: 'Fichier manquant',
     ASTROMETRY_NOT_CONFIGURED: 'ASTROMETRY_API_KEY non configurée sur le serveur',
     PHOTO_TOO_LARGE: 'Cette photo est trop volumineuse pour cet appareil (200 Mo au plus).',

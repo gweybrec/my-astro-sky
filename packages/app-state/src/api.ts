@@ -458,7 +458,13 @@ export async function pictureSize(file: Blob): Promise<{ width: number; height: 
 
 export async function pollPlateSolve(jobId: string): Promise<AstrometrySolveStatus> {
   try {
-    return (await getBackend().novaSolve.getJob(jobId)) as AstrometrySolveStatus;
+    const { errorCode, ...status } = await getBackend().novaSolve.getJob(jobId);
+    if (status.status !== 'failed') return status as AstrometrySolveStatus;
+    // The service's own words are English, for the logs: the user reads the message of its code.
+    return {
+      ...status,
+      error: t(errorCode ? `serverErrors.${errorCode}` : 'modal.solveFailed'),
+    } as AstrometrySolveStatus;
   } catch (err) {
     // A 429 is transient (batch polling briefly exceeded the rate limit). The job is
     // still running, so report it as in-progress and let the caller retry.
@@ -537,7 +543,13 @@ export async function reuseAstrometrySubmission(
   jobId: number,
 ): Promise<PlateSolveResult> {
   try {
-    return (await getBackend().novaSolve.reuse(fileSource(file), jobId)) as PlateSolveResult;
+    const result = await getBackend().novaSolve.reuse(fileSource(file), jobId);
+    if (result.success) return result as PlateSolveResult;
+    // The service's own words are English, for the logs: the user reads the message of its code.
+    return {
+      success: false,
+      error: t(result.code ? `serverErrors.${result.code}` : 'errors.reuseSubmissionFailed'),
+    } as PlateSolveResult;
   } catch (err) {
     return { success: false, error: toUserError(err, 'errors.reuseSubmissionFailed').message };
   }

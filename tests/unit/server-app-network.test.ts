@@ -1301,6 +1301,7 @@ describe('online solving routes (astrometry.net)', () => {
         jobId: r.body.jobId,
         status: 'failed',
         error: 'bad image format',
+        errorCode: 'SOLVE_UPLOAD_REFUSED',
       });
       upstream = json({ status: 'error' });
       const r2 = await post('/api/solve-plate', { name: 'a.png', bytes: png });
@@ -1457,6 +1458,7 @@ describe('online solving routes (astrometry.net)', () => {
         success: false,
         error:
           'Selected astrometry solution appears to be for a different image (solution 3840x2160, current 8x6).',
+        code: 'REUSE_OTHER_IMAGE',
       });
     });
 
@@ -1496,6 +1498,7 @@ describe('online solving routes (astrometry.net)', () => {
       expect(failed.body).toEqual({
         success: false,
         error: 'Job 99 status: failure',
+        code: 'REUSE_JOB_NOT_SOLVED',
       });
       upstream = { reject: 'timeout' };
       const down = await post(

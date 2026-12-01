@@ -379,7 +379,11 @@ describe('the polling of a submitted job', () => {
     });
     const id = await t.service.submit(t.file);
     await t.pump(3);
-    expect(await t.service.getJob(id)).toMatchObject({ status: 'failed', error: 'Solving failed' });
+    expect(await t.service.getJob(id)).toMatchObject({
+      status: 'failed',
+      error: 'Solving failed',
+      errorCode: 'SOLVE_FAILED',
+    });
   });
 
   /** The time the polling waited in all. */
@@ -726,6 +730,19 @@ describe('reuse()', () => {
       success: false,
       error:
         'Selected astrometry solution appears to be for a different image (solution 3840x2160, current 100x100).',
+      code: 'REUSE_OTHER_IMAGE',
+    });
+  });
+
+  it('refuses a job that has no solution (still solving, or failed), with its code', async () => {
+    const t = setup({
+      route: (r) =>
+        r.url === `${API}/jobs/10796000` ? json({ status: 'solving' }) : reply('', 404),
+    });
+    expect(await t.service.reuse(t.file, 10796000)).toEqual({
+      success: false,
+      error: 'Job 10796000 status: solving',
+      code: 'REUSE_JOB_NOT_SOLVED',
     });
   });
 

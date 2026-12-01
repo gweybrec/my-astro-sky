@@ -95,7 +95,10 @@ export interface NovaJobStatus {
   jobId: string;
   status: NovaJobState;
   correspondences?: NovaCorrespondence[];
+  /** Why the solve failed, in English, for the logs; the user reads the message of `errorCode`. */
   error?: string;
+  /** Why the solve failed, when that is known (a message under `serverErrors`). */
+  errorCode?: 'SOLVE_FAILED' | 'SOLVE_NO_REFERENCE_POINTS' | 'SOLVE_UPLOAD_REFUSED';
   /** Normalised ids of the known objects in the field, e.g. `["NGC5457", "M101"]`. */
   dsoIds?: string[];
   /** The astrometry.net submission once the picture is sent; `resume` follows it again after a restart. */
@@ -107,7 +110,10 @@ export interface NovaReuseResult {
   success: boolean;
   correspondences?: NovaCorrespondence[];
   dsoIds?: string[];
+  /** What went wrong, in English, for the logs; the user reads the message of `code`. */
   error?: string;
+  /** Why the solution cannot be reused, when that is known (a message under `serverErrors`). */
+  code?: 'REUSE_JOB_NOT_SOLVED' | 'REUSE_OTHER_IMAGE' | 'REUSE_NO_STARS';
 }
 
 // ─── Solvers installed next to the server ────────────────────────────────────
