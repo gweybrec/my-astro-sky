@@ -297,7 +297,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
       saveBtn.disabled = false;
       cancelBtn.disabled = false;
       resetBtn.disabled = false;
-      saveBtn.textContent = t('dso.edit');
+      saveBtn.textContent = t('dso.save');
     }
   });
 
