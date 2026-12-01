@@ -49,6 +49,7 @@
 
     <DSOInfoPanel
       v-if="viewMode === 'skymap' && selectedDSO"
+      :key="dsoEdits"
       :dso="selectedDSO"
       @recenter="recenterDSO"
       @edit="editDSO"
@@ -104,6 +105,11 @@ const results = ref<UnifiedSearchResult[]>([]);
 const showDropdown = ref(false);
 const selectedStar = ref<StarSearchResult | null>(null);
 const selectedDSO = ref<DSO | null>(null);
+/**
+ * Counts the saves of the DSO editor: the catalogue changes the object in place, unseen by Vue, so the panel is drawn
+ * again (its key) to show the new values.
+ */
+const dsoEdits = ref(0);
 const nearbyStars = ref<Star[]>([]);
 
 let searchDebounce: ReturnType<typeof setTimeout> | null = null;
@@ -287,6 +293,7 @@ function editDSO() {
   openDSOEditModal(dso, () => {
     const refreshed = getDSOById(dso.id);
     if (refreshed) selectedDSO.value = refreshed;
+    dsoEdits.value++;
     canvasStore.skyMap?.render();
   });
 }
