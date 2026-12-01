@@ -11,6 +11,7 @@ import { reportError } from '@myastrosky/core/platform/error-hook';
 import { storage } from '@myastrosky/core/platform/storage';
 import { keepKnownSkies, MY_SKY, rememberedSkiesShown } from '@myastrosky/core/shared-sky-view';
 import type { PoiCategory } from '@myastrosky/core/types';
+import { shownPoiCategory } from '@myastrosky/core/poi';
 import {
   discardSharedSky,
   getSharedSkies,
@@ -64,7 +65,11 @@ export const useSharedSkiesStore = defineStore('sharedSkies', () => {
   /** The categories of the shown skies' points of interest, in the shape the map and the screens resolve them with. */
   const visitPoiCategories = computed<PoiCategory[]>(() =>
     shownSkies.value.flatMap((sky) =>
-      sky.poiCategories.map((c, position) => ({ ...c, id: `${sky.id}:${c.id}`, position })),
+      sky.poiCategories.map((c, position) => ({
+        ...shownPoiCategory(c),
+        id: `${sky.id}:${c.id}`,
+        position,
+      })),
     ),
   );
 

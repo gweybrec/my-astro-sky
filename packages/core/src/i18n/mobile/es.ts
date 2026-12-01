@@ -45,6 +45,7 @@ const es: Translations['mobile'] = {
     solveUnfinished: 'Resolución en curso',
     unfinished: 'En curso',
     offline: 'Sin conexión a internet',
+    noApiKey: 'Clave API no configurada — defínela en Ajustes',
     identifyStars: 'Identificar 3 estrellas',
     identifyStarsSub:
       'Toca 3 estrellas reconocibles y bien repartidas de la foto y luego identifica cada una por nombre o coordenadas AR/Dec.',

@@ -113,7 +113,7 @@ const fallback = computed(() => (photo.value?.inImport ? '/gallery/import' : '/t
 const online = ref(true);
 const keySet = ref(true);
 const unavailableReason = () =>
-  !online.value ? t('mobile.gallery.offline') : !keySet.value ? t('modal.solverNoApiKey') : null;
+  !online.value ? t('mobile.gallery.offline') : !keySet.value ? t('mobile.gallery.noApiKey') : null;
 
 onMounted(async () => {
   shownPendingId.value = id;

@@ -192,7 +192,8 @@ describe('the page "Photo à ajouter"', () => {
     const w = await mountPage(photo.id);
     const online = rowWith(w, 'Résoudre en ligne');
     expect(online.classes()).toContain('mob-row--disabled');
-    expect(online.text()).toContain('Clé API non configurée');
+    // The phone's settings are "Réglages" (the desktop's window is "Paramètres").
+    expect(online.text()).toContain('Clé API non configurée — définissez-la dans Réglages');
     await online.trigger('click');
     await rowWith(w, 'Réutiliser une solution').trigger('click');
     expect(submitPlateSolve).not.toHaveBeenCalled();

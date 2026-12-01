@@ -885,7 +885,7 @@ export class PhotoOverlay extends PhotoLayer {
 
       const radiusLabel = document.createElement('span');
       radiusLabel.className = 'suggest-radius-label';
-      radiusLabel.textContent = 'within';
+      radiusLabel.textContent = t('lightSolve.suggestWithin');
       suggestControls.appendChild(radiusLabel);
 
       const radiusInput = document.createElement('input');
@@ -959,7 +959,7 @@ export class PhotoOverlay extends PhotoLayer {
             starItem.innerHTML = `
               <div class="suggest-item-name">${star.name || `HIP ${star.hip}`}</div>
               <div class="suggest-item-meta">
-                mag ${star.mag.toFixed(1)} — ${distance.toFixed(2)}° from target
+                ${t('lightSolve.suggestStarMeta', { mag: star.mag.toFixed(1), distance: distance.toFixed(2) })}
               </div>
             `;
             starItem.addEventListener('click', () => {

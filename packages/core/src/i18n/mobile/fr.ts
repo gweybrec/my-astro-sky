@@ -43,6 +43,7 @@ const fr = {
     solveUnfinished: 'Résolution en cours',
     unfinished: 'En cours',
     offline: 'Aucune connexion internet',
+    noApiKey: 'Clé API non configurée — définissez-la dans Réglages',
     identifyStars: 'Identifier 3 étoiles',
     identifyStarsSub:
       'Touchez 3 étoiles reconnaissables et bien réparties dans la photo, puis identifiez chacune par son nom ou ses coordonnées RA/Déc.',

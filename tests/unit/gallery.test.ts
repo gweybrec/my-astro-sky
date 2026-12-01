@@ -1134,9 +1134,15 @@ describe('Gallery', () => {
       gallery.loadPhotos(twoPhotos());
       gallery.show();
 
+      // The arrows are named in the user's language.
+      const next = document.querySelector<HTMLButtonElement>('.gallery-carousel-next')!;
+      expect(next.getAttribute('aria-label')).toBe('gallery.carouselNext');
+      expect(document.querySelector('.gallery-carousel-prev')!.getAttribute('title')).toBe(
+        'gallery.carouselPrev',
+      );
       // Advance 19s then click next manually
       vi.advanceTimersByTime(19_000);
-      document.querySelector<HTMLButtonElement>('.gallery-carousel-next')!.click();
+      next.click();
       expect(counterText()).toBe('2 / 2');
 
       // 19s after the click — timer was reset, so should not have auto-advanced yet

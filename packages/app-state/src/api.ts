@@ -59,6 +59,7 @@ import type {
 import type { CustomGearType, GearSetupData } from '@myastrosky/core/domain/gear';
 import type { UploadFields } from '@myastrosky/core/domain/photos';
 import type { SkyRegionData } from '@myastrosky/core/domain/regions';
+import { shownPoiCategory } from '@myastrosky/core/poi';
 import type {
   ObservatoryChanges,
   ObservatoryData,
@@ -763,8 +764,10 @@ export async function deleteAllGearSetupsAPI(): Promise<void> {
 
 // ─── Points of Interest categories ───────────────────────────────────────────
 
+/** The types, the default ones still under their stored English name shown in the user's language. */
 export async function getPoiCategories(): Promise<PoiCategory[]> {
-  return guard('errors.loadPoiCategories', () => getBackend().poiCategories.list());
+  const list = await guard('errors.loadPoiCategories', () => getBackend().poiCategories.list());
+  return list.map(shownPoiCategory);
 }
 
 export async function createPoiCategory(data: {

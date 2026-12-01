@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest';
+import { t } from '@myastrosky/core/i18n/index';
+import fr from '@myastrosky/core/i18n/fr';
 import {
+  shownPoiCategory,
   resolveCategory,
   groupPoisByCategory,
   buildPoiFilterGroups,
@@ -16,6 +19,24 @@ const cats: PoiCategory[] = [
   { id: 'cat-comet', name: 'Comet', color: '#111', position: 0 },
   { id: 'cat-asteroid', name: 'Asteroid', color: '#222', position: 1 },
 ];
+
+// The language is chosen once per page (a change reloads it): the test's own language here.
+describe('shownPoiCategory', () => {
+  it("shows a default type in the user's language while it keeps its stored English name", () => {
+    expect(shownPoiCategory(cats[0])).toEqual({ ...cats[0], name: t('poi.defaultTypes.comet') });
+    expect(shownPoiCategory(cats[1]).name).toBe(t('poi.defaultTypes.asteroid'));
+    const iss = { id: 'cat-iss', name: 'ISS', color: '#333', position: 3 };
+    expect(shownPoiCategory(iss).name).toBe(t('poi.defaultTypes.iss'));
+    expect(fr.poi.defaultTypes).toMatchObject({ comet: 'Comète', asteroid: 'Astéroïde' });
+  });
+
+  it("keeps a renamed default type, and the user's own types, as they are", () => {
+    const renamed = { ...cats[0], name: 'Mes comètes' };
+    expect(shownPoiCategory(renamed)).toBe(renamed);
+    const own = { id: 'cat-x1', name: 'Comet', color: '#444', position: 5 };
+    expect(shownPoiCategory(own)).toBe(own);
+  });
+});
 
 describe('resolveCategory', () => {
   it('returns the matching category', () => {

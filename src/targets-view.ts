@@ -27,7 +27,11 @@ import {
   catalogFilterColor,
 } from '@myastrosky/core/gear-catalog';
 import { sortCustomFirst } from '@myastrosky/core/gear-sort';
-import { CUSTOM_GEAR_FIELDS, buildCustomGearData } from '@myastrosky/core/gear-custom-fields';
+import {
+  CUSTOM_GEAR_FIELDS,
+  buildCustomGearData,
+  gearFieldHint,
+} from '@myastrosky/core/gear-custom-fields';
 import { chooseTelescope } from '@myastrosky/core/setup-gear';
 import type {
   TelescopeData,
@@ -380,7 +384,8 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
       inp.type = isNum ? 'number' : 'text';
       inp.className = isNum ? 'targets-coord-input gear-modal-number-input' : 'targets-coord-input';
       if (field.step) inp.step = field.step;
-      if (field.placeholder) inp.placeholder = field.placeholder;
+      const hint = gearFieldHint(field);
+      if (hint) inp.placeholder = hint;
       input = inp;
     }
     input.id = `custom-gear-${field.key}`;
@@ -1018,8 +1023,11 @@ export function buildGearSectionContent(
       });
     })
     .catch(() => {
-      container.innerHTML =
-        '<div class="targets-form-row" style="color:#e55">Failed to load gear catalog</div>';
+      const row = document.createElement('div');
+      row.className = 'targets-form-row';
+      row.style.color = '#e55';
+      row.textContent = t('errors.loadGearCatalog');
+      container.replaceChildren(row);
     });
 }
 

@@ -746,6 +746,8 @@ const fr = {
       'Impossible de trouver des étoiles de correspondance. Essayez de repositionner la photo.',
   },
   lightSolve: {
+    suggestWithin: 'dans un rayon de',
+    suggestStarMeta: 'mag {mag} — à {distance}° de la cible',
     suggestButton: 'Suggérer des étoiles',
     lookForStar: 'Cherchez {name} (mag {mag}) dans votre photo',
     searchFailed: 'Échec de la recherche dans le catalogue',
@@ -855,6 +857,7 @@ const fr = {
     createCustomGear: "Impossible d'ajouter ce matériel.",
     deleteCustomGear: 'Impossible de supprimer ce matériel.',
     loadGearSetups: 'Impossible de charger les setups.',
+    loadGearCatalog: "Impossible de charger le catalogue d'équipement.",
     createGearSetup: 'Impossible de créer le setup.',
     updateGearSetup: 'Impossible de modifier le setup.',
     deleteGearSetup: 'Impossible de supprimer le setup.',
@@ -1025,6 +1028,13 @@ const fr = {
   },
   poi: {
     uncategorized: 'Sans type',
+    defaultTypes: {
+      comet: 'Comète',
+      asteroid: 'Astéroïde',
+      satellite: 'Satellite',
+      iss: 'ISS',
+      supernova: 'Supernova',
+    },
     editTypes: 'Gérer les types',
     addPoi: "+ Ajouter un point d'intérêt",
     addTitle: 'Ajouter un point d’intérêt',
@@ -1121,6 +1131,8 @@ const fr = {
     added: '{names} ajouté(s) aux points d’intérêt',
   },
   gallery: {
+    carouselPrev: 'Photo précédente',
+    carouselNext: 'Photo suivante',
     editMetadata: 'Modifier les métadonnées',
     saveMetadata: 'Enregistrer',
     cancelEdit: 'Annuler',
@@ -1387,6 +1399,11 @@ const fr = {
         centerNm: 'Longueur d’onde centrale (nm)',
         fwhmNm: 'FWHM (nm)',
         bandpassNm: 'Bande passante (nm)',
+        example: 'ex : {value}',
+        examples: {
+          reducerModel: 'Réducteur de focale 0.63×',
+          reducerType: 'réducteur de focale',
+        },
         help: {
           brand: 'Nom du fabricant, ex. Celestron, Skywatcher',
           model: 'Nom commercial exact du modèle',

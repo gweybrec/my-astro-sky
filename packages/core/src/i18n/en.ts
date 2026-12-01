@@ -738,6 +738,8 @@ const en: Translations = {
     noStarsFound: 'Unable to find matching stars. Try repositioning the photo.',
   },
   lightSolve: {
+    suggestWithin: 'within',
+    suggestStarMeta: 'mag {mag} — {distance}° from target',
     suggestButton: 'Suggest stars',
     lookForStar: 'Look for {name} (mag {mag}) in your photo',
     searchFailed: 'Failed to search catalog',
@@ -845,6 +847,7 @@ const en: Translations = {
     createCustomGear: 'Failed to create custom gear',
     deleteCustomGear: 'Failed to delete custom gear',
     loadGearSetups: 'Failed to load gear setups',
+    loadGearCatalog: 'Failed to load the gear catalog',
     createGearSetup: 'Failed to create gear setup',
     updateGearSetup: 'Failed to update gear setup',
     deleteGearSetup: 'Failed to delete gear setup',
@@ -1011,6 +1014,13 @@ const en: Translations = {
   },
   poi: {
     uncategorized: 'Uncategorized',
+    defaultTypes: {
+      comet: 'Comet',
+      asteroid: 'Asteroid',
+      satellite: 'Satellite',
+      iss: 'ISS',
+      supernova: 'Supernova',
+    },
     editTypes: 'Manage types',
     addPoi: '+ Add point of interest',
     addTitle: 'Add a point of interest',
@@ -1104,6 +1114,8 @@ const en: Translations = {
     added: '{names} added to points of interest',
   },
   gallery: {
+    carouselPrev: 'Previous photo',
+    carouselNext: 'Next photo',
     editMetadata: 'Edit metadata',
     saveMetadata: 'Save',
     cancelEdit: 'Cancel',
@@ -1369,6 +1381,11 @@ const en: Translations = {
         centerNm: 'Centre wavelength (nm)',
         fwhmNm: 'FWHM (nm)',
         bandpassNm: 'Bandpass (nm)',
+        example: 'e.g. {value}',
+        examples: {
+          reducerModel: 'Focal Reducer 0.63×',
+          reducerType: 'focal reducer',
+        },
         help: {
           brand: 'Manufacturer name, e.g. Celestron, Skywatcher',
           model: 'Exact commercial model name',

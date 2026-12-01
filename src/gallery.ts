@@ -568,7 +568,8 @@ export class Gallery {
       const prevBtn = document.createElement('button');
       prevBtn.className = 'gallery-carousel-btn gallery-carousel-prev';
       prevBtn.innerHTML = '&#8249;';
-      prevBtn.title = 'Previous';
+      prevBtn.title = t('gallery.carouselPrev');
+      prevBtn.setAttribute('aria-label', prevBtn.title);
       prevBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         goTo(index - 1);
@@ -578,7 +579,8 @@ export class Gallery {
       const nextBtn = document.createElement('button');
       nextBtn.className = 'gallery-carousel-btn gallery-carousel-next';
       nextBtn.innerHTML = '&#8250;';
-      nextBtn.title = 'Next';
+      nextBtn.title = t('gallery.carouselNext');
+      nextBtn.setAttribute('aria-label', nextBtn.title);
       nextBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         goTo(index + 1);

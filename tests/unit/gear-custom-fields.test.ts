@@ -7,7 +7,9 @@ import {
   buildCustomGearData,
   initialCustomGearValues,
   missingCustomGearFields,
+  gearFieldHint,
 } from '@myastrosky/core/gear-custom-fields';
+import { t } from '@myastrosky/core/i18n/index';
 import fr from '@myastrosky/core/i18n/fr';
 
 beforeEach(() => configureStorage(createMemoryStore()));
@@ -101,5 +103,32 @@ describe('custom gear fields', () => {
 
   it('starts a camera form on OSC', () => {
     expect(initialCustomGearValues('camera').color_type).toBe('OSC');
+  });
+});
+
+describe('gearFieldHint', () => {
+  const field = (kind: keyof typeof CUSTOM_GEAR_FIELDS, key: string) =>
+    CUSTOM_GEAR_FIELDS[kind].find((f) => f.key === key)!;
+
+  it('writes the example after the language\'s "e.g.", a number with a dot in every language', () => {
+    const brand = field('telescope', 'brand');
+    expect(gearFieldHint(brand)).toBe(t('targets.gear.fields.example', { value: 'Celestron' }));
+    const pixel = field('camera', 'pixel_size_um');
+    expect(gearFieldHint(pixel)).toBe(t('targets.gear.fields.example', { value: '6.45' }));
+    expect(fr.targets.gear.fields.example).toBe('ex : {value}');
+  });
+
+  it('translates an example in words, and gives none to a field without an example', () => {
+    expect(gearFieldHint(field('accessory', 'type'))).toBe(
+      t('targets.gear.fields.example', {
+        value: t('targets.gear.fields.examples.reducerType'),
+      }),
+    );
+    expect(gearFieldHint(field('telescope', 'optical_notes'))).toBeUndefined();
+  });
+
+  it('holds no English "e.g." of its own', () => {
+    for (const fields of Object.values(CUSTOM_GEAR_FIELDS))
+      for (const f of fields) expect(f.placeholder ?? '').not.toMatch(/^e\.g\./);
   });
 });

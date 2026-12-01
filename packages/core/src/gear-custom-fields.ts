@@ -8,6 +8,7 @@
  */
 
 import type { CustomGearType } from './gear-catalog';
+import { t } from './i18n';
 
 export interface CustomGearField {
   /** The property of the saved record. */
@@ -18,11 +19,25 @@ export interface CustomGearField {
   /** For `select`: the values and the i18n keys of their labels. */
   options?: { value: string; labelKey: string }[];
   step?: string;
+  /** An example value, the same in every language (a brand, a model, a number): shown by `gearFieldHint`. */
   placeholder?: string;
+  /** An example in words, translated: the i18n key of the example, in place of `placeholder`. */
+  placeholderKey?: string;
   /** Initial value (a `color` or `select` field always submits one). */
   defaultValue?: string;
   /** The phone shows the help behind an "i"; the other fields' help is obvious from the label. */
   phoneInfo?: boolean;
+}
+
+/**
+ * The hint written in a field: its example after the language's "e.g." ("ex : 8.98"; decimals keep a dot in every
+ * language). None for a field without an example.
+ */
+export function gearFieldHint(
+  field: Pick<CustomGearField, 'placeholder' | 'placeholderKey'>,
+): string | undefined {
+  const value = field.placeholderKey ? t(field.placeholderKey) : field.placeholder;
+  return value ? t('targets.gear.fields.example', { value }) : undefined;
 }
 
 export const DEFAULT_FILTER_COLOR = '#2850a0';
@@ -40,15 +55,15 @@ const FILTER_TYPES = [
 
 export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
   telescope: [
-    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'e.g. Celestron' },
-    { key: 'model', name: 'model', type: 'text', required: true, placeholder: 'e.g. C8 SCT' },
+    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'Celestron' },
+    { key: 'model', name: 'model', type: 'text', required: true, placeholder: 'C8 SCT' },
     {
       key: 'aperture_mm',
       name: 'apertureMm',
       type: 'number',
       required: true,
       step: '0.1',
-      placeholder: 'e.g. 203',
+      placeholder: '203',
     },
     {
       key: 'focal_length_mm',
@@ -56,14 +71,14 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: true,
       step: '0.1',
-      placeholder: 'e.g. 2032',
+      placeholder: '2032',
     },
     {
       key: 'optical_design',
       name: 'opticalDesign',
       type: 'text',
       required: false,
-      placeholder: 'e.g. Schmidt-Cassegrain',
+      placeholder: 'Schmidt-Cassegrain',
       phoneInfo: true,
     },
     {
@@ -71,14 +86,14 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       name: 'mountInterface',
       type: 'text',
       required: false,
-      placeholder: 'e.g. M48, 2"',
+      placeholder: 'M48, 2"',
       phoneInfo: true,
     },
     { key: 'optical_notes', name: 'opticalNotes', type: 'text', required: false },
   ],
   camera: [
-    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'e.g. Atik' },
-    { key: 'model', name: 'model', type: 'text', required: true, placeholder: 'e.g. 314L+' },
+    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'Atik' },
+    { key: 'model', name: 'model', type: 'text', required: true, placeholder: '314L+' },
     {
       key: 'color_type',
       name: 'colorType',
@@ -97,7 +112,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: true,
       step: '0.01',
-      placeholder: 'e.g. 8.98',
+      placeholder: '8.98',
     },
     {
       key: 'sensor_height_mm',
@@ -105,7 +120,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: true,
       step: '0.01',
-      placeholder: 'e.g. 6.71',
+      placeholder: '6.71',
     },
     {
       key: 'pixel_size_um',
@@ -113,25 +128,25 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: true,
       step: '0.01',
-      placeholder: 'e.g. 6.45',
+      placeholder: '6.45',
     },
     {
       key: 'sensor',
       name: 'sensor',
       type: 'text',
       required: false,
-      placeholder: 'e.g. Sony ICX285AL',
+      placeholder: 'Sony ICX285AL',
       phoneInfo: true,
     },
   ],
   accessory: [
-    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'e.g. Celestron' },
+    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'Celestron' },
     {
       key: 'model',
       name: 'model',
       type: 'text',
       required: true,
-      placeholder: 'e.g. Focal Reducer 0.63×',
+      placeholderKey: 'targets.gear.fields.examples.reducerModel',
     },
     {
       key: 'magnification_factor',
@@ -139,7 +154,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: true,
       step: '0.01',
-      placeholder: 'e.g. 0.63',
+      placeholder: '0.63',
       phoneInfo: true,
     },
     {
@@ -147,7 +162,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       name: 'accessoryType',
       type: 'text',
       required: false,
-      placeholder: 'e.g. focal reducer',
+      placeholderKey: 'targets.gear.fields.examples.reducerType',
       phoneInfo: true,
     },
     { key: 'notes', name: 'accessoryNotes', type: 'text', required: false },
@@ -156,7 +171,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       name: 'threadInput',
       type: 'text',
       required: false,
-      placeholder: 'e.g. M48',
+      placeholder: 'M48',
       phoneInfo: true,
     },
     {
@@ -164,13 +179,13 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       name: 'threadOutput',
       type: 'text',
       required: false,
-      placeholder: 'e.g. M42',
+      placeholder: 'M42',
       phoneInfo: true,
     },
   ],
   filter: [
-    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'e.g. Antlia' },
-    { key: 'model', name: 'model', type: 'text', required: true, placeholder: 'e.g. ALP-T 5nm' },
+    { key: 'brand', name: 'brand', type: 'text', required: true, placeholder: 'Antlia' },
+    { key: 'model', name: 'model', type: 'text', required: true, placeholder: 'ALP-T 5nm' },
     {
       key: 'color',
       name: 'filterColor',
@@ -193,7 +208,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       name: 'filterSubtype',
       type: 'text',
       required: false,
-      placeholder: 'e.g. Ha+OIII',
+      placeholder: 'Ha+OIII',
       phoneInfo: true,
     },
     {
@@ -214,7 +229,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: false,
       step: '0.1',
-      placeholder: 'e.g. 656.3',
+      placeholder: '656.3',
       phoneInfo: true,
     },
     {
@@ -223,7 +238,7 @@ export const CUSTOM_GEAR_FIELDS: Record<CustomGearType, CustomGearField[]> = {
       type: 'number',
       required: false,
       step: '0.1',
-      placeholder: 'e.g. 5',
+      placeholder: '5',
       phoneInfo: true,
     },
     {

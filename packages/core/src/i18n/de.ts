@@ -745,6 +745,8 @@ const de: Translations = {
       'Keine übereinstimmenden Sterne gefunden. Versuche, das Foto neu zu positionieren.',
   },
   lightSolve: {
+    suggestWithin: 'im Umkreis von',
+    suggestStarMeta: 'Mag. {mag} — {distance}° vom Ziel',
     suggestButton: 'Sterne vorschlagen',
     lookForStar: 'Suche {name} (mag {mag}) in deinem Foto',
     searchFailed: 'Katalogsuche fehlgeschlagen',
@@ -855,6 +857,7 @@ const de: Translations = {
     createCustomGear: 'Die Ausrüstung konnte nicht hinzugefügt werden.',
     deleteCustomGear: 'Die Ausrüstung konnte nicht gelöscht werden.',
     loadGearSetups: 'Die Setups konnten nicht geladen werden.',
+    loadGearCatalog: 'Der Ausrüstungskatalog konnte nicht geladen werden.',
     createGearSetup: 'Das Setup konnte nicht erstellt werden.',
     updateGearSetup: 'Das Setup konnte nicht geändert werden.',
     deleteGearSetup: 'Das Setup konnte nicht gelöscht werden.',
@@ -1026,6 +1029,13 @@ const de: Translations = {
   },
   poi: {
     uncategorized: 'Ohne Typ',
+    defaultTypes: {
+      comet: 'Komet',
+      asteroid: 'Asteroid',
+      satellite: 'Satellit',
+      iss: 'ISS',
+      supernova: 'Supernova',
+    },
     editTypes: 'Typen verwalten',
     addPoi: '+ Interessantes Objekt hinzufügen',
     addTitle: 'Interessantes Objekt hinzufügen',
@@ -1122,6 +1132,8 @@ const de: Translations = {
     added: '{names} zu den Points of Interest hinzugefügt',
   },
   gallery: {
+    carouselPrev: 'Vorheriges Foto',
+    carouselNext: 'Nächstes Foto',
     editMetadata: 'Metadaten bearbeiten',
     saveMetadata: 'Speichern',
     cancelEdit: 'Abbrechen',
@@ -1388,6 +1400,11 @@ const de: Translations = {
         centerNm: 'Zentralwellenlänge (nm)',
         fwhmNm: 'FWHM (nm)',
         bandpassNm: 'Bandbreite (nm)',
+        example: 'z. B. {value}',
+        examples: {
+          reducerModel: 'Brennweitenreduzierer 0.63×',
+          reducerType: 'Brennweitenreduzierer',
+        },
         help: {
           brand: 'Herstellername, z. B. Celestron, Skywatcher',
           model: 'Genaue Handelsbezeichnung des Modells',

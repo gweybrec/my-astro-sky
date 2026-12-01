@@ -45,6 +45,7 @@ const en: Translations['mobile'] = {
     solveUnfinished: 'Solve in progress',
     unfinished: 'In progress',
     offline: 'No internet connection',
+    noApiKey: 'No API key configured — set it in Settings',
     identifyStars: 'Identify 3 stars',
     identifyStarsSub:
       'Tap 3 recognisable, well spread stars in the photo, then identify each one by name or RA/Dec coordinates.',

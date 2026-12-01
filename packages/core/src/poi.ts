@@ -7,6 +7,25 @@ export const UNCATEGORIZED_ID = '__uncategorized__';
 /** Muted token-driven colour for the Uncategorized group / orphan chips. */
 export const UNCATEGORIZED_COLOR = '#888888';
 
+/**
+ * The types a new database starts with (`poi-categories` service), by id, with the English name they are stored under.
+ * The name stays stored in English: it is shown in the user's language until the user renames the type.
+ */
+const DEFAULT_TYPE_NAMES: Readonly<Record<string, string>> = {
+  'cat-comet': 'Comet',
+  'cat-asteroid': 'Asteroid',
+  'cat-satellite': 'Satellite',
+  'cat-iss': 'ISS',
+  'cat-supernova': 'Supernova',
+};
+
+/** A type as it is shown: a default type still under its stored English name takes its name in the user's language. */
+export function shownPoiCategory<T extends Pick<PoiCategory, 'id' | 'name'>>(category: T): T {
+  const stored = DEFAULT_TYPE_NAMES[category.id];
+  if (stored === undefined || category.name !== stored) return category;
+  return { ...category, name: t(`poi.defaultTypes.${category.id.slice('cat-'.length)}`) };
+}
+
 /** The synthetic category shown for POIs whose `categoryId` no longer resolves. */
 export function uncategorizedCategory(): PoiCategory {
   return {

@@ -46,6 +46,7 @@ const de: Translations['mobile'] = {
     solveUnfinished: 'Lösung läuft',
     unfinished: 'Läuft',
     offline: 'Keine Internetverbindung',
+    noApiKey: 'Kein API-Schlüssel konfiguriert — in Einstellungen festlegen',
     identifyStars: '3 Sterne identifizieren',
     identifyStarsSub:
       'Tippen Sie auf 3 erkennbare, gut verteilte Sterne im Foto und identifizieren Sie jeden nach Name oder RA/Dekl.-Koordinaten.',
