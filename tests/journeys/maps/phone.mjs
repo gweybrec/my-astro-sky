@@ -97,6 +97,26 @@ export const states = [
     when: 'au moins un ciel partagé visité',
   },
   {
+    id: 'sky.visit-photo',
+    title: "Ciel, photo d'un ciel visité",
+    page: 'ciels-partages',
+    from: 'sky.display.skies',
+    // The demo's visited sky is a copy of the user's: the same photo is at the centre, the visited one alone shown.
+    steps: [
+      { click: { role: 'checkbox', name: 'Marie Dupont' } },
+      { click: { role: 'checkbox', name: 'Mon ciel' } },
+      { click: 'Fermer' },
+      { settle: true },
+      { click: 'Fermer' },
+      { settle: true },
+      { clickMap: [0.5, 0.5] },
+      { wait: 'Opacité' },
+    ],
+    expect: { hidden: { text: 'Repositionner' } },
+    code: 'apps/mobile/src/pages/sky/SkyPhotoSheet.vue:42',
+    when: 'un ciel visité affiché sans « Mon ciel » : ses photos ne se repositionnent ni ne se modifient',
+  },
+  {
     id: 'sky.frames',
     title: 'Ciel, contours de champ',
     page: 'ciel',
@@ -173,6 +193,21 @@ export const states = [
     steps: [{ click: { text: /Grand Amas d.Hercule/ } }],
     expect: { text: 'Magnitude' },
     code: 'apps/mobile/src/pages/sky/SkyObjectSheet.vue',
+    also: [
+      {
+        from: 'sky.object.edit',
+        steps: [
+          // The French name's field, by its placeholder (its label "Nom en français" is not tied to it).
+          { fill: { label: "Grand Amas d'Hercule", text: 'Amas de la Tiare' } },
+          { click: 'Enregistrer' },
+          { settle: true },
+        ],
+        // The sheet shows the new name.
+        expect: { text: 'Amas de la Tiare' },
+        when: 'après « Enregistrer » de « Objet, modifier »',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'sky.photo',
@@ -211,6 +246,13 @@ export const states = [
     steps: [{ click: 'Repositionner' }],
     expect: { text: 'Mode placement manuel' },
     code: 'apps/mobile/src/pages/sky/SkyPlacement.vue',
+    also: [
+      {
+        from: 'import.photo',
+        steps: [{ click: { text: 'Placer à la main' } }, { settle: true }],
+        when: 'une photo de la liste d’import, deux pages au-dessus des onglets',
+      },
+    ],
   },
   {
     id: 'sky.object.edit',
@@ -538,8 +580,9 @@ export const states = [
     title: "Types de points d'intérêt",
     page: 'photo',
     from: 'photo.poi-add',
-    steps: [{ click: 'Gérer les types' }],
-    expect: { url: '/gallery/poi-types' },
+    // The default types in the user's language (stored in English), in their name fields.
+    steps: [{ click: 'Gérer les types' }, { settle: true }],
+    expect: { field: { label: 'Nom du type Comète', value: 'Comète' } },
     code: 'apps/mobile/src/pages/PoiTypesPage.vue',
   },
   {
@@ -616,6 +659,18 @@ export const states = [
     expect: { text: 'Est-ce le bon fichier ?' },
     code: 'apps/mobile/src/composables/useConfirm.ts (confirmWcsWarnings)',
     when: 'le fichier ne semble pas être celui de la photo (échantillonnage, centre, objet ou télescope)',
+    also: [
+      {
+        from: 'photo.edit',
+        steps: [
+          {
+            files: 'Charger un fichier WCS (fits/tiff)',
+            fixture: 'tests/fixtures/solve-field/M1_CCD_siril.wcs',
+          },
+        ],
+        when: 'la solution seule de solve-field (.wcs)',
+      },
+    ],
   },
   {
     id: 'photo.asteroid.results',
@@ -682,6 +737,18 @@ export const states = [
     steps: [{ click: { text: 'M13_2026-11-28.jpg' } }],
     expect: { text: 'Sur le téléphone' },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue',
+    also: [
+      {
+        from: 'import.photo',
+        steps: [
+          { click: { text: 'Placer à la main' } },
+          { settle: true },
+          { click: 'Annuler' },
+          { settle: true },
+        ],
+        when: '« Annuler » du placement à la main rouvre la page',
+      },
+    ],
   },
   {
     id: 'import.offline',
@@ -699,7 +766,7 @@ export const states = [
     title: 'Photo à ajouter, placée (proposition)',
     page: 'importer',
     from: 'gallery',
-    // From a photo stored "À résoudre": from the import list the map does not open (to check in the app).
+    // From a photo stored "À résoudre".
     steps: [
       { click: 'Orion_a_placer_2026-01-12 : À résoudre' },
       { settle: true },
@@ -711,6 +778,14 @@ export const states = [
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:205, apps/mobile/src/pages/sky/SkyPlacement.vue',
     when: 'placée à la main sur la carte, « Valider » rouvre la page ; enregistrée seulement avec « Enregistrer »',
     changesData: true,
+    // From the import list, two pages above the tabs.
+    also: [
+      {
+        from: 'import.photo',
+        steps: [{ click: { text: 'Placer à la main' } }, { settle: true }, { click: 'Valider' }],
+        when: 'une photo de la liste d’import',
+      },
+    ],
   },
   // Solving online (scenarios whose astrometry.net answers are recorded: running, never finished, failed, refused).
   ...[
@@ -848,6 +923,13 @@ export const states = [
     steps: [{ click: { text: 'Identifier 3 étoiles' } }],
     expect: { url: /^\/gallery\/identify\// },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue',
+    also: [
+      {
+        from: 'import.stars.map',
+        steps: [{ click: 'Annuler' }, { settle: true }],
+        when: '« Annuler » du choix sur la carte rouvre la page',
+      },
+    ],
   },
   {
     id: 'import.stars.search',
@@ -871,6 +953,16 @@ export const states = [
     steps: [{ click: { selector: '.mob-photo-stage' } }, { click: 'RA/Déc' }],
     expect: { text: 'Ascension droite (J2000)' },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:377',
+  },
+  {
+    id: 'import.stars.map',
+    title: 'Identifier les étoiles, choisir sur la carte',
+    page: 'importer',
+    from: 'import.stars',
+    // The map replaces the page, in its mode of choosing a star (no tab bar).
+    steps: [{ click: { selector: '.mob-photo-stage' } }, { click: 'Choisir sur la carte' }],
+    expect: { role: 'region', name: 'Choisir sur la carte' },
+    code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:206, apps/mobile/src/pages/SkyPage.vue',
   },
   {
     id: 'import.same-name',
@@ -1476,8 +1568,6 @@ export const states = [
     ],
     expect: { url },
     code: `apps/mobile/src/pages/${file}.vue`,
-    // The landscape canvas names this proposal "<title>, paysage" (others: "…, paysage (proposition)").
-    ...(title.endsWith('(proposition)') ? { landscapeTitle: `${title}, paysage` } : {}),
   })),
   {
     id: 'settings.shared-skies-entry',
@@ -1583,7 +1673,6 @@ export const states = [
   {
     id: 'obs.edit',
     title: 'Observatoire, modifier (proposition)',
-    landscapeTitle: 'Observatoire, modifier (proposition), paysage',
     page: 'observatoires',
     from: 'settings.observatories',
     steps: [{ click: { text: 'Jardin, Strasbourg' } }],
@@ -1604,7 +1693,6 @@ export const states = [
   {
     id: 'obs.location-ask',
     title: 'Observatoire, demande de position (proposition)',
-    landscapeTitle: 'Observatoire, demande de position (proposition), paysage',
     page: 'observatoires',
     from: 'obs.edit',
     steps: [{ click: 'Utiliser ma position' }],
@@ -1648,7 +1736,6 @@ export const states = [
   {
     id: 'obs.timezone',
     title: 'Observatoire, fuseau horaire (proposition)',
-    landscapeTitle: 'Observatoire, fuseau horaire (proposition), paysage',
     page: 'observatoires',
     from: 'obs.edit',
     steps: [{ click: /^Fuseau horaire/ }],
@@ -1658,7 +1745,6 @@ export const states = [
   {
     id: 'obs.goto',
     title: 'Observatoire, info initialisation goto (proposition)',
-    landscapeTitle: 'Observatoire, info initialisation goto (proposition), paysage',
     page: 'observatoires',
     from: 'settings.observatories',
     steps: [{ click: 'Info initialisation goto' }],
@@ -1668,7 +1754,6 @@ export const states = [
   {
     id: 'obs.goto.end',
     title: 'Observatoire, info initialisation goto, bas de la page (proposition)',
-    landscapeTitle: 'Observatoire, info initialisation goto, bas de la page (proposition), paysage',
     page: 'observatoires',
     from: 'obs.goto',
     // Pointing at the last row scrolls the page down to it.
@@ -1679,7 +1764,6 @@ export const states = [
   {
     id: 'obs.goto.rotated-info',
     title: 'Observatoire, info initialisation goto, vue renversée (proposition)',
-    landscapeTitle: 'Observatoire, info initialisation goto, vue renversée (proposition), paysage',
     page: 'observatoires',
     from: 'obs.goto.end',
     steps: [{ click: 'Informations : Vue renversée, comme dans le viseur polaire' }],

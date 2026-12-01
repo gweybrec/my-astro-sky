@@ -169,7 +169,8 @@ export const states = [
     title: "Bureau, ciel, points d'intérêt",
     page: 'ciel',
     from: 'main',
-    steps: [{ click: /^Points d.intérêt \(\d+\)/ }],
+    // The default types in the user's language (stored in English).
+    steps: [{ click: /^Points d.intérêt \(\d+\)/ }, { wait: 'Comète' }],
     expect: { text: 'Tout sélectionner' },
     code: 'src/components/panels/SkyPoiDropdown.vue',
     when: "grisé quand « Afficher les points d'intérêt » est décoché",
@@ -212,7 +213,8 @@ export const states = [
     page: 'ciel',
     from: 'main',
     steps: [{ click: 'Sud' }],
-    expect: { selector: 'button.hemisphere-btn--active:has-text("Sud")' },
+    // Pressed for screen readers too (aria-pressed).
+    expect: { role: 'button', name: 'Sud', selected: true },
     code: 'src/components/panels/DisplayControlsSection.vue:117',
     when: 'la carte centrée sur le pôle sud céleste',
   },
@@ -222,7 +224,7 @@ export const states = [
     page: 'ciel',
     from: 'main',
     steps: [{ click: 'Fisheye' }],
-    expect: { selector: 'button.hemisphere-btn--active:has-text("Fisheye")' },
+    expect: { role: 'button', name: 'Fisheye', selected: true },
     code: 'src/components/panels/DisplayControlsSection.vue:139',
   },
   {
@@ -320,7 +322,8 @@ export const states = [
     page: 'ciel',
     from: 'sky.local',
     steps: [{ click: button }],
-    expect: { role: 'button', name: button, selected: true },
+    // Pressed for screen readers too, not only drawn so (its `active` class).
+    expect: { selector: `button[aria-pressed="true"][aria-label="${button}"]` },
     code: 'src/components/overlay/SkyTimeControl.vue',
     when,
   })),
@@ -370,11 +373,17 @@ export const states = [
     title: 'Bureau, galerie, photo suivante du carrousel',
     page: 'galerie',
     from: 'gallery',
-    steps: [{ click: 'Next' }],
+    steps: [{ click: 'Photo suivante' }],
     expect: { text: /^2 \/ \d+$/ },
     code: 'src/gallery.ts:600',
-    when: 'les flèches, les touches ← → et toutes les 20 s ; « Previous » / « Next » ne sont pas traduits',
-    also: [{ from: 'gallery', steps: [{ click: 'Previous' }], expect: { text: /^(\d+) \/ \1$/ } }],
+    when: 'les flèches (« Photo précédente » / « Photo suivante »), les touches ← → et toutes les 20 s',
+    also: [
+      {
+        from: 'gallery',
+        steps: [{ click: 'Photo précédente' }],
+        expect: { text: /^(\d+) \/ \1$/ },
+      },
+    ],
   },
   {
     id: 'gallery.skies',
@@ -806,10 +815,12 @@ export const states = [
       { fill: { selector: 'input[placeholder^="ex : NGC2903"] >> nth=-1', text: 'M13' } },
       { click: { selector: '.search-results-dropdown .result-item' } },
       { click: 'Suggérer des étoiles' },
+      { wait: /étoiles brillantes à [\d.,]+° de/ },
     ],
-    expect: { text: /étoiles brillantes à [\d.,]+° de/ },
+    // Each star with its magnitude and its distance to the target, in French.
+    expect: { text: /mag [\d.,]+ — à [\d.,]+° de la cible/ },
     code: 'src/photo-overlay.ts:913',
-    when: '« Suggérer des étoiles » grisé sans objet cible ; « within » et « from target » ne sont pas traduits',
+    when: '« Suggérer des étoiles » grisé sans objet cible',
   },
   {
     id: 'import.manual',
@@ -931,6 +942,19 @@ export const states = [
     steps: [{ click: { near: 'Réutiliser une solution', name: 'Choisir…' } }],
     expect: { text: /Sélectionner une résolution existante/ },
     code: 'src/photo-overlay.ts:354',
+  },
+  {
+    id: 'import.reuse.not-solved',
+    title: 'Bureau, ajouter des photos, solution non réutilisable',
+    page: 'importer',
+    // A job that never finishes (the solve-success answers turn "success" once other states polled them).
+    scenario: 'solve-running',
+    from: 'import.reuse',
+    // The job answers "solving": the refusal, in the user's language.
+    steps: [{ click: { text: /^Job #10796000/ } }],
+    expect: { text: /n'a pas de solution/ },
+    code: 'packages/core/src/services/nova-solve.ts:629, packages/app-state/src/api.ts:535',
+    when: 'le job n’a pas de solution (pas finie ou échouée), ou c’est celle d’une autre image, ou elle ne donne aucune étoile',
   },
   {
     id: 'gallery.to-place',
@@ -1821,6 +1845,34 @@ export const states = [
     code: 'src/metadata-editor.ts:427',
   },
   {
+    id: 'photo.edit.wcs-warnings',
+    title: 'Bureau, photo, est-ce le bon fichier ?',
+    page: 'photo',
+    from: 'photo.edit',
+    // solve-field's solution alone (.wcs), of M1: not the field of the photo.
+    steps: [
+      {
+        files: 'Charger un fichier WCS (fits/tiff)',
+        fixture: 'tests/fixtures/solve-field/M1_CCD_siril.wcs',
+      },
+    ],
+    expect: { text: 'Est-ce le bon fichier ?' },
+    code: 'src/metadata-editor.ts:280, packages/app-state/src/wcs-load-flow.ts',
+    when: 'le fichier ne semble pas être celui de la photo (échantillonnage, centre, objet ou télescope)',
+    also: [
+      {
+        from: 'photo.edit',
+        steps: [
+          {
+            files: 'Charger un fichier WCS (fits/tiff)',
+            fixture: 'tests/fixtures/astrometry/10796000-wcs.fits',
+          },
+        ],
+        when: 'un fichier FITS résolu',
+      },
+    ],
+  },
+  {
     id: 'photo.edit.exposures',
     title: 'Bureau, photo, modifier les infos, ajouter des poses',
     page: 'photo',
@@ -2037,8 +2089,7 @@ export const states = [
       {
         from: 'settings.solvers',
         steps: [
-          // The key's label is not tied to its field: found by the hint written in it.
-          { fill: { label: 'Saisir la clé API…', text: 'journeys-fake-key' } },
+          { fill: { label: 'Clé API astrometry.net', text: 'journeys-fake-key' } },
           { click: 'Enregistrer' },
         ],
         when: 'la clé saisie et enregistrée (sans la vérifier en ligne)',
@@ -2070,8 +2121,7 @@ export const states = [
     page: 'reglages',
     from: 'settings.import',
     // A backup of the demo data itself: every item already exists (identical or same name).
-    // "Choisir un fichier" is a label around a hidden file field, not a button.
-    steps: [{ files: { text: 'Choisir un fichier' }, prepared: 'backup' }],
+    steps: [{ files: { role: 'button', name: 'Choisir un fichier' }, prepared: 'backup' }],
     expect: { role: 'button', name: 'Changer de fichier' },
     code: 'src/components/modals/ImportModal.vue',
     when: 'une sauvegarde .zip (photos) ou .json (infos seules) ; ⚠ sur un élément du même nom (remplacé), Remplacer / Garder les deux pour un setup',
@@ -2561,10 +2611,11 @@ export const states = [
     page: 'equipement',
     from: 'gear.add-telescope',
     steps: [
-      { fill: { label: 'e.g. Celestron', text: 'Atelier' } },
-      { fill: { label: 'e.g. C8 SCT', text: 'Lunette 80' } },
-      { fill: { label: 'e.g. 203', text: '80' } },
-      { fill: { label: 'e.g. 2032', text: '480' } },
+      // The fields by their hints, in French.
+      { fill: { label: 'ex : Celestron', text: 'Atelier' } },
+      { fill: { label: 'ex : C8 SCT', text: 'Lunette 80' } },
+      { fill: { label: 'ex : 203', text: '80' } },
+      { fill: { label: 'ex : 2032', text: '480' } },
       { click: 'Enregistrer' },
     ],
     expect: { text: /Atelier Lunette 80/ },
@@ -2577,11 +2628,8 @@ export const states = [
     title: 'Bureau, setup créé',
     page: 'equipement',
     from: 'gear.setup-new',
-    // The name's label is not tied to its field: found by its place in the window.
     steps: [
-      {
-        fill: { selector: '.modal-form-body input.dialog-input', text: 'Lunette du balcon' },
-      },
+      { fill: { label: /^Nom du setup/, text: 'Lunette du balcon' } },
       { click: 'Enregistrer' },
     ],
     // Back in "Trouver des cibles", the new setup in the list of setups.
@@ -2597,10 +2645,12 @@ export const states = [
     steps: [
       { fill: { label: "Nébuleuse d'Orion", text: 'Grande Nébuleuse d’Orion' } },
       { click: 'Enregistrer' },
+      { wait: 'Modifications enregistrées' },
     ],
-    expect: { text: 'Modifications enregistrées' },
-    code: 'src/dso-editor.ts',
-    when: 'le nouveau nom dans la recherche et sur la carte (le panneau ouvert garde l’ancien) ; « Réinitialiser » revient au catalogue',
+    // The object's open panel shows the new name.
+    expect: { text: 'Grande Nébuleuse d’Orion' },
+    code: 'src/dso-editor.ts, src/components/panels/UnifiedSearch.vue',
+    when: 'le nouveau nom dans le panneau ouvert, la recherche et sur la carte ; « Réinitialiser » revient au catalogue',
     changesData: true,
   },
   ...[
@@ -2608,28 +2658,28 @@ export const states = [
       'camera',
       'Bureau, caméra personnalisée ajoutée',
       [
-        ['e.g. Atik', 'Atelier'],
-        ['e.g. 314L+', 'Cam 533'],
-        ['e.g. 8.98', '11.3'],
-        ['e.g. 6.71', '11.3'],
-        ['e.g. 6.45', '3.76'],
+        ['ex : Atik', 'Atelier'],
+        ['ex : 314L+', 'Cam 533'],
+        ['ex : 8.98', '11.3'],
+        ['ex : 6.71', '11.3'],
+        ['ex : 6.45', '3.76'],
       ],
     ],
     [
       'accessory',
       'Bureau, accessoire personnalisé ajouté',
       [
-        ['e.g. Celestron', 'Atelier'],
-        ['e.g. Focal Reducer 0.63×', 'Réducteur 0.8'],
-        ['e.g. 0.63', '0.8'],
+        ['ex : Celestron', 'Atelier'],
+        ['ex : Réducteur de focale 0.63×', 'Réducteur 0.8'],
+        ['ex : 0.63', '0.8'],
       ],
     ],
     [
       'filter',
       'Bureau, filtre personnalisé ajouté',
       [
-        ['e.g. Antlia', 'Atelier'],
-        ['e.g. ALP-T 5nm', 'Ha 7nm'],
+        ['ex : Antlia', 'Atelier'],
+        ['ex : ALP-T 5nm', 'Ha 7nm'],
       ],
     ],
   ].map(([kind, title, fields]) => ({
