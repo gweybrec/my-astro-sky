@@ -4824,6 +4824,7 @@ export class TargetsView {
         linkBtn.type = 'button';
         const setLinkClass = (): void => {
           linkBtn.className = `${w.snap ? 'btn-icon--active' : 'btn-icon'} obs-window-iconbtn obs-window-link`;
+          linkBtn.setAttribute('aria-pressed', String(!!w.snap));
         };
         setLinkClass();
         linkBtn.title = t('targets.plan.obsWindowSnap');

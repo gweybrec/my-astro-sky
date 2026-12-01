@@ -109,6 +109,7 @@
         <button
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': displayStore.hemisphere === 'north' }"
+          :aria-pressed="displayStore.hemisphere === 'north'"
           :disabled="skyTimeStore.localSkyMode"
           @click="displayStore.setHemisphere('north')"
         >
@@ -117,6 +118,7 @@
         <button
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': displayStore.hemisphere === 'south' }"
+          :aria-pressed="displayStore.hemisphere === 'south'"
           :disabled="skyTimeStore.localSkyMode"
           @click="displayStore.setHemisphere('south')"
         >
@@ -132,6 +134,7 @@
         <button
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': !fisheyeStore.active }"
+          :aria-pressed="!fisheyeStore.active"
           @click="fisheyeStore.setActive(false)"
         >
           {{ t('display.projStereo') }}
@@ -139,6 +142,7 @@
         <button
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': fisheyeStore.active }"
+          :aria-pressed="fisheyeStore.active"
           @click="fisheyeStore.setActive(true)"
         >
           {{ t('display.projFisheye') }}

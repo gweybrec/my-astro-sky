@@ -379,6 +379,10 @@ describe('the shared phone components', () => {
     const f = mount(PhoneField, { props: { label: 'Hauteur', unit: 'm' }, global });
     expect(f.find('label').text()).toBe('Hauteur');
     expect(f.find('.phone-field-unit').text()).toBe('m');
+    // The text box is named by its label (Ionic passes the aria-label on to it), or by its own name when it has one.
+    expect(f.find('input').attributes('aria-label')).toBe('Hauteur');
+    const named = mount(PhoneField, { props: { label: 'Nom', ariaLabel: 'Nom du site' }, global });
+    expect(named.find('input').attributes('aria-label')).toBe('Nom du site');
   });
 
   it('PhoneBusy shows the spinner and its label', () => {

@@ -245,6 +245,15 @@ describe('ImportModal failed items', () => {
 });
 
 describe('ImportModal busy buttons', () => {
+  it('opens the file field from its "Choisir un fichier" button', async () => {
+    api.getPhotos.mockResolvedValue([]);
+    const w = mount(ImportModal);
+    const input = w.find<HTMLInputElement>('input[type="file"]').element;
+    const opened = vi.spyOn(input, 'click').mockImplementation(() => {});
+    await w.find('button.display-controls-btn').trigger('click');
+    expect(opened).toHaveBeenCalledOnce();
+  });
+
   it('shows a spinner beside the label while the chosen file is read', async () => {
     let answer!: (v: unknown) => void;
     api.importPreview.mockReturnValue(new Promise((resolve) => (answer = resolve)));
@@ -256,10 +265,12 @@ describe('ImportModal busy buttons', () => {
       configurable: true,
     });
     await input.trigger('change');
-    const label = w.find('label.display-controls-btn');
-    expect(label.classes()).toContain('btn-busy');
-    expect(label.find('.auto-solve-spinner').exists()).toBe(true);
-    expect(label.text()).toBe('settings.importChooseFile');
+    // A real button (keyboard, screen readers), greyed while the file is read.
+    const choose = w.find('button.display-controls-btn');
+    expect(choose.classes()).toContain('btn-busy');
+    expect(choose.find('.auto-solve-spinner').exists()).toBe(true);
+    expect(choose.text()).toBe('settings.importChooseFile');
+    expect(choose.attributes('disabled')).toBeDefined();
     answer(PREVIEW);
     await flushPromises();
     expect(w.find('.auto-solve-spinner').exists()).toBe(false);

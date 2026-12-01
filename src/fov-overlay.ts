@@ -174,6 +174,9 @@ function buildSetupModal(opts: {
   nameInput.type = 'text';
   nameInput.className = 'dialog-input';
   nameInput.value = opts.initialName ?? '';
+  // The label names its field (screen readers, a click on it).
+  nameInput.id = 'setup-name-input';
+  nameLabelEl.htmlFor = nameInput.id;
 
   const nameError = document.createElement('span');
   nameError.className = 'input-error-msg hidden';

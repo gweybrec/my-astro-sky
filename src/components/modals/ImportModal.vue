@@ -12,21 +12,27 @@
 
       <!-- Step 1: pick a file -->
       <div v-if="phase === 'pick'" class="modal-body modal-form-body--loose">
-        <label
-          class="display-controls-btn self-start"
+        <!-- A button (keyboard, screen readers) that opens the hidden file field; it keeps the label's font (a button
+             does not inherit it). -->
+        <button
+          type="button"
+          class="display-controls-btn self-start [font-family:inherit] [line-height:inherit]"
           :class="{ 'btn-busy': previewBusy }"
           :aria-busy="previewBusy || undefined"
+          :disabled="previewBusy"
+          @click="fileInput?.click()"
         >
           <span v-if="previewBusy" class="auto-solve-spinner" aria-hidden="true"></span
           >{{ t('settings.importChooseFile') }}
-          <input
-            type="file"
-            accept=".zip,.json"
-            class="hidden"
-            :disabled="previewBusy"
-            @change="onFilePicked"
-          />
-        </label>
+        </button>
+        <input
+          ref="fileInput"
+          type="file"
+          accept=".zip,.json"
+          class="hidden"
+          :disabled="previewBusy"
+          @change="onFilePicked"
+        />
         <div class="import-backup-section">
           <div class="import-backup-warning">⚠ {{ t('settings.importBackupWarning') }}</div>
           <button
@@ -345,6 +351,8 @@ import {
 } from '@myastrosky/core/backup-selection';
 
 const emit = defineEmits<{ close: [] }>();
+/** The hidden file field that "Choisir un fichier" opens. */
+const fileInput = ref<HTMLInputElement | null>(null);
 
 const photosStore = usePhotosStore();
 const canvasStore = useCanvasStore();

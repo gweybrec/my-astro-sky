@@ -21,6 +21,8 @@ defineProps<{
 }>();
 const emit = defineEmits<{ commit: [] }>();
 const model = defineModel<string>({ default: '' });
+// The label is tied by `for` to Ionic's element, not to the text box inside it: the box is named by Ionic, which passes
+// the element's aria-label on to it (screen readers, finding the field by its label).
 const id = useId();
 </script>
 
@@ -38,7 +40,7 @@ const id = useId();
         :type="type ?? 'text'"
         :inputmode="inputmode"
         :placeholder="placeholder"
-        :aria-label="ariaLabel"
+        :aria-label="ariaLabel ?? label"
         :disabled="disabled"
         :readonly="readonly"
         @ion-change="emit('commit')"
@@ -53,7 +55,7 @@ const id = useId();
       :type="type ?? 'text'"
       :inputmode="inputmode"
       :placeholder="placeholder"
-      :aria-label="ariaLabel"
+      :aria-label="ariaLabel ?? label"
       :disabled="disabled"
       :readonly="readonly"
       @ion-change="emit('commit')"

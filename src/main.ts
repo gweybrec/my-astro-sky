@@ -36,6 +36,7 @@ import { showErrorToast } from './toast';
 import { getLang, t } from './i18n';
 import { reportRendererError, reportUnknownRendererError } from './error-reporter';
 import { openDSOEditModal } from './dso-editor';
+import { watchDialogs } from './dialog-a11y';
 import { loadTheme, applyTheme } from './theme';
 import { THEME_CHANGED_EVENT } from '@myastrosky/core/theme';
 import { configureBatchKeep, createIndexedDbBatchStore, restoreBatch } from './batch-keep';
@@ -69,6 +70,8 @@ async function init() {
   // Set document language and title
   document.documentElement.lang = getLang();
   document.title = t('app.title');
+  // Every window, as it opens: a dialog named by its title, its ✕ named.
+  watchDialogs();
 
   // Set loading text and button text from translations
   const loadingOverlay = document.getElementById('loading-overlay');

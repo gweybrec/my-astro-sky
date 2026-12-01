@@ -9,10 +9,13 @@
     <div class="settings-section-label">{{ t('settings.astapSection') }}</div>
     <div class="settings-field settings-field--tight">
       <div class="settings-field-label-row">
-        <label class="settings-field-label">{{ t('settings.astapPath') }}</label>
+        <label for="solver-astap-path" class="settings-field-label">{{
+          t('settings.astapPath')
+        }}</label>
         <span class="hints-info-icon" @click.stop="toggleTooltip('astapPath', $event)">ℹ</span>
       </div>
       <input
+        id="solver-astap-path"
         type="text"
         class="settings-field-input"
         v-model="astapPath"
@@ -51,10 +54,13 @@
     <div class="settings-section-label">{{ t('settings.solveFieldSection') }}</div>
     <div class="settings-field settings-field--tight">
       <div class="settings-field-label-row">
-        <label class="settings-field-label">{{ t('settings.solveFieldPath') }}</label>
+        <label for="solver-solve-field-path" class="settings-field-label">{{
+          t('settings.solveFieldPath')
+        }}</label>
         <span class="hints-info-icon" @click.stop="toggleTooltip('sfPath', $event)">ℹ</span>
       </div>
       <input
+        id="solver-solve-field-path"
         type="text"
         class="settings-field-input"
         v-model="sfPath"
@@ -87,10 +93,13 @@
     <!-- ── Astrometry index directory (part of solve-field section) ──────── -->
     <div class="settings-field">
       <div class="settings-field-label-row">
-        <label class="settings-field-label">{{ t('settings.astrometryDataDir') }}</label>
+        <label for="solver-data-dir" class="settings-field-label">{{
+          t('settings.astrometryDataDir')
+        }}</label>
         <span class="hints-info-icon" @click.stop="toggleTooltip('dataDir', $event)">ℹ</span>
       </div>
       <input
+        id="solver-data-dir"
         type="text"
         class="settings-field-input"
         v-model="dataDir"
@@ -125,11 +134,14 @@
     <div class="settings-section-label">{{ t('settings.astrometryNetSection') }}</div>
     <div class="settings-field">
       <div class="settings-field-label-row">
-        <label class="settings-field-label">{{ t('settings.astrometryApiKey') }}</label>
+        <label for="solver-api-key" class="settings-field-label">{{
+          t('settings.astrometryApiKey')
+        }}</label>
         <span class="hints-info-icon" @click.stop="toggleTooltip('apiKey', $event)">ℹ</span>
       </div>
       <div class="settings-field-input-row">
         <input
+          id="solver-api-key"
           type="password"
           class="settings-field-input"
           v-model="apiKey"
@@ -155,10 +167,19 @@
     <div class="settings-section-label">{{ t('settings.concurrencySection') }}</div>
     <div class="settings-field">
       <div class="settings-field-label-row">
-        <label class="settings-field-label">{{ t('settings.maxParallelSolves') }}</label>
+        <label for="solver-max-parallel" class="settings-field-label">{{
+          t('settings.maxParallelSolves')
+        }}</label>
         <span class="hints-info-icon" @click.stop="toggleTooltip('maxParallel', $event)">ℹ</span>
       </div>
-      <input type="number" class="settings-field-input" v-model="maxParallel" min="1" max="20" />
+      <input
+        id="solver-max-parallel"
+        type="number"
+        class="settings-field-input"
+        v-model="maxParallel"
+        min="1"
+        max="20"
+      />
     </div>
 
     <div class="settings-btn-row">
