@@ -1432,9 +1432,11 @@ describe('online solving routes (astrometry.net)', () => {
         { jobId: '10796000' },
       );
       expect(r.status).toBe(200);
-      expect(Object.keys(r.body)).toEqual(['success', 'correspondences']);
+      expect(Object.keys(r.body)).toEqual(['success', 'correspondences', 'dsoIds']);
       expect(r.body.success).toBe(true);
       expect(r.body.correspondences.length).toBeGreaterThanOrEqual(3);
+      // The objects of the field reach the desktop, which adds them to the photo.
+      expect(r.body.dsoIds).toContain('M13');
       expect(recorded.map((x) => `${x.method} ${x.url}`)).toEqual([
         `GET ${API}/jobs/10796000`,
         `GET ${API}/jobs/10796000/info/`,

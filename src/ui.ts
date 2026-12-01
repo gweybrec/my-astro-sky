@@ -42,7 +42,6 @@ import {
   updatePhotoMetadata,
   updatePhotoOrder,
   getPhotos,
-  reuseAstrometrySubmission,
 } from './api';
 import type { ServerSettings, SolverAvailability } from './api';
 import { getSolverAvailability } from './api';

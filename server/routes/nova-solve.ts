@@ -304,7 +304,8 @@ novaSolveRouter.get('/api/astrometry/submissions', async (req, res) => {
  *     responses:
  *       200:
  *         description: >
- *           Submission reused ({ success: true, correspondences }), or not ({ success: false, error, code? }, the code
+ *           Submission reused ({ success: true, correspondences, dsoIds? }: dsoIds, the objects in the field), or not
+ *           ({ success: false, error, code? }, the code
  *           being REUSE_JOB_NOT_SOLVED, REUSE_OTHER_IMAGE or REUSE_NO_STARS when the reason is known)
  *       429:
  *         description: Astrometry.net refuses for too many requests (ASTROMETRY_RATE_LIMITED)
@@ -350,7 +351,12 @@ novaSolveRouter.post('/api/astrometry/reuse', upload.single('photo'), async (req
     }
 
     if (result.success) {
-      res.json({ success: true, correspondences: result.correspondences });
+      // With the objects astrometry.net found in the field, which join the photo's (as on the phone).
+      res.json({
+        success: true,
+        correspondences: result.correspondences,
+        ...(result.dsoIds ? { dsoIds: result.dsoIds } : {}),
+      });
     } else {
       res.json({
         success: false,
