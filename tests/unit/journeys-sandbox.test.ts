@@ -1,5 +1,6 @@
 // The journeys' sandbox: recorded answers, the fake clock and the fake NTP answer, and the scenario files.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { ntpRequest, readNtpReply } from '@myastrosky/core/precise-clock';
@@ -182,6 +183,73 @@ describe('classifyToggleChange (the toggle sweep)', () => {
   });
 });
 
+describe('the fake local solvers', () => {
+  it('answers only programs named journeys-fake-astap / -solve-field', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { isFakeSolver } = await import('../journeys/lib/sandbox.mjs');
+    expect(isFakeSolver('journeys-fake-astap')).toBe(true);
+    expect(isFakeSolver('C:\\tools\\journeys-fake-solve-field.exe')).toBe(true);
+    expect(isFakeSolver('/opt/astap/astap_cli')).toBe(false);
+    expect(isFakeSolver('solve-field')).toBe(false);
+  });
+
+  it('gives a version, and on a solve writes the WCS as input.wcs next to the picture', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { fakeSolverAnswer } = await import('../journeys/lib/sandbox.mjs');
+    expect(fakeSolverAnswer('journeys-fake-solve-field', ['--version'], '').stdout).toMatch(
+      /journeys/,
+    );
+    expect(fakeSolverAnswer('journeys-fake-astap', [], '').stdout).toMatch(/ASTAP/);
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fake-solver-'));
+    try {
+      const wcs = path.join(dir, 'source.wcs');
+      fs.writeFileSync(wcs, 'WCS');
+      const picture = path.join(dir, 'input.jpg');
+      fakeSolverAnswer('journeys-fake-astap', ['-f', picture, '-wcs'], wcs);
+      expect(fs.readFileSync(path.join(dir, 'input.wcs'), 'utf8')).toBe('WCS');
+      fs.rmSync(path.join(dir, 'input.wcs'));
+      fakeSolverAnswer('journeys-fake-solve-field', [picture, '--overwrite'], wcs);
+      expect(fs.existsSync(path.join(dir, 'input.wcs'))).toBe(true);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('createControlCoverage (what counts as explored)', () => {
+  const ctrl = (layer: string, kind: string, name: string) => ({
+    key: `${layer} | ${kind} | ${name}`,
+    layer,
+    kind,
+    name,
+    disabled: false,
+  });
+
+  it('covers fields and zoom buttons by the rule, close buttons once they led back, and nothing else unused', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { createControlCoverage } = await import('../journeys/lib/coverage.mjs');
+    const coverage = createControlCoverage();
+    const field = ctrl('fenêtre « A »', 'input text', 'Nom');
+    const zoom = ctrl('fenêtre « A »', 'button', 'Taille réelle (# %)');
+    const closeOk = ctrl('fenêtre « A »', 'button', 'Annuler');
+    const closeBad = ctrl('fenêtre « B »', 'button', '✕');
+    const save = ctrl('fenêtre « A »', 'button', 'Enregistrer');
+    coverage.see('a', [field, zoom, closeOk, closeBad, save]);
+    coverage.closed(closeOk.key, 'a', null);
+    coverage.closed(closeBad.key, 'b', 'expected …');
+    const { controls } = coverage.summary(() => 1);
+    const byName = Object.fromEntries(controls.map((c: { name: string }) => [c.name, c])) as Record<
+      string,
+      { used: boolean; closeFailure: string | null }
+    >;
+    expect(byName['Nom'].used).toBe(true);
+    expect(byName['Taille réelle (# %)'].used).toBe(true);
+    expect(byName['Annuler'].used).toBe(true);
+    expect(byName['✕']).toMatchObject({ used: false, closeFailure: 'b : expected …' });
+    expect(byName['Enregistrer'].used).toBe(false);
+  });
+});
+
 describe('the journey maps', () => {
   const dir = path.resolve(__dirname, '../journeys/maps');
   const maps = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs'));
@@ -220,6 +288,62 @@ describe('the journey maps', () => {
     expect(problems.join('\n')).toMatch(/c: from "missing" does not exist/);
     expect(problems.join('\n')).toMatch(/c: no expect/);
     expect(problems.join('\n')).toMatch(/d: runsOn electron needs a "why"/);
+  });
+
+  it('plays each phone state sideways too, on its landscape board, unless it has none', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { byId, problems } = (await import('../journeys/lib/map.mjs')).validateMap({
+      app: 'phone',
+      states: [
+        { id: 'a', title: 'Ciel', page: 'ciel', expect: { text: 'a' } },
+        {
+          id: 'b',
+          title: 'Ciel, recherche',
+          page: 'ciel',
+          from: 'a',
+          landscape: false,
+          expect: { text: 'b' },
+        },
+      ],
+    });
+    expect(problems).toEqual([]);
+    expect(byId.get('a~paysage')).toMatchObject({
+      title: 'Ciel, paysage',
+      orientation: 'landscape',
+      landscapeOf: 'a',
+    });
+    expect(byId.has('b~paysage')).toBe(false);
+  });
+
+  it('plays each other path to a state (`also`) as `<id>@<n>`, with the same screen and its own way there', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { validateMap } = await import('../journeys/lib/map.mjs');
+    const { byId, problems } = validateMap({
+      app: 'desktop',
+      states: [
+        { id: 'a', title: 'A', page: 'ciel', expect: { text: 'a' } },
+        { id: 'p', title: 'P', page: 'plans', scenario: 'empty', expect: { text: 'p' } },
+        {
+          id: 'b',
+          title: 'B',
+          page: 'ciel',
+          from: 'a',
+          steps: [{ click: 'B' }],
+          expect: { dialog: 'B' },
+          also: [{ from: 'p', steps: [{ click: 'Autre' }] }, { from: 'missing' }],
+        },
+      ],
+    });
+    const other = byId.get('b@1');
+    expect(other).toMatchObject({
+      of: 'b',
+      from: 'p',
+      steps: [{ click: 'Autre' }],
+      expect: { dialog: 'B' },
+      scenario: 'empty',
+      runsOn: 'chrome',
+    });
+    expect(problems).toEqual(['b: also[1] from "missing" does not exist']);
   });
 });
 

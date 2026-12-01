@@ -1,0 +1,17 @@
+{
+  "description": "astrometry.net refuses the list of the user's submissions (too many requests: HTTP 429 and an HTML page), every time. Read before astrometry-success.json, whose other answers stay.",
+  "rules": [
+    {
+      "name": "astrometry.net my jobs, refused",
+      "method": "POST",
+      "url": "https://nova.astrometry.net/api/myjobs/",
+      "responses": [
+        {
+          "status": 429,
+          "headers": { "content-type": "text/html" },
+          "text": "<html><body><h1>Too Many Requests</h1></body></html>"
+        }
+      ]
+    }
+  ]
+}

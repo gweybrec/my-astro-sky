@@ -4,10 +4,70 @@
 //   - fetch: an address on this machine goes through; any other is answered from the rules file JOURNEY_REPLAY
 //     (see replay.mjs), else refused as if the network were down, and written to the log;
 //   - the precise-clock check (NTP over UDP): answered here with the sandbox's own time (JOURNEY_NTP=offline: no
-//     answer), so nothing leaves the machine.
+//     answer), so nothing leaves the machine;
+//   - the limit of API calls a minute: emptied every second (a run opens hundreds of pages);
+//   - the local solvers: a program named journeys-fake-astap or journeys-fake-solve-field is not started; it answers
+//     its version, and a solve writes the WCS file JOURNEY_FAKE_WCS next to the picture, as the real ones do;
+//   - with JOURNEY_TIMER_SCALE (0.01): the server's waits of a second or more are that much shorter, so that what
+//     takes minutes (following an astrometry.net solve until it gives up) takes seconds.
+import childProcess from 'node:child_process';
 import dgram from 'node:dgram';
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
+import path from 'node:path';
+import util from 'node:util';
 import { loadReplay } from './replay.mjs';
+
+/** True for the path of a fake solver (lib/sandbox.mjs answers it). */
+export const isFakeSolver = (cmd) =>
+  /^journeys-fake-(astap|solve-field)(\.exe)?$/i.test(path.basename(String(cmd)));
+
+/**
+ * What a fake solver answers to `args`: its version (ASTAP run with no argument, solve-field --version), or a solve:
+ * the WCS file `wcs` copied as input.wcs next to the picture (ASTAP: after -f; solve-field: the first argument).
+ */
+export function fakeSolverAnswer(cmd, args, wcs) {
+  const astap = /astap/i.test(path.basename(String(cmd)));
+  if (!astap && args.includes('--version')) return { stdout: '0.97 (journeys)\n', stderr: '' };
+  const picture = astap ? args[args.indexOf('-f') + 1] : args[0];
+  if (!args.length || !picture) return { stdout: 'ASTAP (journeys) 2025.01\n', stderr: '' };
+  if (!wcs) throw new Error('JOURNEY_FAKE_WCS is not set: the fake solver has no answer');
+  fs.copyFileSync(wcs, path.join(path.dirname(picture), 'input.wcs'));
+  return { stdout: 'Solution found (journeys)\n', stderr: '' };
+}
+
+/** `execFile` that answers a fake solver itself and passes anything else to `real`. */
+export function sandboxExecFile(real, wcs) {
+  function execFile(cmd, ...rest) {
+    if (!isFakeSolver(cmd)) return real.call(this, cmd, ...rest);
+    const args = Array.isArray(rest[0]) ? rest[0] : [];
+    const callback = rest.find((r) => typeof r === 'function');
+    const child = new EventEmitter();
+    setImmediate(() => {
+      try {
+        const { stdout, stderr } = fakeSolverAnswer(cmd, args, wcs);
+        callback?.(null, stdout, stderr);
+        child.emit('exit', 0);
+      } catch (err) {
+        callback?.(err, '', String(err.message));
+        child.emit('exit', 1);
+      }
+    });
+    return child;
+  }
+  execFile[util.promisify.custom] = (cmd, args = [], opts) =>
+    isFakeSolver(cmd)
+      ? new Promise((resolve, reject) => {
+          try {
+            resolve(fakeSolverAnswer(cmd, args, wcs));
+          } catch (err) {
+            reject(err);
+          }
+        })
+      : real[util.promisify.custom](cmd, args, opts);
+  return execFile;
+}
 
 const RealDate = Date;
 
@@ -109,4 +169,20 @@ if (process.env.JOURNEY_SANDBOX === '1') {
   const replay = process.env.JOURNEY_REPLAY ? loadReplay(process.env.JOURNEY_REPLAY) : null;
   globalThis.fetch = sandboxFetch(globalThis.fetch.bind(globalThis), replay);
   installNtp(process.env.JOURNEY_NTP !== 'offline');
+  const scale = Number(process.env.JOURNEY_TIMER_SCALE);
+  if (scale > 0 && scale < 1) {
+    // Long waits only (polling delays, budgets): the short ones (a few ms of an answer) stay as they are.
+    const realSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...rest) =>
+      realSetTimeout(fn, ms >= 1000 ? Math.max(10, ms * scale) : ms, ...rest);
+  }
+  // The server imports `execFile` by name: the module's own export is replaced, then synced to its named export.
+  childProcess.execFile = sandboxExecFile(childProcess.execFile, process.env.JOURNEY_FAKE_WCS);
+  syncBuiltinESMExports();
+  // No limit of calls a minute: a run opens hundreds of fresh pages from one address. The server's own limiter is
+  // emptied each second (the module the server has loaded: imported once it runs, the same instance).
+  const limiter = new URL('../../../server/routes/shared.ts', import.meta.url).href;
+  setInterval(() => {
+    import(limiter).then((m) => m.rateLimits.clear()).catch(() => {});
+  }, 1000).unref();
 }

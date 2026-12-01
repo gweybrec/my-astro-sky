@@ -12,19 +12,6 @@ export const PHONE_SIZES = {
   landscape: { width: 915, height: 412 },
 };
 
-// The server answers 429 beyond 300 API calls a minute from one address (server/routes/shared.ts, API_LIMIT; not
-// in Electron). Each fresh page makes a dozen calls, so pages are opened only while the last minute has room.
-const API_ROOM = 220;
-const apiCalls = [];
-async function waitForApiRoom() {
-  for (;;) {
-    const since = Date.now() - 60_000;
-    while (apiCalls.length && apiCalls[0] < since) apiCalls.shift();
-    if (apiCalls.length < API_ROOM) return;
-    await new Promise((resolve) => setTimeout(resolve, apiCalls[0] - since + 50));
-  }
-}
-
 /** Starts Chrome (BROWSER_CHANNEL, default "chrome"); `headed` shows its window. */
 export async function launchBrowser({ headed = false } = {}) {
   let chromium;
@@ -49,12 +36,23 @@ export async function launchBrowser({ headed = false } = {}) {
 export async function openPage(
   browser,
   run,
-  { url, size = DESKTOP_SIZE, storage = {}, phone = false, coverage = false } = {},
+  {
+    url,
+    size = DESKTOP_SIZE,
+    storage = {},
+    phone = false,
+    coverage = false,
+    geolocation,
+    offline = false,
+  } = {},
 ) {
+  // `geolocation`: { latitude, longitude } the browser gives when the page asks (permission granted); without it the
+  // page's request is refused, as when the user says no.
   const context = await browser.newContext({
     viewport: size,
     deviceScaleFactor: 1,
     locale: 'fr-FR',
+    ...(geolocation ? { geolocation, permissions: ['geolocation'] } : {}),
   });
   const own = [
     new URL(run.apiUrl).origin,
@@ -87,11 +85,14 @@ export async function openPage(
     },
     { entries, phone },
   );
-  await waitForApiRoom();
+  // `offline`: the page is told there is no connection (navigator.onLine), as on a phone with none; its own server
+  // still answers, the outside ones never do here anyway.
+  if (offline)
+    await context.addInitScript(() =>
+      Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }),
+    );
+  // The test server has no limit of calls a minute (lib/sandbox.mjs): pages open one after the other.
   const page = await context.newPage();
-  page.on('request', (req) => {
-    if (own.some((o) => req.url().startsWith(`${o}/api/`))) apiCalls.push(Date.now());
-  });
   // Calls to the scenario's own server that failed: they explain a state reached without its data.
   const serverFailures = [];
   page.on('response', (res) => {

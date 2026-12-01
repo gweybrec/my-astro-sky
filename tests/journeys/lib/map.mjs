@@ -14,7 +14,16 @@
 //   changesData true when reaching it changes the data (the scenario is reset after it)
 //   runsOn      'chrome' (default), 'electron' or 'device': where it can be checked; with `why` when not Chrome
 //   orientation (phone) 'portrait' (default) or 'landscape'
-//   storage     localStorage entries this state needs, added to the scenario's
+//   landscape   (phone) false when the state has no landscape board; otherwise it is also played sideways as
+//               `<id>~paysage`, titled "<title>, paysage" (the landscape canvas's board; "X, paysage (proposition)"
+//               for a proposal)
+//   landscapeTitle (phone) the landscape board's title when it is not made that way
+//   storage     localStorage entries this state and those under it need, added to the scenario's; or a function
+//               of the scenario's seeded ids returning them
+//   geolocation { latitude, longitude } the browser gives when asked (else the page's request is refused)
+//   offline     true: the page is told there is no connection (navigator.onLine), for this state and those under it
+//   also        other paths to the same screen: [{ from, steps, when? }], each played and checked like the state (id
+//               `<id>@<n>`, `of: <id>`), with no picture or board of its own
 export const PAGES = [
   'fenetre-principale',
   'ciel',
@@ -42,8 +51,47 @@ export function validateMap(map) {
   }
   const titles = new Set();
   const states = (map.states ?? []).map((s) => ({ ...s }));
+  // Each other path to a state (`also`) is played as a state of its own, `<id>@<n>`, with `of` naming the state: same
+  // screen, same expectation and board, another way there.
+  for (const s of [...states]) {
+    (s.also ?? []).forEach((p, i) => {
+      if (!p.from || !byId.has(p.from))
+        problems.push(`${s.id}: also[${i}] from "${p.from}" does not exist`);
+      const {
+        also: _also,
+        id: _id,
+        from: _from,
+        steps: _steps,
+        scenario: _scenario,
+        ...shared
+      } = s;
+      states.push({ ...shared, ...p, id: `${s.id}@${i + 1}`, of: s.id });
+    });
+  }
+  // Phone: each state is also played held sideways, `<id>~paysage`, on its landscape board (the portrait board's title
+  // + ", paysage", before a closing " (proposition)"; or `landscapeTitle`), unless `landscape: false` (no landscape
+  // board). Its path is the portrait one, played sideways.
+  const sideways = (title) =>
+    title.endsWith(' (proposition)')
+      ? title.replace(/ \(proposition\)$/, ', paysage (proposition)')
+      : `${title}, paysage`;
+  if (map.app === 'phone') {
+    for (const s of [...states]) {
+      if (s.of || s.landscape === false || s.orientation === 'landscape') continue;
+      states.push({
+        ...s,
+        also: undefined,
+        id: `${s.id}~paysage`,
+        title: s.landscapeTitle ?? (s.title ? sideways(s.title) : s.title),
+        orientation: 'landscape',
+        landscapeOf: s.id,
+      });
+    }
+  }
   const resolved = new Map(states.map((s) => [s.id, s]));
   for (const s of states) {
+    s.runsOn ??= 'chrome';
+    if (s.of) continue;
     if (!s.title) problems.push(`${s.id}: no title`);
     else if (titles.has(s.title)) problems.push(`${s.id}: the title "${s.title}" is used twice`);
     titles.add(s.title);

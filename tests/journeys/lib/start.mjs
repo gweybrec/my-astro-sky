@@ -140,6 +140,10 @@ export async function startScenario(
           JOURNEY_CLOCK: scenario.clock ?? '',
           JOURNEY_REPLAY: replay.join(path.delimiter),
           JOURNEY_NTP: scenario.ntp ?? 'answer',
+          // A scenario's `timerScale` (0.01): the server's long waits made that much shorter.
+          JOURNEY_TIMER_SCALE: String(scenario.timerScale ?? ''),
+          // What the fake local solvers answer (a scenario sets their path: journeys-fake-astap / -solve-field).
+          JOURNEY_FAKE_WCS: path.join(repo, 'tests/fixtures/solve-field/M1_CCD_siril.wcs'),
         },
       });
       handles.push(server);
@@ -172,7 +176,8 @@ export async function startScenario(
     }
 
     log('seeding the data…');
-    const seeded = (await scenario.seed({ base: apiUrl })) ?? {};
+    // `dir`: where a scenario writes the files a step gives to the page (a backup, a shared sky); deleted at stop.
+    const seeded = (await scenario.seed({ base: apiUrl, dir: tmp })) ?? {};
     const run = {
       scenario: name,
       description: scenario.description,
@@ -182,6 +187,7 @@ export async function startScenario(
       apiUrl,
       ids: seeded.ids ?? {},
       storage: seeded.storage ?? {},
+      files: seeded.files ?? {},
       serverOutput: () => server.output,
       stop,
       /** Starts the server again on new data and seeds it again (after a journey changed the data). */
@@ -189,9 +195,10 @@ export async function startScenario(
         killTree(server);
         handles.splice(handles.indexOf(server), 1);
         await startServer();
-        const again = (await scenario.seed({ base: apiUrl })) ?? {};
+        const again = (await scenario.seed({ base: apiUrl, dir: tmp })) ?? {};
         run.ids = again.ids ?? {};
         run.storage = again.storage ?? {};
+        run.files = again.files ?? {};
       },
     };
     return run;

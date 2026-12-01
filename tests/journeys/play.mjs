@@ -7,6 +7,7 @@
 //   --explore <id>     reaches the state ("-": the app as it opens) and prints what a step can name there
 //   --reuse-build      starts on the last build of the apps (after a change to the map, not to the app)
 //   --coverage         measures what the run did not explore even with --only (always on a whole run); --no-coverage
+//   --portrait         (phone) leaves out the states held sideways (`<id>~paysage`)
 // Each state is reached from a fresh page of its scenario by playing the steps of the states above it, then its own,
 // checking each expectation on the way. A state that changes the data (`changesData`) is played last and the scenario
 // is reset after it. States marked `runsOn: 'electron' | 'device'` are not played: they are listed at the end, with
@@ -16,12 +17,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launchBrowser, openPage, PHONE_SIZES } from './lib/browser.mjs';
 import { SetupError } from './lib/launch.mjs';
-import { checkExpect, playStep } from './lib/steps.mjs';
+import { checkExpect, playStep, settle } from './lib/steps.mjs';
 import { BUILD_DIR, repo, startScenario } from './lib/start.mjs';
 import {
   codeNotRun,
   createCodeCoverage,
   createControlCoverage,
+  sweepClose,
   sweepToggles,
 } from './lib/coverage.mjs';
 import { validateMap } from './lib/map.mjs';
@@ -55,6 +57,16 @@ const chain = (state) => {
   return list;
 };
 
+// The browser storage a state needs: its own and that of the states above it (a state's `storage` may be a function
+// of the scenario's seeded ids, for an entry that names one: the phone's chosen observatory).
+const storageOf = (state, run) =>
+  Object.assign(
+    {},
+    ...chain(state).map((c) =>
+      typeof c.storage === 'function' ? c.storage(run.ids) : (c.storage ?? {}),
+    ),
+  );
+
 if (args.includes('--list')) {
   const print = (parent, depth) => {
     for (const s of states.filter((x) => (x.from ?? null) === parent)) {
@@ -81,10 +93,16 @@ if (explore) {
   });
   const browser = await launchBrowser({ headed });
   try {
-    const { page } = await openPage(browser, run, { phone: map.app === 'phone' });
+    const { page } = await openPage(browser, run, {
+      phone: map.app === 'phone',
+      size: map.app === 'phone' ? PHONE_SIZES[target?.orientation ?? 'portrait'] : undefined,
+      storage: target ? storageOf(target, run) : undefined,
+      geolocation: target?.geolocation,
+      offline: target ? chain(target).some((c) => c.offline) : false,
+    });
     if (map.ready) await checkExpect(page, map.ready, { timeout: 30_000 });
     for (const step of target ? chain(target) : []) {
-      for (const s of step.steps ?? []) await playStep(page, s);
+      for (const s of step.steps ?? []) await playStep(page, s, { prepared: run.files });
       await checkExpect(page, step.expect);
     }
     await page.waitForTimeout(800);
@@ -93,8 +111,9 @@ if (explore) {
     await page.screenshot({ path: shot });
     const found = await page.evaluate(() => {
       const out = [];
+      // The phone's Ionic elements are named by their host (their own parts are in a shadow root).
       const sel =
-        'button, [role=button], a[href], input, select, textarea, [role=tab], [role=menuitem], [role=option], h1, h2, h3, label';
+        'button, [role=button], a[href], input, select, textarea, [role=tab], [role=menuitem], [role=option], h1, h2, h3, label, ion-button, ion-tab-button, ion-item[button], ion-segment-button, ion-toggle, ion-checkbox, ion-radio, ion-select, ion-searchbar, ion-chip, ion-title, ion-back-button';
       for (const el of document.querySelectorAll(sel)) {
         const r = el.getBoundingClientRect();
         if (
@@ -113,6 +132,12 @@ if (explore) {
         if (text) parts.push(`"${text}"`);
         for (const a of ['aria-label', 'title', 'placeholder'])
           if (el.getAttribute(a)) parts.push(`${a}="${el.getAttribute(a)}"`);
+        // An Ionic host hands its aria-label to the native control in its shadow root.
+        const inner = el.shadowRoot?.querySelector('[aria-label]');
+        if (inner && !el.getAttribute('aria-label'))
+          parts.push(`aria-label="${inner.getAttribute('aria-label')}"`);
+        if (el.getAttribute('aria-pressed'))
+          parts.push(`pressed=${el.getAttribute('aria-pressed')}`);
         if (el.disabled || el.getAttribute('aria-disabled') === 'true') parts.push('(disabled)');
         out.push(parts.join(' '));
       }
@@ -131,13 +156,19 @@ let selected = states;
 const only = option('--only');
 if (only) {
   const wanted = only.split(',');
+  // A state's other paths (`also`) come with it.
   const matches = (s) =>
     chain(s).some((c) =>
-      wanted.some((w) => (w.endsWith('*') ? c.id.startsWith(w.slice(0, -1)) : c.id === w)),
+      [c.id, c.of, c.landscapeOf].some(
+        (id) =>
+          id && wanted.some((w) => (w.endsWith('*') ? id.startsWith(w.slice(0, -1)) : id === w)),
+      ),
     );
   selected = states.filter(matches);
 }
 
+// --portrait (phone): leaves out the states played sideways, while building the map.
+if (args.includes('--portrait')) selected = selected.filter((s) => !s.landscapeOf);
 const playable = selected.filter((s) => s.runsOn === 'chrome');
 const elsewhere = selected.filter((s) => s.runsOn !== 'chrome');
 const byScenario = new Map();
@@ -178,7 +209,9 @@ try {
           const { page, context, serverFailures } = await openPage(browser, run, {
             phone,
             size,
-            storage: state.storage,
+            storage: storageOf(state, run),
+            geolocation: state.geolocation,
+            offline: chain(state).some((c) => c.offline),
             coverage: Boolean(codeCoverage),
           });
           const errors = [];
@@ -189,27 +222,52 @@ try {
             if (map.ready) await checkExpect(page, map.ready, { timeout: 30_000 });
             for (const step of chain(state)) {
               for (const s of step.steps ?? [])
-                await playStep(page, s, { onUse: (key) => usedHere.push(key) });
+                await playStep(page, s, {
+                  onUse: (key) => usedHere.push(key),
+                  prepared: run.files,
+                });
               await checkExpect(page, step.expect);
             }
             // The controls this state shows; the ones its steps used count only once the state is reached.
             if (controlCoverage) {
               controlCoverage.see(
-                state.id,
+                state.of ?? state.id,
                 await page.evaluate(() => window.__journeys?.controls() ?? []),
               );
               for (const key of usedHere) controlCoverage.use(key);
             }
-            if (shots) {
-              // Out of the way of the tooltips that follow the mouse, unless the state is a hover.
+            // Another path to a state (`also`) shows the same screen: no picture of its own.
+            if (shots && !state.of) {
+              // Out of the way of the tooltips that follow the mouse, unless the state is a hover or a gesture held.
               const last = (state.steps ?? []).at(-1) ?? {};
-              if (last.hover === undefined && !last.hoverMap) await page.mouse.move(1, 1);
+              if (last.hover === undefined && !last.hoverMap && !last.hold)
+                await page.mouse.move(1, 1);
+              // Sheets and pages slide in (Ionic): the picture waits until nothing moves.
+              await settle(page);
               await page.screenshot({ path: path.join(shotsDir, `${state.id}.png`) });
             }
+            // A gesture caught half-way is let go before anything else is touched.
+            if ((state.steps ?? []).at(-1)?.hold) await page.mouse.up();
             // After the picture: the toggles of this state, tried once each over the run. A state that changes the
             // data is left alone, its toggles would act on data the next states do not expect.
-            if (controlCoverage && !chain(state).some((c) => c.changesData))
+            if (controlCoverage && !chain(state).some((c) => c.changesData)) {
               await sweepToggles(page, controlCoverage, state.id).catch(() => {});
+              // Last on the page: one close button, which must lead back to a screen on the way here (the one just
+              // before, or further back when it closes a whole window: "Annuler" of a dialog's sub-state).
+              const before = chain(state).slice(0, -1).reverse();
+              if (before.length)
+                await sweepClose(page, controlCoverage, state.of ?? state.id, async () => {
+                  let last;
+                  for (const [i, s] of before.entries()) {
+                    try {
+                      return await checkExpect(page, s.expect, { timeout: i ? 1_000 : 4_000 });
+                    } catch (err) {
+                      last ??= err;
+                    }
+                  }
+                  throw last;
+                }).catch(() => {});
+            }
           } catch (err) {
             failure = err.message;
             if (serverFailures.length)
@@ -230,7 +288,8 @@ try {
         if (error && !chain(state).some((c) => c.changesData)) {
           const second = await attempt();
           if (!second.failure) {
-            unsteady = true;
+            // Why the first try failed: what to make deterministic.
+            unsteady = error;
             error = null;
             pageErrors = second.errors;
           }
@@ -238,7 +297,7 @@ try {
         const seconds = ((Date.now() - started) / 1000).toFixed(1);
         results.push({ state, error, pageErrors, unsteady });
         const mark = error ? '✗' : unsteady ? '~' : '✓';
-        const note = unsteady ? ' passed on the 2nd try' : '';
+        const note = unsteady ? ` passed on the 2nd try; 1st: ${unsteady}` : '';
         console.log(`${mark} ${state.id} (${seconds} s)${note}${error ? `\n    ${error}` : ''}`);
         for (const e of pageErrors) console.log(`    page error: ${e}`);
         if (chain(state).some((c) => c.changesData)) await run.reset();

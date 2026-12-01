@@ -1,0 +1,29 @@
+{
+  "description": "The relief: elevation tiles made here (a slope rising southwards, from 140 m) and one named peak from Overpass. Nothing is fetched, so no position leaves the machine.",
+  "rules": [
+    {
+      "name": "AWS Terrarium elevation tile",
+      "method": "GET",
+      "url": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/",
+      "responses": [{ "terrarium": { "elevationM": 140, "slopeM": 600 } }]
+    },
+    {
+      "name": "Overpass peaks",
+      "urlRegex": "^https://overpass",
+      "responses": [
+        {
+          "json": {
+            "elements": [
+              {
+                "type": "node",
+                "lat": 48.47,
+                "lon": 7.75,
+                "tags": { "natural": "peak", "name": "Mont des Journées", "ele": "980" }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

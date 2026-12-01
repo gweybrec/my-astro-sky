@@ -101,7 +101,11 @@ const unexploredList = (id) => {
     .sort((a, b) => a.layer.localeCompare(b.layer) || a.name.localeCompare(b.name))
     .map(
       (c) =>
-        `<li><span class="layer">${esc(c.layer)}</span> ${esc(c.kind)} « ${esc(c.name)} »</li>`,
+        `<li><span class="layer">${esc(c.layer)}</span> ${esc(c.kind)} « ${esc(c.name)} »${
+          c.closeFailure
+            ? ` <b class="bad">ne ramène pas à l’écran d’avant (${esc(c.closeFailure)})</b>`
+            : ''
+        }</li>`,
     )
     .join('');
   return (
@@ -134,13 +138,22 @@ const codeSection = () => {
 <table><tr><th>Fichier</th><th>Lignes exécutées</th><th>Lignes jamais exécutées</th></tr>${rows}</table></details>`;
 };
 const sections = PAGES.map((page) => {
-  const list = states.filter((s) => s.page === page);
+  const list = states.filter((s) => s.page === page && !s.of);
   if (!list.length) return '';
+  const pathOf = (s) =>
+    chain(s)
+      .flatMap((c) => c.steps ?? [])
+      .map(words);
   const items = list
     .map((s) => {
-      const steps = chain(s)
-        .flatMap((c) => c.steps ?? [])
-        .map(words);
+      const steps = pathOf(s);
+      const others = states
+        .filter((o) => o.of === s.id)
+        .map(
+          (o) =>
+            `<p><b>Aussi :</b> ${esc(pathOf(o).join(' → '))}${o.when && o.when !== s.when ? ` (${esc(o.when)})` : ''}</p>`,
+        )
+        .join('');
       const shot = fs.existsSync(path.join(dir, `${s.id}.png`))
         ? `<img src="${esc(s.id)}.png" loading="lazy" alt="">`
         : fs.existsSync(path.join(dir, `${s.id}.FAILED.png`))
@@ -150,6 +163,7 @@ const sections = PAGES.map((page) => {
   <h3>${esc(s.title)}</h3>
   <p class="id">${esc(s.id)} · scénario ${esc(s.scenario)}${s.runsOn !== 'chrome' ? ` · ${esc(s.runsOn)}` : ''}</p>
   <p><b>Chemin :</b> ${steps.length ? esc(steps.join(' → ')) : 'à l’ouverture de l’application'}</p>
+  ${others}
   ${s.when ? `<p><b>Quand :</b> ${esc(s.when)}</p>` : ''}
   ${s.why ? `<p><b>Pourquoi hors de Chrome :</b> ${esc(s.why)}</p>` : ''}
   ${s.code ? `<p class="code">${esc(s.code)}</p>` : ''}
@@ -175,7 +189,7 @@ img{max-width:100%;border:1px solid #ccc;border-radius:4px;margin-top:8px}.faile
 table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:3px 6px;text-align:left;vertical-align:top}
 </style></head><body>
 <h1>Parcours de l'application : ${esc(mapName)}</h1>
-<p>${states.length} états, dont ${states.filter((s) => s.runsOn !== 'chrome').length} à vérifier hors de Chrome. Généré depuis tests/journeys/maps/${esc(mapName)}.mjs.</p>
+<p>${states.filter((s) => !s.of).length} états, dont ${states.filter((s) => !s.of && s.runsOn !== 'chrome').length} à vérifier hors de Chrome. Généré depuis tests/journeys/maps/${esc(mapName)}.mjs.</p>
 <section><h2>Couverture</h2>${codeSection()}</section>
 ${sections}
 </body></html>`;

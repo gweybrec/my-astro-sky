@@ -1,17 +1,57 @@
 // The everyday state: equipment, plans (tonight's, a passed one, an archived one, a mosaic), placed photos with their
 // details, a photo still to place, a comet photo, a sky region, two observatories, a visited shared sky.
-import { api, COMET_FRAME, uploadPhoto, visitSharedSky } from '../lib/seed.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { buildFits } from '../../fixtures/fits-builders.ts';
+import {
+  api,
+  COMET_FRAME,
+  uploadPhoto,
+  visitSharedSky,
+  writeBackup,
+  writeOtherSharedSky,
+  writeSharedSky,
+} from '../lib/seed.mjs';
 
 const LAT = 48.58;
 const LON = 7.75;
+
+/** A small grey FITS picture of `width` × `height` with these header cards ("KEY     = value"), written to `file`. */
+function writeFits(file, width, height, cards) {
+  fs.writeFileSync(
+    file,
+    buildFits({
+      bitpix: 16,
+      naxis1: width,
+      naxis2: height,
+      pixels: new Array(width * height).fill(1000),
+      extraCards: cards,
+    }),
+  );
+  return file;
+}
+
+/** The cards of a TAN solution centred on the north celestial pole, 0.15° a pixel. */
+const poleWcs = (width, height) => [
+  "CTYPE1  = 'RA---TAN'",
+  "CTYPE2  = 'DEC--TAN'",
+  'CRVAL1  =                  0.0',
+  'CRVAL2  =                 90.0',
+  `CRPIX1  = ${String(width / 2 + 0.5).padStart(20)}`,
+  `CRPIX2  = ${String(height / 2 + 0.5).padStart(20)}`,
+  'CD1_1   =               -0.15',
+  'CD1_2   =                  0.0',
+  'CD2_1   =                  0.0',
+  'CD2_2   =                 0.15',
+];
 
 export const description =
   'Données habituelles : setups, plans, photos placées et à placer, régions, observatoires';
 // Saturday evening in Strasbourg, during astronomical night.
 export const clock = '2026-11-28T20:30:00Z';
-export const replay = ['identify.json', 'no-update.json'];
+export const replay = ['identify.json', 'no-update.json', 'horizon.json'];
 
-export async function seed({ base }) {
+export async function seed({ base, dir }, visitOptions = {}) {
   const night = clock.slice(0, 10);
 
   const setup = await api(base, 'POST', '/api/gear-setups', {
@@ -129,7 +169,8 @@ export async function seed({ base }) {
     ],
     gearSetupId: setup.id,
     labels: ['LRGB'],
-    pointsOfInterest: [{ name: 'C/2023 A3', categoryId: 'cat-comet' }],
+    // With a sky position (inside the photo, near the pole): pinned on the photo and the map, as once identified.
+    pointsOfInterest: [{ name: 'C/2023 A3', categoryId: 'cat-comet', ra: 0, dec: 85 }],
     captureDetails: { gain: 100, ccdTemp: -10, binning: '1x1' },
     notes: 'Seeing moyen',
   });
@@ -165,7 +206,38 @@ export async function seed({ base }) {
     placed: false,
   });
 
-  const visit = await visitSharedSky(base, 'Marie Dupont');
+  // A visited sky (the scenario "own-sky" leaves it out: the map and the gallery show the user's sky alone).
+  const visit = visitOptions.visit === false ? null : await visitSharedSky(base, 'Marie Dupont');
+
+  // Files for the steps that open one: a backup of this data, the user's sky as a friend would send it (the same sky
+  // as the visited one: an update) and a sky never visited.
+  const files = {
+    backup: await writeBackup(base, path.join(dir, 'MyAstroSky-sauvegarde.zip')),
+    sharedSky: await writeSharedSky(base, 'Paul Martin', path.join(dir, 'Paul Martin.myastrosky')),
+    otherSky: await writeOtherSharedSky(
+      base,
+      'Lucie Martin',
+      path.join(dir, 'Lucie Martin.myastrosky'),
+    ),
+    // A horizon as Stellarium, PeakFinder and HeyWhatsThat export it: "azimuth altitude" per line, in degrees.
+    horizon: path.join(dir, 'horizon-jardin.txt'),
+  };
+  fs.writeFileSync(
+    files.horizon,
+    '# Horizon du jardin\n0 6\n45 4\n90 12\n135 18\n180 22\n225 15\n270 9\n315 5\n',
+  );
+  // FITS files for "Charger un fichier WCS" on the photos (400 × 300 px, around the pole, 0.15° a pixel):
+  // one never solved, one solved but of another shape, one never solved whose values differ from the photo's.
+  const capture = [
+    "DATE-OBS= '2025-08-24T01:12:00'",
+    'EXPTIME =                300.0',
+    'GAIN    =                  120',
+  ];
+  Object.assign(files, {
+    fitsUnsolved: writeFits(path.join(dir, 'Cygnus_brut.fits'), 400, 300, []),
+    fitsOtherSize: writeFits(path.join(dir, 'Cygnus_recadre.fits'), 600, 300, poleWcs(600, 300)),
+    fitsOtherValues: writeFits(path.join(dir, 'Cygnus_nuit2.fits'), 400, 300, capture),
+  });
 
   return {
     ids: {
@@ -182,9 +254,10 @@ export async function seed({ base }) {
       photo: first.id,
       cometPhoto: comet.id,
       photoToPlace: toPlace.id,
-      visitSky: visit.sky,
-      visitPhoto: visit.photo,
+      visitSky: visit?.sky,
+      visitPhoto: visit?.photo,
     },
     storage: {},
+    files,
   };
 }

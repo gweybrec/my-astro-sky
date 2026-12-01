@@ -23,7 +23,8 @@ export const controlsScript = (uiTexts) => `(() => {
     const bare = name.replace(/[▾▸▴▲▼›‹»«✕×]/g, '').replace(/\\s*\\(#\\)\\s*$/, '').replace(/^[+✕×]\\s*/, '').trim();
     return UI.has(name) || UI.has(bare) || !/[\\p{L}\\d]/u.test(bare);
   };
-  const CLICKABLE = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=switch], [role=radio], [role=link]';
+  // The phone's Ionic controls count by their host element: their own button or field is inside a shadow root.
+  const CLICKABLE = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=switch], [role=radio], [role=link], ion-button, ion-tab-button, ion-item[button], ion-segment-button, ion-toggle, ion-checkbox, ion-radio, ion-select, ion-searchbar, ion-back-button, ion-range';
   const PARTS = { 'side-panel': 'panneau latéral', 'map-container': 'carte', 'gallery-container': 'galerie', 'plans-container': 'plans', 'view-tabs': 'onglets' };
   const shown = (el) => {
     const r = el.getBoundingClientRect();
@@ -67,6 +68,9 @@ export const controlsScript = (uiTexts) => `(() => {
   const nameOf = (el) => {
     const own = el.getAttribute('aria-label') || el.getAttribute('title');
     if (own) return own;
+    // An Ionic host hands its aria-label to the native control in its shadow root.
+    const inner = el.shadowRoot && el.shadowRoot.querySelector('[aria-label]');
+    if (inner && inner.getAttribute('aria-label')) return inner.getAttribute('aria-label');
     if (el.matches('input, select, textarea')) {
       const label = el.id && document.querySelector('label[for="' + el.id + '"]');
       return el.getAttribute('placeholder') || (label && label.textContent) || (el.closest('label') && el.closest('label').textContent) || el.type || el.tagName;
@@ -92,7 +96,7 @@ export const controlsScript = (uiTexts) => `(() => {
   };
   // A toggle: a checkbox, a radio, a switch, or a button that shows a pressed state.
   // (A radio is left out: clicking it again does not undo it, so it needs a step like any choice.)
-  const isToggle = (el) => el.matches('input[type=checkbox], [role=switch], [role=checkbox], [aria-pressed]');
+  const isToggle = (el) => el.matches('input[type=checkbox], [role=switch], [role=checkbox], [aria-pressed], ion-toggle, ion-checkbox');
   const controls = () => {
     const found = new Map();
     const add = (el) => {
@@ -112,12 +116,19 @@ export const controlsScript = (uiTexts) => `(() => {
   };
   // The screen as the toggle sweep compares it: each control by its key without counts ("Équipements (2)" and
   // "Équipements" are one control, a label that only shows a count is no change), whether it is greyed out, and
-  // whether it is a window's confirm button (its greying is a condition of the form, not a state).
+  // whether it is a window's confirm button or a menu's own action button ("✕ Effacer" of a filter menu): its greying
+  // is a condition of the form or the menu, not a state.
   const base = (key) => key.replace(/\\s*\\([^)]*#[^)]*\\)/g, '').replace(/\\s+#.*$/, '').trim();
+  const isMenuAction = (el) => el.matches('button:not([aria-pressed])') && Boolean(el.closest('.dropdown-panel'));
   const signature = () =>
     controls().map((c) => {
       const el = [...document.querySelectorAll(CLICKABLE)].find((e) => keyOf(e).key === c.key);
-      const confirm = Boolean(el && (el.closest('.modal-footer, .dialog-buttons') || el.matches('.btn-confirm, .btn-danger, .btn-action')));
+      const confirm = Boolean(
+        el &&
+          (el.closest('.modal-footer, .dialog-buttons') ||
+            el.matches('.btn-confirm, .btn-danger, .btn-action') ||
+            isMenuAction(el)),
+      );
       return { key: base(c.key), disabled: c.disabled, confirm };
     });
   // The visible, enabled toggles not in a list row, by key (the first element of each key).
@@ -136,16 +147,51 @@ export const controlsScript = (uiTexts) => `(() => {
     el.click();
     return true;
   };
-  window.__journeys = { controls, keyOf, signature, base, toggleKeys: () => [...toggles().keys()], clickToggle };
+  // The visible, enabled buttons that close a window or a panel (✕, Annuler, Fermer), by key; only those on top (not
+  // under another window), as a user could press them.
+  const CLOSE = /^(✕|×|Annuler|Fermer)$/;
+  const onTop = (el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return Boolean(hit && (hit === el || el.contains(hit)));
+  };
+  const closers = () => {
+    const out = new Map();
+    for (const el of document.querySelectorAll('button, [role=button]')) {
+      if (!shown(el) || isDisabled(el) || !onTop(el)) continue;
+      // A "×" that removes a chip or a line is not a close button.
+      if (el.closest('.tag-chip') || /remove|delete|clear/i.test(String(el.className))) continue;
+      const k = keyOf(el);
+      if (CLOSE.test(k.name) && !out.has(k.key)) out.set(k.key, el);
+    }
+    return out;
+  };
+  const clickCloser = (key) => {
+    const el = closers().get(key);
+    if (!el) return false;
+    el.click();
+    return true;
+  };
+  window.__journeys = {
+    controls,
+    keyOf,
+    signature,
+    base,
+    toggleKeys: () => [...toggles().keys()],
+    clickToggle,
+    closerKeys: () => [...closers().keys()],
+    clickCloser,
+  };
 })();`;
 
 /**
  * What a toggle changed, between two signatures of the screen (window.__journeys.signature()), the toggle itself left
  * out. `kind`:
- *   'state'      other controls appeared, disappeared, or were greyed out or made active (not a confirm button): the
- *                toggle opens a state of its own, to add to the map;
- *   'condition'  only a window's confirm button turned active or greyed ("Supprimer" once a box is ticked): a
- *                condition to write in the state's "when" and on its board; the toggle is covered;
+ *   'state'      other controls appeared, disappeared, or were greyed out or made active (not a confirm button nor a
+ *                menu's own action button): the toggle opens a state of its own, to add to the map;
+ *   'condition'  only a window's confirm button ("Supprimer" once a box is ticked) or a menu's own action button
+ *                ("✕ Effacer" once a filter is ticked) turned active or greyed: a condition to write in the state's
+ *                "when" and on its board; the toggle is covered;
  *   'none'       nothing but labels (counts) changed: the toggle is covered.
  */
 export function classifyToggleChange(before, after, ownBase) {
@@ -193,11 +239,39 @@ export async function sweepToggles(page, coverage, stateId, { settle = 300 } = {
   }
 }
 
+/**
+ * Clicks one close button of the reached state not tried yet in the run (✕, Annuler, Fermer, on top) and checks with
+ * `back()` that the screen it came from is shown again (its parent state's expectation). Run last on the page.
+ */
+export async function sweepClose(page, coverage, stateId, back) {
+  const keys = await page.evaluate(() => window.__journeys.closerKeys());
+  const key = keys.find((k) => !coverage.isClosed(k));
+  if (!key || !(await page.evaluate((k) => window.__journeys.clickCloser(k), key))) return;
+  try {
+    await back();
+    // The parent's check may also pass under a window that stayed open: the button itself must be gone.
+    await page.waitForFunction((k) => !window.__journeys.closerKeys().includes(k), key, {
+      timeout: 3_000,
+    });
+    coverage.closed(key, stateId, null);
+  } catch (err) {
+    coverage.closed(key, stateId, err.message.split('\n')[0]);
+  }
+}
+
+// Controls covered once their window is mapped (the user's rule, 2026-12-01): fields (typing in them opens no new
+// screen; one that does gets its state by hand) and the zoom buttons of a picture (one state shows them zoomed).
+const FIELD_KINDS =
+  /^(input (text|number|date|time|datetime-local|password|search|color|range|email|url|tel)|select|textarea|combobox|spinbutton|slider|searchbox|textbox)$/;
+const ZOOM_NAMES = /^(Zoomer|Dézoomer|Ajuster l'image à la vue|Taille réelle.*)$/;
+export const coveredByRule = (c) => FIELD_KINDS.test(c.kind) || ZOOM_NAMES.test(c.name);
+
 /** Gathers, over a run, the controls seen in each state and the ones the steps used or the sweep tried. */
 export function createControlCoverage() {
   const seen = new Map(); // key → { layer, kind, name, states: Set }
   const used = new Set();
   const sweep = new Map(); // key → { state, shown, gone }
+  const closes = new Map(); // key → { state, failure }
   return {
     use(key) {
       if (key) used.add(key);
@@ -205,6 +279,11 @@ export function createControlCoverage() {
     isSwept: (key) => sweep.has(key),
     swept(key, state, change) {
       sweep.set(key, { state, ...change });
+    },
+    isClosed: (key) => closes.has(key),
+    /** A close button tried in `state`: `failure` null when it led back to the screen it came from. */
+    closed(key, state, failure) {
+      closes.set(key, { state, failure });
     },
     see(stateId, controls) {
       for (const c of controls) {
@@ -220,12 +299,19 @@ export function createControlCoverage() {
         // A toggle that changes other controls is not covered by the sweep: it needs a state of its own. One that only
         // turns a confirm button on or off is covered, with that condition to note.
         const changes = tried?.kind === 'state' ? tried : null;
+        // A close button is covered once it led back to the screen it came from; one that did not is listed with why.
+        const close = closes.get(key);
         return {
           key,
           layer: c.layer,
           kind: c.kind,
           name: c.name,
-          used: used.has(key) || Boolean(tried && !changes),
+          used:
+            used.has(key) ||
+            Boolean(tried && !changes) ||
+            coveredByRule(c) ||
+            Boolean(close && !close.failure),
+          closeFailure: close?.failure ? `${close.state} : ${close.failure}` : null,
           changes,
           conditions: tried?.kind === 'condition' ? tried.conditions : [],
           home,
