@@ -129,6 +129,20 @@ describe('SkyPoiDropdown', () => {
     expect(rows().every((r) => r.input.checked)).toBe(true);
   });
 
+  it('with no point of interest, shows the line alone, without "Select all"', async () => {
+    const saved = photos.splice(0, photos.length);
+    try {
+      const { wrapper } = await mountOpen();
+      expect(wrapper.find('button').text()).toBe('Points of interest');
+      expect(document.body.querySelector('.dropdown-panel')?.textContent?.trim()).toBe(
+        'No points of interest yet',
+      );
+      expect(document.body.querySelector('input')).toBeNull();
+    } finally {
+      photos.push(...saved);
+    }
+  });
+
   it('is inert and greyed out when disabled', async () => {
     const { wrapper } = await mountOpen(true);
     expect((wrapper.find('button').element as HTMLButtonElement).disabled).toBe(true);

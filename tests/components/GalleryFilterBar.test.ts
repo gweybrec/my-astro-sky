@@ -83,3 +83,25 @@ describe('GalleryFilterBar sort', () => {
     expect(storage().get('gallery-sort')).toBe('date-desc');
   });
 });
+
+describe('GalleryFilterBar, empty lists', () => {
+  // The mock gallery has no label and no point of interest (no photo at all).
+  const openMenu = async (wrapper: Awaited<ReturnType<typeof mountInGallery>>, name: string) => {
+    const button = wrapper.findAll('button').find((b) => b.text() === name)!;
+    await button.trigger('click');
+    await flushPromises();
+    return document.body.querySelector('.dropdown-panel')!;
+  };
+
+  it('Labels shows the line alone, without "Show all" and "Clear"', async () => {
+    const panel = await openMenu(await mountInGallery(), 'Labels');
+    expect(panel.textContent?.trim()).toBe('No labels yet');
+    expect(panel.querySelector('button')).toBeNull();
+  });
+
+  it('Points of interest shows the line alone, without "Show all" and "Clear"', async () => {
+    const panel = await openMenu(await mountInGallery(), 'Points of interest');
+    expect(panel.textContent?.trim()).toBe('No points of interest yet');
+    expect(panel.querySelector('button')).toBeNull();
+  });
+});

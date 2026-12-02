@@ -10,7 +10,11 @@
     </button>
 
     <DropdownPanel v-model="isOpen" :anchor-el="btnRef" align-right min-width="220px">
-      <label class="labels-select-all-row">
+      <!-- Nothing to list (no placed photo): the line alone, no "Tout sélectionner". -->
+      <div v-if="labelItems.length === 0" class="px-6 py-3 text-muted text-base">
+        {{ t('display.noLabelsYet') }}
+      </div>
+      <label v-else class="labels-select-all-row">
         <input ref="selectAllRef" type="checkbox" :checked="allChecked" @change="toggleAll" />
         <span class="labels-select-all-label">{{ t('display.selectAll') }}</span>
       </label>

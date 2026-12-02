@@ -241,6 +241,26 @@ describe('the display sheet ("Ciel, affichage")', () => {
     expect(display.visibleLabels['Seestar']).not.toBe(false);
   });
 
+  it('with no placed photo, the points of interest and labels sheets show their line alone, without "Tous"', async () => {
+    const w = mount(SkyDisplaySheet, {
+      props: { open: true, layer: { getPlacedPhotos: () => [] } as never },
+      global: { stubs: ionicStubs },
+    });
+    const sheet = (title: string) =>
+      w.findAllComponents(SkyCheckSheet).find((c) => c.props('title') === title)!;
+
+    await buttonNamed(w, "Points d'intérêt : 0 sur 0").trigger('click');
+    expect(sheet("Points d'intérêt").find('.mob-empty').text()).toBe(
+      "Aucun point d'intérêt pour l'instant",
+    );
+    expect(sheet("Points d'intérêt").text()).not.toContain('Tous');
+    expect(sheet("Points d'intérêt").find('.mob-empty button').exists()).toBe(false);
+
+    await buttonNamed(w, 'Étiquettes : 0 sur 0').trigger('click');
+    expect(sheet('Étiquettes').find('.mob-empty').text()).toBe("Aucune étiquette pour l'instant");
+    expect(sheet('Étiquettes').text()).not.toContain('Tous');
+  });
+
   it('lists the sections of the board in order', () => {
     const headers = mountSheet()
       .findAll('.mob-section-header')

@@ -292,6 +292,7 @@ function setFrom(day: string | null) {
       v-model:selected="labelsShown"
       :title="t('gallery.filterLabels')"
       :options="labelOptions"
+      :empty-text="t('display.noLabelsYet')"
     />
     <SkyCheckSheet
       v-model:open="poisOpen"
@@ -299,6 +300,7 @@ function setFrom(day: string | null) {
       :title="t('gallery.filterPoi')"
       :options="poiOptions"
       :groups="poiGroups"
+      :empty-text="t('display.noPoiYet')"
     />
     <SkyCheckSheet
       v-model:open="typesOpen"

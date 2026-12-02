@@ -173,6 +173,8 @@ const de: Translations = {
     photoOutlines: 'Fotorahmen',
     labels: 'Fotos nach Etikett filtern',
     noLabel: '(ohne Beschriftung)',
+    noLabelsYet: 'Noch keine Etiketten',
+    noPoiYet: 'Noch keine interessanten Objekte',
     noSetup: '(ohne Ausrüstung)',
     selectAll: 'Alle auswählen',
     clear: 'Löschen',

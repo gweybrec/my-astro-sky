@@ -173,6 +173,8 @@ const es: Translations = {
     photoOutlines: 'Contornos de fotos',
     labels: 'Filtrar fotos por etiqueta',
     noLabel: '(sin etiqueta)',
+    noLabelsYet: 'Aún no hay etiquetas',
+    noPoiYet: 'Aún no hay puntos de interés',
     noSetup: '(sin equipo)',
     selectAll: 'Seleccionar todo',
     clear: 'Borrar',

@@ -232,6 +232,12 @@ describe('the shared phone components', () => {
     expect(w.emitted('action')).toHaveLength(1);
   });
 
+  it('PhoneEmptyState without a button label shows the line alone', () => {
+    const w = mount(PhoneEmptyState, { props: { text: 'Rien' }, global });
+    expect(w.find('.mob-empty-text').text()).toBe('Rien');
+    expect(w.find('button').exists()).toBe(false);
+  });
+
   it('PhoneChip reports its selected state and PhoneBadge its kind', () => {
     const chip = mount(PhoneChip, { props: { pressed: true }, slots: { default: 'x' }, global });
     expect(chip.find('div').attributes('aria-pressed')).toBe('true');

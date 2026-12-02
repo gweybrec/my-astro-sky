@@ -100,6 +100,10 @@ const waitingPhoto = (id: string, name: string, onlineSolve?: Record<string, unk
 // Each page is unmounted after its test: a page left mounted would keep reacting to the shared search and filters.
 enableAutoUnmount(afterEach);
 const mountPage = () => mount(GalleryPage, { global: { stubs: ionicStubs } });
+// The gallery's own empty state (with its button); the display sheet's lists, rendered while closed by the stubs, have
+// an empty line of their own.
+const galleryEmpty = (wrapper: ReturnType<typeof mountPage>) =>
+  wrapper.findAll('.mob-empty').filter((e) => e.find('button').exists());
 const rowWith = (wrapper: ReturnType<typeof mountPage>, text: string) =>
   wrapper.findAll('.mob-row').find((r) => r.text().includes(text))!;
 
@@ -164,9 +168,9 @@ describe('the gallery page', () => {
   it('shows no empty state before the answer', async () => {
     getPhotos.mockResolvedValue([{ id: 'p1', originalName: 'M31.jpg' }]);
     const wrapper = mountPage();
-    expect(wrapper.find('.mob-empty').exists()).toBe(false);
+    expect(galleryEmpty(wrapper)).toHaveLength(0);
     await flushPromises();
-    expect(wrapper.find('.mob-empty').exists()).toBe(false);
+    expect(galleryEmpty(wrapper)).toHaveLength(0);
   });
 
   it("adds the visited sky shown after the user's own photos, or shows it alone", async () => {
@@ -353,7 +357,7 @@ describe('the gallery page', () => {
     getPhotos.mockResolvedValue([waitingPhoto('w1', 'NGC7000')]);
     const wrapper = mountPage();
     await flushPromises();
-    expect(wrapper.find('.mob-empty').exists()).toBe(false);
+    expect(galleryEmpty(wrapper)).toHaveLength(0);
     expect(wrapper.findAll('.mob-photo')).toHaveLength(1);
     expect(wrapper.find('button[aria-label="Ajouter des photos"]').exists()).toBe(true);
   });
@@ -547,6 +551,18 @@ describe('the gallery page', () => {
       wrapper.findComponent({ name: 'PhoneSearch' }).vm.$emit('update:modelValue', 'm31');
       await flushPromises();
       expect(names(wrapper)).toEqual(['Andromeda']);
+    });
+
+    it('gives the labels and points of interest sheets their line for an empty list', async () => {
+      getPhotos.mockResolvedValue(PHOTOS);
+      const wrapper = mountPage();
+      await flushPromises();
+      expect(checkSheet(wrapper, 'Étiquettes').props('emptyText')).toBe(
+        "Aucune étiquette pour l'instant",
+      );
+      expect(checkSheet(wrapper, "Points d'intérêt").props('emptyText')).toBe(
+        "Aucun point d'intérêt pour l'instant",
+      );
     });
 
     it('hides the photos of an unticked label, and says when no photo is left', async () => {

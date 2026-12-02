@@ -172,6 +172,8 @@ const fr = {
     photoOutlines: 'Cadres des photos',
     labels: 'Filtrer les photos par étiquette',
     noLabel: '(sans étiquette)',
+    noLabelsYet: "Aucune étiquette pour l'instant",
+    noPoiYet: "Aucun point d'intérêt pour l'instant",
     noSetup: '(sans équipement)',
     selectAll: 'Tout sélectionner',
     clear: 'Effacer',

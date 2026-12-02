@@ -170,7 +170,10 @@ export async function seed({ base, dir }, visitOptions = {}) {
     gearSetupId: setup.id,
     labels: ['LRGB'],
     // With a sky position (inside the photo, near the pole): pinned on the photo and the map, as once identified.
-    pointsOfInterest: [{ name: 'C/2023 A3', categoryId: 'cat-comet', ra: 0, dec: 85 }],
+    pointsOfInterest:
+      visitOptions.pois === false
+        ? []
+        : [{ name: 'C/2023 A3', categoryId: 'cat-comet', ra: 0, dec: 85 }],
     captureDetails: { gain: 100, ccdTemp: -10, binning: '1x1' },
     notes: 'Seeing moyen',
   });

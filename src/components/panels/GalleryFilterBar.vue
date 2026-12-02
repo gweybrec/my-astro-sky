@@ -84,7 +84,11 @@
         }}{{ selectedLabels.length > 0 ? ` (${selectedLabels.length})` : '' }}
       </button>
       <DropdownPanel v-model="labelOpen" :anchor-el="labelBtnRef" min-width="220px">
-        <div class="labels-select-all-row justify-between">
+        <!-- Nothing to list (no photo at all): the line alone, no "Tout afficher ✕ Effacer". -->
+        <div v-if="availableLabels.length === 0" class="px-6 py-3 text-muted text-base">
+          {{ t('display.noLabelsYet') }}
+        </div>
+        <div v-else class="labels-select-all-row justify-between">
           <span class="labels-select-all-label text-muted">{{
             selectedLabels.length === 0
               ? t('gallery.showingAll')
@@ -99,7 +103,6 @@
             ✕ {{ t('display.clear') }}
           </button>
         </div>
-        <div v-if="availableLabels.length === 0" class="px-6 py-3 text-muted text-base">—</div>
         <label
           v-for="item in availableLabels"
           :key="item.label"

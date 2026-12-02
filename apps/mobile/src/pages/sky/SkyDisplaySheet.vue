@@ -435,12 +435,14 @@ const dsoDensity = computed({
       :title="t('gallery.filterPoi')"
       :options="poiOptions"
       :groups="poiGroups"
+      :empty-text="t('display.noPoiYet')"
       v-model:selected="poisShown"
     />
     <SkyCheckSheet
       v-model:open="labelsOpen"
       :title="t('gallery.filterLabels')"
       :options="labelOptions"
+      :empty-text="t('display.noLabelsYet')"
       v-model:selected="labelsShown"
     />
     <SkyCheckSheet

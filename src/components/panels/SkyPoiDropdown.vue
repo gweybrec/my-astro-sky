@@ -15,11 +15,14 @@
     </button>
 
     <DropdownPanel v-model="isOpen" :anchor-el="btnRef" align-right min-width="240px">
-      <label class="labels-select-all-row">
+      <!-- Nothing to list: the line alone, no "Tout sélectionner". -->
+      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">
+        {{ t('display.noPoiYet') }}
+      </div>
+      <label v-else class="labels-select-all-row">
         <input ref="selectAllRef" type="checkbox" :checked="allChecked" @change="toggleAll" />
         <span class="labels-select-all-label">{{ t('display.selectAll') }}</span>
       </label>
-      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">—</div>
 
       <div v-for="group in groups" :key="group.category.id" class="mb-2">
         <label class="labels-select-all-row">

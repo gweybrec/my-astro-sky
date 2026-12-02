@@ -10,7 +10,11 @@
     </button>
 
     <DropdownPanel v-model="isOpen" :anchor-el="btnRef" :align-right="alignRight" min-width="240px">
-      <div class="labels-select-all-row justify-between">
+      <!-- Nothing to list: the line alone, no "Tout afficher ✕ Effacer". -->
+      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">
+        {{ t('display.noPoiYet') }}
+      </div>
+      <div v-else class="labels-select-all-row justify-between">
         <span class="labels-select-all-label text-muted">{{
           selectedCount === 0
             ? t('gallery.showingAll')
@@ -25,7 +29,6 @@
           ✕ {{ t('display.clear') }}
         </button>
       </div>
-      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">—</div>
 
       <div v-for="group in groups" :key="group.category.id" class="mb-2">
         <label class="labels-select-all-row justify-between">

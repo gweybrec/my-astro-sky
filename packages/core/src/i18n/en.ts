@@ -173,6 +173,8 @@ const en: Translations = {
     photoOutlines: 'Photo outlines',
     labels: 'Filter photos by label',
     noLabel: '(no label)',
+    noLabelsYet: 'No labels yet',
+    noPoiYet: 'No points of interest yet',
     noSetup: '(no setup)',
     selectAll: 'Select all',
     clear: 'Clear',

@@ -666,6 +666,7 @@ function raiseError() {
             :button-icon="plusIcon"
           />
         </div>
+        <PhoneEmptyState :text="t('display.noLabelsYet')" />
         <PhoneSectionHeader>Cases à cocher, faits, aide, retour</PhoneSectionHeader>
         <IonList class="mob-list" lines="none">
           <PhoneCheckRow v-model="tickOn" title="Cochée" />
