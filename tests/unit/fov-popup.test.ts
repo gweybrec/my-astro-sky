@@ -61,7 +61,7 @@ vi.mock('@myastrosky/core/catalog/dso-registry', () => ({
 vi.mock('../../src/targets-view', () => ({ buildGearSectionContent: vi.fn() }));
 vi.mock('../../src/error-reporter', () => ({ reportUnknownRendererError: vi.fn() }));
 
-import { buildFovPopup } from '../../src/fov-overlay';
+import { buildFovPopup, openNewMosaicDialog } from '../../src/fov-overlay';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { usePlansStore } from '@myastrosky/app-state/stores/plans';
 import { useUiStore } from '../../src/stores/ui';
@@ -89,6 +89,33 @@ describe('buildFovPopup', () => {
     setActivePinia(createPinia());
     localStorage.clear();
     document.body.innerHTML = '';
+  });
+
+  it('opens "New mosaic" for an object picked for a sized plan; a plan with no setup is left to the caller', async () => {
+    seedPlan('s1', []);
+    buildFovPopup(() => {});
+    const fov = useFovFramesStore();
+    (fov as any).specs = new Map([['s1', { wDeg: 2.5, hDeg: 1.7 }]]);
+    expect(await openNewMosaicDialog({ kind: 'plan', planId: 'p1' }, 'M42')).toBe(true);
+    expect(document.querySelector('.modal h2')?.textContent).toBe('New mosaic');
+    // the object is already the dialog's target
+    expect(document.querySelector('.modal')?.textContent).toContain('Orion Nebula');
+    document.body.innerHTML = '';
+    seedPlan(null, []);
+    expect(await openNewMosaicDialog({ kind: 'plan', planId: 'p1' }, 'M42')).toBe(false);
+    expect(document.querySelector('.modal')).toBeNull();
+  });
+
+  it('asks "Contours de champ" to open first when it was never opened (the dialog is part of it)', async () => {
+    seedPlan('s1', []);
+    const fov = useFovFramesStore();
+    // a panel opened and closed again (as by an earlier test): no dialog until it is open
+    buildFovPopup(() => {}).__cleanup?.();
+    fov.setFramesVisible(false);
+    // nothing builds the panel here: the caller then makes the mosaic itself
+    expect(await openNewMosaicDialog({ kind: 'plan', planId: 'p1' }, 'M42')).toBe(false);
+    expect(fov.pendingPopupOpen).toBe(true);
+    expect(fov.framesVisible).toBe(true);
   });
 
   it('lists Free frames and every plan (creating a plan is a dedicated button)', () => {

@@ -30,7 +30,7 @@ import type { DSO } from '@myastrosky/core/types';
 import { useUiStore } from '../../stores/ui';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { useCanvasStore } from '../../stores/canvas';
-import { openFramePicker } from '../../fov-overlay';
+import { openFramePicker, openNewMosaicDialog } from '../../fov-overlay';
 import penSvg from '../../icons/pen.svg?raw';
 import addFrameSvg from '../../icons/add-frame.svg?raw';
 import addMosaicSvg from '../../icons/add-mosaic.svg?raw';
@@ -72,8 +72,11 @@ function onAddMosaic() {
   openFramePicker(
     'mosaic',
     props.dso,
-    (setupId) => {
-      fovStore.addAdhocMosaic(setupId, props.dso.ra, props.dso.dec, props.dso.id);
+    async (setupId) => {
+      // "Nouvelle mosaïque" to set its name and grid, as from the field-of-view panel.
+      if (!(await openNewMosaicDialog({ kind: 'free', setupId }, props.dso.id))) {
+        fovStore.addAdhocMosaic(setupId, props.dso.ra, props.dso.dec, props.dso.id);
+      }
       revealOnMap();
     },
     revealOnMap,

@@ -11,13 +11,15 @@ import PhoneRow from '../../components/PhoneRow.vue';
 import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneSheet from '../../components/PhoneSheet.vue';
 import SkySetupRows from './SkySetupRows.vue';
+import type { MosaicDest } from './SkyMosaicSheet.vue';
 import plusIcon from '@icons/plus.svg?raw';
 
 // The board "Ciel, créer un cadre" (the desktop's frame picker, fov-overlay.ts openFramePicker), opened by "Ajouter un
 // cadre" or "Ajouter une mosaïque" of the object sheet. "Ajouter à un plan": the object joins that plan (a star as a
 // custom location) and the plan's frames are shown with "Contours de champ" open, as the desktop opens its frame
 // manager. "Ajouter comme cadre libre": a free frame of that setup, pinned on the object and selected. For a mosaic
-// (titled "Créer une mosaïque"), the desktop's quick mosaic sized to cover the object, in the plan or free; smart
+// (titled "Créer une mosaïque"), the plan or setup picked opens "Nouvelle mosaïque" with the object as its target
+// (`mosaic`), as on the desktop; a star, or a plan with no setup, gets the quick mosaic sized to cover it. Smart
 // telescopes, which make their own mosaics, are left out of both lists.
 export interface FrameTarget {
   /** The deep-sky object's id, or null for a star (it becomes a custom location). */
@@ -28,7 +30,7 @@ export interface FrameTarget {
 }
 const props = defineProps<{ target: FrameTarget; kind?: 'frame' | 'mosaic' }>();
 const open = defineModel<boolean>('open', { required: true });
-const emit = defineEmits<{ plan: []; free: [] }>();
+const emit = defineEmits<{ plan: []; free: []; mosaic: [dest: MosaicDest] }>();
 const fov = useFovFramesStore();
 const plans = usePlansStore();
 const router = useRouter();
@@ -50,6 +52,11 @@ async function addToPlan(planId: string | null) {
     const { dsoId, ra, dec } = props.target;
     fov.setFramesVisible(true);
     if (mosaic.value) {
+      const setupId = plans.plans.find((p) => p.id === id)?.setupId ?? null;
+      if (dsoId && setupId && fov.specs.get(setupId)) {
+        emit('mosaic', { kind: 'plan', planId: id });
+        return;
+      }
       await fov.addAdhocMosaicToPlan(id, ra, dec, dsoId);
     } else {
       if (dsoId) await plans.addEntry(id, dsoId);
@@ -66,6 +73,10 @@ function addFree(setupId: string) {
   open.value = false;
   const { dsoId, ra, dec } = props.target;
   fov.setFramesVisible(true);
+  if (mosaic.value && dsoId && fov.specs.get(setupId)) {
+    emit('mosaic', { kind: 'free', setupId });
+    return;
+  }
   if (mosaic.value) fov.addAdhocMosaic(setupId, ra, dec, dsoId);
   else fov.addAdhocFrameAtSky(setupId, ra, dec, dsoId);
   emit('free');

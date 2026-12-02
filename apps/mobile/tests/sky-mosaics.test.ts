@@ -202,7 +202,7 @@ describe('Créer une mosaïque', () => {
     expect(byText(w, 'Seestar S50')).toBeUndefined();
   });
 
-  it('makes the quick mosaic in a plan, or free with the setup picked', async () => {
+  it('hands an object on to "Nouvelle mosaïque", in a plan or free with the setup picked', async () => {
     const fov = withSpecs();
     usePlansStore().plans = [plan({ id: 'p1', name: 'Nuit A', setupId: 's1' })];
     const inPlan = vi.spyOn(fov, 'addAdhocMosaicToPlan').mockResolvedValue('m');
@@ -211,11 +211,33 @@ describe('Créer une mosaïque', () => {
     await flushPromises();
     await byText(w, 'Nuit A')!.trigger('click');
     await flushPromises();
-    expect(inPlan).toHaveBeenCalledWith('p1', 10.7, 41.3, 'M31');
-    expect(w.emitted('plan')).toHaveLength(1);
+    expect(w.emitted('mosaic')?.[0]).toEqual([{ kind: 'plan', planId: 'p1' }]);
     await byText(w, 'Askar')!.trigger('click');
-    expect(free).toHaveBeenCalledWith('s1', 10.7, 41.3, 'M31');
-    expect(w.emitted('free')).toHaveLength(1);
+    expect(w.emitted('mosaic')?.[1]).toEqual([{ kind: 'free', setupId: 's1' }]);
+    // nothing made yet: the form makes it
+    expect(inPlan).not.toHaveBeenCalled();
+    expect(free).not.toHaveBeenCalled();
+  });
+
+  it('makes the quick mosaic for a star, or in a plan with no setup', async () => {
+    const fov = withSpecs();
+    usePlansStore().plans = [plan({ id: 'p3', name: 'Nuit sans setup' })];
+    const inPlan = vi.spyOn(fov, 'addAdhocMosaicToPlan').mockResolvedValue('m');
+    const free = vi.spyOn(fov, 'addAdhocMosaic').mockImplementation(() => {});
+    const w = mountPicker();
+    await flushPromises();
+    await byText(w, 'Nuit sans setup')!.trigger('click');
+    await flushPromises();
+    expect(inPlan).toHaveBeenCalledWith('p3', 10.7, 41.3, 'M31');
+    expect(w.emitted('plan')).toHaveLength(1);
+    const star = mount(SkyFramePicker, {
+      props: { open: true, target: { ...target, dsoId: null, name: 'Vega' }, kind: 'mosaic' },
+      global: { stubs: ionicStubs },
+    });
+    await flushPromises();
+    await byText(star, 'Askar')!.trigger('click');
+    expect(free).toHaveBeenCalledWith('s1', 10.7, 41.3, null);
+    expect(star.emitted('free')).toHaveLength(1);
   });
 
   it('is opened by the object sheet', async () => {

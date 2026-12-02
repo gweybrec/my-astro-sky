@@ -1,4 +1,4 @@
-import { watch } from 'vue';
+import { nextTick, watch } from 'vue';
 import { t } from './i18n';
 import type { FovFrameSpec } from '@myastrosky/core/sky-map-types';
 import type { DSO } from '@myastrosky/core/types';
@@ -468,6 +468,30 @@ export function openSetupPicker(
 }
 
 /**
+ * Opens "Nouvelle mosaïque" for an object, into a plan or as a free mosaic of a setup, as the field-of-view panel
+ * does; false when it cannot (the panel not built yet, or no sized setup): the caller then creates the mosaic itself.
+ */
+type NewMosaicDest = { kind: 'plan'; planId: string } | { kind: 'free'; setupId: string };
+const NO_MOSAIC_DIALOG = (): boolean => false;
+let openNewMosaicFor: (dest: NewMosaicDest, dso: DSO) => boolean = NO_MOSAIC_DIALOG;
+
+/**
+ * "Nouvelle mosaïque" for a catalogued object, in a plan or free; false when the caller must create it itself. The
+ * dialog belongs to "Contours de champ", which is opened first when it is not (the mosaic made shows in it).
+ */
+export async function openNewMosaicDialog(dest: NewMosaicDest, dsoId: string): Promise<boolean> {
+  const dso = getDSOById(dsoId);
+  if (!dso) return false;
+  if (openNewMosaicFor === NO_MOSAIC_DIALOG) {
+    const fovStore = useFovFramesStore();
+    fovStore.setFramesVisible(true);
+    fovStore.requestPopupOpen();
+    await nextTick();
+  }
+  return openNewMosaicFor(dest, dso);
+}
+
+/**
  * Combined "create a frame/mosaic" picker shown from a DSO tooltip: lets the
  * user add directly into an existing (or brand-new) plan — sized by the plan's
  * own gear setup — or as a free-standing frame/mosaic sized by a picked (or
@@ -581,7 +605,8 @@ function buildFramePickerModal(
       if (custom) await plansStore.addCustomEntry(planId, dso.ra, dso.dec);
       else await plansStore.addEntry(planId, dso.id);
       fovStore.setSelection({ kind: 'plan', planId });
-    } else {
+    } else if (custom || !(await openNewMosaicDialog({ kind: 'plan', planId }, dso.id))) {
+      // "Nouvelle mosaïque" to set its name and grid; a star, or a plan with no setup, gets a mosaic sized for it.
       await fovStore.addAdhocMosaicToPlan(planId, dso.ra, dso.dec, custom ? null : dso.id);
     }
   }
@@ -1486,6 +1511,15 @@ export function buildFovPopup(
     const dso = selId ? getDSOById(selId) : null;
     buildMosaicModal({ kind: 'plan', planId }, undefined, dso ? [dso] : []);
   }
+  openNewMosaicFor = (dest, dso) => {
+    const setupId =
+      dest.kind === 'plan'
+        ? plansStore.plans.find((p) => p.id === dest.planId)?.setupId
+        : dest.setupId;
+    if (!setupId || !fovStore.specs.get(setupId)) return false;
+    buildMosaicModal(dest, undefined, [dso]);
+    return true;
+  };
 
   // Destination of a created mosaic: an existing plan, or a free (ad-hoc) mosaic
   // sized by the given gear setup.
@@ -1984,6 +2018,7 @@ export function buildFovPopup(
     stopFrames();
     stopSelect();
     stopVisible();
+    openNewMosaicFor = NO_MOSAIC_DIALOG;
   };
 
   // Defer onReady so the popup is in the DOM and can be positioned.

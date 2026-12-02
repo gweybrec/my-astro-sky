@@ -41,7 +41,7 @@ import { framesSheetOpen } from '../sky-frames';
 import { openPageStill, swapPagesUnseen } from '../tab-navigation';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import type { SkyMap } from '@myastrosky/render/sky-map';
-import type { Photo, Star } from '@myastrosky/core/types';
+import type { DSO, Photo, Star } from '@myastrosky/core/types';
 import type { PhotoLayer } from '@myastrosky/render/photo-layer';
 import AppIcon from '../components/AppIcon.vue';
 import SkyLayersSheet from './sky/SkyLayersSheet.vue';
@@ -52,7 +52,7 @@ import SkyFrameSheet from './sky/SkyFrameSheet.vue';
 import PhoneMapSheetHost from '../components/PhoneMapSheetHost.vue';
 import SkyFramesSheet from './sky/SkyFramesSheet.vue';
 import SkyFramePicker, { type FrameTarget } from './sky/SkyFramePicker.vue';
-import SkyMosaicSheet from './sky/SkyMosaicSheet.vue';
+import SkyMosaicSheet, { type MosaicDest } from './sky/SkyMosaicSheet.vue';
 import SkyPlacement from './sky/SkyPlacement.vue';
 import SkyStarPick from './sky/SkyStarPick.vue';
 import SkyRegionDraw from './sky/SkyRegionDraw.vue';
@@ -479,6 +479,19 @@ function frameFreeAdded() {
   const added = fov.renderables.find((f) => f.active);
   if (added) showFrame(added.id);
 }
+// A plan or a setup picked for a mosaic of the object: "Nouvelle mosaïque" with the object as its target; once made, the
+// plan's frames show, or the free mosaic is framed, as after the picker itself.
+const mosaicNew = ref<{ dest: MosaicDest; seed: DSO[] } | null>(null);
+const mosaicNewOpen = ref(false);
+function openNewMosaic(dest: MosaicDest) {
+  const dso = pickerTarget.value?.dsoId ? getDSOById(pickerTarget.value.dsoId) : undefined;
+  mosaicNew.value = { dest, seed: dso ? [dso] : [] };
+  mosaicNewOpen.value = true;
+}
+function newMosaicMade() {
+  if (mosaicNew.value?.dest.kind === 'plan') framePlanPicked();
+  else frameFreeAdded();
+}
 // "Modifier la mosaïque" of a plan mosaic's sheet: the mosaic form, filled.
 const mosaicEdit = ref<{ planId: string; mosaicId: string } | null>(null);
 const mosaicEditOpen = ref(false);
@@ -685,6 +698,14 @@ onBeforeUnmount(() => {
         :kind="pickerKind"
         @plan="framePlanPicked"
         @free="frameFreeAdded"
+        @mosaic="openNewMosaic"
+      />
+      <SkyMosaicSheet
+        v-if="mosaicNew"
+        v-model:open="mosaicNewOpen"
+        :dest="mosaicNew.dest"
+        :seed="mosaicNew.seed"
+        @done="newMosaicMade"
       />
       <SkyMosaicSheet
         v-if="mosaicEdit"
