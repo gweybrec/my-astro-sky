@@ -298,6 +298,9 @@ describe('the shared phone components', () => {
     await w.findAll('[role="radio"]')[1].trigger('click');
     expect(w.emitted('update:value')?.[0]).toEqual(['b']);
     expect(w.emitted('update:open')?.[0]).toEqual([false]);
+    // the value first: what the sheet's closing sets off (a search) reads the new value
+    const events = Object.keys(w.emitted()).filter((k) => k.startsWith('update:'));
+    expect(events).toEqual(['update:value', 'update:open']);
     // the row already chosen closes the sheet too, though nothing changes
     const same = sheet('b');
     await same.findAll('[role="radio"]')[1].trigger('click');

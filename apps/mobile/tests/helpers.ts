@@ -60,35 +60,38 @@ const datetime = defineComponent({
   },
 });
 
-/** A radio group: the stub reports the chosen value as Ionic's `ionChange` does. */
+/**
+ * A radio group: the stub reports the chosen value as Ionic's `ionChange` does, and as Ionic does it, from the tap
+ * bubbling up to the group: after the radio's own click listeners have run.
+ */
 const radioGroup = defineComponent({
   inheritAttrs: true,
   props: { value: { type: String, default: undefined } },
   emits: ['ionChange'],
   setup(props, { slots, emit }) {
-    provide('stub-radio-group', {
-      value: () => props.value,
-      choose: (value: string) => emit('ionChange', { detail: { value } }),
-    });
-    return () => h('div', { role: 'radiogroup' }, slots.default?.());
+    provide('stub-radio-group', { value: () => props.value });
+    const onClick = (e: Event) => {
+      const radio = (e.target as Element).closest('[role="radio"]');
+      const value = radio?.getAttribute('data-value');
+      if (value != null && value !== props.value) emit('ionChange', { detail: { value } });
+    };
+    return () => h('div', { role: 'radiogroup', onClick }, slots.default?.());
   },
 });
 
-/** A radio: the stub is a button that chooses its value in the enclosing group. */
+/** A radio: the stub is a button carrying its value; the enclosing group chooses it on a tap. */
 const radio = defineComponent({
   inheritAttrs: true,
   props: { value: { type: String, default: '' } },
   setup(props, { slots }) {
-    const group = inject<{ value: () => string | undefined; choose: (v: string) => void }>(
-      'stub-radio-group',
-    )!;
+    const group = inject<{ value: () => string | undefined }>('stub-radio-group')!;
     return () =>
       h(
         'button',
         {
           role: 'radio',
+          'data-value': props.value,
           'aria-checked': String(group.value() === props.value),
-          onClick: () => group.choose(props.value),
         },
         slots.default?.(),
       );

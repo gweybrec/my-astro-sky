@@ -12,6 +12,23 @@ defineProps<{
 }>();
 const model = defineModel<V | undefined>();
 const emit = defineEmits<{ pick: [value: V] }>();
+
+// Ionic reports the tap before its change: the value is applied first, so that whatever the pick sets off (a sheet
+// closing, a search) reads the new value. The change Ionic reports after that tap is then not applied a second time;
+// a change without a tap (the keyboard) is.
+let tapped: V | undefined;
+function choose(value: V) {
+  tapped = value;
+  model.value = value;
+  emit('pick', value);
+}
+function changed(value: V) {
+  if (value === tapped) {
+    tapped = undefined;
+    return;
+  }
+  model.value = value;
+}
 </script>
 
 <template>
@@ -19,7 +36,7 @@ const emit = defineEmits<{ pick: [value: V] }>();
     class="mob-radio-group"
     :value="model"
     :aria-label="label"
-    @ion-change="model = $event.detail.value"
+    @ion-change="changed($event.detail.value)"
   >
     <IonRadio
       v-for="o in options"
@@ -28,7 +45,7 @@ const emit = defineEmits<{ pick: [value: V] }>();
       :value="o.value"
       justify="space-between"
       label-placement="start"
-      @click="emit('pick', o.value)"
+      @click="choose(o.value)"
     >
       <span class="mob-row-body">
         <span class="mob-row-title mob-row-title--wrap m-body">{{ o.label }}</span>
