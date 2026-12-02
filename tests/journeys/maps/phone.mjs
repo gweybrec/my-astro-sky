@@ -770,7 +770,18 @@ export const states = [
     steps: [{ click: { text: 'M13_2026-11-28.jpg' } }],
     expect: { text: 'Aucune connexion internet' },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:113',
-    when: 'pas de connexion : « Résoudre en ligne » et « Réutiliser une solution » grisés avec la raison (la planche montre l’ancienne feuille « Comment placer cette photo ? », l’app la page « Photo à ajouter »)',
+    when: 'pas de connexion : « Résoudre en ligne » et « Réutiliser une solution » grisés avec la raison',
+  },
+  {
+    id: 'import.unsolved',
+    title: 'Importer, fichier non résolu',
+    page: 'importer',
+    from: 'gallery.add',
+    // A FITS file with shooting data but no solution: the row says so.
+    steps: [{ files: { text: 'Choisir des fichiers' }, prepared: 'fitsOtherValues' }],
+    expect: { text: /^Non résolu astrométriquement/ },
+    code: 'apps/mobile/src/pages/ImportPhotosPage.vue:158',
+    when: 'un fichier FITS/TIFF/XISF sans solution : ses données de prise de vue sont chargées, la photo reste à placer',
   },
   {
     id: 'import.placed',
@@ -1200,6 +1211,33 @@ export const states = [
     expect: { text: 'Largeur' },
     code: 'apps/mobile/src/pages/SkyPage.vue, apps/mobile/src/pages/sky/SkyFrameSheet.vue',
     when: 'le setup est un télescope intelligent : le cadre se règle en largeur et hauteur',
+  },
+  {
+    id: 'targets.smart-mosaic',
+    title: 'Cibles, télescope intelligent, mosaïque',
+    page: 'cibles',
+    from: 'targets',
+    // M42 (1.5° × 1°) is bigger than one Seestar frame but within its mosaic mode.
+    steps: [
+      { click: /^Équipement : / },
+      { click: { role: 'radio', name: 'Seestar S50' } },
+      { settle: true },
+      { fill: { label: 'Rechercher une cible', text: 'Orion' } },
+    ],
+    expect: { selector: '.mob-badge--mosaic' },
+    code: 'apps/mobile/src/components/PhoneTargetRow.vue',
+    when: 'le setup est un télescope intelligent et la cible dépasse un cadre mais tient dans son mode mosaïque',
+    landscape: false,
+  },
+  {
+    id: 'targets.smart-mosaic.detail',
+    title: "Cibles, détail d'une cible, mosaïque",
+    page: 'cibles',
+    from: 'targets.smart-mosaic',
+    steps: [{ click: { text: "Nébuleuse d'Orion" } }],
+    expect: { text: 'Mosaïque recommandée' },
+    code: 'apps/mobile/src/pages/targets/TargetSummary.vue:130',
+    landscape: false,
   },
   {
     id: 'targets.no-setup',

@@ -108,9 +108,18 @@ export const states = [
       { fill: { label: 'Rechercher étoile ou DSO…', text: 'Sirius' } },
       { click: { text: /^Sirius/ } },
     ],
-    expect: { role: 'button', name: 'Ajouter un cadre' },
+    // Only the star's panel has a "Désignation" (an object's has "ID").
+    expect: { text: 'Désignation' },
     code: 'src/components/panels/StarInfoPanel.vue',
-    when: "par la recherche seulement : un clic sur une étoile de la carte n'ouvre rien",
+    when: 'par la recherche, ou un clic sur l’étoile sur la carte (un objet sous le clic passe avant)',
+    also: [
+      {
+        // A nearby star of the object's panel turns the map to it; a click on it opens its panel.
+        from: 'sky.dso',
+        steps: [{ click: { text: /^Alnilam/ } }, { pause: 1500 }, { clickMap: [0.5, 0.5] }],
+        when: 'un clic sur l’étoile sur la carte',
+      },
+    ],
   },
   {
     id: 'sky.tooltip-dso',
@@ -509,6 +518,26 @@ export const states = [
     when: 'photo placée sur le ciel ; sinon le bouton est grisé',
   },
   {
+    id: 'gallery.photo.all-objects',
+    title: "Bureau, galerie, détail d'une photo, tous les objets",
+    page: 'galerie',
+    from: 'gallery.photo',
+    // Past three lines of objects the list folds: five more objects make a fourth line, then the list is unfolded.
+    steps: [
+      { click: 'Ajouter un objet' },
+      ...['M1', 'M13', 'M31', 'M42', 'M45'].flatMap((id) => [
+        { fill: { selector: 'input[aria-label="Ajouter un objet"]', text: id } },
+        { press: 'Enter' },
+      ]),
+      { click: 'Ajouter un objet' },
+      { click: /^Afficher les \d+ objets/ },
+    ],
+    expect: { role: 'button', name: 'Réduire' },
+    code: 'src/components/modals/MetadataSheet.vue:68',
+    when: 'plus de trois lignes d’objets : « Afficher les N objets » déplie la liste, « Réduire » la replie',
+    changesData: true,
+  },
+  {
     id: 'gallery.photo.rename',
     title: "Bureau, galerie, détail d'une photo, renommer",
     page: 'galerie',
@@ -669,6 +698,20 @@ export const states = [
     expect: { dialog: 'En-têtes du fichier' },
     code: 'src/components/modals/FitsHeadersDialog.vue',
     when: 'la photo a des en-têtes (fichier FITS/TIFF/XISF ou WCS chargé) ; sinon le bouton est grisé et un message le dit',
+  },
+  {
+    id: 'gallery.photo.no-headers',
+    title: "Bureau, galerie, détail d'une photo sans en-têtes",
+    page: 'galerie',
+    from: 'gallery',
+    steps: [
+      {
+        click: { selector: '.gallery-item:has(.gallery-item-name:text-is("Lyra_2025-08-25"))' },
+      },
+    ],
+    expect: { role: 'button', name: 'En-têtes', disabled: true },
+    code: 'src/gallery.ts',
+    when: 'une photo JPEG/PNG sans fichier WCS chargé : « En-têtes » grisé',
   },
 
   // ── Importer et placer ────────────────────────────────────────────────────────────────────────────────────────────
@@ -851,6 +894,17 @@ export const states = [
     changesData: true,
   },
   {
+    id: 'import.resave',
+    title: 'Bureau, ajouter des photos, photo enregistrée puis modifiée',
+    page: 'importer',
+    from: 'import.saved',
+    steps: [{ select: { label: 'Équipement', option: 'Newton 200 + ASI 183' } }],
+    expect: { text: /à réenregistrer/ },
+    code: 'src/components/modals/BatchPhotoDetail.vue',
+    when: 'une photo enregistrée puis modifiée dans la liste : « À réenregistrer », « Enregistrer » revient',
+    changesData: true,
+  },
+  {
     id: 'import.local',
     title: 'Bureau, ajouter des photos, solveur sur cet ordinateur',
     page: 'importer',
@@ -933,6 +987,26 @@ export const states = [
       { wait: /^Échec :/, timeout: 60_000 },
     ],
     expect: { text: /^Échec :/ },
+  },
+  {
+    id: 'import.online.unfinished',
+    title: 'Bureau, ajouter des photos, résolution en ligne non terminée',
+    page: 'importer',
+    // A job astrometry.net never finishes, followed until the app stops (15 min, shortened by the scenario).
+    scenario: 'solve-unfinished',
+    from: 'main',
+    steps: [
+      {
+        files: '+ Ajouter des photos',
+        generate: [{ name: 'M13_2026-11-28.jpg', width: 1200, height: 800 }],
+      },
+      { click: { near: 'Résoudre en ligne', name: 'Résoudre' } },
+      { wait: /continue de son côté/, timeout: 60_000 },
+    ],
+    expect: { text: /^Résolution en cours : astrometry\.net continue de son côté/ },
+    code: 'src/components/modals/BatchPhotoDetail.vue',
+    when: 'astrometry.net n’a pas fini quand l’app cesse de suivre : « Récupérer » reprend le suivi',
+    changesData: true,
   },
   {
     id: 'import.reuse',
@@ -1484,6 +1558,13 @@ export const states = [
     steps: [{ click: 'Ajouter une mosaïque' }],
     expect: { dialog: 'Nouvelle mosaïque' },
     when: 'pas pour un plan dont le setup est un télescope intelligent',
+    also: [
+      {
+        from: 'frames.picker-mosaic',
+        steps: [{ click: 'Nuit d’hiver' }],
+        when: '« Créer une mosaïque » d’un objet, un plan choisi : l’objet est déjà la cible',
+      },
+    ],
   },
   {
     id: 'frames.free-setup',
@@ -1560,9 +1641,14 @@ export const states = [
     title: 'Bureau, créer une mosaïque dans un plan',
     page: 'ciel',
     from: 'frames.picker-mosaic',
-    steps: [{ click: 'Nuit d’hiver' }],
-    // The mosaic is made at once, sized to the object, and listed in "Contours de champ".
-    expect: { text: /Nébuleuse d.Orion · Mosaïque/ },
+    // The plan opens "Nouvelle mosaïque" with the object as its target: a name, and the mosaic joins the plan.
+    steps: [
+      { click: 'Nuit d’hiver' },
+      { fill: { label: 'ex. Région d’Orion', text: 'Orion' } },
+      { click: 'Créer la mosaïque' },
+    ],
+    expect: { text: 'Orion · Mosaïque' },
+    when: 'une étoile, ou un plan sans setup : la mosaïque est faite tout de suite, à la taille de l’objet',
     changesData: true,
   },
   {
@@ -1570,8 +1656,12 @@ export const states = [
     title: 'Bureau, créer une mosaïque libre',
     page: 'ciel',
     from: 'frames.picker-mosaic',
-    steps: [{ click: 'Newton 200 + ASI 183' }],
-    expect: { text: /Nébuleuse d.Orion · Mosaïque/ },
+    steps: [
+      { click: 'Newton 200 + ASI 183' },
+      { fill: { label: 'ex. Région d’Orion', text: 'Orion' } },
+      { click: 'Créer la mosaïque' },
+    ],
+    expect: { text: 'Orion · Mosaïque' },
     changesData: true,
   },
   {
