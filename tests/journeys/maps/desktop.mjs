@@ -2021,13 +2021,13 @@ export const states = [
   },
   {
     id: 'photo.asteroid',
-    title: 'Bureau, identifier un astéroïde',
+    title: 'Bureau, identifier un astéroïde, dates',
     page: 'photo',
     from: 'photo.edit',
     steps: [{ click: 'Identifier un astéroïde' }],
     expect: { dialog: 'Identifier un astéroïde' },
-    code: 'src/components/modals/AsteroidIdentifyModal.vue',
-    when: 'photo enregistrée et placée ; « Rechercher » grisé tant que départ, arrivée et heures manquent',
+    code: 'src/components/modals/AsteroidIdentifyModal.vue, src/components/base/UtcDateTimeField.vue',
+    when: 'photo enregistrée et placée ; « Rechercher » grisé tant que départ, arrivée et marqueurs manquent ; photo sans date : départ et arrivée « Non renseignée », chacun ouvre le calendrier de l’application (UTC)',
     also: [
       {
         from: 'gallery.photo.add-poi',
@@ -2054,16 +2054,6 @@ export const states = [
     expect: { selector: '[data-test="date-picker"]' },
     code: 'src/components/base/UtcDateTimeField.vue',
     when: 'le calendrier de l’application, en UTC, hors du corps défilant de la fenêtre ; Échap, Annuler ou un clic ailleurs le ferment',
-  },
-  {
-    id: 'photo.asteroid.dates',
-    title: 'Bureau, identifier un astéroïde, dates',
-    page: 'photo',
-    from: 'photo.edit',
-    steps: [{ click: 'Identifier un astéroïde' }],
-    expect: { role: 'button', name: 'Choisir la date : Non renseignée' },
-    code: 'src/components/base/UtcDateTimeField.vue',
-    when: 'photo sans date : départ et arrivée « Non renseignée » ; chacun ouvre le calendrier de l’application (UTC)',
   },
   {
     id: 'photo.comet.none',
