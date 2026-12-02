@@ -33,6 +33,15 @@ export interface LocalBackendDeps {
    * phone). The archive goes to a file as it is written; nothing is handed over when `write` fails.
    */
   saveArchive(name: string, write: (writer: BundleWriter) => Promise<void>): Promise<void>;
+  /**
+   * Writes the backup archive `name` from the files `write` adds into a folder the user reaches (the phone's
+   * Download folder), and answers where it is as the user finds it (`Download/<name>`). Nothing is left behind when
+   * `write` fails or is cancelled.
+   */
+  saveBackup(
+    name: string,
+    write: (writer: BundleWriter) => Promise<void>,
+  ): Promise<{ path: string }>;
   now: () => Date;
 }
 
@@ -93,6 +102,7 @@ export function createLocalBackend(deps: LocalBackendDeps): Backend {
     starCatalogUrl,
     openZip,
     saveArchive,
+    saveBackup,
     now,
     maxWholeFileBytes,
     maxPhotoBytes,
@@ -239,10 +249,16 @@ export function createLocalBackend(deps: LocalBackendDeps): Backend {
       },
     },
     backup: {
-      async exportToUser(request) {
-        await saveArchive(backupFileName(now()), (writer) =>
-          services.backup.exportTo(writer, request),
+      async exportToUser(request, options) {
+        throwIfCancelled(options?.cancel);
+        const name = backupFileName(now());
+        const { path } = await saveBackup(name, (writer) =>
+          services.backup.exportTo(writer, request, {
+            onProgress: options?.onProgress,
+            cancel: options?.cancel,
+          }),
         );
+        return { name, path };
       },
       async preview(file) {
         return services.backup.previewFile(backupFileOf(file));

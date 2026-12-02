@@ -21,7 +21,7 @@ import type { TnsCandidate } from '@myastrosky/core/supernova-identify';
 import type { CometElements } from '@myastrosky/core/comet-ephemeris';
 
 // ─── Shared domain types (live in @myastrosky/core; re-exported so importers are unchanged) ───
-import type { FileSource, TransferOptions } from '@myastrosky/core/backend';
+import type { FileSource, SavedFile, TransferOptions } from '@myastrosky/core/backend';
 import type {
   SharedSky,
   SharedSkyPhoto,
@@ -559,20 +559,25 @@ export async function reuseAstrometrySubmission(
 // ─── Export / Import ──────────────────────────────────────────────────────────
 
 /**
- * Trigger a sky data export download.
- * Always produces a ZIP archive.
- * options controls what is included; ids: photo IDs to include (omit = all).
- * shortcuts: the client's keyboard-shortcut bindings (localStorage), bundled as
- * shortcuts.json when options.includeShortcuts is set — the server has no access to it.
+ * Makes a backup (always a ZIP archive) and hands it to the user; answers where it is, or `null` when the user closed
+ * the save dialog without saving. options controls what is included; ids: photo IDs to include (omit = all).
+ * shortcuts: the client's keyboard-shortcut bindings (localStorage), bundled as shortcuts.json when
+ * options.includeShortcuts is set — the server has no access to it. `transfer` follows the progress and stops the
+ * backup: a stopped one rejects with an `AbortError`.
  */
 export async function exportData(
   options: ExportOptions,
   ids: string[],
   shortcuts?: unknown,
-): Promise<void> {
-  return guard('settings.importError', () =>
-    getBackend().backup.exportToUser({ options, ids, shortcuts }),
-  );
+  transfer?: TransferOptions,
+): Promise<SavedFile | null> {
+  try {
+    return await getBackend().backup.exportToUser({ options, ids, shortcuts }, transfer);
+  } catch (err) {
+    // A backup the user stopped is no failure: the caller closes its window.
+    if ((err as { name?: string } | null)?.name === 'AbortError') throw err;
+    throw toUserError(err, 'settings.importError');
+  }
 }
 
 /** Dry-run: inspects ZIP/JSON bundle contents without writing to DB. */

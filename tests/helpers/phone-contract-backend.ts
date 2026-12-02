@@ -81,7 +81,7 @@ export async function makePhonePlatform(): Promise<{
     keyStore: memoryKeyStore(),
     newId: randomUUID,
     now: () => Date.now(),
-    directories: { data: 'DATA', cache: 'CACHE' },
+    directories: { data: 'DATA', cache: 'CACHE', documents: 'DOCUMENTS' },
     baseUrl: APP_URL,
     images: createSharpImageCodec(),
   };
@@ -91,12 +91,20 @@ export async function makePhonePlatform(): Promise<{
 /** A phone backend with nothing stored, for the backend contract. */
 export async function makePhoneContractSetup(): Promise<ContractSetup> {
   resetFakeInternet();
-  const { platform, fake, shared } = await makePhonePlatform();
+  const { platform, fake } = await makePhonePlatform();
+  // The files handed to the user, in order: a shared sky goes through the share sheet (`exports/`), a backup to
+  // Documents/MyAstroSky.
+  const handed: string[] = [];
+  const writeFile = fake.writeFile.bind(fake);
+  fake.writeFile = async (options) => {
+    if (/^(exports|MyAstroSky)\//.test(options.path)) handed.push(options.path);
+    return writeFile(options);
+  };
   const backend = await createPhoneBackend(platform);
   const fixtures = await buildFixtures(async () => {
-    const last = shared[shared.length - 1];
-    const bytes = last ? fake.files.get(`exports/${last.name}`) : undefined;
-    return last && bytes ? fileSource(last.name, bytes) : undefined;
+    const path = handed[handed.length - 1];
+    const bytes = path ? fake.files.get(path) : undefined;
+    return path && bytes ? fileSource(path.slice(path.indexOf('/') + 1), bytes) : undefined;
   });
   return { backend, fixtures };
 }

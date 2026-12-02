@@ -37,6 +37,7 @@ import PhoneCardRow from '../components/PhoneCardRow.vue';
 import PhoneSearch from '../components/PhoneSearch.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneSheet from '../components/PhoneSheet.vue';
+import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
 import PhoneDateSheet from '../components/PhoneDateSheet.vue';
 import PhoneSliderRow from '../components/PhoneSliderRow.vue';
 import PhoneProgressRow from '../components/PhoneProgressRow.vue';
@@ -95,6 +96,7 @@ const tickOff = ref(false);
 const opacity = ref(0.6);
 const steps = ref(2);
 const sheet = ref(false);
+const progressOpen = ref(false);
 const dateSheet = ref(false);
 const dateValue = ref('2026-11-21');
 const order = ref(['a', 'b', 'c']);
@@ -650,6 +652,7 @@ function raiseError() {
         <div class="mob-form-row" style="display: flex; gap: var(--space-4); flex-wrap: wrap">
           <PhoneButton @click="sheet = true">Feuille</PhoneButton>
           <PhoneButton @click="dateSheet = true">Calendrier</PhoneButton>
+          <PhoneButton @click="progressOpen = true">Progression</PhoneButton>
           <PhoneButton variant="danger" @click="askDelete">Confirmer</PhoneButton>
           <PhoneButton variant="danger" @click="raiseError">Erreur</PhoneButton>
         </div>
@@ -789,6 +792,15 @@ function raiseError() {
       <PhoneButton size="lg">Annuler</PhoneButton>
       <PhoneButton variant="confirm" size="lg">Valider</PhoneButton>
     </PhoneFooter>
+    <PhoneProgressDialog
+      :open="progressOpen"
+      title="Créer une sauvegarde"
+      label="Création de la sauvegarde…"
+      :percent="42"
+      value="42 %"
+      stop-label="Interrompre la sauvegarde"
+      @stop="progressOpen = false"
+    />
     <PhoneSheet v-model:open="sheet" title="Affichage">
       <PhoneToggleRow v-model="switchOn" title="Afficher les photos" />
       <PhoneSliderRow

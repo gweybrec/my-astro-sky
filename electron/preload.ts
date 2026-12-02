@@ -29,4 +29,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
   onOpenedFiles: (callback: (files: OpenedFile[]) => void) => {
     ipcRenderer.on('opened-files', (_event, files: OpenedFile[]) => callback(files));
   },
+  /** Each download the page started, once over: where it was saved, or `null` when it was not. */
+  onDownloadDone: (callback: (download: { name: string; path: string | null }) => void) => {
+    ipcRenderer.on('download:done', (_event, download: { name: string; path: string | null }) =>
+      callback(download),
+    );
+  },
 });

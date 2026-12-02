@@ -318,6 +318,7 @@
         </button>
       </div>
     </div>
+    <BackupProgressDialog v-if="backingUp" :percent="backup.percent.value" @abort="backup.abort" />
   </div>
 </template>
 
@@ -330,7 +331,9 @@ import { useShortcutsStore } from '../../stores/shortcuts';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
-import { importPreview, importData, exportData, getPhotos } from '../../api';
+import { importPreview, importData, getPhotos } from '../../api';
+import BackupProgressDialog from './BackupProgressDialog.vue';
+import { useBackupRun } from '../../composables/useBackupRun';
 import type { ImportPreviewResult, ImportPreviewSetup, SetupImportChoice } from '../../api';
 import { reloadUserOverrides } from '../../dso-catalog';
 import { followDesktopStoredSolves } from '../../follow-stored-solves';
@@ -367,7 +370,8 @@ const storedFile = ref<File | null>(null);
 const preview = ref<ImportPreviewResult | null>(null);
 const previewBusy = ref(false);
 const importBusy = ref(false);
-const backingUp = ref(false);
+const backup = useBackupRun('import_backup_failed');
+const backingUp = backup.running;
 
 const importDso = ref(true);
 const importPoiCategories = ref(true);
@@ -556,15 +560,10 @@ async function onFilePicked(e: Event) {
 }
 
 async function doBackup() {
-  backingUp.value = true;
-  const ids = photosStore.placedPhotos.map((p) => p.photo.id);
-  try {
-    await exportData({ includeImages: true, includeMetadata: true }, ids);
-  } catch (err: any) {
-    showErrorToast(err, 'settings.importError', { category: 'import_backup_failed' });
-  } finally {
-    backingUp.value = false;
-  }
+  await backup.run(
+    { includeImages: true, includeMetadata: true },
+    photosStore.placedPhotos.map((p) => p.photo.id),
+  );
 }
 
 async function onImport() {

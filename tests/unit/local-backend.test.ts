@@ -32,6 +32,7 @@ function backendOf(members: Record<string, unknown>, maxPhotoBytes?: number) {
     starCatalogUrl: '/data/stars-deep.json',
     openZip: () => Promise.reject(new Error('unused')),
     saveArchive: async () => undefined,
+    saveBackup: async (name) => ({ path: `Documents/MyAstroSky/${name}` }),
     now: () => new Date(),
   });
 }

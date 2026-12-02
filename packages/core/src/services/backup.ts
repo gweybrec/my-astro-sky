@@ -75,6 +75,17 @@ export interface BackupFile {
   openZip(): Promise<BundleReader>;
 }
 
+/** Follows an export as it is written, and stops it. */
+export interface ExportProgress {
+  /** The fraction written, from 0 to 1: once per photo, then 1 when every file is written. */
+  onProgress?: (fraction: number) => void;
+  /** Once `aborted`, the export stops before its next file and rejects with an `AbortError`. */
+  cancel?: { readonly aborted: boolean };
+}
+
+/** Core has no `DOMException`: this carries the name the callers test, like the backends' own. */
+const exportAborted = (): Error => Object.assign(new Error('Aborted'), { name: 'AbortError' });
+
 export interface BackupService {
   /** The photos an export takes: those whose id is in `ids`, or all of them when `ids` is absent or empty. */
   selectPhotos(ids?: readonly string[]): Promise<Photo[]>;
@@ -85,7 +96,7 @@ export interface BackupService {
    * `observatories.json` when ticked, and with the plans or the photo data, which point at observatories (when there
    * is one).
    */
-  exportTo(writer: BundleWriter, request: ExportRequest): Promise<void>;
+  exportTo(writer: BundleWriter, request: ExportRequest, progress?: ExportProgress): Promise<void>;
   /** What an archive holds and which of it already exists here; writes nothing. */
   preview(reader: BundleReader): Promise<ImportPreviewResult>;
   /** The preview of a plain JSON list of photos. Throws `invalid` (`INVALID_MANIFEST_FORMAT`) when it is not a list. */
@@ -454,11 +465,24 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
   const service: BackupService = {
     selectPhotos,
 
-    async exportTo(writer, request) {
+    async exportTo(writer, request, progress) {
       const options = request.options ?? {};
       const includeImages = options.includeImages !== false;
       const includeMetadata = options.includeMetadata !== false;
       const selected = await selectPhotos(request.ids);
+
+      // Every file goes through here: a stop asked for meanwhile ends the export before the next one.
+      const add = async (name: string, data: Uint8Array): Promise<void> => {
+        if (progress?.cancel?.aborted) throw exportAborted();
+        await writer.add(name, data);
+      };
+      // The photos weigh almost everything: one step per photo, and one for the files around them.
+      const steps = (includeImages ? selected.length : 0) + 1;
+      let stepsDone = 0;
+      const stepDone = () => {
+        stepsDone += 1;
+        progress?.onProgress?.(Math.min(stepsDone / steps, 1));
+      };
 
       if (includeMetadata) {
         // The header cards are not in the photo list: read them for the photos that have some.
@@ -470,34 +494,36 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
               : photo,
           );
         }
-        await writer.add('manifest.json', encode({ manifestVersion: 1, photos: records }));
+        await add('manifest.json', encode({ manifestVersion: 1, photos: records }));
       }
       if (includeImages) {
         for (const photo of selected) {
           // A name outside the photo folder (from a backup imported before names were checked) is not read.
-          if (!isSafeBlobName(photo.filename)) continue;
-          const image = await blobs.get(photo.filename);
-          if (image) await writer.add(`images/${photo.filename}`, image);
-          if (photo.thumbFilename && isSafeBlobName(photo.thumbFilename)) {
-            const thumb = await blobs.get(photo.thumbFilename);
-            if (thumb) await writer.add(`images/${photo.thumbFilename}`, thumb);
+          if (isSafeBlobName(photo.filename)) {
+            const image = await blobs.get(photo.filename);
+            if (image) await add(`images/${photo.filename}`, image);
+            if (photo.thumbFilename && isSafeBlobName(photo.thumbFilename)) {
+              const thumb = await blobs.get(photo.thumbFilename);
+              if (thumb) await add(`images/${photo.thumbFilename}`, thumb);
+            }
           }
+          stepDone();
         }
       }
       if (options.includeDsoOverrides === true) {
-        await writer.add('dso-overrides.json', encode(await dsoOverrides.getAll()));
+        await add('dso-overrides.json', encode(await dsoOverrides.getAll()));
       }
       if (options.includeCustomGear === true) {
-        await writer.add('custom-gear.json', encode(await gear.exportCustom()));
+        await add('custom-gear.json', encode(await gear.exportCustom()));
       }
       if (options.includeSetups === true) {
-        await writer.add('gear-setups.json', encode(await gear.listSetups()));
+        await add('gear-setups.json', encode(await gear.listSetups()));
       }
       if (options.includePoiCategories === true) {
-        await writer.add('poi-categories.json', encode(await poiCategories.list()));
+        await add('poi-categories.json', encode(await poiCategories.list()));
       }
       if (options.includeSkyRegions === true) {
-        await writer.add('sky-regions.json', encode(await skyRegions.list()));
+        await add('sky-regions.json', encode(await skyRegions.list()));
       }
       if (
         options.includeObservatories === true ||
@@ -516,19 +542,20 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         const all = await observatories.list();
         const sites =
           options.includeObservatories === true ? all : all.filter((o) => used.has(o.id));
-        if (sites.length > 0) await writer.add('observatories.json', encode(sites));
+        if (sites.length > 0) await add('observatories.json', encode(sites));
       }
       if (options.includePlans === true) {
         // The plan list carries mosaicId/mosaicWDeg/mosaicHDeg so tiles re-group on import.
-        await writer.add('plans.json', encode(await plans.list()));
+        await add('plans.json', encode(await plans.list()));
       }
       if (
         options.includeShortcuts === true &&
         request.shortcuts &&
         typeof request.shortcuts === 'object'
       ) {
-        await writer.add('shortcuts.json', encode(request.shortcuts));
+        await add('shortcuts.json', encode(request.shortcuts));
       }
+      stepDone();
     },
 
     async preview(reader) {

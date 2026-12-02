@@ -17,13 +17,28 @@ import {
   SHARE_CANCELED,
 } from '@myastrosky/backend-local/phone-backend';
 import { describeBackendContract } from '../helpers/backend-contract';
-import { installFakeInternet, releaseFakeInternet } from '../helpers/contract-shared';
+import {
+  buildFixtures,
+  installFakeInternet,
+  releaseFakeInternet,
+} from '../helpers/contract-shared';
 import { makePhoneContractSetup, makePhonePlatform } from '../helpers/phone-contract-backend';
 
 installFakeInternet();
 afterAll(() => releaseFakeInternet());
 
 describeBackendContract('phone backend over fake plugins', makePhoneContractSetup);
+
+/** A sky can only be shared with a photo in it: one placed photo. */
+async function addPhoto(backend: Awaited<ReturnType<typeof createPhoneBackend>>): Promise<void> {
+  const fixtures = await buildFixtures(async () => undefined);
+  await backend.photos.upload(fixtures.jpeg(), {
+    correspondences: JSON.stringify([
+      { pointIndex: 0, photoX: 1, photoY: 2, starHip: 32349, starName: 'Sirius' },
+      { pointIndex: 1, photoX: 20, photoY: 15, starHip: 27989, starName: '' },
+    ]),
+  });
+}
 
 describe('createPhoneBackend', () => {
   it('creates the schema and the default categories at start-up', async () => {
@@ -42,13 +57,13 @@ describe('createPhoneBackend', () => {
       .run();
     raw.exec('ALTER TABLE photos DROP COLUMN quarter_turns');
     raw.prepare('UPDATE schema_version SET version = 14').run();
-    const { platform, fake, shared } = await makePhonePlatform();
+    const { platform, fake } = await makePhonePlatform();
     platform.sqliteConnection = createFakeConnection({ raw });
 
     const backend = await createPhoneBackend(platform, { withoutUpdates: true });
-    await backend.backup.exportToUser({ options: FULL_BACKUP_OPTIONS });
+    const saved = await backend.backup.exportToUser({ options: FULL_BACKUP_OPTIONS });
 
-    const zip = unzipSync(fake.files.get(`exports/${shared[0].name}`)!);
+    const zip = unzipSync(fake.files.get(`MyAstroSky/${saved!.name}`)!);
     const manifest = JSON.parse(new TextDecoder().decode(zip['manifest.json']));
     expect(manifest.photos).toMatchObject([{ id: 'p1', originalName: 'M42.jpg' }]);
     expect(Object.keys(zip)).toEqual(expect.arrayContaining(['plans.json', 'poi-categories.json']));
@@ -56,24 +71,36 @@ describe('createPhoneBackend', () => {
     expect(raw.prepare('SELECT COUNT(*) AS n FROM poi_categories').get()).toEqual({ n: 0 });
   });
 
-  it('saveFile writes the file in the cache directory and opens the share sheet on its address', async () => {
+  it('a backup goes to Documents/MyAstroSky, never through the share sheet, and answers where it is', async () => {
     const { platform, fake, shared } = await makePhonePlatform();
     const backend = await createPhoneBackend(platform);
-    await backend.backup.exportToUser({ photos: true } as never);
-    expect(shared).toHaveLength(1);
-    expect(shared[0].uri).toContain('/exports/');
-    const bytes = fake.files.get(`exports/${shared[0].name}`)!;
+    const saved = await backend.backup.exportToUser({ photos: true } as never);
+    expect(shared).toEqual([]);
+    expect(saved?.name).toMatch(/^sky-export-.*.zip$/);
+    expect(saved?.path).toBe(`Documents/MyAstroSky/${saved?.name}`);
+    const bytes = fake.files.get(`MyAstroSky/${saved!.name}`)!;
     expect(bytes.length).toBeGreaterThan(0);
     expect(fake.maxDataLength).toBeLessThanOrEqual(Math.ceil((1024 * 1024) / 3) * 4);
   });
 
-  it('saveFile removes the earlier exports, keeping only the file it shares', async () => {
+  it('a shared sky is written in the cache directory and the share sheet opens on its address', async () => {
     const { platform, fake, shared } = await makePhonePlatform();
     const backend = await createPhoneBackend(platform);
+    await addPhoto(backend);
+    await backend.sharedSkies.exportToUser({ senderName: 'Paul', includeGear: true });
+    expect(shared).toHaveLength(1);
+    expect(shared[0].uri).toContain('/exports/');
+    expect(fake.files.get(`exports/${shared[0].name}`)!.length).toBeGreaterThan(0);
+  });
+
+  it('sharing removes the earlier exports, keeping only the file it shares', async () => {
+    const { platform, fake, shared } = await makePhonePlatform();
+    const backend = await createPhoneBackend(platform);
+    await addPhoto(backend);
     fake.files.set('exports/MyAstroSky-old.zip', new Uint8Array([1]));
     fake.files.set('uploads/kept.jpg', new Uint8Array([1]));
-    await backend.backup.exportToUser({ options: { includeSetups: true } });
-    await backend.backup.exportToUser({ options: { includeSetups: true } });
+    await backend.sharedSkies.exportToUser({ senderName: 'Paul', includeGear: true });
+    await backend.sharedSkies.exportToUser({ senderName: 'Paul', includeGear: true });
     const exports = [...fake.files.keys()].filter((path) => path.startsWith('exports/'));
     expect(exports).toEqual([`exports/${shared[1].name}`]);
     expect(fake.files.has('uploads/kept.jpg')).toBe(true);
@@ -86,7 +113,9 @@ describe('createPhoneBackend', () => {
     await expect(
       backend.backup.exportToUser({ options: { includeSetups: true } }),
     ).rejects.toMatchObject({ code: 'INTERNAL_ERROR' });
-    expect([...fake.files.keys()].filter((path) => path.startsWith('exports/'))).toEqual([]);
+    expect([...fake.files.keys()].filter((path) => /^(exports|MyAstroSky)\//.test(path))).toEqual(
+      [],
+    );
     expect(shared).toEqual([]);
   });
 
@@ -95,25 +124,23 @@ describe('createPhoneBackend', () => {
     let rejection = new Error(SHARE_CANCELED);
     platform.share = { share: async () => Promise.reject(rejection) };
     const backend = await createPhoneBackend(platform);
-    await expect(
-      backend.backup.exportToUser({ options: { includeSetups: true } }),
-    ).resolves.toBeUndefined();
+    await addPhoto(backend);
+    const share = () => backend.sharedSkies.exportToUser({ senderName: 'Paul', includeGear: true });
+    await expect(share()).resolves.toBeUndefined();
     rejection = new Error('No app can open this file');
-    await expect(backend.backup.exportToUser({ options: { includeSetups: true } })).rejects.toThrow(
-      'No app can open this file',
-    );
+    await expect(share()).rejects.toThrow('No app can open this file');
   });
 
   it('restores a ZIP backup by pieces, never reading the whole file', async () => {
-    const { platform, fake, shared } = await makePhonePlatform();
+    const { platform, fake } = await makePhonePlatform();
     const backend = await createPhoneBackend(platform);
-    await backend.backup.exportToUser({
+    const saved = await backend.backup.exportToUser({
       options: { includeSetups: true },
       ids: [],
     } as never);
-    const bytes = fake.files.get(`exports/${shared[0].name}`)!;
+    const bytes = fake.files.get(`MyAstroSky/${saved!.name}`)!;
     const file: FileSource = {
-      name: shared[0].name,
+      name: saved!.name,
       size: bytes.length,
       read: async () => {
         throw new Error('the whole file was read');

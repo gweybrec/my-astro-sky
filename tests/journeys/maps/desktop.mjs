@@ -2197,6 +2197,30 @@ export const states = [
     code: 'src/components/modals/ExportModal.vue',
   },
   {
+    id: 'settings.export.progress',
+    title: 'Bureau, réglages, sauvegarde en cours',
+    page: 'reglages',
+    from: 'settings.export',
+    // Over at once on the scenario's small data: the answer is held a moment to see it.
+    steps: [
+      { slow: '**/api/export', ms: 6000 },
+      { click: { selector: '.modal-footer button:has-text("Créer une sauvegarde")' } },
+    ],
+    expect: { text: 'Interrompre la sauvegarde' },
+    code: 'src/components/modals/BackupProgressDialog.vue',
+    when: 'la fenêtre bloque tout, clavier compris ; « Interrompre la sauvegarde » l’arrête sans rien écrire',
+  },
+  {
+    id: 'settings.export.done',
+    title: 'Bureau, réglages, sauvegarde créée',
+    page: 'reglages',
+    from: 'settings.export',
+    steps: [{ click: { selector: '.modal-footer button:has-text("Créer une sauvegarde")' } }],
+    expect: { text: /^Sauvegarde créée : / },
+    code: 'src/composables/useBackupRun.ts',
+    when: 'le chemin choisi dans la fenêtre d’enregistrement de l’application de bureau ; dans un navigateur, le nom du fichier seul',
+  },
+  {
     id: 'settings.import',
     title: 'Bureau, réglages, restaurer une sauvegarde',
     page: 'reglages',

@@ -50,7 +50,7 @@ export async function createNativePhoneBackend(options?: PhoneBackendOptions): P
     indexedDB: window.indexedDB,
     newId: () => crypto.randomUUID(),
     now: () => Date.now(),
-    directories: { data: Directory.Data, cache: Directory.Cache },
+    directories: { data: Directory.Data, cache: Directory.Cache, documents: Directory.Documents },
     baseUrl: location.origin,
   };
   return createPhoneBackend(platform, options);

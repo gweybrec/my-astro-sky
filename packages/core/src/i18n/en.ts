@@ -350,6 +350,12 @@ const en: Translations = {
     exportSelectAll: 'Select all',
     exportEstimatedSize: 'Estimated size: {size}',
     exportConfirm: 'Create a backup',
+    /** The backup window while the archive is written, and its stop button. */
+    exportRunning: 'Creating the backup…',
+    exportPercent: '{pct}%',
+    exportAbort: 'Stop the backup',
+    /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
+    exportDone: 'Backup created: {n} photo(s) in {path}',
     importData: 'Restore a backup',
     importTitle: 'Restore a backup',
     importChooseFile: 'Choose a file',

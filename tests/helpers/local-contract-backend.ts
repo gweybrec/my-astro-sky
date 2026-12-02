@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { createLocalBackend } from '@myastrosky/backend-local/local-backend';
 import { openZipRanges } from '@myastrosky/core/zip-ranges';
 import { createZipWriter } from '@myastrosky/core/zip-writer';
+import type { BundleWriter } from '@myastrosky/core/ports/bundle';
 import { initSchema } from '@myastrosky/core/db/schema';
 import type { SqlDb } from '@myastrosky/core/ports/sql-db';
 import { createServices } from '@myastrosky/core/services/create-services';
@@ -54,17 +55,22 @@ export async function makeLocalContractSetup(
   });
 
   const saved: { name: string; bytes: Uint8Array }[] = [];
+  const keepArchive = async (name: string, write: (writer: BundleWriter) => Promise<void>) => {
+    const pieces: Uint8Array[] = [];
+    const zip = createZipWriter({ append: async (piece) => void pieces.push(piece) });
+    await write(zip.writer);
+    await zip.finish();
+    saved.push({ name, bytes: new Uint8Array(Buffer.concat(pieces)) });
+  };
   const backend = createLocalBackend({
     services,
     files: { url: (fileName) => `/uploads/${fileName}` },
     starCatalogUrl: '/data/stars-deep.json',
     openZip: openZipRanges,
-    saveArchive: async (name, write) => {
-      const pieces: Uint8Array[] = [];
-      const zip = createZipWriter({ append: async (piece) => void pieces.push(piece) });
-      await write(zip.writer);
-      await zip.finish();
-      saved.push({ name, bytes: new Uint8Array(Buffer.concat(pieces)) });
+    saveArchive: keepArchive,
+    saveBackup: async (name, write) => {
+      await keepArchive(name, write);
+      return { path: `Documents/MyAstroSky/${name}` };
     },
     now: () => new Date(),
   });

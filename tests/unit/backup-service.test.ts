@@ -237,6 +237,41 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
       expect(parse(writer.files[11][1])).toEqual({ zoomIn: '+' });
     });
 
+    it('reports its progress once per photo, then 1 when every file is written', async () => {
+      const a = await seed();
+      const fractions: number[] = [];
+      await createBackupService({ ...a, newId: () => 'x' }).exportTo(
+        memoryWriter(),
+        { options: allOptions },
+        { onProgress: (f) => fractions.push(f) },
+      );
+      // Two photos and the files around them: three steps.
+      expect(fractions).toEqual([1 / 3, 2 / 3, 1]);
+    });
+
+    it('stops before its next file once cancelled, rejecting with an AbortError', async () => {
+      const a = await seed();
+      const writer = memoryWriter();
+      const cancel = { aborted: false };
+      const run = createBackupService({ ...a, newId: () => 'x' }).exportTo(
+        writer,
+        { options: allOptions },
+        {
+          cancel,
+          // The stop is asked for once the first photo is written.
+          onProgress: () => {
+            cancel.aborted = true;
+          },
+        },
+      );
+      await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+      expect(writer.files.map(([n]) => n)).toEqual([
+        'manifest.json',
+        'images/p1.jpg',
+        'images/thumb_p1.jpg',
+      ]);
+    });
+
     it('takes images and metadata by default, with the observatories they point at, and nothing else', async () => {
       const a = await seed();
       const writer = memoryWriter();

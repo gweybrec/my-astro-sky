@@ -137,14 +137,26 @@ describe('ordinary functions', () => {
     expect((await thrown(api.loadServerSettings())).message).toBe(t('serverErrors.NETWORK_ERROR'));
   });
 
-  it('exportData hands the request over and returns nothing', async () => {
-    backend.backup.exportToUser.mockResolvedValue(undefined);
-    expect(await api.exportData({} as never, ['a'], { k: 1 })).toBeUndefined();
-    expect(backend.backup.exportToUser).toHaveBeenCalledWith({
-      options: {},
-      ids: ['a'],
-      shortcuts: { k: 1 },
-    });
+  it('exportData hands the request and its progress over, and answers where the file is', async () => {
+    const saved = { name: 'sky-export-1.zip', path: 'Documents/MyAstroSky/sky-export-1.zip' };
+    backend.backup.exportToUser.mockResolvedValue(saved);
+    const transfer = { onProgress: () => {} };
+    expect(await api.exportData({} as never, ['a'], { k: 1 }, transfer)).toEqual(saved);
+    expect(backend.backup.exportToUser).toHaveBeenCalledWith(
+      { options: {}, ids: ['a'], shortcuts: { k: 1 } },
+      transfer,
+    );
+  });
+
+  it('exportData lets a stopped backup through as an AbortError, and translates a failure', async () => {
+    backend.backup.exportToUser.mockRejectedValueOnce(
+      Object.assign(new Error('Aborted'), { name: 'AbortError' }),
+    );
+    expect(await thrown(api.exportData({} as never, []))).toMatchObject({ name: 'AbortError' });
+    backend.backup.exportToUser.mockRejectedValueOnce(fail('upstream', 'x', 'NETWORK_ERROR'));
+    expect((await thrown(api.exportData({} as never, []))).message).toBe(
+      t('serverErrors.NETWORK_ERROR'),
+    );
   });
 });
 

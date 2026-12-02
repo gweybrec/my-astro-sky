@@ -43,6 +43,6 @@ The local plate solvers, the automatic star detection, and exporting the map as 
 
 ## Moving data between desktop and phone
 
-The desktop and the phone do not synchronise. To move your photos, plans, gear and settings from one to the other, **export a backup** on one (Settings → export) and **import it** on the other. Both apps read the same backup files, so the backup also serves to move to a new phone. Observatories go with their terrain horizon and time zone.
+The desktop and the phone do not synchronise. To move your photos, plans, gear and settings from one to the other, **export a backup** on one (Settings → export) and **import it** on the other. Both apps read the same backup files, so the backup also serves to move to a new phone. Observatories go with their terrain horizon and time zone. On the phone the backup is saved in the **Documents/MyAstroSky** folder (the Files app shows it, and the restore picks it there); while it is written a window shows its progress and **Interrompre la sauvegarde** stops it, then a message says where the file is. On the desktop app you choose where to save it, and the message gives that place.
 
 Your astrometry.net key is never put in a backup: enter it again on the other device.

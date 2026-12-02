@@ -26,5 +26,7 @@ interface Window {
     /** Photo files opened with "Open with MyAstroSky" before the page was ready. */
     takeOpenedFiles?: () => Promise<{ name: string; url: string }[]>;
     onOpenedFiles?: (callback: (files: { name: string; url: string }[]) => void) => void;
+    /** Each download the page started, once over: where it was saved, or `null` when it was not. */
+    onDownloadDone?: (callback: (download: { name: string; path: string | null }) => void) => void;
   };
 }

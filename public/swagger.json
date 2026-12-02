@@ -4909,9 +4909,18 @@
     "/api/export": {
       "post": {
         "summary": "Export photos as ZIP or metadata JSON",
+        "description": "The ZIP is streamed as it is written. Closing the connection stops it before its next file (the app's \"Interrompre la sauvegarde\").\n",
         "responses": {
           "200": {
-            "description": "Export generated successfully"
+            "description": "Export generated successfully",
+            "headers": {
+              "X-Export-Estimated-Bytes": {
+                "description": "About how many bytes the ZIP weighs (the photos' files), so the app shows its progress; absent when no photo file is exported.\n",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       }

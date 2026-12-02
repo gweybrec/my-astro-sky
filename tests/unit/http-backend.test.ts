@@ -28,7 +28,7 @@ function makeBackend(reply: (url: string) => Response | Promise<Response> = () =
       return reply(String(input));
     }) as typeof fetch,
     lang: () => 'fr',
-    saveFile: (name, blob) => saved.push({ name, blob }),
+    saveFile: (name, blob) => void saved.push({ name, blob }),
   });
   return { backend, sent, saved };
 }
@@ -406,6 +406,75 @@ describe('export', () => {
     const { backend, saved } = makeBackend(() => new Response('zip'));
     await backend.backup.exportToUser({});
     expect(saved.map((s) => s.name)).toEqual(['sky-export.zip']);
+  });
+
+  /** A backend whose save hook answers `answer` (a path, `null` for a closed dialog, nothing in a browser). */
+  function savingAs(answer: string | null | undefined, reply: () => Response) {
+    return createHttpBackend({
+      baseUrl: 'http://app',
+      fetch: (async () => reply()) as typeof fetch,
+      lang: () => 'fr',
+      saveFile: async () => answer,
+    });
+  }
+  const zip = () =>
+    new Response('zip', {
+      headers: { 'Content-Disposition': 'attachment; filename="sky-export-1.zip"' },
+    });
+
+  it('answers the file name, with the path where the app says it saved it', async () => {
+    expect(
+      await savingAs('C:\\Users\\astro\\sky-export-1.zip', zip).backup.exportToUser({}),
+    ).toEqual({
+      name: 'sky-export-1.zip',
+      path: 'C:\\Users\\astro\\sky-export-1.zip',
+    });
+    expect(await savingAs(undefined, zip).backup.exportToUser({})).toEqual({
+      name: 'sky-export-1.zip',
+    });
+    // The save dialog closed without saving.
+    expect(await savingAs(null, zip).backup.exportToUser({})).toBeNull();
+  });
+
+  it('follows the bytes received against the size the server announces, then reaches 1', async () => {
+    const pieces = [new Uint8Array(30), new Uint8Array(50)];
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const piece of pieces) controller.enqueue(piece);
+        controller.close();
+      },
+    });
+    const backend = savingAs(
+      undefined,
+      () => new Response(body, { headers: { 'X-Export-Estimated-Bytes': '100' } }),
+    );
+    const fractions: number[] = [];
+    await backend.backup.exportToUser({}, { onProgress: (f) => fractions.push(f) });
+    expect(fractions).toEqual([0.3, 0.8, 1]);
+  });
+
+  it('a stop ends the request and rejects with an AbortError, saving nothing', async () => {
+    const saved: string[] = [];
+    let seenSignal: AbortSignal | undefined;
+    const backend = createHttpBackend({
+      baseUrl: 'http://app',
+      fetch: ((_url: string, init?: RequestInit) => {
+        seenSignal = init?.signal ?? undefined;
+        return new Promise((_resolve, reject) =>
+          init?.signal?.addEventListener('abort', () =>
+            reject(new DOMException('Aborted', 'AbortError')),
+          ),
+        );
+      }) as typeof fetch,
+      lang: () => 'fr',
+      saveFile: (name) => void saved.push(name),
+    });
+    const controller = new AbortController();
+    const run = backend.backup.exportToUser({}, { cancel: controller.signal });
+    controller.abort();
+    await expect(run).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seenSignal?.aborted).toBe(true);
+    expect(saved).toEqual([]);
   });
 
   it('rejects with the error of a failed export, saving nothing', async () => {

@@ -52,6 +52,15 @@ export interface CancelSignal {
   removeEventListener(type: 'abort', listener: () => void): void;
 }
 
+/** A file the app wrote for the user. */
+export interface SavedFile {
+  /** Its name (`sky-export-2026-12-02-21-30-00.zip`). */
+  name: string;
+  /** Where the user finds it (`Download/…` on the phone, the full path on the desktop app); absent when the platform
+   *  does not say (a browser's download). */
+  path?: string;
+}
+
 export interface TransferOptions {
   /** Called with the fraction sent, from 0 to 1. A backend with nothing to send calls it once with 1. */
   onProgress?: (fraction: number) => void;
@@ -146,8 +155,12 @@ export interface Backend {
     convert(file: FileSource, options?: TransferOptions): Promise<ConvertSolvedResult>;
   };
   backup: {
-    /** Builds the backup and hands it to the user: a download on the desktop, the share sheet on the phone. */
-    exportToUser(request: ExportRequest): Promise<void>;
+    /**
+     * Builds the backup and hands it to the user: a download on the desktop, a file in the Download folder on the
+     * phone. `onProgress` follows the photos written; a cancelled one rejects with an `AbortError` and leaves no file.
+     * Answers where the file is, or `null` when the user closed the save dialog without saving.
+     */
+    exportToUser(request: ExportRequest, options?: TransferOptions): Promise<SavedFile | null>;
     preview(file: FileSource): Promise<ImportPreviewResult>;
     restore(file: FileSource, options: ImportOptions): Promise<ImportResult>;
   };

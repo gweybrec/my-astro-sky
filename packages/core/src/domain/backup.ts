@@ -136,6 +136,9 @@ export interface ExportRequest {
 
 // ─── Bundle rules (pure) ───────────────────────────────────────────────────────
 
+/** The header in which `/api/export` announces about how many bytes its archive weighs, so the app shows its progress. */
+export const EXPORT_SIZE_HEADER = 'X-Export-Estimated-Bytes';
+
 /** The file name of an export made at `now` (UTC): `sky-export-2026-10-06-14-03-59.zip`, or `.json` for the metadata-only list. */
 export function backupFileName(now: Date, extension: 'zip' | 'json' = 'zip'): string {
   const stamp = now.toISOString().slice(0, 19).replace('T', '-').replace(/:/g, '-');

@@ -94,6 +94,7 @@
     @confirm="onConfirmed"
     @cancel="confirmStep = null"
   />
+  <BackupProgressDialog v-if="backingUp" :percent="backup.percent.value" @abort="backup.abort" />
 </template>
 
 <script setup lang="ts">
@@ -103,7 +104,6 @@ import { usePhotosStore } from '../../stores/photos';
 import { useCanvasStore } from '../../stores/canvas';
 import { useSharedSkiesStore } from '@myastrosky/app-state/stores/shared-skies';
 import {
-  exportData,
   deleteBulkPhotos,
   deleteAllPhotoMetadata,
   deleteAllDsoOverrides,
@@ -120,6 +120,8 @@ import { showToast, showErrorToast } from '../../toast';
 import { reportUnknownRendererError } from '../../error-reporter';
 import { formatBytes } from '@myastrosky/core/format-utils';
 import BulkDeleteConfirmDialog from './BulkDeleteConfirmDialog.vue';
+import BackupProgressDialog from './BackupProgressDialog.vue';
+import { useBackupRun } from '../../composables/useBackupRun';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -137,7 +139,8 @@ const deleteObservatories = ref(false);
 /** The skies other people shared, kept as visits: never deleted unless ticked. */
 const deleteVisits = ref(false);
 const busy = ref(false);
-const backingUp = ref(false);
+const backup = useBackupRun('delete_all_backup_failed');
+const backingUp = backup.running;
 
 const selectedPhotos = reactive(new Set<string>());
 
@@ -176,16 +179,11 @@ function togglePhoto(id: string) {
 }
 
 async function doBackup() {
-  backingUp.value = true;
-  const ids = photos.value.map((p) => p.id);
-  try {
-    // Everything this window can delete: the photos, the setups, the observatories, the gear and the DSO changes.
-    await exportData(FULL_BACKUP_OPTIONS, ids);
-  } catch (err: any) {
-    showErrorToast(err, 'settings.importError', { category: 'delete_all_backup_failed' });
-  } finally {
-    backingUp.value = false;
-  }
+  // Everything this window can delete: the photos, the setups, the observatories, the gear and the DSO changes.
+  await backup.run(
+    FULL_BACKUP_OPTIONS,
+    photos.value.map((p) => p.id),
+  );
 }
 
 function onDelete() {

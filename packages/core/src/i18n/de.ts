@@ -352,6 +352,12 @@ const de: Translations = {
     exportSelectAll: 'Alle auswählen',
     exportEstimatedSize: 'Geschätzte Größe: {size}',
     exportConfirm: 'Sicherung erstellen',
+    /** The backup window while the archive is written, and its stop button. */
+    exportRunning: 'Sicherung wird erstellt…',
+    exportPercent: '{pct} %',
+    exportAbort: 'Sicherung abbrechen',
+    /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
+    exportDone: 'Sicherung erstellt: {n} Foto(s) in {path}',
     importData: 'Sicherung wiederherstellen',
     importTitle: 'Sicherung wiederherstellen',
     importChooseFile: 'Datei auswählen',

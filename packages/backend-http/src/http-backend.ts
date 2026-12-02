@@ -17,7 +17,7 @@ import type {
   NovaSolveHints,
 } from '@myastrosky/core/domain/solve';
 import type { ConvertSolvedResult, SolveWcsResult } from '@myastrosky/core/domain/solved-import';
-import type { ImportOptions } from '@myastrosky/core/domain/backup';
+import { EXPORT_SIZE_HEADER, type ImportOptions } from '@myastrosky/core/domain/backup';
 import type { SharedSky, SharedSkyPhoto } from '@myastrosky/core/domain/shared-sky';
 import type { Photo } from '@myastrosky/core/types';
 
@@ -46,8 +46,11 @@ export interface HttpBackendOptions {
   fetch?: typeof fetch;
   /** The app's language, sent as the `lang` field of the routes that translate their messages. */
   lang: () => string;
-  /** Hands a downloaded file to the user (the browser's save dialog). */
-  saveFile(name: string, blob: Blob): void;
+  /**
+   * Hands a downloaded file to the user (the browser's save dialog). May answer where it was saved: the path, `null`
+   * when the user closed the save dialog without saving, nothing when the platform does not say (a browser).
+   */
+  saveFile(name: string, blob: Blob): void | Promise<string | null | undefined>;
   /**
    * Lets the browser download `url` itself, straight to disk, as `name`: a shared sky can weigh several gigabytes.
    * When absent the file is fetched whole, then handed to `saveFile`.
@@ -105,6 +108,36 @@ const CATALOG_ROUTE = {
 } as const;
 
 const abortError = () => new DOMException('Aborted', 'AbortError');
+
+/**
+ * A response's body, read piece by piece so `onProgress` follows it against `expected` bytes (held below 1: the
+ * estimate may be short). A body that stops arriving because of a cancel rejects with an `AbortError`.
+ */
+async function readBody(
+  res: Response,
+  expected: number,
+  onProgress: ((fraction: number) => void) | undefined,
+  cancelled: () => boolean,
+): Promise<Blob> {
+  const type = res.headers.get('Content-Type') ?? '';
+  try {
+    const reader = res.body?.getReader();
+    if (!reader) return await res.blob();
+    const pieces: Uint8Array[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      pieces.push(value);
+      received += value.length;
+      if (expected > 0) onProgress?.(Math.min(received / expected, 0.99));
+    }
+    return new Blob(pieces as BlobPart[], { type });
+  } catch {
+    if (cancelled()) throw abortError();
+    throw networkError();
+  }
+}
 
 /** How often the import of a shared sky, which runs on the server, is looked at. */
 const IMPORT_POLL_MS = 500;
@@ -719,29 +752,47 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
     },
 
     backup: {
-      async exportToUser(request) {
-        let res: Response;
+      async exportToUser(request, transfer) {
+        const cancel = transfer?.cancel;
+        if (cancel?.aborted) throw abortError();
+        // A stop asked for while the archive arrives ends the request: the server stops writing it.
+        const controller = new AbortController();
+        const onCancel = () => controller.abort();
+        cancel?.addEventListener('abort', onCancel);
         try {
-          res = await doFetch(`${baseUrl}/api/export`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(request),
-          });
-        } catch {
-          throw networkError();
+          let res: Response;
+          try {
+            res = await doFetch(`${baseUrl}/api/export`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(request),
+              signal: controller.signal,
+            });
+          } catch {
+            if (cancel?.aborted) throw abortError();
+            throw networkError();
+          }
+          if (!res.ok) {
+            throw failure({
+              status: res.status,
+              statusText: res.statusText,
+              text: await res.text(),
+            });
+          }
+          // The server announces about how many bytes the archive weighs; the bytes received follow it.
+          const expected = Number(res.headers.get(EXPORT_SIZE_HEADER)) || 0;
+          const blob = await readBody(res, expected, transfer?.onProgress, () => !!cancel?.aborted);
+          transfer?.onProgress?.(1);
+          // The file name comes from Content-Disposition; a sensible default when it is missing.
+          const disposition = res.headers.get('Content-Disposition') ?? '';
+          const match = disposition.match(/filename="?([^"]+)"?/);
+          const name = match ? match[1] : 'sky-export.zip';
+          const path = await options.saveFile(name, blob);
+          if (path === null) return null;
+          return path ? { name, path } : { name };
+        } finally {
+          cancel?.removeEventListener('abort', onCancel);
         }
-        if (!res.ok) {
-          throw failure({
-            status: res.status,
-            statusText: res.statusText,
-            text: await res.text(),
-          });
-        }
-        const blob = await res.blob();
-        // The file name comes from Content-Disposition; a sensible default when it is missing.
-        const disposition = res.headers.get('Content-Disposition') ?? '';
-        const match = disposition.match(/filename="?([^"]+)"?/);
-        options.saveFile(match ? match[1] : 'sky-export.zip', blob);
       },
       async preview(file) {
         const form = await formOf('bundle', file, {});

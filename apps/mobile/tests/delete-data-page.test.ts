@@ -112,6 +112,7 @@ describe('the delete data page', () => {
     await flushPromises();
     expect(backend.backup.exportToUser).toHaveBeenCalledWith(
       expect.objectContaining({ options: FULL_BACKUP_OPTIONS, ids: ['p1', 'p2', 'p3'] }),
+      expect.anything(),
     );
   });
 

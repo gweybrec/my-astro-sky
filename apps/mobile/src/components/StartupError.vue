@@ -4,8 +4,11 @@ import { t } from '@myastrosky/core/i18n/index';
 
 const props = defineProps<{
   message: string;
-  /** Given when a database update failed: saves a full backup of the data, which the failed update left intact. */
-  saveBackup?: () => Promise<void>;
+  /**
+   * Given when a database update failed: saves a full backup of the data, which the failed update left intact, and
+   * answers the line that says where it is.
+   */
+  saveBackup?: () => Promise<string>;
 }>();
 
 // Starting again is a fresh page load: every start-up step runs again from the first.
@@ -13,13 +16,15 @@ const retry = () => location.reload();
 
 const saving = ref(false);
 const saveError = ref('');
+const saved = ref('');
 
 async function save(): Promise<void> {
   if (!props.saveBackup) return;
   saving.value = true;
   saveError.value = '';
+  saved.value = '';
   try {
-    await props.saveBackup();
+    saved.value = await props.saveBackup();
   } catch (error) {
     console.error('Backup after a failed database update', error);
     saveError.value = t('mobile.startup.saveFailed', {
@@ -40,6 +45,7 @@ async function save(): Promise<void> {
       </template>
       <p v-else class="m-body-strong">{{ t('mobile.startup.failed') }}</p>
       <p class="m-body">{{ message }}</p>
+      <p v-if="saved" class="m-body">{{ saved }}</p>
       <p v-if="saveError" class="m-body">{{ saveError }}</p>
     </div>
     <div class="mob-startup-error-buttons">

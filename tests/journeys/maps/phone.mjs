@@ -1921,14 +1921,30 @@ export const states = [
   })),
   {
     id: 'backup.creating',
-    title: 'Réglages, sauvegarde en cours',
+    title: 'Réglages, sauvegarde en cours, avec progression',
     page: 'reglages',
     from: 'settings.backup',
     // Over at once on the scenario's small data: the answer is held a moment to see it.
     steps: [{ slow: '**/api/export', ms: 6000 }, { click: /^Créer une sauvegarde/ }],
-    expect: { selector: '[aria-busy=true]' },
-    code: 'apps/mobile/src/pages/BackupPage.vue:182',
-    landscape: false,
+    expect: { text: 'Interrompre la sauvegarde' },
+    code: 'apps/mobile/src/components/PhoneProgressDialog.vue',
+    when: 'le dialogue bloque la page (ni retour ni tap autour) ; « Interrompre la sauvegarde » l’arrête sans rien écrire',
+    also: [
+      {
+        from: 'settings.delete',
+        steps: [{ slow: '**/api/export', ms: 6000 }, { click: 'Créer une sauvegarde (ZIP)' }],
+      },
+    ],
+  },
+  {
+    id: 'backup.done',
+    title: 'Réglages, sauvegarde créée',
+    page: 'reglages',
+    from: 'settings.backup',
+    steps: [{ click: /^Créer une sauvegarde/ }],
+    expect: { text: /^Sauvegarde créée : / },
+    code: 'apps/mobile/src/composables/useBackupRun.ts',
+    when: 'le chemin du fichier : Documents/MyAstroSky/… sur le téléphone (dans Chrome, le nom du fichier seul)',
   },
   {
     id: 'backup.restoring',

@@ -12,7 +12,7 @@ import {
   type ExportFlags,
 } from '@myastrosky/core/backup-selection';
 import type { Photo } from '@myastrosky/core/types';
-import { exportData, getPhotos } from '@myastrosky/app-state/api';
+import { getPhotos } from '@myastrosky/app-state/api';
 import { useErrorToast } from '../composables/useErrorToast';
 import { useRestore } from '../composables/useRestore';
 import { gallerySort } from '../gallery-display';
@@ -24,6 +24,8 @@ import PhoneCheckRow from '../components/PhoneCheckRow.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneSheet from '../components/PhoneSheet.vue';
+import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
+import { useBackupRun } from '../composables/useBackupRun';
 import caretIcon from '../icons/chevron-down.svg?raw';
 
 // The board "Réglages, exporter et importer". Keyboard shortcuts are not offered on the phone. The Photos field opens
@@ -59,7 +61,8 @@ const sortedPhotos = computed(() => sortGalleryPhotos(photos.value, gallerySort.
 const selected = ref(new Set<string>());
 const seen = new Set<string>();
 const photosOpen = ref(false);
-const exporting = ref(false);
+const backup = useBackupRun();
+const exporting = backup.running;
 
 // Read each time the page is shown: photos may have been added or deleted since it was last open.
 async function loadPhotos() {
@@ -100,17 +103,11 @@ function tickAllPhotos(on: boolean) {
   selected.value = new Set(on ? photos.value.map((p) => p.id) : []);
 }
 
+// While the backup is written a blocking dialog shows its progress and can stop it; once made, a message says where the
+// file is (useBackupRun).
 async function createBackup() {
-  if (exporting.value) return;
-  exporting.value = true;
-  try {
-    const ids = sortedPhotos.value.filter((p) => selected.value.has(p.id)).map((p) => p.id);
-    await exportData(buildExportOptions(flags, ids.length), ids);
-  } catch (error) {
-    void showError(error);
-  } finally {
-    exporting.value = false;
-  }
+  const ids = sortedPhotos.value.filter((p) => selected.value.has(p.id)).map((p) => p.id);
+  await backup.run(buildExportOptions(flags, ids.length), ids);
 }
 
 // ── Import ──────────────────────────────────────────────────────────────────────────────────────
@@ -196,6 +193,15 @@ async function chooseFile() {
         </div>
       </div>
     </IonContent>
+    <PhoneProgressDialog
+      :open="exporting"
+      :title="t('settings.exportBtn')"
+      :label="t('settings.exportRunning')"
+      :percent="backup.percent.value"
+      :value="t('settings.exportPercent', { pct: String(backup.percent.value) })"
+      :stop-label="t('settings.exportAbort')"
+      @stop="backup.abort"
+    />
     <PhoneSheet v-model:open="photosOpen" :title="t('settings.exportSelectTitle')">
       <IonList class="mob-list" lines="none">
         <PhoneCheckRow

@@ -875,6 +875,43 @@ ion-alert.mob-dialog-alert {
     --max-width: calc(100% - 2 * var(--mobile-gutter));
   }
 }
+/* ── A blocking dialog with a progress (PhoneProgressDialog): `ion-modal.mob-dialog-modal`, the same card as the alert
+   dialog above, holding a title, a completion row and one button. */
+ion-modal.mob-dialog-modal {
+  --width: calc(100% - 2 * var(--mobile-gutter));
+  --max-width: none;
+  --height: auto;
+  --max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 2 * var(--space-4));
+  --background: var(--bg-deep);
+  --border-radius: var(--mobile-card-radius);
+  --border-width: 1px;
+  --border-style: solid;
+  --border-color: var(--border-panel);
+  --box-shadow: 0 var(--space-2) var(--space-9) var(--shadow-md);
+  --backdrop-opacity: 1;
+  font-family: var(--font-sans);
+}
+@media (orientation: landscape) {
+  ion-modal.mob-dialog-modal {
+    --width: var(--mobile-dialog-width);
+    --max-width: calc(100% - 2 * var(--mobile-gutter));
+  }
+}
+.phone-progress-dialog {
+  box-sizing: border-box;
+  padding: var(--mobile-gutter);
+}
+.phone-progress-dialog-title {
+  margin: 0 0 var(--space-7);
+  color: var(--text-primary);
+  font-size: var(--font-size-section);
+  line-height: var(--alert-title-line);
+  font-weight: 600;
+}
+/* The completion row sits in the card's own padding. */
+.phone-progress-dialog .mob-progress-row {
+  padding: 0;
+}
 ion-alert.mob-dialog-alert .alert-wrapper {
   box-sizing: border-box;
   max-width: none;

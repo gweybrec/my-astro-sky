@@ -69,19 +69,54 @@ export async function shareArchive(
   name: string,
   write: (writer: BundleWriter) => Promise<void>,
 ): Promise<void> {
-  const { filesystem, directories } = platform;
   const path = await emptiedExportPath(platform, name);
-  const sink = createFileSink(filesystem, directories.cache, path, platform.blobPieceBytes);
+  await writeArchive(platform, platform.directories.cache, path, write);
+  await shareExport(platform, name, path);
+}
+
+/** Writes a ZIP archive to `path` as `write` adds its entries; the file is removed when `write` fails or is cancelled. */
+async function writeArchive(
+  platform: Pick<PhonePlatform, 'filesystem' | 'blobPieceBytes'>,
+  directory: string,
+  path: string,
+  write: (writer: BundleWriter) => Promise<void>,
+): Promise<void> {
+  const { filesystem } = platform;
+  const sink = createFileSink(filesystem, directory, path, platform.blobPieceBytes);
   try {
     const zip = createZipWriter(sink);
     await write(zip.writer);
     await zip.finish();
     await sink.close();
   } catch (error) {
-    await filesystem.deleteFile({ path, directory: directories.cache }).catch(() => undefined);
+    await filesystem.deleteFile({ path, directory }).catch(() => undefined);
     throw error;
   }
-  await shareExport(platform, name, path);
+}
+
+/**
+ * The folder of the phone's public Documents where backups go. The Filesystem plugin reaches no Download folder on
+ * Android 11 and later; in Documents the app may create and read back its own files on every version.
+ */
+export const BACKUP_FOLDER = 'MyAstroSky';
+
+/**
+ * Writes a backup archive into `Documents/MyAstroSky/`, where the user finds it with the Files app and where the
+ * restore's file picker reads it back; answers where it is (`Documents/MyAstroSky/<name>`). Nothing is left when
+ * `write` fails or is cancelled.
+ */
+export async function saveBackupArchive(
+  platform: Pick<PhonePlatform, 'filesystem' | 'blobPieceBytes'> & {
+    directories: Pick<PhonePlatform['directories'], 'documents'>;
+  },
+  name: string,
+  write: (writer: BundleWriter) => Promise<void>,
+): Promise<{ path: string }> {
+  const { filesystem, directories } = platform;
+  await ensureDirectory(filesystem, directories.documents, BACKUP_FOLDER);
+  const path = `${BACKUP_FOLDER}/${name}`;
+  await writeArchive(platform, directories.documents, path, write);
+  return { path: `Documents/${path}` };
 }
 
 /** What sharing a file needs of the platform. */
@@ -131,8 +166,11 @@ export interface PhonePlatform {
   newId: () => string;
   /** The clock, in milliseconds since the epoch. */
   now: () => number;
-  /** The Filesystem plugin's directories: a private one for pictures, the cache one for files to share. */
-  directories: { data: string; cache: string };
+  /**
+   * The Filesystem plugin's directories: a private one for pictures, the cache one for files to share, and the root of
+   * the phone's public Documents folder, which holds the backups.
+   */
+  directories: { data: string; cache: string; documents: string };
   /** The app's own address, without a trailing slash (`''` for relative addresses): where `data/` and `gear/` are. */
   baseUrl: string;
   /** Bytes per piece when a file is written (default: the blob store's own). */
@@ -204,6 +242,7 @@ export async function createPhoneBackend(
     maxWholeFileBytes: MAX_WHOLE_FILE_BYTES,
     maxPhotoBytes: MAX_PHOTO_BYTES,
     saveArchive: (name, write) => shareArchive(platform, name, write),
+    saveBackup: (name, write) => saveBackupArchive(platform, name, write),
     now: () => new Date(now()),
   });
 }

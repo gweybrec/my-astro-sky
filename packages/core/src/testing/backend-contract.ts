@@ -1055,6 +1055,28 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
 
   // ── Backup ───────────────────────────────────────────────────────────────
 
+  add('backup: a cancelled export rejects and hands nothing to the user', async () => {
+    const { backend: b, fixtures } = await makeBackend();
+    await expectAborted(
+      b.backup.exportToUser({ options: { includeMetadata: true } }, { cancel: cancelledSignal }),
+      'export with a cancelled signal',
+    );
+    expectEqual(await fixtures.lastExport(), undefined, 'no file handed over');
+  });
+
+  add('backup: the export answers the name of the file handed over, and reaches 1', async () => {
+    const { backend: b, fixtures } = await makeBackend();
+    const fractions: number[] = [];
+    const saved = await b.backup.exportToUser(
+      { options: { includeMetadata: true } },
+      { onProgress: (f) => fractions.push(f) },
+    );
+    const file = await fixtures.lastExport();
+    if (!file) fail('the export was not handed to the user');
+    expectEqual(saved?.name, file.name, 'the answered name');
+    expectEqual(fractions[fractions.length - 1], 1, 'the last progress');
+  });
+
   add('backup: export, preview, and restore into an empty backend', async () => {
     const { backend: b, fixtures } = await makeBackend();
     const planId = (await b.plans.create({ name: 'Backed up' })).id;

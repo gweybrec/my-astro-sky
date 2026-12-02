@@ -1118,7 +1118,55 @@ describe('the backup page', () => {
         }),
         ids: ['p1'],
       }),
+      expect.anything(),
     );
+  });
+
+  it('blocks the page with its progress while the backup is written; the red button stops it', async () => {
+    backend.photos.listWithSizes.mockResolvedValue([photo('p1', 'M31.jpg', 1000)]);
+    let transfer: { onProgress?: (f: number) => void; cancel?: { aborted: boolean } } = {};
+    let stop!: (e: unknown) => void;
+    backend.backup.exportToUser.mockImplementation((_request: unknown, t: typeof transfer) => {
+      transfer = t;
+      return new Promise((_resolve, reject) => (stop = reject));
+    });
+    const { global } = app();
+    const w = mount(BackupPage, { global });
+    await flushPromises();
+    const dialog = () => w.find('[data-test="progress-dialog"]');
+    expect(dialog().attributes('is-open')).toBe('false');
+    await button(w, 'Créer une sauvegarde').trigger('click');
+    await flushPromises();
+    expect(dialog().attributes('is-open')).toBe('true');
+    transfer.onProgress?.(0.42);
+    await flushPromises();
+    expect(dialog().text()).toContain('Création de la sauvegarde…');
+    expect(dialog().text()).toContain('42 %');
+    await button(w, 'Interrompre la sauvegarde').trigger('click');
+    expect(transfer.cancel?.aborted).toBe(true);
+    stop(Object.assign(new Error('Aborted'), { name: 'AbortError' }));
+    await flushPromises();
+    // Stopped: the dialog closes, nothing is said.
+    expect(dialog().attributes('is-open')).toBe('false');
+    expect(showInfo).not.toHaveBeenCalled();
+  });
+
+  it('once made, says where the backup is', async () => {
+    backend.photos.listWithSizes.mockResolvedValue([photo('p1', 'M31.jpg', 1000)]);
+    backend.backup.exportToUser.mockResolvedValue({
+      name: 'sky-export-1.zip',
+      path: 'Documents/MyAstroSky/sky-export-1.zip',
+    });
+    const { global } = app();
+    const w = mount(BackupPage, { global });
+    await flushPromises();
+    await button(w, 'Créer une sauvegarde').trigger('click');
+    await flushPromises();
+    expect(showInfo).toHaveBeenCalledWith(
+      'Créer une sauvegarde',
+      'Sauvegarde créée : 1 photo(s) dans Documents/MyAstroSky/sky-export-1.zip',
+    );
+    expect(w.find('[data-test="progress-dialog"]').attributes('is-open')).toBe('false');
   });
 
   it('lists the observatories after the sky regions, ticked, and leaves them out once unticked', async () => {
@@ -1144,6 +1192,7 @@ describe('the backup page', () => {
       expect.objectContaining({
         options: expect.objectContaining({ includeObservatories: false }),
       }),
+      expect.anything(),
     );
   });
 
@@ -1170,6 +1219,7 @@ describe('the backup page', () => {
     await flushPromises();
     expect(backend.backup.exportToUser).toHaveBeenCalledWith(
       expect.objectContaining({ ids: ['p1', 'p3'] }),
+      expect.anything(),
     );
   });
 

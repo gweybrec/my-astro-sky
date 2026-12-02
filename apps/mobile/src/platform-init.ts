@@ -8,7 +8,7 @@ import { removeUserData } from '@myastrosky/core/platform/log-sanitize';
  * phone-sized browser window.
  */
 import { Capacitor } from '@capacitor/core';
-import { configureI18n, getLang } from '@myastrosky/core/i18n/index';
+import { configureI18n, getLang, t } from '@myastrosky/core/i18n/index';
 import { configureStorage, storage } from '@myastrosky/core/platform/storage';
 import { configureErrorReporter, reportError } from '@myastrosky/core/platform/error-hook';
 import { configureLogSink, consoleLogSink } from '@myastrosky/core/platform/log';
@@ -101,12 +101,18 @@ async function createBackend() {
 
 /**
  * After a database update failed at start-up (native only: the browser run's data is the server's): the full backup,
- * read from the database as the failed update left it, through the share sheet.
+ * read from the database as the failed update left it, written to Documents/MyAstroSky. Answers the line that says
+ * where it is.
  */
-export async function saveBackupWithoutUpdates(): Promise<void> {
+export async function saveBackupWithoutUpdates(): Promise<string> {
   const { createNativePhoneBackend } = await import('./phone-backend');
   const backend = await createNativePhoneBackend({ withoutUpdates: true });
-  await backend.backup.exportToUser({ options: FULL_BACKUP_OPTIONS });
+  const photos = await backend.photos.listWithSizes();
+  const saved = await backend.backup.exportToUser({ options: FULL_BACKUP_OPTIONS });
+  return t('settings.exportDone', {
+    n: String(photos.length),
+    path: saved?.path ?? saved?.name ?? '',
+  });
 }
 
 /** The five top-level tabs: a hardware back press there leaves the app, whatever the tab history holds. */

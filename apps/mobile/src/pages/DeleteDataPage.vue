@@ -16,7 +16,6 @@ import {
   deleteAllObservatoriesAPI,
   deleteAllPhotoMetadata,
   deleteBulkPhotos,
-  exportData,
   getDsoOverrides,
   getPhotos,
 } from '@myastrosky/app-state/api';
@@ -33,6 +32,8 @@ import PhoneButton from '../components/PhoneButton.vue';
 import PhoneCheckRow from '../components/PhoneCheckRow.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
 import PhoneSheet from '../components/PhoneSheet.vue';
+import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
+import { useBackupRun } from '../composables/useBackupRun';
 import caretIcon from '../icons/chevron-down.svg?raw';
 
 // The board "Réglages, supprimer des données": the desktop's delete window. The Photos field opens the sheet "Réglages,
@@ -64,7 +65,9 @@ const photos = ref<Photo[]>([]);
 const sortedPhotos = computed(() => sortGalleryPhotos(photos.value, gallerySort.value));
 const selected = ref(new Set<string>());
 const photosOpen = ref(false);
-const backingUp = ref(false);
+// While it is written a blocking dialog shows its progress and can stop it; once made, a message says where it is.
+const backupRun = useBackupRun();
+const backingUp = backupRun.running;
 const deleting = ref(false);
 
 // Read each time the page is shown: photos may have been added or deleted since it was last open.
@@ -102,18 +105,10 @@ function tickAllPhotos(on: boolean) {
 
 // The backup holds everything this page can delete: every photo, the setups, the observatories, the gear and the DSO changes.
 async function backup() {
-  if (backingUp.value) return;
-  backingUp.value = true;
-  try {
-    await exportData(
-      FULL_BACKUP_OPTIONS,
-      sortedPhotos.value.map((p) => p.id),
-    );
-  } catch (error) {
-    void showError(error);
-  } finally {
-    backingUp.value = false;
-  }
+  await backupRun.run(
+    FULL_BACKUP_OPTIONS,
+    sortedPhotos.value.map((p) => p.id),
+  );
 }
 
 async function remove() {
@@ -241,6 +236,15 @@ async function remove() {
         </div>
       </div>
     </IonContent>
+    <PhoneProgressDialog
+      :open="backingUp"
+      :title="t('settings.exportBtn')"
+      :label="t('settings.exportRunning')"
+      :percent="backupRun.percent.value"
+      :value="t('settings.exportPercent', { pct: String(backupRun.percent.value) })"
+      :stop-label="t('settings.exportAbort')"
+      @stop="backupRun.abort"
+    />
     <PhoneSheet v-model:open="photosOpen" :title="t('settings.deletePhotosSection')">
       <IonList class="mob-list" lines="none">
         <PhoneCheckRow

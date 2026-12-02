@@ -1,13 +1,14 @@
 import express from 'express';
 import {
   backupFileName,
+  EXPORT_SIZE_HEADER,
   type ExportRequest,
   type ImportOptions,
 } from '@myastrosky/core/domain/backup';
 import type { BackupFile } from '@myastrosky/core/services/backup';
 import fsp from 'fs/promises';
 import { MAX_JSON_BUNDLE_BYTES, uploadBundle } from './shared.js';
-import { backup as backupService } from '../services.js';
+import { backup as backupService, photos } from '../services.js';
 import { createZipResponseWriter, openZipFile, type ZipFileReader } from '../bundle-zip.js';
 import { DomainError } from '@myastrosky/core/domain/errors';
 import { logServerError } from '../logger.js';
@@ -44,14 +45,32 @@ function backupFileOf(file: Express.Multer.File): BackupFile & { dispose(): Prom
   };
 }
 
+/** The bytes of the photo files an export takes: those of `ids`, or of every photo when none is given. */
+async function photoBytes(ids: readonly string[] | undefined): Promise<number> {
+  const wanted = ids && ids.length > 0 ? new Set(ids) : null;
+  return (await photos.listWithSizes())
+    .filter((p) => !wanted || wanted.has(p.id))
+    .reduce((sum, p) => sum + (p.fileSize ?? 0), 0);
+}
+
 /**
  * @swagger
  * /api/export:
  *   post:
  *     summary: Export photos as ZIP or metadata JSON
+ *     description: >
+ *       The ZIP is streamed as it is written. Closing the connection stops it before its next file
+ *       (the app's "Interrompre la sauvegarde").
  *     responses:
  *       200:
  *         description: Export generated successfully
+ *         headers:
+ *           X-Export-Estimated-Bytes:
+ *             description: >
+ *               About how many bytes the ZIP weighs (the photos' files), so the app shows its progress;
+ *               absent when no photo file is exported.
+ *             schema:
+ *               type: integer
  */
 // Export photos as ZIP (full) or JSON (metadata only)
 // POST body: { mode: 'full' | 'metadata', ids?: string[] }
@@ -73,16 +92,32 @@ backupRouter.post('/api/export', async (req, res) => {
       return;
     }
 
+    // About how many bytes the archive weighs: the photos' files, which make almost all of it. The app follows the
+    // bytes it receives against it.
+    const estimatedBytes = body.options?.includeImages === false ? 0 : await photoBytes(body.ids);
+    // The app hangs up when the user stops the backup: the archive stops before its next file.
+    let hungUp = false;
+    res.on('close', () => {
+      if (!res.writableFinished) hungUp = true;
+    });
+
     // Always produce a ZIP, streamed to the response; the headers go out with the first file.
     zip = createZipResponseWriter(res, () => {
       res.setHeader('Content-Type', 'application/zip');
       res.setHeader('Content-Disposition', `attachment; filename="${backupFileName(now, 'zip')}"`);
+      if (estimatedBytes > 0) res.setHeader(EXPORT_SIZE_HEADER, String(estimatedBytes));
     });
-    await backupService.exportTo(zip, {
-      options: body.options,
-      ids: body.ids,
-      shortcuts: body.shortcuts,
-    });
+    await backupService.exportTo(
+      zip,
+      { options: body.options, ids: body.ids, shortcuts: body.shortcuts },
+      {
+        cancel: {
+          get aborted() {
+            return hungUp;
+          },
+        },
+      },
+    );
     await zip.finalize();
   } catch (err) {
     zip?.abort();

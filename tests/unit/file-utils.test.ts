@@ -91,3 +91,36 @@ describe('getFileDimensions', () => {
     expect(mockRevokeObjectURL).toHaveBeenCalled();
   });
 });
+
+describe('saveBlob', () => {
+  afterEach(() => {
+    delete (window as { electronAPI?: unknown }).electronAPI;
+    vi.restoreAllMocks();
+  });
+
+  it('downloads the file and says nothing of where in a browser', async () => {
+    const { saveBlob } = await import('../../src/file-utils');
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    await expect(saveBlob(new Blob(['x']), 'a.zip')).resolves.toBeUndefined();
+    expect(click).toHaveBeenCalledTimes(1);
+  });
+
+  it('answers the path the desktop app saved it at, or null when its dialog was closed', async () => {
+    vi.resetModules();
+    let tell: (download: { name: string; path: string | null }) => void = () => {};
+    (window as { electronAPI?: unknown }).electronAPI = {
+      getLocation: vi.fn(),
+      onDownloadDone: (callback: typeof tell) => {
+        tell = callback;
+      },
+    };
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { saveBlob } = await import('../../src/file-utils');
+    const saved = saveBlob(new Blob(['x']), 'sky-export-1.zip');
+    const closed = saveBlob(new Blob(['y']), 'sky-export-2.zip');
+    tell({ name: 'sky-export-2.zip', path: null });
+    tell({ name: 'sky-export-1.zip', path: 'C:\Users\astro\Documents\sky-export-1.zip' });
+    await expect(saved).resolves.toBe('C:\Users\astro\Documents\sky-export-1.zip');
+    await expect(closed).resolves.toBeNull();
+  });
+});

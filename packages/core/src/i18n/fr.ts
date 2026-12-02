@@ -351,6 +351,12 @@ const fr = {
     exportSelectAll: 'Tout sélectionner',
     exportEstimatedSize: 'Taille estimée : {size}',
     exportConfirm: 'Créer une sauvegarde',
+    /** The backup window while the archive is written, and its stop button. */
+    exportRunning: 'Création de la sauvegarde…',
+    exportPercent: '{pct} %',
+    exportAbort: 'Interrompre la sauvegarde',
+    /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
+    exportDone: 'Sauvegarde créée : {n} photo(s) dans {path}',
     importData: 'Restaurer une sauvegarde',
     importTitle: 'Restaurer une sauvegarde',
     importChooseFile: 'Choisir un fichier',

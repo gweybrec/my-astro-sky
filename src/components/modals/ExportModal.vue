@@ -63,6 +63,7 @@
         </button>
       </div>
     </div>
+    <BackupProgressDialog v-if="busy" :percent="backup.percent.value" @abort="backup.abort" />
   </div>
 </template>
 
@@ -72,9 +73,9 @@ import { t } from '../../i18n';
 import PhotoPickList from '../base/PhotoPickList.vue';
 import { usePhotosStore } from '../../stores/photos';
 import { useShortcutsStore } from '../../stores/shortcuts';
-import { exportData } from '../../api';
 import type { ExportOptions } from '../../api';
-import { showErrorToast } from '../../toast';
+import { useBackupRun } from '../../composables/useBackupRun';
+import BackupProgressDialog from './BackupProgressDialog.vue';
 import { formatBytes } from '@myastrosky/core/format-utils';
 import {
   buildExportOptions,
@@ -97,7 +98,8 @@ const includeSkyRegions = ref(false);
 const includeObservatories = ref(false);
 const includePlans = ref(false);
 const includeShortcuts = ref(false);
-const busy = ref(false);
+const backup = useBackupRun('export_failed');
+const busy = backup.running;
 
 const selected = reactive(new Set<string>());
 
@@ -137,17 +139,8 @@ function onClose() {
 async function onExport() {
   const selectedIds = photos.value.filter((p) => selected.has(p.id)).map((p) => p.id);
   const options: ExportOptions = buildExportOptions(flags.value, selectedIds.length);
-  busy.value = true;
-  try {
-    await exportData(
-      options,
-      selectedIds,
-      includeShortcuts.value ? shortcutsStore.bindings : undefined,
-    );
-    emit('close');
-  } catch (err: any) {
-    showErrorToast(err, 'settings.importError', { category: 'export_failed' });
-    busy.value = false;
-  }
+  const shortcuts = includeShortcuts.value ? shortcutsStore.bindings : undefined;
+  // Over (saved or its save dialog closed): the window closes; stopped or failed: back to the choices.
+  if (await backup.run(options, selectedIds, shortcuts)) emit('close');
 }
 </script>

@@ -483,6 +483,27 @@ describe('export and import round trip', () => {
     expect(JSON.parse((await z.read('shortcuts.json')).toString('utf8'))).toEqual(SHORTCUTS);
   }, 30_000);
 
+  it('announces about how many bytes the archive weighs: the photo files it takes', async () => {
+    const announced = async (body: object) => {
+      const res = await fetch(`${live!.base}/api/export`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      await res.arrayBuffer();
+      return res.headers.get('X-Export-Estimated-Bytes');
+    };
+    const sizeOf = (id: string) =>
+      aImages[snapA.photos.find((p: any) => p.id === id).filename].length;
+    const all = photoIds.reduce((sum, id) => sum + sizeOf(id), 0);
+    expect(await announced({ options: { includeImages: true }, ids: photoIds })).toBe(String(all));
+    expect(await announced({ options: { includeImages: true }, ids: [photoIds[0]] })).toBe(
+      String(sizeOf(photoIds[0])),
+    );
+    // No photo file in the archive: nothing to follow.
+    expect(await announced({ options: { includeImages: false, includeSetups: true } })).toBeNull();
+  });
+
   it('previews the bundle on an empty instance B', async () => {
     await live!.stop();
     instanceB = await startInstance();

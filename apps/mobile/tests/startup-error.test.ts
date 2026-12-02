@@ -24,6 +24,7 @@ describe('the start-up error screen', () => {
     let fail = false;
     const saveBackup = vi.fn(async () => {
       if (fail) throw new Error('disk full');
+      return 'Sauvegarde créée : 2 photo(s) dans Documents/MyAstroSky/sky-export-1.zip';
     });
     const wrapper = mount(StartupError, {
       props: { message: 'The database update failed: boom', saveBackup },
@@ -40,7 +41,10 @@ describe('the start-up error screen', () => {
     await buttons[0].trigger('click');
     await flushPromises();
     expect(saveBackup).toHaveBeenCalledOnce();
-    expect(lines()).toHaveLength(3);
+    // Where the backup is: the phone writes it to Documents/MyAstroSky.
+    expect(lines()[3]).toBe(
+      'Sauvegarde créée : 2 photo(s) dans Documents/MyAstroSky/sky-export-1.zip',
+    );
 
     fail = true;
     await buttons[0].trigger('click');

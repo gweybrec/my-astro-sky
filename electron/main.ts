@@ -303,6 +303,17 @@ async function main() {
     },
   });
   mainWindow = win;
+  // A file the page hands over (a backup) is saved where the user picks in the save dialog; the page is told where,
+  // to say it, or that it was not saved (dialog closed, failure).
+  win.webContents.session.on('will-download', (_event, item) => {
+    item.once('done', (_doneEvent, state) => {
+      if (win.isDestroyed()) return;
+      win.webContents.send('download:done', {
+        name: item.getFilename(),
+        path: state === 'completed' ? item.getSavePath() : null,
+      });
+    });
+  });
   // A reload (crash recovery) drops the page's listener; files opened meanwhile wait until it asks again.
   win.webContents.on('did-start-loading', () => {
     rendererTakesFiles = false;

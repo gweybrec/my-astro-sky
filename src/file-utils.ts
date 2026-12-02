@@ -12,6 +12,35 @@ export function downloadBlob(blob: Blob, filename: string): void {
   URL.revokeObjectURL(url);
 }
 
+/** The downloads waiting to hear where they were saved, by file name, oldest first. */
+const awaitingSave = new Map<string, ((path: string | null) => void)[]>();
+let hearingSaves = false;
+
+/**
+ * Downloads a Blob as `filename`, and answers where it was saved: its path in the desktop app, which asks where to
+ * save it (`null` when the user closed that dialog), and nothing in a browser, which does not say.
+ */
+export function saveBlob(blob: Blob, filename: string): Promise<string | null | undefined> {
+  const api = window.electronAPI;
+  if (!api?.onDownloadDone) {
+    downloadBlob(blob, filename);
+    return Promise.resolve(undefined);
+  }
+  if (!hearingSaves) {
+    hearingSaves = true;
+    api.onDownloadDone(({ name, path }) => {
+      const waiting = awaitingSave.get(name);
+      const answer = waiting?.shift();
+      if (waiting && waiting.length === 0) awaitingSave.delete(name);
+      answer?.(path);
+    });
+  }
+  return new Promise((resolve) => {
+    awaitingSave.set(filename, [...(awaitingSave.get(filename) ?? []), resolve]);
+    downloadBlob(blob, filename);
+  });
+}
+
 /** Lets the browser download `url` itself as `filename`, without the page holding the file. */
 export function downloadFromUrl(url: string, filename: string): void {
   const a = document.createElement('a');
