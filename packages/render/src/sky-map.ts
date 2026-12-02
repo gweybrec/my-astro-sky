@@ -768,7 +768,7 @@ export class SkyMap {
   setOnDSOClick(cb: (dso: DSO) => void) {
     this.onDSOClick = cb;
   }
-  /** Touch only: a tap on a star. */
+  /** A tap (touch) or a click (mouse) on a star with no object under it. */
   setOnStarTap(cb: (star: Star) => void) {
     this.onStarTap = cb;
   }
@@ -1332,6 +1332,12 @@ export class SkyMap {
           cb(dso);
         }
       },
+      starAt: (mx, my) => {
+        if (!this.onStarTap) return null;
+        const star = this.findClosestStar(mx, my);
+        return star && this.isStarRendered(star) ? star : null;
+      },
+      emitStarClick: (star) => this.onStarTap?.(star),
       emitClearSelection: () => this.onClearSelection?.(),
       selectedPhotoName: () => this.photoSelection?.selectedName() ?? null,
       emitClearPhotoSelection: () => this.photoSelection?.clear(),

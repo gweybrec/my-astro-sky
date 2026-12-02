@@ -125,6 +125,11 @@ export function setSelectDSOInSearchHandler(fn: (dsoId: string) => void) {
 export function selectDSOInSearch(dsoId: string) {
   _selectDSOInSearch(dsoId);
 }
+let _selectStarInSearch: (star: Star) => void = () => {};
+/** The search panel's way to show a star as when it is chosen in the search (a click on it on the map). */
+export function setSelectStarInSearchHandler(fn: (star: Star) => void) {
+  _selectStarInSearch = fn;
+}
 let _clearDSOSelection: () => void = () => {};
 export function setClearDSOSelectionHandler(fn: () => void) {
   _clearDSOSelection = fn;
@@ -166,6 +171,10 @@ export function setupUI(skyMap: SkyMap, overlay: PhotoOverlay, gallery: Gallery)
   // Clicking a DSO on the sky map triggers the same search-display flow as the search box
   skyMap.setOnDSOClick((dso) => {
     _selectDSOInSearch(dso.id);
+  });
+  // ...and so does clicking a star: its panel, as when it is chosen in the search.
+  skyMap.setOnStarTap((star) => {
+    _selectStarInSearch(star);
   });
 
   // Right-clicking the sky map clears the active DSO/star selection

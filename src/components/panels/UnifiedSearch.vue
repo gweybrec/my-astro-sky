@@ -87,9 +87,11 @@ import {
 } from '../../dso-chip-search';
 import type { Star, DSO } from '@myastrosky/core/types';
 import type { StarSearchResult } from '../../api';
+import { starLabel } from '@myastrosky/core/services/star-search';
 import {
   setDSOHighlight,
   setSelectDSOInSearchHandler,
+  setSelectStarInSearchHandler,
   setClearDSOSelectionHandler,
   setFocusSearchInputHandler,
 } from '../../ui';
@@ -253,6 +255,20 @@ async function selectDSOById(dsoId: string) {
   }
 }
 
+/** A star clicked on the map, shown as when it is chosen in the search. */
+function selectStar(star: Star) {
+  const label = starLabel(star);
+  selectResult({
+    type: 'star',
+    label,
+    score: 100,
+    mag: star.mag,
+    ra: star.ra,
+    dec: star.dec,
+    star: { ...star, label, score: 100 },
+  });
+}
+
 function loadNearbyStars(ra: number, dec: number) {
   const toRad = Math.PI / 180;
   nearbyStars.value = getStars()
@@ -300,12 +316,14 @@ function editDSO() {
 
 onMounted(() => {
   setSelectDSOInSearchHandler(selectDSOById);
+  setSelectStarInSearchHandler(selectStar);
   setClearDSOSelectionHandler(() => clearState(true));
   setFocusSearchInputHandler(() => searchInputEl.value?.focus());
 });
 
 onUnmounted(() => {
   setSelectDSOInSearchHandler(() => {});
+  setSelectStarInSearchHandler(() => {});
   setClearDSOSelectionHandler(() => {});
   setFocusSearchInputHandler(() => {});
   if (searchDebounce) clearTimeout(searchDebounce);

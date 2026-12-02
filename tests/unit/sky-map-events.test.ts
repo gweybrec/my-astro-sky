@@ -79,6 +79,8 @@ function makeHost(over: Partial<SkyEventHost> = {}) {
     emitPointPicked: vi.fn(),
     emitPhotoClick: vi.fn(),
     emitDSOClick: vi.fn(),
+    starAt: vi.fn(() => null as Star | null),
+    emitStarClick: vi.fn(),
     emitClearSelection: vi.fn(),
     emitClearPhotoSelection: vi.fn(),
   };
@@ -411,6 +413,27 @@ describe('attachSkyMapEvents', () => {
       window.dispatchEvent(mouse('mouseup', 200, 200));
       expect(h.calls.emitPhotoClick).not.toHaveBeenCalled();
       expect(h.calls.emitDSOClick).toHaveBeenCalled();
+    });
+
+    it('a click on a star with no object under it shows the star, as a tap on the phone', () => {
+      const h = setup({ photoOutlines: [PHOTO], starAt: vi.fn(() => STAR) });
+      press(h, 200, 200);
+      window.dispatchEvent(mouse('mouseup', 200, 200));
+      expect(h.calls.emitStarClick).toHaveBeenCalledWith(STAR);
+      expect(h.calls.emitDSOClick).not.toHaveBeenCalled();
+    });
+
+    it('an object takes the click before a star, and a photo before both', () => {
+      const h = setup({ photoOutlines: [PHOTO], starAt: vi.fn(() => STAR) });
+      h.state.hoveredDSO = { id: 'M42' };
+      press(h, 200, 200);
+      window.dispatchEvent(mouse('mouseup', 200, 200));
+      expect(h.calls.emitDSOClick).toHaveBeenCalled();
+      expect(h.calls.emitStarClick).not.toHaveBeenCalled();
+      press(h);
+      window.dispatchEvent(mouse('mouseup', 500, 400));
+      expect(h.calls.emitPhotoClick).toHaveBeenCalledWith('andromeda.jpg');
+      expect(h.calls.emitStarClick).not.toHaveBeenCalled();
     });
 
     it('picking mode selects a star and suppresses the photo/DSO paths', () => {

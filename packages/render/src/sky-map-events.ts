@@ -83,6 +83,10 @@ export interface SkyEventHost {
   emitPointPicked(mx: number, my: number): void;
   emitPhotoClick(photoName: string): void;
   emitDSOClick(): void;
+  /** The drawn star under (mx, my) when a click on it has a listener, else null. */
+  starAt(mx: number, my: number): Star | null;
+  /** A click on a star, as a tap on the phone: the app shows it as when it is searched for. */
+  emitStarClick(star: Star): void;
   emitClearSelection(): void;
   /** The name of the photo selected in the app (its outline's name), or null. */
   selectedPhotoName(): string | null;
@@ -299,7 +303,12 @@ export function attachSkyMapEvents(host: SkyEventHost): EventBinding[] {
       }
     }
 
+    // An object, else a star (a click on a star does what choosing it in the search does).
     if (host.hoveredDSO) host.emitDSOClick();
+    else {
+      const star = host.starAt(mx, my);
+      if (star) host.emitStarClick(star);
+    }
   }) as EventListener);
 
   // ── Escape: region draw → picking mode → deselect the active frame ────────

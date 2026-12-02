@@ -66,7 +66,8 @@ function normalizeGreekLetters(query: string): string {
   return normalized;
 }
 
-function starLabel(star: DeepStar): string {
+/** A star's name as the search lists it: "Vega (α Lyr)", "61 Cyg", "HIP 123 (Lyr, mag 7.1)". */
+export function starLabel(star: DeepStar): string {
   if (star.name) {
     if (star.bayer && star.constellation) {
       return `${star.name} (${star.bayer} ${star.constellation})`;
