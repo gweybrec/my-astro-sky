@@ -10,7 +10,8 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import SupernovaIdentifyModal from '../../src/components/modals/SupernovaIdentifyModal.vue';
 import { photoSkyModel } from '@myastrosky/core/photo-placement';
-import { photoPixelToRaDec } from '@myastrosky/core/asteroid-identify';
+import { photoPixelToRaDec, isoToUtcParts } from '@myastrosky/core/asteroid-identify';
+import UtcDateTimeField from '../../src/components/base/UtcDateTimeField.vue';
 import type { TnsCandidate } from '@myastrosky/core/supernova-identify';
 import type { Photo, ManualPlacement } from '@myastrosky/core/types';
 import { setCenterMode, setProjectionObserver } from '@myastrosky/core/projection';
@@ -117,12 +118,9 @@ describe('SupernovaIdentifyModal', () => {
     const wrapper = mountModal(photo);
     await flushPromises();
 
-    expect((document.body.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
-      '2026-09-04',
-    );
-    expect((document.body.querySelector('input[type="time"]') as HTMLInputElement).value).toBe(
-      '20:02',
-    );
+    const field = wrapper.findComponent(UtcDateTimeField);
+    expect(isoToUtcParts(field.props('modelValue'))).toEqual({ date: '2026-09-04', time: '20:02' });
+    expect(document.body.querySelector('input[type="date"], input[type="time"]')).toBeNull();
     expect(mockSearch).toHaveBeenCalledTimes(1);
     const params = mockSearch.mock.calls[0][0];
     expect(params.raDeg).toBeCloseTo(339.27, 2);
@@ -141,14 +139,11 @@ describe('SupernovaIdentifyModal', () => {
     expect(byText('Search')!.disabled).toBe(true);
 
     mockSearch.mockResolvedValue([]);
-    const date = document.body.querySelector('input[type="date"]') as HTMLInputElement;
-    date.value = '2025-10-15';
-    date.dispatchEvent(new Event('input'));
-    const time = document.body.querySelector('input[type="time"]') as HTMLInputElement;
-    time.value = '21:30';
-    time.dispatchEvent(new Event('input'));
+    wrapper
+      .findComponent(UtcDateTimeField)
+      .vm.$emit('update:modelValue', '2025-10-15T21:30:00.000Z');
     await flushPromises();
-    // Editing the date and then the time never searches by itself (TNS rate limit).
+    // Picking the date never searches by itself (TNS rate limit).
     expect(mockSearch).not.toHaveBeenCalled();
     expect(byText('Search')!.disabled).toBe(false);
     byText('Search')!.click();

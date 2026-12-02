@@ -98,6 +98,8 @@ export default defineConfig({
       modal: 'var(--z-modal)',
       gallery: 'var(--z-gallery)',
       tooltip: 'var(--z-tooltip)',
+      // A pop-up of an identify window, lifted out of its scrolling body (UtcDateTimeField's calendar).
+      'over-identify': 'var(--z-over-identify)',
     },
   },
 

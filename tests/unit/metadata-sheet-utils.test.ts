@@ -77,6 +77,10 @@ describe('observationDateText', () => {
     expect(text).toContain('22:40');
   });
 
+  it('writes it in UTC when asked', () => {
+    expect(observationDateText('2025-08-23T21:30:00.000Z', 'fr', 'UTC')).toContain('21:30');
+  });
+
   it('has nothing to say without a valid date', () => {
     expect(observationDateText('', 'fr')).toBeNull();
     expect(observationDateText('not a date', 'fr')).toBeNull();

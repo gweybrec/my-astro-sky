@@ -110,6 +110,7 @@
   --z-tooltip: 10000;
   --z-meta-editor: 12000;
   --z-over-meta-editor: 12500;
+  --z-over-identify: 13000;
 
   /* Layout */
   --panel-width: 280px;

@@ -135,6 +135,8 @@ const props = defineProps<{
   showToday?: boolean;
   /** The side of its line the popup lines up with (right by default). */
   align?: 'left' | 'right';
+  /** Its line when it is shown elsewhere (lifted out of a scrolling window): a click there is not outside. */
+  anchor?: HTMLElement | null;
 }>();
 const emit = defineEmits<{ confirm: [value: string]; cancel: [] }>();
 
@@ -195,11 +197,16 @@ function pickToday() {
 }
 
 // A click outside its line closes it, as Annuler does (its own calendar button toggles it already). The line is the
-// photo sheet's row, else the element the popup is shown in.
+// `anchor`, else the photo sheet's row, else the element the popup is shown in.
 const root = ref<HTMLElement>();
 function onDocMouseDown(e: MouseEvent) {
+  const target = e.target as Node;
+  if (props.anchor) {
+    if (!props.anchor.contains(target) && !root.value?.contains(target)) emit('cancel');
+    return;
+  }
   const row = root.value?.closest('.sheet-row') ?? root.value?.parentElement;
-  if (row && !row.contains(e.target as Node)) emit('cancel');
+  if (row && !row.contains(target)) emit('cancel');
 }
 onMounted(() => document.addEventListener('mousedown', onDocMouseDown));
 onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown));

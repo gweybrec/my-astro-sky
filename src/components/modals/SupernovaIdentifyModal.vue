@@ -15,13 +15,9 @@
     <template #labels>
       <label class="metadata-label">{{ t('identify.obsDateLabel') }}</label>
     </template>
-    <!-- Split date/time inputs rather than datetime-local: these are literal UTC,
-         while a native datetime-local (and its "Now" shortcut) is always local time. -->
+    <!-- The app's calendar, read and written as UTC (a native datetime-local is always local time). -->
     <template #inputs>
-      <div class="flex gap-2">
-        <input v-model="obsDateStr" type="date" class="dialog-input flex-[3_1_0%]" />
-        <input v-model="obsTimeStr" type="time" class="dialog-input flex-[2_1_0%]" />
-      </div>
+      <UtcDateTimeField v-model="obsIso" />
     </template>
     <template #fields-hint>
       <div v-if="!obsIso" class="text-[var(--text-warning-sm)]">
@@ -110,7 +106,7 @@ import {
 } from '@myastrosky/core/photo-identify';
 import { photoAsShown } from '@myastrosky/core/photo-rotation';
 import { tnsConesearchAPI } from '../../api';
-import { useUtcDateTime } from '../../composables/useUtcDateTime';
+import UtcDateTimeField from '../base/UtcDateTimeField.vue';
 import {
   formatDaysFromDiscovery,
   candidateToPoi,
@@ -136,9 +132,8 @@ const pinColor = computed(
   () => resolveCategory(SUPERNOVA_CATEGORY_ID, categoriesStore.categories).color,
 );
 
-// ─── Observation date (authoritative ISO; the two inputs are a UTC view onto it) ──
+// ─── Observation date (ISO; the field shows and picks it in UTC) ──
 const obsIso = ref(props.photo.observationDate ?? '');
-const { dateStr: obsDateStr, timeStr: obsTimeStr } = useUtcDateTime(obsIso);
 
 // ─── Search ─────────────────────────────────────────────────────────────────
 const searching = ref(false);

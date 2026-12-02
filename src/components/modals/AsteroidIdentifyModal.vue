@@ -15,9 +15,8 @@
   >
     <!-- Start · End · Radius: the same column template in the labels row and the
          inputs row, so a label wrapping to two lines (a longer translation) never
-         pushes its input out of line. Start/end are split date + time inputs (not
-         datetime-local): they are literal UTC, while a native datetime-local — and
-         its "Today"/"Now" shortcuts — is always the viewer's local time. -->
+         pushes its input out of line. Start/end open the app's calendar, read and
+         written as UTC (a native datetime-local is always the viewer's local time). -->
     <template #labels>
       <div class="grid grid-cols-[1fr_1fr_110px] gap-x-4">
         <label class="metadata-label">{{ t('asteroid.startTimeLabel') }}</label>
@@ -27,14 +26,8 @@
     </template>
     <template #inputs>
       <div class="grid grid-cols-[1fr_1fr_110px] gap-x-4">
-        <div class="flex gap-1">
-          <input type="date" class="dialog-input flex-[3_1_0%]" v-model="startDateStr" />
-          <input type="time" class="dialog-input flex-[2_1_0%]" v-model="startTimeStr" />
-        </div>
-        <div class="flex gap-1">
-          <input type="date" class="dialog-input flex-[3_1_0%]" v-model="endDateStr" />
-          <input type="time" class="dialog-input flex-[2_1_0%]" v-model="endTimeStr" />
-        </div>
+        <UtcDateTimeField v-model="startIso" />
+        <UtcDateTimeField v-model="endIso" />
         <input type="number" min="1" max="60" class="dialog-input" v-model.number="radiusArcmin" />
       </div>
     </template>
@@ -240,7 +233,7 @@ import {
   defaultTimeWindow,
   type RankedCandidate,
 } from '@myastrosky/core/asteroid-identify';
-import { useUtcDateTime } from '../../composables/useUtcDateTime';
+import UtcDateTimeField from '../base/UtcDateTimeField.vue';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { resolveCategory } from '@myastrosky/core/poi';
 import pinSvg from '../../icons/supernova-pin.svg?raw';
@@ -291,8 +284,6 @@ function onPhotoClick(px: { x: number; y: number }) {
 const initialWindow = defaultTimeWindow(props.photo);
 const startIso = ref(initialWindow?.startIso ?? '');
 const endIso = ref(initialWindow?.endIso ?? '');
-const { dateStr: startDateStr, timeStr: startTimeStr } = useUtcDateTime(startIso);
-const { dateStr: endDateStr, timeStr: endTimeStr } = useUtcDateTime(endIso);
 const radiusArcmin = ref(5);
 
 // ─── Search ─────────────────────────────────────────────────────────────────

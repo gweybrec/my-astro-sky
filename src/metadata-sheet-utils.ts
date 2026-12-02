@@ -57,10 +57,13 @@ export function integrationsTotalText(rows: readonly PhotoIntegration[]): string
   return formatIntegrationTotal(integrationTotalSeconds(rows));
 }
 
-/** The observation date as read, in `lang` ("12 oct. 2025, 22:40"); `null` when there is none or it is not a date. */
-export function observationDateText(iso: string, lang: string): string | null {
+/**
+ * The observation date as read, in `lang` ("12 oct. 2025, 22:40"), in the viewer's time or in `timeZone` ('UTC' for
+ * the identify windows); `null` when there is none or it is not a date.
+ */
+export function observationDateText(iso: string, lang: string, timeZone?: string): string | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short' });
+  return date.toLocaleString(lang, { dateStyle: 'medium', timeStyle: 'short', timeZone });
 }

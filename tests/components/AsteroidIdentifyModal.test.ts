@@ -10,6 +10,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import AsteroidIdentifyModal from '../../src/components/modals/AsteroidIdentifyModal.vue';
+import UtcDateTimeField from '../../src/components/base/UtcDateTimeField.vue';
 import { isoToUtcParts, isoToJd } from '@myastrosky/core/asteroid-identify';
 import type { Photo, ManualPlacement, PointOfInterest } from '@myastrosky/core/types';
 import { photoPixelsToRaDec } from '@myastrosky/core/photo-identify';
@@ -131,28 +132,24 @@ describe('AsteroidIdentifyModal', () => {
 
   it('pre-fills start/end date+time (UTC, not local) from observation date + integration time', () => {
     const wrapper = mountModal();
-    const dateInputs = document.body.querySelectorAll('input[type="date"]');
-    const timeInputs = document.body.querySelectorAll('input[type="time"]');
-    expect(dateInputs.length).toBe(2);
-    expect(timeInputs.length).toBe(2);
-    // 46 x 30s = 1380s after the observation start. These are the *literal UTC*
-    // digits (isoToUtcParts), not the local-timezone conversion — the fields are
-    // labelled "(UTC)" and must show/accept UTC regardless of the browser's own
-    // timezone (see asteroid-identify.ts's isoToUtcParts doc comment for why a
-    // native datetime-local was deliberately not used here).
-    const start = isoToUtcParts('2026-04-08T23:27:47.000Z');
-    const end = isoToUtcParts('2026-04-08T23:50:47.000Z');
-    expect((dateInputs[0] as HTMLInputElement).value).toBe(start.date);
-    expect((timeInputs[0] as HTMLInputElement).value).toBe(start.time);
-    expect((dateInputs[1] as HTMLInputElement).value).toBe(end.date);
-    expect((timeInputs[1] as HTMLInputElement).value).toBe(end.time);
+    // Two fields (the app's calendar), no native date/time boxes. 46 x 30s = 1380s after the observation start, shown
+    // and picked as UTC (the fields are labelled "(UTC)").
+    const fields = wrapper.findAllComponents(UtcDateTimeField);
+    expect(fields).toHaveLength(2);
+    expect(document.body.querySelector('input[type="date"], input[type="time"]')).toBeNull();
+    expect(isoToUtcParts(fields[0].props('modelValue'))).toEqual(
+      isoToUtcParts('2026-04-08T23:27:47.000Z'),
+    );
+    expect(isoToUtcParts(fields[1].props('modelValue'))).toEqual(
+      isoToUtcParts('2026-04-08T23:50:47.000Z'),
+    );
     wrapper.unmount();
   });
 
   it('lays out the times and the Search button above the photo, like the other identify modals', () => {
     const wrapper = mountModal();
     const photo = document.body.querySelector('.modal-photo-container')!;
-    const firstDate = document.body.querySelector('input[type="date"]')!;
+    const firstDate = document.body.querySelector('[aria-haspopup="dialog"]')!;
     const search = buttonByText('Search');
     const before = (a: Node, b: Node) =>
       !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
@@ -162,7 +159,7 @@ describe('AsteroidIdentifyModal', () => {
     wrapper.unmount();
   });
 
-  it('treats typed date/time digits as literal UTC, independent of local timezone', async () => {
+  it('searches with the picked UTC times, independent of local timezone', async () => {
     mockConesearch.mockResolvedValue([]);
     const wrapper = mountModal(makePhoto({ observationDate: null, integrations: [] }));
     stubImageRect(wrapper, 1233, 931);
@@ -178,18 +175,9 @@ describe('AsteroidIdentifyModal', () => {
     );
     await wrapper.vm.$nextTick();
 
-    const dateInputs = document.body.querySelectorAll('input[type="date"]');
-    const timeInputs = document.body.querySelectorAll('input[type="time"]');
-    const setVal = (el: Element, val: string) => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-      setter.call(el, val);
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      el.dispatchEvent(new Event('change', { bubbles: true }));
-    };
-    setVal(dateInputs[0], '2026-04-08');
-    setVal(timeInputs[0], '23:25');
-    setVal(dateInputs[1], '2026-04-08');
-    setVal(timeInputs[1], '23:39');
+    const [start, end] = wrapper.findAllComponents(UtcDateTimeField);
+    start.vm.$emit('update:modelValue', '2026-04-08T23:25:00.000Z');
+    end.vm.$emit('update:modelValue', '2026-04-08T23:39:00.000Z');
     await wrapper.vm.$nextTick();
     // Editing the times never searches by itself.
     expect(mockConesearch).not.toHaveBeenCalled();
@@ -199,9 +187,7 @@ describe('AsteroidIdentifyModal', () => {
     searchBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await flushPromises();
 
-    // The mid-epoch JD sent to SkyBoT must be derived from the *literal* UTC
-    // digits typed (23:25 / 23:39 UTC) — not those digits reinterpreted as the
-    // test runner's local timezone and shifted before conversion.
+    // The mid-epoch JD sent to SkyBoT comes from the picked UTC times (23:25 / 23:39 UTC).
     const expectedMidJd =
       (isoToJd('2026-04-08T23:25:00.000Z') + isoToJd('2026-04-08T23:39:00.000Z')) / 2;
     expect(mockConesearch).toHaveBeenCalledTimes(1);
