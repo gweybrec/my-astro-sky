@@ -392,12 +392,12 @@ describe('the Réglages page', () => {
     expect(router.currentRoute.value.path).toBe('/settings/privacy');
   });
 
-  it('has its own "Ciels partagés" section, before "Ordinateur et données", whose row opens the shared skies', async () => {
+  it('has its own "Ciels partagés" section, before "Sauvegardes", whose row opens the shared skies', async () => {
     const { global, router } = app();
     const w = mount(SettingsPage, { global });
     await flushPromises();
     const headers = w.findAll('.mob-section-header').map((h) => h.text());
-    expect(headers.indexOf('Ciels partagés')).toBe(headers.indexOf('Ordinateur et données') - 1);
+    expect(headers.indexOf('Ciels partagés')).toBe(headers.indexOf('Sauvegardes') - 1);
     const crumbs = w.findAll('.mob-section-header, .mob-row').map((e) => e.text());
     const at = crumbs.indexOf('Ciels partagés');
     expect(crumbs[at + 1]).toBe('Ciels partagés');

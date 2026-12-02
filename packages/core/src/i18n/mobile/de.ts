@@ -170,7 +170,7 @@ const de: Translations['mobile'] = {
     observation: 'Beobachtung',
     setups: 'Setups',
     astrometryKey: 'astrometry.net-Schlüssel',
-    computerSection: 'Computer und Daten',
+    backupSection: 'Sicherungen',
     exportImport: 'Daten exportieren / importieren',
     about: 'Info',
     langFr: 'Français',

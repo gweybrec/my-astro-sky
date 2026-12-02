@@ -167,7 +167,7 @@ const fr = {
     observation: 'Observation',
     setups: 'Setups',
     astrometryKey: 'Clé astrometry.net',
-    computerSection: 'Ordinateur et données',
+    backupSection: 'Sauvegardes',
     exportImport: 'Exporter / Importer les données',
     about: 'À propos',
     langFr: 'Français',

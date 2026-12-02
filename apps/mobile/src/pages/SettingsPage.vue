@@ -73,7 +73,7 @@ const sections: { title: string; rows: RowDef[] }[] = [
     rows: [{ title: 'sharedSky.title', to: '/settings/shared-skies' }],
   },
   {
-    title: 'mobile.settings.computerSection',
+    title: 'mobile.settings.backupSection',
     rows: [{ title: 'mobile.settings.exportImport', to: '/settings/backup' }],
   },
   {

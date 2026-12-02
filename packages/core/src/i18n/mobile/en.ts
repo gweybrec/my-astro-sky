@@ -168,7 +168,7 @@ const en: Translations['mobile'] = {
     observation: 'Observation',
     setups: 'Setups',
     astrometryKey: 'astrometry.net key',
-    computerSection: 'Computer and data',
+    backupSection: 'Backups',
     exportImport: 'Export / Import data',
     about: 'About',
     langFr: 'Français',
