@@ -6,7 +6,7 @@ MyAstroSky also runs on Android phones. The phone app is a companion to the desk
 
 ## Getting the app
 
-The phone app runs on **Android** only. It is not yet published as a download: for now it is built from the source code (see the `mobile:android:*` scripts in the repository).
+The phone app runs on **Android 11 or later** only. It is not yet published as a download: for now it is built from the source code (see the `mobile:android:*` scripts in the repository).
 
 ---
 

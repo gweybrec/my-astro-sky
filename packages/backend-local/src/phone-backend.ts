@@ -96,7 +96,7 @@ async function writeArchive(
 
 /**
  * The folder of the phone's public Documents where backups go. The Filesystem plugin reaches no Download folder on
- * Android 11 and later; in Documents the app may create and read back its own files on every version.
+ * Android 11 and later (the app's minimum); in Documents the app may create and read back its own files.
  */
 export const BACKUP_FOLDER = 'MyAstroSky';
 
