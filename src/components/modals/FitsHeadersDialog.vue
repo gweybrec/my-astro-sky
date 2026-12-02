@@ -24,7 +24,14 @@
         </table>
       </div>
       <div class="dialog-buttons">
-        <button ref="closeBtnEl" type="button" class="btn-confirm" @click="$emit('close')">
+        <!-- The only button: it spans the two columns of the buttons row (board "Bureau, galerie, en-têtes du
+             fichier"), never half the width on the left. -->
+        <button
+          ref="closeBtnEl"
+          type="button"
+          class="btn-confirm col-span-2"
+          @click="$emit('close')"
+        >
           {{ t('modal.close') }}
         </button>
       </div>
