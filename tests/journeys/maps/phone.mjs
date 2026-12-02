@@ -698,6 +698,17 @@ export const states = [
     when: 'un fichier FITS/TIFF sans solution : seules ses données de prise de vue remplissent les champs vides',
   },
   {
+    id: 'photo.edit.wcs-conflicts',
+    title: 'Photo, valeurs déjà renseignées',
+    page: 'photo',
+    from: 'photo.edit',
+    // A file whose date, exposures and gain differ from the photo's: the values to take, all ticked.
+    steps: [{ files: 'Charger un fichier WCS (fits/tiff)', prepared: 'fitsOtherValues' }],
+    expect: { text: /^Utiliser les valeurs du fichier \(\d+\)/ },
+    code: 'apps/mobile/src/pages/gallery/WcsConflictsSheet.vue, apps/mobile/src/pages/PhotoEditPage.vue',
+    when: 'le fichier porte d’autres valeurs pour des champs déjà remplis (comme l’éditeur de l’ordinateur) ; « Annuler » abandonne tout le fichier',
+  },
+  {
     id: 'photo.edit.no-exposures',
     title: 'Photo, modifier les infos, sans intégration',
     page: 'photo',

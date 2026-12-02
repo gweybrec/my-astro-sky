@@ -12,6 +12,7 @@ import {
   wcsDraftChanges,
   isDraftDirty,
   type PhotoMetadataDraft,
+  type WcsChange,
 } from '@myastrosky/core/photo-metadata-draft';
 import type { Photo } from '@myastrosky/core/types';
 import {
@@ -38,14 +39,16 @@ import PhoneButton from '../components/PhoneButton.vue';
 import PhoneFooter from '../components/PhoneFooter.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhotoMetadataForm from './gallery/PhotoMetadataForm.vue';
+import WcsConflictsSheet from './gallery/WcsConflictsSheet.vue';
 import { useRowFilterAdd } from '../composables/useRowFilterAdd';
 import { integrationRowHasData, recentIntegrationFilters } from '@myastrosky/core/integration-rows';
 
 // The board "Photo, modifier les infos": the form of a photo's metadata (`PhotoMetadataForm`), with what the desktop's
 // editor does (`MetadataEditorPanel.vue`): nothing is saved before Enregistrer, and leaving with changes asks first. The points of
 // interest added by hand or found by an identification join the form (`receivePois`), as the desktop's PoiEditor.
-// "Charger un fichier WCS" fills only the empty fields from a solved file's header, unsaved as the rest; a file read
-// from the photo's sheet (`pendingWcs`) is filled in the same way when the form opens.
+// "Charger un fichier WCS" fills the empty fields from a solved file's header, unsaved as the rest, and lists the values
+// that differ from fields already filled for the user to pick (board "Photo, valeurs déjà renseignées"); a file read
+// from the photo's sheet (`pendingWcs`) is handled in the same way when the form opens.
 // The toasts of the form sit above its footer (board "Photo, fichier non résolu"). "Supprimer cette photo" is in the
 // footer, under Annuler and Enregistrer in portrait and at their left in landscape.
 const FOOTER_ID = 'photo-edit-footer';
@@ -120,8 +123,32 @@ const dirty = computed(
 
 // ── WCS file ──────────────────────────────────────────────────────────────────────────────────────
 
+// Values the file brings for fields already filled: the user picks those to take (board "Photo, valeurs déjà
+// renseignées"), as the desktop's editor does; giving the sheet up gives the whole file up.
+const conflictsOpen = ref(false);
+const pendingConflicts = ref<{
+  loaded: WcsLoaded;
+  fills: WcsChange[];
+  conflicts: WcsChange[];
+} | null>(null);
+
 function applyWcs(loaded: WcsLoaded) {
-  const { fills } = wcsDraftChanges(draft, loaded.result, loaded.suggestedSetup);
+  const { fills, conflicts } = wcsDraftChanges(draft, loaded.result, loaded.suggestedSetup);
+  if (conflicts.length > 0) {
+    pendingConflicts.value = { loaded, fills, conflicts };
+    conflictsOpen.value = true;
+    return;
+  }
+  takeWcs(loaded, fills);
+}
+
+function conflictsChosen(chosen: WcsChange[]) {
+  const pending = pendingConflicts.value;
+  pendingConflicts.value = null;
+  if (pending) takeWcs(pending.loaded, [...pending.fills, ...chosen]);
+}
+
+function takeWcs(loaded: WcsLoaded, fills: WcsChange[]) {
   Object.assign(draft, applyWcsChanges(draft, fills));
   if (loaded.result.fitsHeaders?.length) loadedCards.value = loaded.result.fitsHeaders;
   // A file without a plate solution: its capture data was taken, the photo is not placed by it (board "Photo,
@@ -267,5 +294,12 @@ async function remove() {
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>
+    <WcsConflictsSheet
+      v-if="pendingConflicts"
+      v-model:open="conflictsOpen"
+      :conflicts="pendingConflicts.conflicts"
+      @apply="conflictsChosen"
+      @cancel="pendingConflicts = null"
+    />
   </IonPage>
 </template>

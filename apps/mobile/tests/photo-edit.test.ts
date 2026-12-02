@@ -84,6 +84,7 @@ vi.mock('@myastrosky/core/search', () => ({
 }));
 
 import PhotoEditPage from '../src/pages/PhotoEditPage.vue';
+import WcsConflictsSheet from '../src/pages/gallery/WcsConflictsSheet.vue';
 import { deliverPois } from '../src/identify-session';
 import PhoneNativePicker from '../src/components/PhoneNativePicker.vue';
 import { pendingWcs, type WcsLoaded } from '../src/composables/useWcsLoad';
@@ -548,19 +549,54 @@ describe("a photo's edit page", () => {
       expect(saved().integrations).toEqual([{ frames: 12, seconds: 300, filter: 'Ha' }]);
     });
 
-    it('keeps what the photo already has, and says nothing new was found', async () => {
+    // A date the photo already has, another in the file: a value to choose, as the desktop's editor asks.
+    const otherDate = () => {
       pickFile.mockResolvedValue(new File(['x'], 'm31.fits'));
       solveWCS.mockResolvedValue({
         success: true,
         correspondences: [REF],
         dateObs: '2025-10-01T20:00:00Z',
       });
+    };
+    const conflictsSheet = (w: Awaited<ReturnType<typeof mountPage>>) =>
+      w.findComponent(WcsConflictsSheet);
+
+    it('lists the values that differ from those filled ("Photo, valeurs déjà renseignées"), and takes the ticked ones', async () => {
+      otherDate();
       const w = await mountPage();
       await byText(w, 'button', 'Charger un fichier WCS (fits/tiff)').trigger('click');
+      await flushPromises();
+      const sheet = conflictsSheet(w);
+      expect(sheet.props('open')).toBe(true);
+      expect(sheet.props('conflicts')).toEqual([
+        expect.objectContaining({ key: 'observationDate', incoming: '2025-10-01T20:00:00Z' }),
+      ]);
+      // nothing taken before the choice
+      expect(showNotice).not.toHaveBeenCalled();
+      sheet.vm.$emit('apply', sheet.props('conflicts'));
+      await flushPromises();
+      expect(showNotice).toHaveBeenCalledWith('Métadonnées chargées depuis le fichier');
+      await save(w);
+      expect(saved().observationDate).toBe('2025-10-01T20:00:00Z');
+    });
+
+    it("keeps the photo's values when none is ticked, and gives the whole file up on Annuler", async () => {
+      otherDate();
+      const w = await mountPage();
+      await byText(w, 'button', 'Charger un fichier WCS (fits/tiff)').trigger('click');
+      await flushPromises();
+      conflictsSheet(w).vm.$emit('apply', []);
       await flushPromises();
       expect(showNotice).toHaveBeenCalledWith(
         'Aucune nouvelle métadonnée trouvée (valeurs conservées)',
       );
+      showNotice.mockReset();
+      await byText(w, 'button', 'Charger un fichier WCS (fits/tiff)').trigger('click');
+      await flushPromises();
+      conflictsSheet(w).vm.$emit('cancel');
+      await flushPromises();
+      expect(conflictsSheet(w).exists()).toBe(false);
+      expect(showNotice).not.toHaveBeenCalled();
       await save(w);
       expect(saved().observationDate).toBe('2025-09-14T12:00:00.000Z');
     });
@@ -679,5 +715,57 @@ describe("a photo's edit page", () => {
     const w = await mountPage();
     expect(replace).toHaveBeenCalledWith('/tabs/gallery');
     expect(w.find('.mob-integration').exists()).toBe(false);
+  });
+});
+
+describe('the sheet "Photo, valeurs déjà renseignées"', () => {
+  const conflicts = [
+    {
+      key: 'observationDate' as const,
+      current: '2025-08-23T22:40:00Z',
+      incoming: '2025-08-24T01:12:00Z',
+    },
+    { key: 'capture.gain' as const, field: 'gain', current: 100, incoming: 120 },
+  ];
+  const mountSheet = () =>
+    mount(WcsConflictsSheet, {
+      props: { open: true, conflicts },
+      global: { stubs: ionicStubs },
+    });
+  const boxes = (w: ReturnType<typeof mountSheet>) => w.findAll('[role="checkbox"]');
+
+  it('lists each value, its own → the file\'s, all ticked, under "Utiliser les valeurs du fichier"', () => {
+    const w = mountSheet();
+    expect(w.text()).toContain('Valeurs déjà renseignées');
+    expect(w.text()).toContain('Utiliser les valeurs du fichier (2)');
+    expect(w.text()).toContain('Gain');
+    expect(w.text()).toContain('100 → 120');
+    expect(boxes(w).map((b) => b.attributes('aria-checked'))).toEqual(['true', 'true', 'true']);
+  });
+
+  it('takes only the ticked values on Appliquer, and the first box ticks or unticks them all', async () => {
+    const w = mountSheet();
+    await boxes(w)[2].trigger('click');
+    expect(boxes(w)[0].attributes('aria-checked')).toBe('false');
+    await w.find('[data-test="wcs-conflicts-apply"]').trigger('click');
+    expect(w.emitted('apply')?.[0]).toEqual([[conflicts[0]]]);
+    expect(w.emitted('update:open')?.[0]).toEqual([false]);
+    // some ticked: the first box ticks them all; again, unticks them all
+    await boxes(w)[0].trigger('click');
+    expect(boxes(w).every((b) => b.attributes('aria-checked') === 'true')).toBe(true);
+    await boxes(w)[0].trigger('click');
+    expect(boxes(w).every((b) => b.attributes('aria-checked') === 'false')).toBe(true);
+  });
+
+  it('gives the file up when it closes without Appliquer (Annuler, back, drag down)', async () => {
+    const w = mountSheet();
+    await w
+      .findAll('button')
+      .find((b) => b.text() === 'Annuler')!
+      .trigger('click');
+    expect(w.emitted('update:open')?.[0]).toEqual([false]);
+    await w.setProps({ open: false });
+    expect(w.emitted('cancel')).toHaveLength(1);
+    expect(w.emitted('apply')).toBeUndefined();
   });
 });

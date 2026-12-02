@@ -30,6 +30,8 @@ const props = defineProps<{
   back?: boolean;
   third?: boolean;
   full?: boolean;
+  /** The footer's last button (the confirm) takes the room, the first keeps its own width (`--primary-wide`). */
+  primaryWide?: boolean;
 }>();
 const emit = defineEmits<{ 'update:open': [open: boolean]; back: [] }>();
 const titleId = useId();
@@ -125,7 +127,12 @@ function dismissed() {
         <slot name="header-extra" />
       </div>
       <div class="mob-sheet-body mob-scroll ion-content-scroll-host"><slot /></div>
-      <div v-if="$slots.footer" v-show="!footerHidden" class="mob-sheet-footer">
+      <div
+        v-if="$slots.footer"
+        v-show="!footerHidden"
+        class="mob-sheet-footer"
+        :class="{ 'mob-sheet-footer--primary-wide': primaryWide }"
+      >
         <slot name="footer" />
       </div>
     </section>
