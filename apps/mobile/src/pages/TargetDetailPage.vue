@@ -11,6 +11,8 @@ import {
   type GearLists,
 } from '@myastrosky/core/targets/plan-setup';
 import { usePlansStore } from '@myastrosky/app-state/stores/plans';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { withObservatoryPlace } from '@myastrosky/core/observatory-site';
 import { buildMultipleStarTargets } from '@myastrosky/core/targets/multiple-stars';
 import type { DSO } from '@myastrosky/core/types';
 import { catalogsReady } from '../catalogs';
@@ -35,15 +37,20 @@ import mapPinIcon from '@icons/map-pin.svg?raw';
 // the target is in it already).
 const route = useRoute();
 const plans = usePlansStore();
+const observatories = useObservatoriesStore();
 const { showError, showNotice } = useErrorToast();
 
 /** The plan the page adds to, when it was opened from one. */
 const planId = route.params.id ? String(route.params.id) : null;
 const plan = computed(() => (planId ? plans.plans.find((p) => p.id === planId) : undefined));
-/** The search's settings, with the plan's place, night and setup over them. */
-const prefs = computed(() =>
-  plan.value ? planSearchPrefs({ ...targetsPrefs }, plan.value) : targetsPrefs,
-);
+/**
+ * The search's settings at the position of their observatory (as the list searched them), with the plan's place, night
+ * and setup over them.
+ */
+const prefs = computed(() => {
+  const own = withObservatoryPlace({ ...targetsPrefs }, observatories.byId);
+  return plan.value ? planSearchPrefs(own, plan.value) : own;
+});
 
 const dsoId = computed(() => String(route.params.dsoId));
 const gear = shallowRef<GearLists | null>(null);
@@ -90,7 +97,7 @@ async function load() {
     await catalogsReady();
     ready.value = true;
     gear.value = await loadGearLists();
-    await plans.load();
+    await Promise.all([plans.load(), observatories.ensureLoaded()]);
   } catch (error) {
     void showError(error);
   }

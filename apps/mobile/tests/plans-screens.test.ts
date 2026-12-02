@@ -171,6 +171,7 @@ const plan = (id: string, name: string, entries: ReturnType<typeof entry>[], ove
 
 const backend = {
   gear: { listSetups: vi.fn(), listCatalog: vi.fn() },
+  observatories: { list: vi.fn() },
   plans: {
     list: vi.fn(),
     create: vi.fn(),
@@ -260,6 +261,7 @@ beforeEach(() => {
     difficulty: 2,
   });
   backend.gear.listSetups.mockResolvedValue(setups);
+  backend.observatories.list.mockResolvedValue([]);
   // A fresh copy each time, as a real backend gives: the store changes the plans it holds in place.
   backend.plans.list.mockImplementation(async () => structuredClone(PLANS));
   backend.plans.create.mockResolvedValue({ id: 'p3' });
@@ -1319,6 +1321,21 @@ describe('the target page ("Cibles, détail d\'une cible")', () => {
     expect(row(w, 'Afficher sur la carte').exists()).toBe(true);
     expect(row(w, 'Ajouter à un plan').exists()).toBe(true);
     expect(w.text()).not.toContain('Modifier');
+  });
+
+  it("reads the night at the search's observatory, as the list does, whatever position the settings kept", async () => {
+    storage().set(
+      'targets-prefs-v3',
+      JSON.stringify({ setupId: 's1', observatoryId: 'obs-1', lat: null, lon: null }),
+    );
+    reloadTargetsPrefs();
+    backend.observatories.list.mockResolvedValue([
+      { id: 'obs-1', name: 'Jardin', lat: 48.58, lon: 7.75, elevationM: 140, skyRegionId: null },
+    ]);
+    const { w } = await show(TargetDetailPage, '/targets/NGC7000');
+    const labels = w.findAll('.mob-fact-label').map((l) => l.text());
+    expect(labels).toEqual(expect.arrayContaining(['Alt. max', 'Au plus haut', 'Score']));
+    expect(w.find('.mob-alt-chart svg').exists()).toBe(true);
   });
 
   it("shows the target on the map with the search's setup, leaving the Cibles tab", async () => {
