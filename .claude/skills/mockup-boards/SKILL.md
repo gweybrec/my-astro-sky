@@ -26,6 +26,10 @@ A board titled "… (proposition)" waits for approval. The user's yes drops the 
 
 Retiring or retitling a board needs the evidence first and a clear yes on that board (root `CLAUDE.md`, HARD RULE "Evidence and a clear yes"): where the screen is or is not in the code, the journey state, and the board that replaces it with which one is newer.
 
+## Talking about boards
+
+Plain words, one board at a time, each with its evidence (file:line, journey state, board link); keep the same account from one message to the next.
+
 ## Proposing a board
 
 1. Find the screen's current board on the right canvas (`project/canvas.json`: `boards[<file>].title`, `page`). Name boards to the user by their title, never by file name, with its link `<canvas link>#artboard-<file name without .dc.html>`.

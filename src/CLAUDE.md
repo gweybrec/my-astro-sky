@@ -7,6 +7,8 @@ conventions, the CI gate, architecture overview) stay in the root `CLAUDE.md`.
 
 A visible change to the desktop starts with its board on the "MyAstroSky Bureau" canvas, approved by the user before any UI code (root `CLAUDE.md`, HARD RULE; skill `mockup-boards`). Build exactly what the approved board shows.
 
+Before calling something a design gap, or saying there is nothing to do, read the written rule for it (`docs/dev/ui/components.md`, the design system) and quote it to the user.
+
 ## Browser Testing
 
 **Every code change must be verified in the browser before considering it done.** Use the Playwright MCP tools to test visually and interactively.
