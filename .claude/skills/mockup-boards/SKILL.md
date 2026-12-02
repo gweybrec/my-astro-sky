@@ -22,11 +22,13 @@ Every UI change on the desktop or the phone starts with boards the user approves
 
 All three have the same pages, one per app area (`page` on each board and note): `ciel`, `galerie`, `importer`, `photo`, `cibles`, `plans`, `equipement`, `reglages`, `ciels-partages`, `observatoires`; the desktop canvas also has `fenetre-principale`. Inside a page, a `title1` note heads each category and its boards follow in rows (80 px between boards, 120 between rows). A canvas holds at most 512 files: never add a fourth kind of board to an existing canvas.
 
-A board titled "… (proposition)" waits for approval; once approved and built, the suffix goes. A desktop board without the suffix shows the app as built.
+A board titled "… (proposition)" waits for approval. The user's yes drops the suffix at once, on the canvas, portrait and landscape (root `CLAUDE.md`, HARD RULE); a built screen's board never keeps it (the journey maps refuse such a title). A desktop board without the suffix shows the app as built.
+
+Retiring or retitling a board needs the evidence first and a clear yes on that board (root `CLAUDE.md`, HARD RULE "Evidence and a clear yes"): where the screen is or is not in the code, the journey state, and the board that replaces it with which one is newer.
 
 ## Proposing a board
 
-1. Find the screen's current board on the right canvas (`project/canvas.json`: `boards[<file>].title`, `page`). Name boards to the user by their title, never by file name.
+1. Find the screen's current board on the right canvas (`project/canvas.json`: `boards[<file>].title`, `page`). Name boards to the user by their title, never by file name, with its link `<canvas link>#artboard-<file name without .dc.html>`.
 2. Start from that board's markup (or the nearest board of the same kind): same stylesheets, same classes. Desktop boards use the app's own classes; phone boards the design system's `mob-*` classes. Never invent a text, icon or control the app or the desktop does not have; ask where a missing control goes.
 3. A change that touches both apps gets its desktop board and its phone portrait and landscape boards in the same round.
 4. Title it "… (proposition)", give it the page of its area, and place it at the end of its category's last row, or on a new row below, clear of every board and note on that page (stickies take up to 4/3 of their width in height).

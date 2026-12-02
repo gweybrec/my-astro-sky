@@ -15,6 +15,13 @@ Any change to what the user sees, on the phone app (`apps/mobile/`) **or the des
 
 **Approving the plan is NOT approving the mockups.** Each mockup needs its own explicit yes. No new mockup is needed for a logic-only change the boards still show correctly, or for a fix that brings the app back to what its board shows.
 
+4. **The yes retitles the board at once:** drop "(proposition)" from the approved board's title on the canvas in the same turn, portrait and landscape. A built screen's board is never a proposal: the journey maps refuse a state whose title says "(proposition)".
+5. **About a board still titled "(proposition)", ask in this order:** was the user aware it is still a proposal; is it built (evidence: file:line, journey state); should it be built; only then, does the user approve the board. Never a bare "do you approve the mockup?".
+
+## HARD RULE: EVIDENCE AND A CLEAR YES BEFORE REMOVING OR CHANGING
+
+Before removing or retitling a board, or changing what the app does beyond what was asked, show the evidence (where the screen is or is not in the code, the journey state that proves it, the link of the board that replaces it, which board is newer) and wait for a clear yes on **that** item. A partial or unclear answer ("give me the link", a typo) is not a yes: ask again, never act on a guessed reading. Answering a question about a board is not consent to change it.
+
 ## HARD RULE: NO UPLOAD TO ASTROMETRY.NET WITHOUT THE USER'S EXPLICIT CONSENT
 
 Never send a file to astrometry.net (nova.astrometry.net or its API) — not from the app, a script, `curl`, Playwright or a test — unless the user has said yes to **that** upload, clearly and unambiguously.

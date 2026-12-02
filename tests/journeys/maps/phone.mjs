@@ -373,7 +373,7 @@ export const states = [
   },
   {
     id: 'sky.day.observatory',
-    title: "Ciel, changer d'observatoire (proposition)",
+    title: "Ciel, changer d'observatoire",
     page: 'observatoires',
     from: 'sky.day.closed',
     steps: [{ click: /^Observatoire : / }],
@@ -512,7 +512,7 @@ export const states = [
   },
   {
     id: 'photo.headers',
-    title: 'Photo, en-têtes du fichier (proposition)',
+    title: 'Photo, en-têtes du fichier',
     page: 'photo',
     from: 'photo.info',
     steps: [{ click: 'En-têtes' }],
@@ -647,7 +647,7 @@ export const states = [
   },
   {
     id: 'photo.edit.wcs-warnings',
-    title: 'Photo, est-ce le bon fichier ? (proposition)',
+    title: 'Photo, est-ce le bon fichier ?',
     page: 'photo',
     from: 'photo.edit',
     steps: [
@@ -689,7 +689,7 @@ export const states = [
   },
   {
     id: 'photo.edit.unsolved',
-    title: 'Photo, fichier non résolu (proposition)',
+    title: 'Photo, fichier non résolu',
     page: 'photo',
     from: 'photo.edit',
     steps: [{ files: 'Charger un fichier WCS (fits/tiff)', prepared: 'fitsUnsolved' }],
@@ -731,7 +731,7 @@ export const states = [
   },
   {
     id: 'import.photo',
-    title: 'Photo à ajouter (proposition)',
+    title: 'Photo à ajouter',
     page: 'importer',
     from: 'import',
     steps: [{ click: { text: 'M13_2026-11-28.jpg' } }],
@@ -763,7 +763,7 @@ export const states = [
   },
   {
     id: 'import.placed',
-    title: 'Photo à ajouter, placée (proposition)',
+    title: 'Photo à ajouter, placée',
     page: 'importer',
     from: 'gallery',
     // From a photo stored "À résoudre".
@@ -864,7 +864,7 @@ export const states = [
   },
   {
     id: 'import.photo.unfinished',
-    title: 'Photo à ajouter, résolution non terminée (proposition)',
+    title: 'Photo à ajouter, résolution non terminée',
     page: 'importer',
     scenario: 'solve-unfinished',
     from: 'import.photo',
@@ -907,7 +907,7 @@ export const states = [
   },
   {
     id: 'import.leave',
-    title: "Importer, abandonner l'import (proposition)",
+    title: "Importer, abandonner l'import",
     page: 'importer',
     from: 'import',
     steps: [{ click: 'Retour' }],
@@ -966,7 +966,7 @@ export const states = [
   },
   {
     id: 'import.same-name',
-    title: 'Importer, nom déjà utilisé (proposition)',
+    title: 'Importer, nom déjà utilisé',
     page: 'importer',
     from: 'gallery.add',
     // A file named like a photo of the gallery: only a note, it may be another photo of the same object.
@@ -981,7 +981,7 @@ export const states = [
   },
   {
     id: 'open-with.existing',
-    title: 'Ouvrir avec, nom déjà utilisé (proposition)',
+    title: 'Ouvrir avec, nom déjà utilisé',
     page: 'importer',
     from: 'main',
     code: 'apps/mobile/src/open-with.ts:60, apps/mobile/src/composables/useConfirm.ts:69',
@@ -1482,7 +1482,7 @@ export const states = [
     ],
     [
       'settings.observatories',
-      'Réglages, observatoires (proposition)',
+      'Réglages, observatoires',
       'observatoires',
       'Observatoires',
       '/settings/observatories',
@@ -1672,7 +1672,7 @@ export const states = [
   // ── Observatoires ─────────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'obs.edit',
-    title: 'Observatoire, modifier (proposition)',
+    title: 'Observatoire, modifier',
     page: 'observatoires',
     from: 'settings.observatories',
     steps: [{ click: { text: 'Jardin, Strasbourg' } }],
@@ -1681,7 +1681,7 @@ export const states = [
   },
   {
     id: 'obs.edit.end',
-    title: 'Observatoire, modifier, bas de la page (proposition)',
+    title: 'Observatoire, modifier, bas de la page',
     page: 'observatoires',
     from: 'obs.edit',
     // Pointing at the last button scrolls the page down to it.
@@ -1692,7 +1692,7 @@ export const states = [
   },
   {
     id: 'obs.location-ask',
-    title: 'Observatoire, demande de position (proposition)',
+    title: 'Observatoire, demande de position',
     page: 'observatoires',
     from: 'obs.edit',
     steps: [{ click: 'Utiliser ma position' }],
@@ -1735,7 +1735,7 @@ export const states = [
   },
   {
     id: 'obs.timezone',
-    title: 'Observatoire, fuseau horaire (proposition)',
+    title: 'Observatoire, fuseau horaire',
     page: 'observatoires',
     from: 'obs.edit',
     steps: [{ click: /^Fuseau horaire/ }],
@@ -1744,7 +1744,7 @@ export const states = [
   },
   {
     id: 'obs.goto',
-    title: 'Observatoire, info initialisation goto (proposition)',
+    title: 'Observatoire, info initialisation goto',
     page: 'observatoires',
     from: 'settings.observatories',
     steps: [{ click: 'Info initialisation goto' }],
@@ -1753,7 +1753,7 @@ export const states = [
   },
   {
     id: 'obs.goto.end',
-    title: 'Observatoire, info initialisation goto, bas de la page (proposition)',
+    title: 'Observatoire, info initialisation goto, bas de la page',
     page: 'observatoires',
     from: 'obs.goto',
     // Pointing at the last row scrolls the page down to it.
@@ -1763,7 +1763,7 @@ export const states = [
   },
   {
     id: 'obs.goto.rotated-info',
-    title: 'Observatoire, info initialisation goto, vue renversée (proposition)',
+    title: 'Observatoire, info initialisation goto, vue renversée',
     page: 'observatoires',
     from: 'obs.goto.end',
     steps: [{ click: 'Informations : Vue renversée, comme dans le viseur polaire' }],

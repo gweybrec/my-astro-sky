@@ -3,7 +3,8 @@
 // A map exports `app` ('desktop' | 'phone'), optional `ready` (an expectation met once the app has started), and
 // `states`: [state, …]. A state:
 //   id          unique, short ('settings', 'settings.solvers')
-//   title       the title of its mockup board ("Bureau, réglages, solveurs")
+//   title       the title of its mockup board ("Bureau, réglages, solveurs"); a state is a built screen, so its board
+//               is never a proposal: no "(proposition)" (drop it on the canvas too)
 //   page        the canvas page it belongs on (see PAGES)
 //   from        the id of the state it is reached from (none: the app as it opens)
 //   scenario    the data it needs (default: its parent's, else 'demo'); files of `scenarios/`
@@ -15,8 +16,7 @@
 //   runsOn      'chrome' (default), 'electron' or 'device': where it can be checked; with `why` when not Chrome
 //   orientation (phone) 'portrait' (default) or 'landscape'
 //   landscape   (phone) false when the state has no landscape board; otherwise it is also played sideways as
-//               `<id>~paysage`, titled "<title>, paysage" (the landscape canvas's board; "X, paysage (proposition)"
-//               for a proposal)
+//               `<id>~paysage`, titled "<title>, paysage" (the landscape canvas's board)
 //   landscapeTitle (phone) the landscape board's title when it is not made that way
 //   storage     localStorage entries this state and those under it need, added to the scenario's; or a function
 //               of the scenario's seeded ids returning them
@@ -69,12 +69,9 @@ export function validateMap(map) {
     });
   }
   // Phone: each state is also played held sideways, `<id>~paysage`, on its landscape board (the portrait board's title
-  // + ", paysage", before a closing " (proposition)"; or `landscapeTitle`), unless `landscape: false` (no landscape
-  // board). Its path is the portrait one, played sideways.
-  const sideways = (title) =>
-    title.endsWith(' (proposition)')
-      ? title.replace(/ \(proposition\)$/, ', paysage (proposition)')
-      : `${title}, paysage`;
+  // + ", paysage", or `landscapeTitle`), unless `landscape: false` (no landscape board). Its path is the portrait one,
+  // played sideways.
+  const sideways = (title) => `${title}, paysage`;
   if (map.app === 'phone') {
     for (const s of [...states]) {
       if (s.of || s.landscape === false || s.orientation === 'landscape') continue;
@@ -94,6 +91,9 @@ export function validateMap(map) {
     if (s.of) continue;
     if (!s.title) problems.push(`${s.id}: no title`);
     else if (titles.has(s.title)) problems.push(`${s.id}: the title "${s.title}" is used twice`);
+    // A screen in the map is built: its board is no longer a proposal (retitle it on the canvas and here).
+    if (/\(proposition\)/.test(s.title ?? ''))
+      problems.push(`${s.id}: "${s.title}" is built, its board must drop "(proposition)"`);
     titles.add(s.title);
     if (!PAGES.includes(s.page))
       problems.push(`${s.id}: page "${s.page}" is not one of ${PAGES.join(', ')}`);
