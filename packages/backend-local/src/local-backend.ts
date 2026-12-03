@@ -263,8 +263,11 @@ export function createLocalBackend(deps: LocalBackendDeps): Backend {
       async preview(file) {
         return services.backup.previewFile(backupFileOf(file));
       },
-      async restore(file, options) {
-        return services.backup.importFile(backupFileOf(file), options);
+      async restore(file, options, transfer) {
+        return services.backup.importFile(backupFileOf(file), options, {
+          onProgress: transfer?.onProgress,
+          cancel: transfer?.cancel,
+        });
       },
     },
   });

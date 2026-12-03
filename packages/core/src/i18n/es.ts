@@ -357,6 +357,12 @@ const es: Translations = {
     exportRunning: 'Creando la copia de seguridad…',
     exportPercent: '{pct} %',
     exportAbort: 'Detener la copia de seguridad',
+    importRunning: 'Restaurando la copia de seguridad…',
+    importAbort: 'Detener la restauración',
+    importStopNote:
+      'Si la detiene, lo ya restaurado se conserva. Restaure de nuevo el mismo archivo para terminar.',
+    importStopped:
+      'Restauración detenida: {n} foto(s) restaurada(s). Restaure de nuevo el mismo archivo para terminar.',
     /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
     exportDone: 'Copia de seguridad creada: {n} foto(s) en {path}',
     importData: 'Restaurar una copia',

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { showInfo } from '../composables/useConfirm';
@@ -12,6 +12,7 @@ import PhoneButton from '../components/PhoneButton.vue';
 import PhoneCheckRow from '../components/PhoneCheckRow.vue';
 import PhoneField from '../components/PhoneField.vue';
 import PhoneFooter from '../components/PhoneFooter.vue';
+import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
 import PhoneRadioGroup from '../components/PhoneRadioGroup.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
@@ -35,6 +36,8 @@ function leaveIfNothingRead() {
 }
 onMounted(leaveIfNothingRead);
 onIonViewWillEnter(leaveIfNothingRead);
+// The page stays while the restore runs: its window stops it, nothing else leaves it.
+onBeforeRouteLeave(() => !r.importing.value);
 
 const LISTS: Record<RestoreStep, RestoreSection['list'] | null> = {
   photos: 'images',
@@ -161,8 +164,7 @@ async function restore() {
         variant="confirm"
         size="lg"
         block
-        :busy="r.importing.value"
-        :disabled="!r.importing.value && !r.canRestore.value"
+        :disabled="r.importing.value || !r.canRestore.value"
         @click="restore"
       >
         {{ t('settings.importData') }}
@@ -177,6 +179,16 @@ async function restore() {
         >{{ t('mobile.backup.next') }}</PhoneButton
       >
     </PhoneFooter>
+    <PhoneProgressDialog
+      :open="r.importing.value"
+      :title="t('settings.importTitle')"
+      :label="t('settings.importRunning')"
+      :percent="r.percent.value"
+      :value="t('settings.exportPercent', { pct: String(r.percent.value) })"
+      :note="t('settings.importStopNote')"
+      :stop-label="t('settings.importAbort')"
+      @stop="r.stop"
+    />
   </IonPage>
 </template>
 

@@ -308,17 +308,24 @@
         <button
           v-if="phase === 'options'"
           class="btn-confirm"
-          :class="{ 'btn-busy': importBusy }"
-          :aria-busy="importBusy || undefined"
           :disabled="!canImport || setupChoiceMissing || importBusy"
           @click="onImport"
         >
-          <span v-if="importBusy" class="auto-solve-spinner" aria-hidden="true"></span
-          >{{ t('settings.importData') }}
+          {{ t('settings.importData') }}
         </button>
       </div>
     </div>
     <BackupProgressDialog v-if="backingUp" :percent="backup.percent.value" @abort="backup.abort" />
+    <!-- Board "Bureau, réglages, restauration en cours". -->
+    <BackupProgressDialog
+      v-if="importBusy"
+      :percent="restorePercent"
+      :title="t('settings.importTitle')"
+      :label="t('settings.importRunning')"
+      :note="t('settings.importStopNote')"
+      :stop-label="t('settings.importAbort')"
+      @abort="restoreStop?.abort()"
+    />
   </div>
 </template>
 
@@ -370,6 +377,10 @@ const storedFile = ref<File | null>(null);
 const preview = ref<ImportPreviewResult | null>(null);
 const previewBusy = ref(false);
 const importBusy = ref(false);
+/** How far the restore has got, 0-100. */
+const restorePercent = ref(0);
+/** Stops the running restore: what it wrote is kept. */
+let restoreStop: AbortController | null = null;
 const backup = useBackupRun('import_backup_failed');
 const backingUp = backup.running;
 
@@ -569,15 +580,23 @@ async function doBackup() {
 async function onImport() {
   if (!preview.value || !storedFile.value) return;
   importBusy.value = true;
+  restorePercent.value = 0;
+  restoreStop = new AbortController();
   try {
     const result = await importData(
       storedFile.value,
       buildImportOptions(preview.value, importSelection()),
+      {
+        cancel: restoreStop.signal,
+        onProgress: (fraction) => (restorePercent.value = Math.round(fraction * 100)),
+      },
     );
     emit('close');
-    const msg = t('settings.importSuccess')
-      .replace('{n}', String(result.imported))
-      .replace('{s}', String(result.skipped));
+    const msg = result.stopped
+      ? t('settings.importStopped', { n: String(result.imported) })
+      : t('settings.importSuccess')
+          .replace('{n}', String(result.imported))
+          .replace('{s}', String(result.skipped));
     showToast({ message: msg, type: 'info' });
     if (result.failed?.length) {
       const names = result.failed.map((f) => f.name).join(', ');
@@ -647,8 +666,13 @@ async function onImport() {
       }
     }
 
-    // Keyboard shortcuts are localStorage-only — applied here on the client.
-    if (preview.value?.hasShortcuts && importShortcuts.value && preview.value.shortcuts) {
+    // Keyboard shortcuts are localStorage-only — applied here on the client, unless the restore was stopped.
+    if (
+      !result.stopped &&
+      preview.value?.hasShortcuts &&
+      importShortcuts.value &&
+      preview.value.shortcuts
+    ) {
       shortcutsStore.importJSON(preview.value.shortcuts);
       showToast({ message: t('settings.importedShortcuts'), type: 'info' });
     }
@@ -656,6 +680,7 @@ async function onImport() {
     showErrorToast(err, 'settings.importError', { category: 'import_failed' });
   } finally {
     importBusy.value = false;
+    restoreStop = null;
   }
 }
 </script>

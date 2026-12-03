@@ -912,6 +912,11 @@ ion-modal.mob-dialog-modal {
 .phone-progress-dialog .mob-progress-row {
   padding: 0;
 }
+/* What a stop does, between the progress and the button. */
+.phone-progress-dialog-note {
+  margin: var(--space-4) 0 0;
+  color: var(--text-secondary);
+}
 ion-alert.mob-dialog-alert .alert-wrapper {
   box-sizing: border-box;
   max-width: none;

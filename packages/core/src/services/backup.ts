@@ -83,6 +83,13 @@ export interface ExportProgress {
   cancel?: { readonly aborted: boolean };
 }
 
+/**
+ * Follows a restore and stops it. `onProgress` gets the fraction done, from 0 to 1: once per picture written, then 1.
+ * Once `cancel` is `aborted`, the restore writes nothing more after the step under way (a part, or one picture), saves
+ * the photos whose pictures are written, and answers with `stopped`.
+ */
+export type ImportProgress = ExportProgress;
+
 /** Core has no `DOMException`: this carries the name the callers test, like the backends' own. */
 const exportAborted = (): Error => Object.assign(new Error('Aborted'), { name: 'AbortError' });
 
@@ -109,14 +116,22 @@ export interface BackupService {
    * (`NO_RECOGNISED_CONTENT`). An item that cannot be written is listed in `failed` and the others are imported; a
    * picture that is not a readable image is not written.
    */
-  importFrom(reader: BundleReader, selection: ImportOptions): Promise<ImportResult>;
+  importFrom(
+    reader: BundleReader,
+    selection: ImportOptions,
+    progress?: ImportProgress,
+  ): Promise<ImportResult>;
   /**
    * The preview of an uploaded file: `preview` for a `.zip`, `previewPhotoList` for a `.json` list. Throws `invalid`
    * (`UNSUPPORTED_BUNDLE_FORMAT`) for any other extension; a `.json` that is not valid JSON throws the parser's error.
    */
   previewFile(file: BackupFile): Promise<ImportPreviewResult>;
   /** The import of an uploaded file: `importFrom` for a `.zip`, `importPhotoList` for a `.json` list. Throws as `previewFile`. */
-  importFile(file: BackupFile, selection: ImportOptions): Promise<ImportResult>;
+  importFile(
+    file: BackupFile,
+    selection: ImportOptions,
+    progress?: ImportProgress,
+  ): Promise<ImportResult>;
   /** Imports a plain JSON list of photos (metadata only). Throws `invalid` (`INVALID_MANIFEST_FORMAT`) when it is not a list. */
   // `unknown` for the same reason as `previewPhotoList`.
   importPhotoList(photos: unknown, selection: ImportOptions): Promise<ImportResult>;
@@ -667,7 +682,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       };
     },
 
-    async importFrom(reader, selection) {
+    async importFrom(reader, selection, progress) {
       const importMetadata = selection.importMetadata === true;
       const importDsoOverrides = selection.importDsoOverrides === true;
       const importPoiCategories = selection.importPoiCategories === true;
@@ -687,6 +702,9 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       // Items that could not be restored; the others are still imported.
       const failed: ImportFailure[] = [];
       const recordFailure = makeFailureRecorder(failed);
+      // A stop is looked at before each part and each picture: what is written stays, the rest is not started.
+      let stopped = false;
+      const halt = (): boolean => (stopped ||= progress?.cancel?.aborted === true);
 
       const names = await reader.names();
       await checkArchive(reader, names);
@@ -714,7 +732,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       }
 
       // Import DSO overrides
-      if (has('dso-overrides.json') && importDsoOverrides) {
+      if (has('dso-overrides.json') && importDsoOverrides && !halt()) {
         try {
           const overrides = JSON.parse(
             decodeUtf8((await reader.read('dso-overrides.json')) ?? new Uint8Array()),
@@ -772,7 +790,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       // needs). Name-based override: existing gear of the same type + name is deleted
       // before the imported one is written, so a re-imported item replaces rather than
       // duplicates.
-      if (has('custom-gear.json') && gearToImport.size > 0) {
+      if (has('custom-gear.json') && gearToImport.size > 0 && !halt()) {
         try {
           if (Array.isArray(rawGearList)) {
             const items = rawGearList
@@ -807,17 +825,19 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       // Import gear setups: the ticked ones and the setups of ticked plans, as decided by
       // planSetupImportActions (replace by name only when the name is non-empty — an empty
       // name must not match, and delete, every existing unnamed setup).
-      await writeGrouped(
-        setupPlan.actions.flatMap((a) =>
-          a.setup ? [{ setup: a.setup, replaceIds: a.replaceIds }] : [],
-        ),
-        (group) => gear.importSetups(group),
-        ({ setup }, setupErr) => recordFailure('setup', setup.name || setup.id, setupErr),
-      );
+      if (!halt()) {
+        await writeGrouped(
+          setupPlan.actions.flatMap((a) =>
+            a.setup ? [{ setup: a.setup, replaceIds: a.replaceIds }] : [],
+          ),
+          (group) => gear.importSetups(group),
+          ({ setup }, setupErr) => recordFailure('setup', setup.name || setup.id, setupErr),
+        );
+      }
 
       // Import POI categories (id-based upsert: a re-imported category with the same
       // id replaces the existing one, keeping any photos' POI references valid).
-      if (has('poi-categories.json') && importPoiCategories) {
+      if (has('poi-categories.json') && importPoiCategories && !halt()) {
         try {
           const rawCats = JSON.parse(
             decodeUtf8((await reader.read('poi-categories.json')) ?? new Uint8Array()),
@@ -848,7 +868,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
 
       // Import sky regions (id-based upsert: a re-imported region with the same id
       // replaces the existing one).
-      if (has('sky-regions.json') && importSkyRegions) {
+      if (has('sky-regions.json') && importSkyRegions && !halt()) {
         try {
           const rawRegions = JSON.parse(
             decodeUtf8((await reader.read('sky-regions.json')) ?? new Uint8Array()),
@@ -883,7 +903,8 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       // only the missing ones are added, and the local ones are kept as they are.
       if (
         has('observatories.json') &&
-        (importObservatories || selectedPlans.size > 0 || importMetadata)
+        (importObservatories || selectedPlans.size > 0 || importMetadata) &&
+        !halt()
       ) {
         try {
           const raw = JSON.parse(
@@ -935,7 +956,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       // imported one is recreated, so a re-imported plan replaces rather than
       // duplicates. The bundle's id is kept so its entry/mosaic/setup refs resolve;
       // same-id collisions are handled by importPlan, which also deletes any plan with the same id.
-      if (has('plans.json') && selectedPlans.size > 0) {
+      if (has('plans.json') && selectedPlans.size > 0 && !halt()) {
         try {
           if (Array.isArray(rawPlanList)) {
             // The local plans a plan replaces come from one snapshot taken before any is
@@ -1014,6 +1035,7 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         }
       }
       const takenNames = new Set<string>();
+      const toWrite: { entryName: string; baseName: string }[] = [];
       for (const entryName of imageNames) {
         if (selectedImages === null && !importsPhotoRecords) continue;
         const baseName = baseNameOf(entryName);
@@ -1030,6 +1052,12 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         )
           continue;
         takenNames.add(key);
+        toWrite.push({ entryName, baseName });
+      }
+      // The pictures weigh almost everything: one step each, and one for the photo records after them.
+      const steps = toWrite.length + 1;
+      for (const [i, { entryName, baseName }] of toWrite.entries()) {
+        if (halt()) break;
         try {
           const bytes = await reader.read(entryName);
           if (!bytes) continue;
@@ -1044,6 +1072,8 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
           writtenFiles.add(baseName);
         } catch (writeErr) {
           reportError('backup_import_write_failed', writeErr);
+        } finally {
+          progress?.onProgress?.((i + 1) / steps);
         }
       }
 
@@ -1054,7 +1084,8 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
         recordFailure,
         local,
       );
-      return { imported, skipped, dsoOverridesImported, failed };
+      progress?.onProgress?.(1);
+      return { imported, skipped, dsoOverridesImported, failed, ...(stopped ? { stopped } : {}) };
     },
 
     async previewFile(file) {
@@ -1065,11 +1096,18 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       throw unsupportedFormat();
     },
 
-    async importFile(file, selection) {
+    async importFile(file, selection, progress) {
       const extension = extensionOf(file.name);
-      if (extension === '.zip') return service.importFrom(await file.openZip(), selection);
+      if (extension === '.zip') {
+        return service.importFrom(await file.openZip(), selection, progress);
+      }
       if (extension === '.json') {
-        return service.importPhotoList(JSON.parse(decodeUtf8(await file.read())), selection);
+        const result = await service.importPhotoList(
+          JSON.parse(decodeUtf8(await file.read())),
+          selection,
+        );
+        progress?.onProgress?.(1);
+        return result;
       }
       throw unsupportedFormat();
     },

@@ -17,6 +17,9 @@ const props = defineProps<{
   value: string;
   /** The button that stops it ("Interrompre la sauvegarde"). */
   stopLabel: string;
+  /** What the stop does, above the button, when it keeps something (board "Réglages, restauration en cours, avec
+   *  progression"). */
+  note?: string;
 }>();
 const emit = defineEmits<{ stop: [] }>();
 
@@ -36,6 +39,9 @@ const mayClose = () => !props.open;
     <div class="phone-progress-dialog" role="alertdialog" aria-modal="true" :aria-label="title">
       <h2 class="phone-progress-dialog-title">{{ title }}</h2>
       <PhoneProgressRow :title="label" :value="value" :percent="percent" />
+      <p v-if="note" class="phone-progress-dialog-note m-secondary" data-test="progress-note">
+        {{ note }}
+      </p>
       <div class="mob-dialog-buttons">
         <PhoneButton variant="dangerFill" size="lg" @click="emit('stop')">
           {{ stopLabel }}

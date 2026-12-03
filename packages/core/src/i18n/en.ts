@@ -356,6 +356,11 @@ const en: Translations = {
     exportRunning: 'Creating the backup…',
     exportPercent: '{pct}%',
     exportAbort: 'Stop the backup',
+    importRunning: 'Restoring the backup…',
+    importAbort: 'Stop the restore',
+    importStopNote:
+      'If you stop, what is already restored is kept. Restore the same file again to finish.',
+    importStopped: 'Restore stopped: {n} photo(s) restored. Restore the same file again to finish.',
     /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
     exportDone: 'Backup created: {n} photo(s) in {path}',
     importData: 'Restore a backup',

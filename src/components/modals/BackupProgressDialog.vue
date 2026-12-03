@@ -1,26 +1,34 @@
 <template>
-  <!-- While a backup is written nothing else answers (board "Bureau, réglages, sauvegarde en cours"): its progress,
-       and the one button that stops it. -->
+  <!-- While a backup is written or restored nothing else answers (boards "Bureau, réglages, sauvegarde en cours" and
+       "Bureau, réglages, restauration en cours"): its progress, what a stop does when it keeps something, and the one
+       button that stops it. -->
   <div class="dialog-overlay" data-test="export-progress">
-    <div class="dialog" role="alertdialog" aria-modal="true" :aria-label="t('settings.exportBtn')">
-      <h3>{{ t('settings.exportBtn') }}</h3>
+    <div
+      class="dialog"
+      :class="{ '!max-w-[480px]': note }"
+      role="alertdialog"
+      aria-modal="true"
+      :aria-label="title ?? t('settings.exportBtn')"
+    >
+      <h3>{{ title ?? t('settings.exportBtn') }}</h3>
       <p class="dialog-message">
-        {{ t('settings.exportRunning') }}
+        {{ label ?? t('settings.exportRunning') }}
         {{ t('settings.exportPercent', { pct: String(percent) }) }}
       </p>
       <div
         class="upload-progress"
         role="progressbar"
-        :aria-label="t('settings.exportRunning')"
+        :aria-label="label ?? t('settings.exportRunning')"
         aria-valuemin="0"
         aria-valuemax="100"
         :aria-valuenow="percent"
       >
         <div class="upload-progress-fill" :style="{ width: `${percent}%` }"></div>
       </div>
+      <p v-if="note" class="dialog-message !mt-6" data-test="progress-note">{{ note }}</p>
       <div class="dialog-buttons">
         <button ref="stopBtn" type="button" class="btn-danger col-span-2" @click="emit('abort')">
-          {{ t('settings.exportAbort') }}
+          {{ stopLabel ?? t('settings.exportAbort') }}
         </button>
       </div>
     </div>
@@ -31,8 +39,17 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../i18n';
 
-/** 0-100. */
-defineProps<{ percent: number }>();
+// Without texts it is the backup's window; the restore gives its own.
+defineProps<{
+  /** 0-100. */
+  percent: number;
+  title?: string;
+  /** What is running ("Restauration de la sauvegarde…"). */
+  label?: string;
+  /** What the stop does, above the button. */
+  note?: string;
+  stopLabel?: string;
+}>();
 const emit = defineEmits<{ abort: [] }>();
 
 const stopBtn = ref<HTMLButtonElement>();

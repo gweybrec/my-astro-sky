@@ -2285,6 +2285,21 @@ export const states = [
     when: 'une sauvegarde .zip (photos) ou .json (infos seules) ; ⚠ sur un élément du même nom (remplacé), Remplacer / Garder les deux pour un setup',
   },
   {
+    id: 'settings.import.progress',
+    title: 'Bureau, réglages, restauration en cours',
+    page: 'reglages',
+    from: 'settings.import.preview',
+    // Over at once on the scenario's small data: the answer is held a moment to see it.
+    steps: [
+      { slow: '**/api/import', ms: 6000 },
+      { click: { selector: '.modal-footer button:has-text("Restaurer une sauvegarde")' } },
+    ],
+    expect: { text: 'Interrompre la restauration' },
+    code: 'src/components/modals/BackupProgressDialog.vue',
+    when: 'la fenêtre bloque tout, clavier compris ; « Interrompre la restauration » s’arrête après l’étape en cours et garde ce qui est restauré : « Restauration interrompue : … »',
+    changesData: true,
+  },
+  {
     id: 'settings.import.done',
     title: 'Bureau, réglages, sauvegarde restaurée',
     page: 'reglages',

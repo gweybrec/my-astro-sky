@@ -162,7 +162,15 @@ export interface Backend {
      */
     exportToUser(request: ExportRequest, options?: TransferOptions): Promise<SavedFile | null>;
     preview(file: FileSource): Promise<ImportPreviewResult>;
-    restore(file: FileSource, options: ImportOptions): Promise<ImportResult>;
+    /**
+     * Restores what `options` ticks. `onProgress` follows the pictures written; once `cancel` is aborted the restore
+     * stops after the step under way, keeps what it wrote and answers with `stopped` (no `AbortError`).
+     */
+    restore(
+      file: FileSource,
+      options: ImportOptions,
+      transfer?: TransferOptions,
+    ): Promise<ImportResult>;
   };
   /** Sharing a sky by file, and the skies of other people kept as visits (never mixed with the user's own photos). */
   sharedSkies: Pick<

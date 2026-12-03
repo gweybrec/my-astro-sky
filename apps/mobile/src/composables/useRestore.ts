@@ -53,6 +53,10 @@ const preview = ref<ImportPreviewResult | null>(null);
 /** The chosen file is being read (picked, then previewed). */
 const reading = ref(false);
 const importing = ref(false);
+/** How far the restore has got, 0-100. */
+const percent = ref(0);
+/** Stops the running restore: what it wrote is kept. */
+let stopper: AbortController | null = null;
 const setupChoices = reactive<Record<string, SetupImportChoice>>({});
 /** The name a setup kept beside the local one is imported under, filled with its own name when chosen. */
 const setupNames = reactive<Record<string, string>>({});
@@ -264,15 +268,24 @@ async function restore(): Promise<string[] | null> {
   const p = preview.value;
   if (!p || !file.value || !canRestore.value) return null;
   importing.value = true;
+  percent.value = 0;
+  stopper = new AbortController();
   try {
-    const result = await importData(file.value, buildImportOptions(p, selection()));
+    const result = await importData(file.value, buildImportOptions(p, selection()), {
+      cancel: stopper.signal,
+      onProgress: (fraction) => (percent.value = Math.round(fraction * 100)),
+    });
     // The observatories come back when ticked and with the plans and photos that use them.
     try {
       await useObservatoriesStore().load();
     } catch (error) {
       reportError('import_reload_observatories_failed', error);
     }
-    const lines = [t('settings.importSuccess', { n: result.imported, s: result.skipped })];
+    const lines = [
+      result.stopped
+        ? t('settings.importStopped', { n: result.imported })
+        : t('settings.importSuccess', { n: result.imported, s: result.skipped }),
+    ];
     if (result.dsoOverridesImported) {
       lines.push(t('settings.importedDsoOverrides', { n: result.dsoOverridesImported }));
       try {
@@ -289,7 +302,13 @@ async function restore(): Promise<string[] | null> {
     return lines;
   } finally {
     importing.value = false;
+    stopper = null;
   }
+}
+
+/** Stops the restore after the step under way; it then answers with what it kept. */
+function stop(): void {
+  stopper?.abort();
 }
 
 export function useRestore() {
@@ -298,6 +317,8 @@ export function useRestore() {
     preview,
     reading,
     importing,
+    percent,
+    stop,
     sel,
     setupChoices,
     setupNames,

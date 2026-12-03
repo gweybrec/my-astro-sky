@@ -633,3 +633,58 @@ describe('shared skies', () => {
     ]);
   });
 });
+
+describe('restore', () => {
+  it('names the restore, follows its progress on the server, and stops it there', async () => {
+    const sent: Sent[] = [];
+    const sleeps: (() => void)[] = [];
+    let finish!: (r: Response) => void;
+    const backend = createHttpBackend({
+      baseUrl: 'http://app',
+      fetch: (async (input: string, init?: RequestInit) => {
+        const method = init?.method ?? 'GET';
+        sent.push({ url: String(input), method, body: init?.body });
+        if (method === 'POST') return new Promise<Response>((r) => (finish = r));
+        if (method === 'DELETE') return json({ success: true });
+        return json({ fraction: 0.5 });
+      }) as typeof fetch,
+      lang: () => 'fr',
+      saveFile: () => undefined,
+      sleep: () => new Promise<void>((r) => sleeps.push(r)),
+    });
+    const tick = () => new Promise((r) => setTimeout(r, 0));
+    const file: FileSource = { name: 'b.zip', size: 3, read: async () => new Uint8Array(3) };
+    const stop = new AbortController();
+    const fractions: number[] = [];
+    const result = backend.backup.restore(
+      file,
+      { importMetadata: true, importDsoOverrides: false },
+      { onProgress: (f) => fractions.push(f), cancel: stop.signal },
+    );
+    await tick();
+    const job = (sent[0].body as FormData).get('job') as string;
+    expect(job).toMatch(/^[A-Za-z0-9-]{8,64}$/);
+    expect([sent[0].method, sent[0].url]).toEqual(['POST', 'http://app/api/import']);
+
+    sleeps.shift()!();
+    await tick();
+    expect(sent.at(-1)).toMatchObject({ method: 'GET', url: `http://app/api/import/jobs/${job}` });
+    expect(fractions).toEqual([0.5]);
+
+    stop.abort();
+    await tick();
+    expect(sent.at(-1)).toMatchObject({
+      method: 'DELETE',
+      url: `http://app/api/import/jobs/${job}`,
+    });
+
+    finish(json({ imported: 1, skipped: 0, stopped: true }));
+    expect(await result).toEqual({ imported: 1, skipped: 0, stopped: true });
+    expect(fractions.at(-1)).toBe(1);
+    // Over: the progress is not looked at any more.
+    const count = sent.length;
+    sleeps.shift()?.();
+    await tick();
+    expect(sent.length).toBe(count);
+  });
+});

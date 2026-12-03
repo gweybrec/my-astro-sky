@@ -1349,6 +1349,7 @@ describe('the backup page', () => {
     expect(backend.backup.restore).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ selectedSetups: ['sB'], setupConflicts: { sB: 'replace' } }),
+      expect.anything(),
     );
     expect(showInfo).toHaveBeenCalled();
   });
@@ -1374,6 +1375,7 @@ describe('the backup page', () => {
         setupConflicts: { sB: 'keepBoth' },
         setupNames: { sB: 'B bis' },
       }),
+      expect.anything(),
     );
   });
 
@@ -1424,20 +1426,40 @@ describe('the backup page', () => {
     expect(router.currentRoute.value.path).toBe('/settings/backup/restore/setups');
   });
 
-  it('shows the spinner on "Restaurer une sauvegarde" while restoring', async () => {
+  it('blocks the page with its progress while restoring; the red button stops it, and says what was kept', async () => {
     const ctx = await chooseBackup();
     const w = await stepPage(ctx);
-    const run = held<{ imported: number; skipped: number }>();
-    backend.backup.restore.mockReturnValue(run.promise);
+    let transfer: { onProgress?: (f: number) => void; cancel?: { aborted: boolean } } = {};
+    const run = held<{ imported: number; skipped: number; stopped?: boolean }>();
+    backend.backup.restore.mockImplementation((_f: unknown, _o: unknown, t: typeof transfer) => {
+      transfer = t;
+      return run.promise;
+    });
     await radios(w)
       .find((r) => r.text() === 'Remplacer')!
       .trigger('click');
+    const dialog = () => w.find('[data-test="progress-dialog"]');
+    expect(dialog().attributes('is-open')).toBe('false');
     await button(w, 'Restaurer une sauvegarde').trigger('click');
     await flushPromises();
-    expect(isBusy(button(w, 'Restaurer une sauvegarde'))).toBe(true);
-    run.settle({ imported: 1, skipped: 0 });
+    // Board "Réglages, restauration en cours, avec progression".
+    expect(dialog().attributes('is-open')).toBe('true');
+    transfer.onProgress?.(0.42);
     await flushPromises();
-    expect(w.find('.mob-btn--busy').exists()).toBe(false);
+    expect(dialog().text()).toContain('Restauration de la sauvegarde…');
+    expect(dialog().text()).toMatch(/42\s%/);
+    expect(dialog().find('[data-test="progress-note"]').text()).toBe(
+      'Si vous interrompez, ce qui est déjà restauré est conservé. Restaurez à nouveau le même fichier pour terminer.',
+    );
+    await button(w, 'Interrompre la restauration').trigger('click');
+    expect(transfer.cancel?.aborted).toBe(true);
+    run.settle({ imported: 3, skipped: 0, stopped: true });
+    await flushPromises();
+    expect(dialog().attributes('is-open')).toBe('false');
+    expect(showInfo).toHaveBeenCalledWith(
+      'Restaurer une sauvegarde',
+      'Restauration interrompue : 3 photo(s) restaurée(s). Restaurez à nouveau le même fichier pour terminer.',
+    );
   });
 
   it('shows the toast when the restore fails', async () => {
@@ -1469,6 +1491,7 @@ describe('the backup page', () => {
     expect(backend.backup.restore).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ importObservatories: true }),
+      expect.anything(),
     );
     expect(backend.observatories.list).toHaveBeenCalled();
   });
@@ -1487,6 +1510,7 @@ describe('the backup page', () => {
     expect(backend.backup.restore).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({ importObservatories: false, importSkyRegions: true }),
+      expect.anything(),
     );
 
     useRestore().reset();

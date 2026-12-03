@@ -102,6 +102,8 @@ export interface ImportResult {
   dsoOverridesImported?: number;
   /** Items that failed; the others were imported. Empty when nothing failed. */
   failed?: ImportFailure[];
+  /** The restore was stopped before its end: what it wrote is kept, and restoring the same file again finishes it. */
+  stopped?: boolean;
 }
 
 export interface ImportOptions {

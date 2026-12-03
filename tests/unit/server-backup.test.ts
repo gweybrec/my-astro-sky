@@ -705,6 +705,31 @@ describe('export and import round trip', () => {
     expect(photoFilesIn(e.uploadsDir)).toEqual([]);
   }, 30_000);
 
+  it('follows a restore under the name the client gives it, and a stop asked first writes nothing', async () => {
+    await live!.stop();
+    const f = await startInstance();
+    const job = 'restore-job-0001';
+    expect(await f.call('GET', `/api/import/jobs/${job}`)).toEqual({
+      status: 200,
+      body: { fraction: 0 },
+    });
+    expect((await f.call('GET', '/api/import/jobs/no')).status).toBe(400);
+    expect((await f.call('DELETE', '/api/import/jobs/no')).status).toBe(400);
+    expect((await f.call('DELETE', `/api/import/jobs/${job}`)).status).toBe(200);
+    const r = await f.call('POST', '/api/import', bundleForm(zip, { importMetadata: '1', job }));
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ imported: 0, stopped: true });
+    expect((await f.call('GET', '/api/photos')).body).toEqual([]);
+    expect(photoFilesIn(f.uploadsDir)).toEqual([]);
+    // The stop was used: the same name restores the whole file.
+    const again = await f.call(
+      'POST',
+      '/api/import',
+      bundleForm(zip, { importMetadata: '1', job }),
+    );
+    expect(again.body).toEqual({ imported: 2, skipped: 0, dsoOverridesImported: 0, failed: [] });
+  }, 30_000);
+
   // ─── A plan's setup, and the setups that differ from a local one ───────────
 
   /** A local setup on a fresh instance, named like the bundle's setup ("Rig Zed"). */

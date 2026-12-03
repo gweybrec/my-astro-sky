@@ -585,9 +585,18 @@ export async function importPreview(file: File): Promise<ImportPreviewResult> {
   return guard('settings.importError', () => getBackend().backup.preview(fileSource(file)));
 }
 
-/** Import a sky bundle (.zip or .json) with the given options. */
-export async function importData(file: File, opts: ImportOptions): Promise<ImportResult> {
-  return guard('settings.importError', () => getBackend().backup.restore(fileSource(file), opts));
+/**
+ * Restores a backup (.zip or .json) with the given options. `transfer` follows the pictures written and stops the
+ * restore: a stopped one keeps what it wrote and answers with `stopped`.
+ */
+export async function importData(
+  file: File,
+  opts: ImportOptions,
+  transfer?: TransferOptions,
+): Promise<ImportResult> {
+  return guard('settings.importError', () =>
+    getBackend().backup.restore(fileSource(file), opts, transfer),
+  );
 }
 
 // ─── Shared skies ─────────────────────────────────────────────────────────────

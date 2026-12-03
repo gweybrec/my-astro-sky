@@ -357,6 +357,12 @@ const fr = {
     exportRunning: 'Création de la sauvegarde…',
     exportPercent: '{pct} %',
     exportAbort: 'Interrompre la sauvegarde',
+    importRunning: 'Restauration de la sauvegarde…',
+    importAbort: 'Interrompre la restauration',
+    importStopNote:
+      'Si vous interrompez, ce qui est déjà restauré est conservé. Restaurez à nouveau le même fichier pour terminer.',
+    importStopped:
+      'Restauration interrompue : {n} photo(s) restaurée(s). Restaurez à nouveau le même fichier pour terminer.',
     /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
     exportDone: 'Sauvegarde créée : {n} photo(s) dans {path}',
     importData: 'Restaurer une sauvegarde',

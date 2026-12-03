@@ -1148,7 +1148,7 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
         'the export is new to the second backend',
       );
 
-      const result = await o.backup.restore(file, {
+      const everything = {
         importMetadata: true,
         importDsoOverrides: true,
         importPoiCategories: true,
@@ -1158,12 +1158,25 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
         selectedSetups: [],
         selectedGear: preview.gear.map((g) => g.id),
         setupConflicts: {},
+      };
+      const stopped = await o.backup.restore(file, everything, { cancel: cancelledSignal });
+      expectEqual(
+        [stopped.stopped, stopped.imported],
+        [true, 0],
+        'a restore stopped before it starts',
+      );
+      expectEqual(await o.plans.list(), [], 'a stopped restore wrote no plan');
+
+      const progress: number[] = [];
+      const result = await o.backup.restore(file, everything, {
+        onProgress: (f) => progress.push(f),
       });
       expectEqual(
-        [result.imported >= 1, result.skipped, result.failed ?? []],
-        [true, 0, []],
+        [result.imported >= 1, result.skipped, result.failed ?? [], result.stopped],
+        [true, 0, [], undefined],
         'the import result',
       );
+      expectEqual(progress.at(-1), 1, 'the progress of the restore ends at 1');
 
       const restoredPlans = await o.plans.list();
       expectEqual(

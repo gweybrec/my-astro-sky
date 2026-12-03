@@ -5093,6 +5093,10 @@
                   "setupNames": {
                     "type": "string",
                     "description": "JSON object mapping a bundle setup id kept with `keepBoth` to the name it is imported under; blank or absent, its name followed by \" (import)\".\n"
+                  },
+                  "job": {
+                    "type": "string",
+                    "description": "A name the client chose (8 to 64 letters, digits or dashes) to follow the restore with `GET /api/import/jobs/{job}` and stop it with `DELETE` on the same address.\n"
                   }
                 }
               }
@@ -5101,7 +5105,7 @@
         },
         "responses": {
           "200": {
-            "description": "Import completed successfully",
+            "description": "Import completed successfully, or stopped (`stopped`), keeping what it wrote",
             "content": {
               "application/json": {
                 "schema": {
@@ -5115,6 +5119,10 @@
                     },
                     "dsoOverridesImported": {
                       "type": "integer"
+                    },
+                    "stopped": {
+                      "type": "boolean",
+                      "description": "Present and true when the restore was stopped before its end"
                     },
                     "failed": {
                       "type": "array",
@@ -5162,6 +5170,63 @@
           },
           "500": {
             "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/import/jobs/{job}": {
+      "get": {
+        "summary": "How far a restore started with this `job` name has got",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The fraction done, 0 when the restore has not started or is over",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fraction": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not a job name (`INVALID_PARAMS`)"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Stop a restore",
+        "description": "The restore stops after the step under way, keeps what it wrote and answers with `stopped`. A stop asked before the restore arrives is kept for a few minutes and applies to it.\n",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stop is asked"
+          },
+          "400": {
+            "description": "Not a job name (`INVALID_PARAMS`)"
           }
         }
       }

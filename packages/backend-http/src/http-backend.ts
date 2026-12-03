@@ -17,7 +17,11 @@ import type {
   NovaSolveHints,
 } from '@myastrosky/core/domain/solve';
 import type { ConvertSolvedResult, SolveWcsResult } from '@myastrosky/core/domain/solved-import';
-import { EXPORT_SIZE_HEADER, type ImportOptions } from '@myastrosky/core/domain/backup';
+import {
+  EXPORT_SIZE_HEADER,
+  type ImportOptions,
+  type ImportResult,
+} from '@myastrosky/core/domain/backup';
 import type { SharedSky, SharedSkyPhoto } from '@myastrosky/core/domain/shared-sky';
 import type { Photo } from '@myastrosky/core/types';
 
@@ -139,7 +143,10 @@ async function readBody(
   }
 }
 
-/** How often the import of a shared sky, which runs on the server, is looked at. */
+/** A name for a restore the server follows (`/api/import/jobs/{job}`). */
+const newJobName = (): string => globalThis.crypto.randomUUID();
+
+/** How often the import of a shared sky or a restore, which run on the server, is looked at. */
 const IMPORT_POLL_MS = 500;
 
 /** What the server answers about a running import (`server/shared-sky-imports.ts`). */
@@ -798,8 +805,13 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
         const form = await formOf('bundle', file, {});
         return sendForm('/api/import/preview', form);
       },
-      async restore(file, opts: ImportOptions) {
+      async restore(file, opts: ImportOptions, transfer) {
+        const cancel = transfer?.cancel;
+        // The server follows the restore under this name: how far it has got, and the stop.
+        const job = newJobName();
+        const jobPath = `/api/import/jobs/${id(job)}`;
         const form = await formOf('bundle', file, {
+          job,
           importMetadata: opts.importMetadata ? '1' : undefined,
           importDsoOverrides: opts.importDsoOverrides ? '1' : undefined,
           importPoiCategories: opts.importPoiCategories ? '1' : undefined,
@@ -818,7 +830,34 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
               ? JSON.stringify(opts.setupNames)
               : undefined,
         });
-        return sendForm('/api/import', form);
+        const stop = () => void raw('DELETE', jobPath).catch(() => undefined);
+        cancel?.addEventListener('abort', stop);
+        // A stop asked already reaches the server before the restore does.
+        if (cancel?.aborted) await raw('DELETE', jobPath).catch(() => undefined);
+        let over = false;
+        let shown = 0;
+        const wait = options.sleep ?? ((ms: number) => new Promise((r) => setTimeout(r, ms)));
+        const follow = async () => {
+          while (!over) {
+            await wait(IMPORT_POLL_MS);
+            if (over) return;
+            const status = await call<{ fraction: number }>('GET', jobPath).catch(() => null);
+            // Over on the server before its answer arrives, the restore reads 0 there again: the bar never goes back.
+            if (status && !over && status.fraction > shown) {
+              shown = status.fraction;
+              transfer?.onProgress?.(shown);
+            }
+          }
+        };
+        if (transfer?.onProgress) void follow();
+        try {
+          const result = await sendForm<ImportResult>('/api/import', form);
+          transfer?.onProgress?.(1);
+          return result;
+        } finally {
+          over = true;
+          cancel?.removeEventListener('abort', stop);
+        }
       },
     },
 

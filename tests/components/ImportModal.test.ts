@@ -276,19 +276,43 @@ describe('ImportModal busy buttons', () => {
     expect(w.find('.auto-solve-spinner').exists()).toBe(false);
   });
 
-  it('shows a spinner on the restore button while the backup is restored, then removes it', async () => {
+  it('shows the restore window with its progress while the backup is restored, then closes it', async () => {
     const w = await openDialog();
     let answer!: (v: unknown) => void;
     api.importData.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     await radioFor(w, 'Diff rig', 'replace').setValue(true);
     await confirmButton(w).trigger('click');
-    const button = confirmButton(w);
-    expect(button.classes()).toContain('btn-busy');
-    expect(button.attributes('aria-busy')).toBe('true');
-    expect(button.find('.auto-solve-spinner').exists()).toBe(true);
-    expect(button.text()).toBe('settings.importData');
+    // Board "Bureau, réglages, restauration en cours": title, progress, what a stop does, the red button.
+    const dialog = w.find('[data-test="export-progress"]');
+    expect(dialog.find('h3').text()).toBe('settings.importTitle');
+    expect(dialog.find('.dialog-message').text()).toContain('settings.importRunning');
+    expect(dialog.find('[data-test="progress-note"]').text()).toBe('settings.importStopNote');
+    expect(dialog.find('button.btn-danger').text()).toBe('settings.importAbort');
+    expect(confirmButton(w).attributes('disabled')).toBeDefined();
+    const transfer = api.importData.mock.calls[0][2];
+    transfer.onProgress(0.42);
+    await flushPromises();
+    expect(dialog.find('[role="progressbar"]').attributes('aria-valuenow')).toBe('42');
     answer({ imported: 1, skipped: 0 });
     await flushPromises();
-    expect(w.find('.auto-solve-spinner').exists()).toBe(false);
+    expect(w.find('[data-test="export-progress"]').exists()).toBe(false);
+    expect(showToast).toHaveBeenCalledWith({ message: 'settings.importSuccess', type: 'info' });
+  });
+
+  it('stops the restore from its window and says what was kept', async () => {
+    const w = await openDialog();
+    let answer!: (v: unknown) => void;
+    api.importData.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await radioFor(w, 'Diff rig', 'replace').setValue(true);
+    await confirmButton(w).trigger('click');
+    const transfer = api.importData.mock.calls[0][2];
+    expect(transfer.cancel.aborted).toBe(false);
+    await w.find('[data-test="export-progress"] button.btn-danger').trigger('click');
+    expect(transfer.cancel.aborted).toBe(true);
+    answer({ imported: 3, skipped: 0, stopped: true });
+    await flushPromises();
+    expect(w.find('[data-test="export-progress"]').exists()).toBe(false);
+    expect(showToast).toHaveBeenCalledWith({ message: 'settings.importStopped', type: 'info' });
+    expect(showToast).not.toHaveBeenCalledWith({ message: 'settings.importSuccess', type: 'info' });
   });
 });

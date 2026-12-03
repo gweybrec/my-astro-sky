@@ -1974,14 +1974,14 @@ export const states = [
   },
   {
     id: 'backup.restoring',
-    title: 'Réglages, restauration en cours',
+    title: 'Réglages, restauration en cours, avec progression',
     page: 'reglages',
     from: 'backup.restore.other',
     // Over at once on the scenario's small data: the answer is held a moment to see it.
     steps: [{ slow: '**/api/import', ms: 6000 }, { click: 'Restaurer une sauvegarde' }],
-    expect: { selector: '[aria-busy=true]' },
-    code: 'apps/mobile/src/pages/RestorePage.vue:164',
-    landscape: false,
+    expect: { text: 'Interrompre la restauration' },
+    code: 'apps/mobile/src/pages/RestorePage.vue',
+    when: 'la fenêtre bloque la page ; « Interrompre la restauration » s’arrête après l’étape en cours et garde ce qui est restauré : « Restauration interrompue : … »',
     changesData: true,
   },
   {

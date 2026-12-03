@@ -45,6 +45,21 @@ function backupFileOf(file: Express.Multer.File): BackupFile & { dispose(): Prom
   };
 }
 
+/** A restore the client follows: the fraction done, and the stop it asked for. */
+interface RestoreJob {
+  fraction: number;
+  aborted: boolean;
+  /** Forgets a stop asked for a restore that never came. */
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+/** The restores running under a name the client chose (the `job` field of `/api/import`), and the stops asked early. */
+const restoreJobs = new Map<string, RestoreJob>();
+/** A name the client may give a restore. */
+const JOB_NAME = /^[A-Za-z0-9-]{8,64}$/;
+/** How long a stop asked for a restore that has not arrived yet is kept. */
+const EARLY_STOP_MS = 5 * 60 * 1000;
+
 /** The bytes of the photo files an export takes: those of `ids`, or of every photo when none is given. */
 async function photoBytes(ids: readonly string[] | undefined): Promise<number> {
   const wanted = ids && ids.length > 0 ? new Set(ids) : null;
@@ -247,9 +262,14 @@ backupRouter.post('/api/import/preview', uploadBundle.single('bundle'), async (r
  *                 description: >
  *                   JSON object mapping a bundle setup id kept with `keepBoth` to the name it is
  *                   imported under; blank or absent, its name followed by " (import)".
+ *               job:
+ *                 type: string
+ *                 description: >
+ *                   A name the client chose (8 to 64 letters, digits or dashes) to follow the restore with
+ *                   `GET /api/import/jobs/{job}` and stop it with `DELETE` on the same address.
  *     responses:
  *       200:
- *         description: Import completed successfully
+ *         description: Import completed successfully, or stopped (`stopped`), keeping what it wrote
  *         content:
  *           application/json:
  *             schema:
@@ -258,6 +278,7 @@ backupRouter.post('/api/import/preview', uploadBundle.single('bundle'), async (r
  *                 imported: { type: integer }
  *                 skipped: { type: integer }
  *                 dsoOverridesImported: { type: integer }
+ *                 stopped: { type: boolean, description: "Present and true when the restore was stopped before its end" }
  *                 failed:
  *                   type: array
  *                   description: Items that could not be restored (the others were imported)
@@ -312,10 +333,90 @@ backupRouter.post('/api/import', uploadBundle.single('bundle'), async (req, res)
       setupNames: typeof req.body?.setupNames === 'string' ? JSON.parse(req.body.setupNames) : {},
     };
 
-    res.json(await backupService.importFile(bundle, selection));
+    const jobName =
+      typeof req.body?.job === 'string' && JOB_NAME.test(req.body.job) ? req.body.job : null;
+    const early = jobName ? restoreJobs.get(jobName) : undefined;
+    if (early?.timer) clearTimeout(early.timer);
+    const job: RestoreJob = { fraction: 0, aborted: early?.aborted ?? false };
+    if (jobName) restoreJobs.set(jobName, job);
+    try {
+      res.json(
+        await backupService.importFile(bundle, selection, {
+          cancel: job,
+          onProgress: (fraction) => (job.fraction = fraction),
+        }),
+      );
+    } finally {
+      if (jobName && restoreJobs.get(jobName) === job) restoreJobs.delete(jobName);
+    }
   } catch (err: any) {
     fail(res, err);
   } finally {
     await bundle.dispose();
   }
+});
+
+/**
+ * @swagger
+ * /api/import/jobs/{job}:
+ *   get:
+ *     summary: How far a restore started with this `job` name has got
+ *     parameters:
+ *       - in: path
+ *         name: job
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The fraction done, 0 when the restore has not started or is over
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 fraction: { type: number }
+ *       400:
+ *         description: Not a job name (`INVALID_PARAMS`)
+ *   delete:
+ *     summary: Stop a restore
+ *     description: >
+ *       The restore stops after the step under way, keeps what it wrote and answers with `stopped`. A stop asked
+ *       before the restore arrives is kept for a few minutes and applies to it.
+ *     parameters:
+ *       - in: path
+ *         name: job
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The stop is asked
+ *       400:
+ *         description: Not a job name (`INVALID_PARAMS`)
+ */
+function jobNameOf(req: express.Request, res: express.Response): string | null {
+  const name = req.params.job;
+  if (typeof name === 'string' && JOB_NAME.test(name)) return name;
+  res.status(400).json({ error: 'Invalid job name', code: 'INVALID_PARAMS' });
+  return null;
+}
+
+backupRouter.get('/api/import/jobs/:job', (req, res) => {
+  const name = jobNameOf(req, res);
+  if (name === null) return;
+  res.json({ fraction: restoreJobs.get(name)?.fraction ?? 0 });
+});
+
+backupRouter.delete('/api/import/jobs/:job', (req, res) => {
+  const name = jobNameOf(req, res);
+  if (name === null) return;
+  const job = restoreJobs.get(name);
+  if (job) {
+    job.aborted = true;
+  } else {
+    const timer = setTimeout(() => restoreJobs.delete(name), EARLY_STOP_MS);
+    // A stop waiting for its restore must not keep the server from stopping.
+    timer.unref?.();
+    restoreJobs.set(name, { fraction: 0, aborted: true, timer });
+  }
+  res.json({ success: true });
 });

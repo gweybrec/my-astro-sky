@@ -358,6 +358,12 @@ const de: Translations = {
     exportRunning: 'Sicherung wird erstellt…',
     exportPercent: '{pct} %',
     exportAbort: 'Sicherung abbrechen',
+    importRunning: 'Sicherung wird wiederhergestellt…',
+    importAbort: 'Wiederherstellung abbrechen',
+    importStopNote:
+      'Wenn Sie abbrechen, bleibt das bereits Wiederhergestellte erhalten. Stellen Sie dieselbe Datei erneut wieder her, um den Vorgang abzuschließen.',
+    importStopped:
+      'Wiederherstellung abgebrochen: {n} Foto(s) wiederhergestellt. Stellen Sie dieselbe Datei erneut wieder her, um den Vorgang abzuschließen.',
     /** Once made: {n} photos, {path} where the file is (only its name when the browser does not say). */
     exportDone: 'Sicherung erstellt: {n} Foto(s) in {path}',
     importData: 'Sicherung wiederherstellen',

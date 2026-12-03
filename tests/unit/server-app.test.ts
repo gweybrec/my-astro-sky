@@ -102,6 +102,8 @@ const EXPECTED_API_ROUTES = [
   'POST /api/export',
   'POST /api/import/preview',
   'POST /api/import',
+  'GET /api/import/jobs/:job',
+  'DELETE /api/import/jobs/:job',
   'GET /api/shared-skies/sender',
   'POST /api/shared-skies/export',
   'GET /api/shared-skies/export/:token',
@@ -224,10 +226,10 @@ describe('route table', () => {
     ]);
   });
 
-  it('registers exactly the 103 documented /api routes', () => {
+  it('registers exactly the 105 documented /api routes', () => {
     const all = listRoutes(app);
     const api = all.filter((r) => r.split(' ')[1].startsWith('/api/'));
-    expect(EXPECTED_API_ROUTES).toHaveLength(103);
+    expect(EXPECTED_API_ROUTES).toHaveLength(105);
     expect([...api].sort()).toEqual([...EXPECTED_API_ROUTES].sort());
   });
 

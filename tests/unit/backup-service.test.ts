@@ -505,6 +505,71 @@ describe.each(SQL_ADAPTERS)('backup service on the %s adapter', (_name, wrap) =>
     });
   });
 
+  describe('a restore followed and stopped', () => {
+    const all = (
+      preview: Awaited<ReturnType<ReturnType<typeof createBackupService>['preview']>>,
+    ) => ({
+      ...everything,
+      selectedImages: preview.images.map((i) => i.filename),
+      selectedPlans: preview.plans.map((p) => p.id),
+      selectedSetups: preview.setups.map((s) => s.id),
+      selectedGear: preview.gear.map((g) => g.id),
+    });
+
+    it('reports its progress once per picture written, then 1', async () => {
+      const a = await seed();
+      const reader = memoryReader((await exportAll(a)).files);
+      const b = await makeSet();
+      const svc = createBackupService({ ...b, newId: () => 'y' });
+      const fractions: number[] = [];
+      const result = await svc.importFrom(reader, all(await svc.preview(reader)), {
+        onProgress: (f) => fractions.push(f),
+      });
+      // Three pictures (p1, its thumbnail, p2), then the photo records.
+      expect(fractions).toEqual([0.25, 0.5, 0.75, 1]);
+      expect(result.stopped).toBeUndefined();
+    });
+
+    it('stopped after a picture, keeps what it wrote with its photo, and a second restore finishes it', async () => {
+      const a = await seed();
+      const reader = memoryReader((await exportAll(a)).files);
+      const b = await makeSet();
+      const svc = createBackupService({ ...b, newId: () => 'y' });
+      const selection = all(await svc.preview(reader));
+      const cancel = { aborted: false };
+      const result = await svc.importFrom(reader, selection, {
+        cancel,
+        onProgress: () => (cancel.aborted = true),
+      });
+      expect(result).toMatchObject({ imported: 1, stopped: true });
+      // The parts before the pictures were written; of the pictures, the first one, and its photo.
+      expect(await b.plans.list()).toEqual(await a.plans.list());
+      expect((await b.photos.list()).map((p) => p.id)).toEqual(['p1']);
+      expect(b.blobs.store.has('p1.jpg')).toBe(true);
+      expect(b.blobs.store.has('p2.jpg')).toBe(false);
+
+      const again = await svc.importFrom(reader, selection);
+      expect(again).toEqual({ imported: 2, skipped: 0, dsoOverridesImported: 1, failed: [] });
+      expect(await b.photos.list()).toEqual(await a.photos.list());
+      expect(await b.plans.list()).toEqual(await a.plans.list());
+    });
+
+    it('stopped before it starts, writes nothing', async () => {
+      const a = await seed();
+      const reader = memoryReader((await exportAll(a)).files);
+      const b = await makeSet();
+      const svc = createBackupService({ ...b, newId: () => 'y' });
+      const result = await svc.importFrom(reader, all(await svc.preview(reader)), {
+        cancel: { aborted: true },
+      });
+      expect(result).toMatchObject({ imported: 0, dsoOverridesImported: 0, stopped: true });
+      expect(await b.photos.list()).toEqual([]);
+      expect(await b.plans.list()).toEqual([]);
+      expect(await b.gear.listSetups()).toEqual([]);
+      expect(b.blobs.store.size).toBe(0);
+    });
+  });
+
   describe('photos that share a name', () => {
     const named = (id: string, name: string, notes = '') => ({
       id,
