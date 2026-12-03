@@ -443,6 +443,7 @@ watch(skyMode, (mode) => {
           <IonInput
             id="obs-elevation"
             v-model="elevation"
+            :aria-label="t('observatory.elevation')"
             class="mob-field m-body"
             type="text"
             inputmode="numeric"
@@ -482,6 +483,7 @@ watch(skyMode, (mode) => {
           <IonInput
             id="obs-eye"
             v-model="eyeHeight"
+            :aria-label="t('observatory.eyeHeightLong')"
             class="mob-field m-body"
             type="text"
             inputmode="decimal"
