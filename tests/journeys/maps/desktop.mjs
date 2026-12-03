@@ -2876,6 +2876,16 @@ export const states = [
     also: [{ from: 'sky.export', steps: [{ click: 'Document PDF' }], when: 'en PDF' }],
   },
   {
+    id: 'photo.comet.date',
+    title: 'Bureau, identifier des comètes, date',
+    page: 'photo',
+    from: 'photo.comet',
+    steps: [{ click: { role: 'button', name: /^Choisir la date : / } }],
+    expect: { selector: '[data-test="date-picker"]' },
+    code: 'src/components/base/UtcDateTimeField.vue',
+    when: 'le calendrier de l’application, en UTC, comme pour les supernovae',
+  },
+  {
     id: 'photo.comet.found',
     title: 'Bureau, comètes trouvées',
     page: 'photo',

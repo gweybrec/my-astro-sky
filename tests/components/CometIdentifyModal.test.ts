@@ -12,7 +12,8 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import CometIdentifyModal from '../../src/components/modals/CometIdentifyModal.vue';
 import { photoSkyModel } from '@myastrosky/core/photo-placement';
-import { photoPixelToRaDec } from '@myastrosky/core/asteroid-identify';
+import { photoPixelToRaDec, isoToUtcParts } from '@myastrosky/core/asteroid-identify';
+import UtcDateTimeField from '../../src/components/base/UtcDateTimeField.vue';
 import { cometRaDec } from '@myastrosky/core/comet-ephemeris';
 import { dateToJD } from '@myastrosky/core/astro-time';
 import { parseCometEls } from '@myastrosky/core/services/identify';
@@ -99,10 +100,9 @@ const pins = () =>
     (svg) => svg.parentElement!,
   );
 
-async function setDate(value: string) {
-  const date = document.body.querySelector('input[type="date"]') as HTMLInputElement;
-  date.value = value;
-  date.dispatchEvent(new Event('input'));
+/** Picks a date in the app's date field (its calendar answers a UTC ISO string). */
+async function setDate(wrapper: ReturnType<typeof mountModal>, iso: string) {
+  wrapper.findComponent(UtcDateTimeField).vm.$emit('update:modelValue', iso);
   await flushPromises();
 }
 
@@ -122,12 +122,10 @@ describe('CometIdentifyModal', () => {
     stubImageRect();
     await flushPromises();
 
-    expect((document.body.querySelector('input[type="date"]') as HTMLInputElement).value).toBe(
-      '2025-11-07',
-    );
-    expect((document.body.querySelector('input[type="time"]') as HTMLInputElement).value).toBe(
-      '18:42',
-    );
+    const field = wrapper.findComponent(UtcDateTimeField);
+    expect(isoToUtcParts(field.props('modelValue'))).toEqual({ date: '2025-11-07', time: '18:42' });
+    // The app's own field, never Chrome's date and time boxes.
+    expect(document.body.querySelector('input[type="date"], input[type="time"]')).toBeNull();
     // One search ran on open (the photo has a date).
     expect(mockElements).toHaveBeenCalledTimes(1);
     expect(byText('Search')!.disabled).toBe(false);
@@ -147,7 +145,7 @@ describe('CometIdentifyModal', () => {
   it('keeps the results until Search is clicked, then a day off moves the comet to "nearby"', async () => {
     const wrapper = mountModal(makePhoto());
     await flushPromises();
-    await setDate('2025-11-08');
+    await setDate(wrapper, '2025-11-08T18:42:00.000Z');
     // Editing the date alone changes nothing: no request, same results.
     expect(mockElements).toHaveBeenCalledTimes(1);
     expect(document.body.textContent).not.toContain('Near this field');
@@ -172,11 +170,7 @@ describe('CometIdentifyModal', () => {
     expect(mockElements).not.toHaveBeenCalled();
     expect(byText('Search')!.disabled).toBe(true);
 
-    await setDate('2025-11-07');
-    const time = document.body.querySelector('input[type="time"]') as HTMLInputElement;
-    time.value = '18:42';
-    time.dispatchEvent(new Event('input'));
-    await flushPromises();
+    await setDate(wrapper, OBS);
     expect(document.body.textContent).not.toContain('C/2025 R2');
     byText('Search')!.click();
     await flushPromises();

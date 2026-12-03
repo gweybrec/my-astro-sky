@@ -17,10 +17,7 @@
       <label class="metadata-label">{{ t('identify.obsDateLabel') }}</label>
     </template>
     <template #inputs>
-      <div class="flex gap-2">
-        <input v-model="obsDateStr" type="date" class="dialog-input flex-[3_1_0%]" />
-        <input v-model="obsTimeStr" type="time" class="dialog-input flex-[2_1_0%]" />
-      </div>
+      <UtcDateTimeField v-model="obsIso" />
     </template>
     <template #fields-hint>
       <div v-if="!obsIso" class="text-[var(--text-warning-sm)]">
@@ -138,7 +135,7 @@ import { t } from '../../i18n';
 import { cometPois, cometsInPhoto, isPhotoSolved } from '@myastrosky/core/photo-identify';
 import { photoAsShown } from '@myastrosky/core/photo-rotation';
 import { cometElementsAPI } from '../../api';
-import { useUtcDateTime } from '../../composables/useUtcDateTime';
+import UtcDateTimeField from '../base/UtcDateTimeField.vue';
 import {
   jplLookupUrl,
   COMET_CATEGORY_ID,
@@ -164,9 +161,8 @@ const pinColor = computed(
   () => resolveCategory(COMET_CATEGORY_ID, categoriesStore.categories).color,
 );
 
-// ─── Observation date (authoritative ISO; the two inputs are a UTC view onto it) ──
+// ─── Observation date (authoritative ISO; the date field shows and edits it in UTC) ──
 const obsIso = ref(props.photo.observationDate ?? '');
-const { dateStr: obsDateStr, timeStr: obsTimeStr } = useUtcDateTime(obsIso);
 
 // ─── Search ─────────────────────────────────────────────────────────────────
 const searching = ref(false);
