@@ -34,6 +34,17 @@ vi.mock('@myastrosky/app-state/api', async (original) => ({
   getPhotos: () => getPhotos(),
   // No address: the test's DOM would try to download the pictures.
   photoFileUrl: () => '',
+  // The map loads plans, setups and shared skies: answer them here, never from a server. The shared skies never
+  // answer: their answer places the photos again, which the fake map above cannot do.
+  getPlans: () => Promise.resolve([]),
+  getGearSetups: () => Promise.resolve([]),
+  getSharedSkies: () => new Promise(() => {}),
+}));
+vi.mock('@myastrosky/core/gear-catalog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getTelescopes: () => Promise.resolve([]),
+  getCameras: () => Promise.resolve([]),
+  getAccessories: () => Promise.resolve([]),
 }));
 
 import { writeObserverLocation } from '@myastrosky/core/observer-location';

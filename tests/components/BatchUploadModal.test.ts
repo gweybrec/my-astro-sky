@@ -32,6 +32,8 @@ const ui = vi.hoisted(() => ({ store: null as null | { pendingBatchFiles: File[]
 
 // ─── Module mocks ───────────────────────────────────────────────────────────────
 // A text shows its key, then its parameters: "batch.solveMany|3".
+// The object editor reads the constellation list from the server as soon as it is imported: never in a test.
+vi.mock('../../src/dso-editor', () => ({ openDSOEditModal: vi.fn() }));
 vi.mock('../../src/i18n', () => ({
   t: (key: string, params?: Record<string, string>) =>
     params ? `${key}|${Object.values(params).join(',')}` : key,

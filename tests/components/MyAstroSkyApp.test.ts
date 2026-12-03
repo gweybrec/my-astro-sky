@@ -6,6 +6,8 @@ import { nextTick } from 'vue';
 // upload modal, replaced by a stub that records whether it was ever unmounted.
 const batch = vi.hoisted(() => ({ unmounts: 0 }));
 
+// The object editor reads the constellation list from the server as soon as it is imported: never in a test.
+vi.mock('../../src/dso-editor', () => ({ openDSOEditModal: vi.fn() }));
 vi.mock('../../src/composables/useKeyboardShortcuts', () => ({ useKeyboardShortcuts: () => {} }));
 vi.mock('../../src/stores/ui', () => ({
   useUiStore: () => ({ targetsOverlayOpen: false, pendingPoiAddPhoto: { id: 'p1' } }),

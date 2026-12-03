@@ -1,4 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+// The screens load plans, setups, shared skies and the gear lists: answer them here, never from a server.
+vi.mock('@myastrosky/app-state/api', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getPlans: () => Promise.resolve([]),
+  getGearSetups: () => Promise.resolve([]),
+  getSharedSkies: () => Promise.resolve([]),
+}));
+vi.mock('@myastrosky/core/gear-catalog', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  getTelescopes: () => Promise.resolve([]),
+  getCameras: () => Promise.resolve([]),
+  getAccessories: () => Promise.resolve([]),
+}));
 import { defineComponent, h } from 'vue';
 import { mount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';

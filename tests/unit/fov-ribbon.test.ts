@@ -3,8 +3,17 @@ import { mount } from '@vue/test-utils';
 import { createTestingPinia } from '@pinia/testing';
 import { nextTick } from 'vue';
 
-vi.mock('../../src/api', () => ({
+// The frames store loads the setups and the gear lists on mount: answer them here, never from a server.
+vi.mock('@myastrosky/app-state/api', () => ({
   getGearSetups: vi.fn().mockResolvedValue([]),
+  updatePlanMosaicAPI: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@myastrosky/core/gear-catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@myastrosky/core/gear-catalog')>()),
+  getTelescopes: vi.fn().mockResolvedValue([]),
+  getCameras: vi.fn().mockResolvedValue([]),
+  getAccessories: vi.fn().mockResolvedValue([]),
 }));
 
 vi.mock('../../src/fov-overlay', () => ({

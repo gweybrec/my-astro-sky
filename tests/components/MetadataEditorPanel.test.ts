@@ -6,6 +6,8 @@ import type { PhotoIntegration } from '@myastrosky/core/types';
 import { t } from '../../src/i18n';
 
 const showToast = vi.fn();
+// The object editor reads the constellation list from the server as soon as it is imported: never in a test.
+vi.mock('../../src/dso-editor', () => ({ openDSOEditModal: vi.fn() }));
 vi.mock('../../src/toast', () => ({ showToast: (...args: unknown[]) => showToast(...args) }));
 
 const categories = [
