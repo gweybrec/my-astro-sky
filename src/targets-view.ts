@@ -4340,7 +4340,8 @@ export class TargetsView {
     const scoreItem = this.metaItem(t('targets.results.score'), '—', t('targets.tooltips.score'));
     const fovItem = this.metaItem(t('targets.results.fov'), '—', t('targets.tooltips.fov'));
     meta2.appendChild(scoreItem);
-    meta2.appendChild(fovItem);
+    // FOV fit is meaningless for a point-like star.
+    if (dso.type !== 'MS') meta2.appendChild(fovItem);
     // Live framing angle (updated when the frame is rotated on the map).
     const entryPa =
       this.plansStore.plans.find((p) => p.id === planId)?.entries.find((e) => e.id === info.entryId)
