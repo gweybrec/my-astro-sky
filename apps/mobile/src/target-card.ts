@@ -35,7 +35,8 @@ export function targetCard(dso: DSO, figures: Partial<TargetFigures>, query = ''
       value: t('mobile.format.percent', { n: scorePct }),
     });
   }
-  if (fovFitPct !== null && fovFitPct !== undefined) {
+  // Field fit is meaningless for a point-like star (a double or multiple star), as on the desktop.
+  if (fovFitPct !== null && fovFitPct !== undefined && dso.type !== 'MS') {
     facts.push({
       label: t('targets.results.fov'),
       value: t('mobile.format.percent', { n: fovFitPct }),

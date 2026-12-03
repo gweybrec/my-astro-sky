@@ -95,10 +95,12 @@ const facts = computed(() => {
       label: t('targets.results.score'),
       value: t('mobile.format.percent', { n: props.scores.scorePct }),
     });
-    out.push({
-      label: t('targets.results.fov'),
-      value: t('mobile.format.percent', { n: props.scores.fovFitPct }),
-    });
+    // Field fit is meaningless for a point-like star (a double or multiple star), as on the desktop.
+    if (d.type !== 'MS')
+      out.push({
+        label: t('targets.results.fov'),
+        value: t('mobile.format.percent', { n: props.scores.fovFitPct }),
+      });
     out.push({
       label: t('targets.results.integrationTotal'),
       value: formatHours(props.scores.recipe.totalHours),

@@ -1404,7 +1404,10 @@ describe('the target page ("Cibles, détail d\'une cible")', () => {
     const { w } = await show(TargetDetailPage, '/targets/star%3A95947');
     expect(w.find('.mob-topbar-title').text()).toBe('Albireo');
     expect(w.find('.mob-alt-chart svg').exists()).toBe(true);
-    expect(w.findAll('.mob-fact-label').map((l) => l.text())).toContain('Alt. max');
+    const labels = w.findAll('.mob-fact-label').map((l) => l.text());
+    expect(labels).toEqual(expect.arrayContaining(['Alt. max', 'Score']));
+    // no field fit for a point-like star, as on the desktop
+    expect(labels).not.toContain('Champ');
     await row(w, 'Ajouter à un plan').trigger('click');
     await settle();
     // added only, as the desktop: plain rows, no tick
