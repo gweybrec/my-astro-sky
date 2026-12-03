@@ -107,7 +107,9 @@ To check desktop-only behaviour ("Open with", IPC, dialogs, the CSP in Electron)
 dev data (`./data.db`, `uploads/`) and its own `%APPDATA%\MyAstroSky-dev` folder, never the installed app's data. Start it
 in the background from PowerShell (`C:\` drive), with `-- -- --remote-debugging-port=9333 <files to open>`, read the window
 with a Node script using `playwright-core`'s `chromium.connectOverCDP('http://127.0.0.1:9333')` (the Playwright MCP
-browser cannot attach), then tree-kill it as above. Never launch the packaged app (`out/`) or the installed one: they
+browser cannot attach), then tree-kill it as above. Connecting takes over the app's downloads (no "Enregistrer sous",
+an empty saved path): right after it, send `Browser.setDownloadBehavior { behavior: 'default' }` through
+`browser.newBrowserCDPSession()` to give them back. Never launch the packaged app (`out/`) or the installed one: they
 open the user's real data.
 
 ### Linting & formatting
