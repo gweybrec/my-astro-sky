@@ -238,7 +238,7 @@ const es: Translations = {
     },
   },
   skyTime: {
-    dateModeButton: 'Ver el cielo en una fecha',
+    dateModeButton: 'Circunstancias locales',
     liveModeButton: 'Volver al cielo en vivo',
     moonButton: 'Mostrar/ocultar la Luna',
     sunButton: 'Mostrar/ocultar el Sol',

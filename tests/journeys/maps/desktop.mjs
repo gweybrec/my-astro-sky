@@ -293,7 +293,7 @@ export const states = [
     title: 'Bureau, ciel, ciel à une date',
     page: 'ciel',
     from: 'main',
-    steps: [{ click: 'Voir le ciel à une date donnée' }],
+    steps: [{ click: 'Circonstances locales' }],
     expect: { role: 'button', name: 'Ciel local (vue horizon)' },
     code: 'src/components/overlay/SkyTimeControl.vue',
     when: 'aussi la touche t',

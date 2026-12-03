@@ -239,7 +239,7 @@ const de: Translations = {
     },
   },
   skyTime: {
-    dateModeButton: 'Himmel zu einem Datum ansehen',
+    dateModeButton: 'Lokale Umstände',
     liveModeButton: 'Zurück zum Live-Himmel',
     moonButton: 'Mond ein-/ausblenden',
     sunButton: 'Sonne ein-/ausblenden',

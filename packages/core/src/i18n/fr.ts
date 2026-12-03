@@ -238,7 +238,7 @@ const fr = {
     },
   },
   skyTime: {
-    dateModeButton: 'Voir le ciel à une date donnée',
+    dateModeButton: 'Circonstances locales',
     liveModeButton: 'Revenir au ciel en direct',
     moonButton: 'Afficher/masquer la Lune',
     sunButton: 'Afficher/masquer le Soleil',

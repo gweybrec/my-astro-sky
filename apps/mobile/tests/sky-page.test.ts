@@ -121,7 +121,7 @@ describe('the Ciel page', () => {
   it('opens the layers sheet with the calendar button; its first switch brings the time bar and takes it away', async () => {
     const w = mountPage();
     await flushPromises();
-    await w.find('button[aria-label="Calques de la carte"]').trigger('click');
+    await w.find('button[aria-label="Circonstances locales"]').trigger('click');
     await flushPromises();
     expect(skyLayersOpen.value).toBe(true);
     const dateRow = w
@@ -153,7 +153,7 @@ describe('the Ciel page', () => {
     await flushPromises();
     skySelection.value = { kind: 'star', star: { hip: 1, ra: 0, dec: 0, mag: 1 } as never };
     await flushPromises();
-    await w.find('button[aria-label="Calques de la carte"]').trigger('click');
+    await w.find('button[aria-label="Circonstances locales"]').trigger('click');
     await flushPromises();
     expect(skySelection.value).toBeNull();
     expect(w.findComponent(SkyLayersSheet).exists()).toBe(true);

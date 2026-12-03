@@ -237,7 +237,7 @@ const en: Translations = {
     },
   },
   skyTime: {
-    dateModeButton: 'View sky for a date',
+    dateModeButton: 'Local circumstances',
     liveModeButton: 'Back to live sky',
     moonButton: 'Show/hide Moon',
     sunButton: 'Show/hide Sun',

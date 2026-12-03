@@ -26,7 +26,7 @@ describe('the top row of the map', () => {
     expect(w.findAll('button').map((b) => b.attributes('aria-label'))).toEqual([
       'Affichage',
       'Contours de champ',
-      'Calques de la carte',
+      'Circonstances locales',
     ]);
   });
 
@@ -48,16 +48,16 @@ describe('the top row of the map', () => {
 
   it('asks for the layers sheet with the calendar button, without changing the mode', async () => {
     const w = mountBar();
-    await button(w, 'Calques de la carte').trigger('click');
+    await button(w, 'Circonstances locales').trigger('click');
     expect(w.emitted('layers')).toHaveLength(1);
     expect(useSkyTimeStore().mode).toBe('live');
   });
 
   it('draws the calendar button pressed while the map shows the sky at a date', async () => {
     const w = mountBar();
-    expect(button(w, 'Calques de la carte').attributes('aria-pressed')).toBe('false');
+    expect(button(w, 'Circonstances locales').attributes('aria-pressed')).toBe('false');
     useSkyTimeStore().setMode('date');
     await w.vm.$nextTick();
-    expect(button(w, 'Calques de la carte').attributes('aria-pressed')).toBe('true');
+    expect(button(w, 'Circonstances locales').attributes('aria-pressed')).toBe('true');
   });
 });

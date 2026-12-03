@@ -231,7 +231,7 @@ const fr = {
     clearHorizon: "Effacer l'horizon ?",
   },
   sky: {
-    layers: 'Calques de la carte',
+    layers: 'Circonstances locales',
     dateMode: 'Ciel du jour',
     dateModeInfo:
       "Arrête le ciel en direct et montre le ciel à la date et à l'heure choisies dans la barre du bas. Les calques ci-dessous ne s'affichent que dans ce mode.",

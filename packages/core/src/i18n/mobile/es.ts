@@ -232,7 +232,7 @@ const es: Translations['mobile'] = {
     clearHorizon: '¿Borrar el horizonte?',
   },
   sky: {
-    layers: 'Capas del mapa',
+    layers: 'Circunstancias locales',
     dateMode: 'Cielo del día',
     dateModeInfo:
       'Detiene el cielo en directo y muestra el cielo en la fecha y la hora elegidas en la barra inferior. Las capas de abajo solo se muestran en este modo.',

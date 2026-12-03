@@ -234,7 +234,7 @@ const de: Translations['mobile'] = {
     clearHorizon: 'Horizont löschen?',
   },
   sky: {
-    layers: 'Kartenebenen',
+    layers: 'Lokale Umstände',
     dateMode: 'Himmel des Tages',
     dateModeInfo:
       'Hält den Live-Himmel an und zeigt den Himmel zu Datum und Uhrzeit aus der unteren Leiste. Die Ebenen darunter erscheinen nur in diesem Modus.',

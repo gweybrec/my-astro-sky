@@ -748,17 +748,17 @@ export const views = [
       { pause: 600 },
     ],
   },
-  // The observatory switch of the time bar: the observatories with their position, a new one, the goto info.
+  // The observatory switch of the sheet "Ciel, circonstances locales": the observatories with their position, a new
+  // one, the goto info.
   {
     name: 'sky-observatory',
     path: '/tabs/sky',
-    // The map opened in the date mode: the time bar shows, with no sheet over it.
-    storage: {
-      'sky-time-settings': JSON.stringify({ mode: 'date', simDateISO: '2026-10-03T20:15:00.000Z' }),
-    },
-    ready: '.mob-timebar',
+    ready: '.mob-map-top',
     open: [
-      { click: '.mob-timebar [aria-label^="Observatoire"]' },
+      { click: '.mob-map-top ion-button:nth-of-type(3)' },
+      { wait: '.mob-map-sheet' },
+      { pause: 600 },
+      { click: '.mob-map-sheet [aria-label^="Observatoire"]' },
       { wait: 'ion-modal.show-modal .mob-sheet ion-radio' },
       { pause: 600 },
     ],

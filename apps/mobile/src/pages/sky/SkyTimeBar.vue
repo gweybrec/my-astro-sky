@@ -3,12 +3,10 @@ import { computed, onBeforeUnmount, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { t } from '@myastrosky/core/i18n/index';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
-import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import PhoneButton from '../../components/PhoneButton.vue';
 import PhoneIconButton from '../../components/PhoneIconButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import SkyTimeSteppers from './SkyTimeSteppers.vue';
-import SkyObservatorySheet from './SkyObservatorySheet.vue';
 import caretIcon from '../../icons/chevron-down.svg?raw';
 import caretUpIcon from '../../icons/chevron-up.svg?raw';
 import playIcon from '../../icons/play.svg?raw';
@@ -16,8 +14,7 @@ import pauseIcon from '../../icons/pause.svg?raw';
 import rewindIcon from '../../icons/rewind.svg?raw';
 import fastForwardIcon from '../../icons/fast-forward.svg?raw';
 
-// The time bar of the boards "Ciel, barre du temps" and "Ciel, barre du temps ouverte": the observatory the sky is seen
-// from (the sheet "Ciel, changer d'observatoire"), the date and time of the sky
+// The time bar of the boards "Ciel, barre du temps" and "Ciel, barre du temps ouverte": the date and time of the sky
 // shown with the speed of its clock, "Ce soir" (the end of twilight of the day shown), then slower or backward, play /
 // pause, faster, "×1" and "Maintenant". A tap on the date opens the year to minute steppers inside the bar. They do
 // what the desktop's time controls do: each one switches the map to the date mode, where the clock runs from the
@@ -43,14 +40,6 @@ const label = computed(() => {
 });
 
 const open = ref(false);
-const observatoryOpen = ref(false);
-const observatories = useObservatoriesStore();
-void observatories.ensureLoaded();
-const observatoryName = computed(
-  () =>
-    (time.observatoryId ? observatories.byId.get(time.observatoryId)?.name : undefined) ??
-    t('observatory.choose'),
-);
 
 function toggleSteppers() {
   // Entering the date mode here is what the desktop does when its date field is pressed.
@@ -61,20 +50,6 @@ function toggleSteppers() {
 
 <template>
   <div class="mob-timebar mob-timebar--rows">
-    <div class="mob-timebar-row">
-      <PhoneButton
-        variant="field"
-        block
-        :aria-label="
-          t('mobile.format.labelValue', { label: t('observatory.label'), value: observatoryName })
-        "
-        @click="observatoryOpen = true"
-      >
-        <span class="mob-btn-key">{{ t('observatory.label') }}</span>
-        <span class="mob-btn-value mob-btn-value--swatch">{{ observatoryName }}</span>
-        <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
-      </PhoneButton>
-    </div>
     <div class="mob-timebar-row">
       <PhoneButton
         variant="field"
@@ -110,12 +85,11 @@ function toggleSteppers() {
         t('mobile.sky.now')
       }}</PhoneButton>
     </div>
-    <SkyObservatorySheet v-model:open="observatoryOpen" />
   </div>
 </template>
 
 <style>
-/* Three rows (the observatory, the date and "Ce soir", then the clock's buttons), the steppers under the date when
+/* Two rows (the date and "Ce soir", then the clock's buttons), the steppers under the date when
    it is opened. */
 .mob-timebar.mob-timebar--rows {
   flex-direction: column;

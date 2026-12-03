@@ -1,12 +1,17 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { storeToRefs } from 'pinia';
 import { t } from '@myastrosky/core/i18n/index';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import { useHorizonProfileStore } from '@myastrosky/app-state/stores/horizon-profile';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import AppIcon from '../../components/AppIcon.vue';
+import PhoneButton from '../../components/PhoneButton.vue';
 import PhoneMapSheet from '../../components/PhoneMapSheet.vue';
 import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneToggleRow from '../../components/PhoneToggleRow.vue';
+import SkyObservatorySheet from './SkyObservatorySheet.vue';
+import caretIcon from '../../icons/chevron-down.svg?raw';
 import calendarIcon from '@icons/calendar.svg?raw';
 import localSkyIcon from '@icons/local-sky.svg?raw';
 import azimuthGridIcon from '@icons/azimuth-grid.svg?raw';
@@ -17,8 +22,8 @@ import moonIcon from '@icons/moon.svg?raw';
 import sunIcon from '@icons/sun.svg?raw';
 import planetsIcon from '@icons/planets.svg?raw';
 
-// The board "Ciel, calques de la carte", opened by the calendar button: the switch between the live sky and the sky
-// at a date, then the layers of the map (the desktop's map toolbar, plus the cardinal points of its keyboard shortcut).
+// The board "Ciel, circonstances locales", opened by the calendar button: the switch between the live sky and the sky
+// at a date, the observatory the sky is seen from (the sheet "Ciel, changer d'observatoire"), then the layers of the map (the desktop's map toolbar, plus the cardinal points of its keyboard shortcut).
 // The layers show only with the sky at a date: without it they are greyed out, keeping their position for the next
 // time. A layer that needs something else (a location, a terrain horizon) is greyed out too; its "i" says what it needs.
 const emit = defineEmits<{ close: [] }>();
@@ -40,6 +45,15 @@ const { profile, enabled: reliefOn } = storeToRefs(horizon);
 
 const dateMode = computed(() => mode.value === 'date');
 const noLocation = computed(() => lat.value === null || lon.value === null);
+
+const observatoryOpen = ref(false);
+const observatories = useObservatoriesStore();
+void observatories.ensureLoaded();
+const observatoryName = computed(
+  () =>
+    (time.observatoryId ? observatories.byId.get(time.observatoryId)?.name : undefined) ??
+    t('observatory.choose'),
+);
 </script>
 
 <template>
@@ -51,6 +65,20 @@ const noLocation = computed(() => lat.value === null || lon.value === null);
       :icon="calendarIcon"
       @update:model-value="time.setMode($event ? 'date' : 'live')"
     />
+    <div class="mob-form-row">
+      <PhoneButton
+        variant="field"
+        block
+        :aria-label="
+          t('mobile.format.labelValue', { label: t('observatory.label'), value: observatoryName })
+        "
+        @click="observatoryOpen = true"
+      >
+        <span class="mob-btn-key">{{ t('observatory.label') }}</span>
+        <span class="mob-btn-value mob-btn-value--swatch">{{ observatoryName }}</span>
+        <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+      </PhoneButton>
+    </div>
     <PhoneSectionHeader>{{ t('mobile.sky.layersSection') }}</PhoneSectionHeader>
     <PhoneToggleRow
       :model-value="localSkyWanted"
@@ -116,5 +144,6 @@ const noLocation = computed(() => lat.value === null || lon.value === null);
       :disabled="!dateMode"
       @update:model-value="time.setShowPlanets"
     />
+    <SkyObservatorySheet v-model:open="observatoryOpen" />
   </PhoneMapSheet>
 </template>

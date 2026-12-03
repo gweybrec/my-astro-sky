@@ -232,7 +232,7 @@ const en: Translations['mobile'] = {
     clearHorizon: 'Clear the horizon?',
   },
   sky: {
-    layers: 'Map layers',
+    layers: 'Local circumstances',
     dateMode: 'Sky of the day',
     dateModeInfo:
       'Stops the live sky and shows the sky at the date and time chosen in the bottom bar. The layers below show only in this mode.',

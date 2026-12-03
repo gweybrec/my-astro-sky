@@ -11,6 +11,7 @@ import { ionicStubs, mapSheetHost } from './helpers';
 vi.mock('../src/composables/useConfirm', () => ({ useConfirm: () => ({}), showInfo: vi.fn() }));
 
 import SkyLayersSheet from '../src/pages/sky/SkyLayersSheet.vue';
+import SkyObservatorySheet from '../src/pages/sky/SkyObservatorySheet.vue';
 import { showInfo } from '../src/composables/useConfirm';
 import SkyDisplaySheet from '../src/pages/sky/SkyDisplaySheet.vue';
 import PhoneToggleRow from '../src/components/PhoneToggleRow.vue';
@@ -24,7 +25,7 @@ import { useFisheyeStore } from '@myastrosky/app-state/stores/fisheye';
 const buttonNamed = (w: ReturnType<typeof mount>, name: string) =>
   w.findAll('button').find((b) => b.attributes('aria-label') === name)!;
 
-describe('the layers sheet ("Ciel, calques de la carte")', () => {
+describe('the layers sheet ("Ciel, circonstances locales")', () => {
   beforeEach(() => {
     localStorage.setItem('lang', 'fr');
     configureStorage(createMemoryStore());
@@ -59,6 +60,18 @@ describe('the layers sheet ("Ciel, calques de la carte")', () => {
       expect(r.props('icon')).toContain('<svg');
       expect(r.props('info')).toBeTruthy();
     }
+  });
+
+  it('shows the observatory field under "Ciel du jour", above the layers, and opens its sheet', async () => {
+    const w = mountSheet();
+    const html = w.html();
+    const field = buttonNamed(w, 'Observatoire : Choisir un observatoire');
+    expect(field.exists()).toBe(true);
+    expect(html.indexOf('Ciel du jour')).toBeLessThan(html.indexOf('Observatoire : '));
+    expect(html.indexOf('Observatoire : ')).toBeLessThan(html.indexOf('Calques'));
+    expect(w.findComponent(SkyObservatorySheet).props('open')).toBe(false);
+    await field.trigger('click');
+    expect(w.findComponent(SkyObservatorySheet).props('open')).toBe(true);
   });
 
   it('puts the map on the sky at a date with its first switch, and back on the live sky', () => {

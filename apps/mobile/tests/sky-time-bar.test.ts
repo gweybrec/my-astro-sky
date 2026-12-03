@@ -27,6 +27,13 @@ describe('the time bar', () => {
   });
   afterEach(() => vi.useRealTimers());
 
+  it('has no observatory field: it is in the sheet "Ciel, circonstances locales"', () => {
+    const w = mountBar();
+    expect(
+      w.findAll('button').some((b) => b.attributes('aria-label')?.startsWith('Observatoire')),
+    ).toBe(false);
+  });
+
   it('shows the present time while the map is live, as the board writes it', () => {
     const w = mountBar();
     expect(field(w).attributes('aria-label')).toBe('Date et heure, régler : 2026-10-03 22:15');
