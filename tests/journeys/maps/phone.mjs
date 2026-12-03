@@ -29,6 +29,21 @@ export const states = [
     expect: { hidden: { text: 'Aucun observatoire choisi' } },
     code: 'apps/mobile/src/pages/SkyPage.vue',
     when: 'un observatoire choisi',
+    also: [
+      { from: 'gallery', steps: [{ click: { role: 'tab', name: 'Ciel' } }], when: 'l’onglet Ciel' },
+      {
+        from: 'sky.search',
+        steps: [{ click: 'Annuler' }, { settle: true }],
+        expect: { url: '/tabs/sky' },
+        when: '« Annuler » de la recherche',
+      },
+      {
+        from: 'photo.buttons',
+        steps: [{ click: 'Voir sur la carte' }, { settle: true }],
+        expect: { url: '/tabs/sky' },
+        when: '« Voir sur la carte » d’une photo : la carte centrée sur elle',
+      },
+    ],
   },
   {
     id: 'main.no-observatory',
@@ -46,6 +61,14 @@ export const states = [
     steps: [{ click: { role: 'searchbox', name: 'Rechercher étoile ou DSO…' } }, { type: 'M13' }],
     expect: { text: /Grand Amas d.Hercule/ },
     code: 'apps/mobile/src/pages/SkySearchPage.vue',
+    also: [
+      {
+        from: 'sky.search.photos',
+        steps: [{ click: { role: 'radio', name: 'Ciel' } }],
+        expect: { role: 'radio', name: 'Ciel', checked: true },
+        when: 'l’onglet « Ciel » des résultats',
+      },
+    ],
   },
   {
     id: 'sky.display',
@@ -150,6 +173,14 @@ export const states = [
     steps: [{ click: 'Contours de champ' }],
     expect: { text: 'Contours de champ' },
     code: 'apps/mobile/src/pages/sky/SkyFramesSheet.vue',
+    also: [
+      {
+        from: 'sky.frames.plan',
+        steps: [{ click: /^Cadres : / }, { click: { role: 'radio', name: 'Cadres libres' } }],
+        expect: { hidden: { role: 'button', name: /^Cadres : Nuit d’hiver/ } },
+        when: 'retour aux cadres libres',
+      },
+    ],
   },
   {
     id: 'sky.layers',
@@ -179,6 +210,24 @@ export const states = [
     expect: { role: 'button', name: 'Ce soir' },
     code: 'apps/mobile/src/pages/sky/SkyTimeBar.vue',
     when: '« Ciel du jour » allumé : la barre du temps en bas, les calques actifs',
+    also: [
+      {
+        from: 'sky.day.observatory',
+        steps: [{ click: { text: 'Col du Donon' } }],
+        expect: { role: 'button', name: /^Observatoire : Col du Donon/ },
+        when: 'un autre observatoire choisi',
+      },
+      {
+        from: 'sky.day.observatory',
+        steps: [
+          // A pick leaves the sheet open.
+          { click: { text: 'Col du Donon' } },
+          { click: { text: 'Jardin, Strasbourg' } },
+        ],
+        expect: { role: 'button', name: /^Observatoire : Jardin, Strasbourg/ },
+        when: 'retour au premier observatoire',
+      },
+    ],
   },
   {
     id: 'sky.day.closed',
@@ -188,6 +237,31 @@ export const states = [
     steps: [{ click: 'Fermer la fiche' }],
     expect: { hidden: { text: 'Circonstances locales' } },
     code: 'apps/mobile/src/pages/sky/SkyTimeBar.vue',
+    // The clock's buttons, each shown by the date field (the moment, then the speed when it is not ×1). The
+    // scenario's evening is 21:30: "Ce soir" goes back to the end of twilight, "Maintenant" comes back.
+    also: [
+      [['Mettre le temps en pause'], { role: 'button', name: 'Reprendre le temps' }],
+      [
+        ['Mettre le temps en pause', 'Reprendre le temps'],
+        { role: 'button', name: 'Mettre le temps en pause' },
+      ],
+      [['Accélérer le temps'], { role: 'button', name: /^Date et heure, régler.* · ×\d/ }],
+      [
+        ['Ralentir ou reculer le temps'],
+        { role: 'button', name: /^Date et heure, régler.* · ×-?\d/ },
+      ],
+      [
+        ['Accélérer le temps', 'Vitesse normale (×1)'],
+        { hidden: { role: 'button', name: / · ×/ } },
+      ],
+      [['Ce soir'], { role: 'button', name: /^Date et heure, régler.* 1[78]:\d\d/ }],
+      [['Ce soir', 'Maintenant'], { role: 'button', name: /^Date et heure, régler.* 2[01]:\d\d/ }],
+    ].map(([buttons, expect]) => ({
+      from: 'sky.day.closed',
+      steps: buttons.map((click) => ({ click })),
+      expect,
+      when: buttons.map((b) => `« ${b} »`).join(' puis '),
+    })),
   },
   {
     id: 'sky.day.time',
@@ -197,6 +271,24 @@ export const states = [
     steps: [{ click: /^Date et heure, régler/ }],
     expect: { role: 'button', name: 'Plus un jour' },
     code: 'apps/mobile/src/pages/sky/SkyTimeSteppers.vue',
+    // Each stepper moves the moment in the date field (the time stopped first, so that the minute holds still).
+    also: [
+      ['Plus un an', /2027-11-28/],
+      ['Moins un an', /2025-11-28/],
+      ['Plus un mois', /2026-12-28/],
+      ['Moins un mois', /2026-10-28/],
+      ['Plus un jour', /2026-11-29/],
+      ['Moins un jour', /2026-11-27/],
+      ['Plus une heure', /2026-11-28 22:/],
+      ['Moins une heure', /2026-11-28 20:/],
+      ['Plus une minute', /2026-11-28 21:31/],
+      ['Moins une minute', /2026-11-28 21:29/],
+    ].map(([button, moment]) => ({
+      from: 'sky.day.time',
+      steps: [{ click: 'Mettre le temps en pause' }, { click: button }],
+      expect: { role: 'button', name: new RegExp(`^Date et heure, régler.*${moment.source}`) },
+      when: `« ${button} »`,
+    })),
   },
   {
     id: 'sky.search.photos',
@@ -233,6 +325,24 @@ export const states = [
         when: 'après « Enregistrer » de « Objet, modifier »',
         changesData: true,
       },
+      {
+        from: 'sky.object.mosaic',
+        steps: [{ click: 'Annuler' }],
+        when: '« Annuler » d’une nouvelle mosaïque rend la fiche de l’objet',
+        changesData: true,
+      },
+      {
+        from: 'sky.photo.exposures',
+        steps: [{ click: { text: 'NGC6888' } }],
+        expect: { text: 'Nébuleuse du Croissant' },
+        when: 'un objet de la photo, touché dans sa fiche',
+      },
+      {
+        from: 'sky.search.day',
+        steps: [{ click: { text: /Grand Amas d.Hercule/ } }],
+        expect: { role: 'button', name: 'Fermer la fiche' },
+        when: 'trouvé avec le ciel du jour coupé',
+      },
     ],
   },
   {
@@ -244,6 +354,13 @@ export const states = [
     expect: { text: 'Opacité' },
     code: 'apps/mobile/src/pages/sky/SkyPhotoSheet.vue',
     when: 'toucher une photo visible sur la carte',
+    also: [
+      {
+        from: 'sky.search.photos',
+        steps: [{ click: { text: 'Cygnus_close_2025-08-24' } }],
+        when: 'une photo trouvée par la recherche',
+      },
+    ],
   },
   {
     id: 'sky.photo.exposures',
@@ -278,6 +395,12 @@ export const states = [
         steps: [{ click: { text: 'Placer à la main' } }, { settle: true }],
         when: 'une photo de la liste d’import, deux pages au-dessus des onglets',
       },
+      {
+        from: 'import.place',
+        steps: [{ click: 'Afficher les réglages' }],
+        expect: { role: 'button', name: 'Masquer les réglages' },
+        when: 'les réglages rouverts',
+      },
     ],
   },
   {
@@ -288,6 +411,17 @@ export const states = [
     steps: [{ click: 'Modifier' }],
     expect: { url: /^\/sky\/object\/.+\/edit$/ },
     code: 'apps/mobile/src/pages/sky/ObjectEditPage.vue',
+    also: [
+      {
+        from: 'sky.object.edit',
+        steps: [
+          { fill: { label: "Grand Amas d'Hercule", text: 'Amas de la Tiare' } },
+          { click: 'Réinitialiser' },
+        ],
+        expect: { field: { label: "Grand Amas d'Hercule", value: '' } },
+        when: '« Réinitialiser » rend les valeurs du catalogue',
+      },
+    ],
   },
   {
     id: 'sky.object.frame',
@@ -316,6 +450,14 @@ export const states = [
     expect: { text: 'Épingler' },
     code: 'apps/mobile/src/pages/sky/SkyFrameSheet.vue',
     changesData: true,
+    also: [
+      {
+        from: 'sky.frames.plan',
+        steps: [{ click: { text: 'Ajouter un cadre' } }],
+        when: '« Ajouter un cadre » d’un plan : un cadre au centre de la carte',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'sky.frame.move',
@@ -358,6 +500,30 @@ export const states = [
     expect: { role: 'button', name: 'Plus de colonnes' },
     code: 'apps/mobile/src/pages/sky/SkyMosaicSheet.vue',
     changesData: true,
+    also: [
+      {
+        from: 'sky.object.mosaic',
+        steps: [{ click: "Retirer Grand Amas d'Hercule" }],
+        expect: { role: 'button', name: 'Créer la mosaïque', disabled: true },
+        when: 'sans cible, « Créer la mosaïque » est grisé',
+        changesData: true,
+      },
+      // The steppers: the grid in the summary line (columns × rows, 1 × 2 here), the overlap in its value (20 %).
+      ...[
+        [['Plus de colonnes'], /^2×2 ·/],
+        [['Plus de colonnes', 'Moins de colonnes'], /^1×2 ·/],
+        [['Plus de lignes'], /^1×3 ·/],
+        [['Moins de lignes'], /^1×1 ·/],
+        [['Plus de chevauchement'], /^2[1-9]$/],
+        [['Moins de chevauchement'], /^1\d$/],
+      ].map(([buttons, text]) => ({
+        from: 'sky.object.mosaic',
+        steps: buttons.map((click) => ({ click })),
+        expect: { text },
+        when: buttons.map((b) => `« ${b} »`).join(' puis '),
+        changesData: true,
+      })),
+    ],
   },
   {
     id: 'sky.search.day',
@@ -377,6 +543,21 @@ export const states = [
     steps: [{ click: /^Cadres : / }, { click: { text: 'Nuit d’hiver' } }],
     expect: { role: 'button', name: /^Cadres : Nuit d’hiver/ },
     code: 'apps/mobile/src/pages/sky/SkyFramesSheet.vue',
+    // Another setup for a plan with mosaics: kept and resized to the new setup ("Appliquer"), or deleted.
+    also: [
+      [
+        'Appliquer',
+        { text: /^Amérique du Nord · Mosaïque3×2/ },
+        'les mosaïques gardées avec le nouveau setup',
+      ],
+      ['Supprimer', { text: 'Ajouter une mosaïque' }, 'les mosaïques supprimées'],
+    ].map(([name, expect, when]) => ({
+      from: 'sky.frames.setup-switch',
+      steps: [{ click: { role: 'radio', name } }, { click: 'OK' }, { settle: true }],
+      expect,
+      when,
+      changesData: true,
+    })),
   },
   {
     id: 'sky.frames.mosaic',
@@ -386,6 +567,15 @@ export const states = [
     steps: [{ click: { text: /^Amérique du Nord · Mosaïque/ } }],
     expect: { role: 'button', name: 'Plus de colonnes' },
     code: 'apps/mobile/src/pages/sky/SkyMosaicSheet.vue',
+    also: [
+      {
+        from: 'sky.object.mosaic',
+        steps: [{ fill: { label: 'Nom', text: 'Hercule' } }, { click: 'Créer la mosaïque' }],
+        expect: { hidden: { role: 'button', name: 'Créer la mosaïque' } },
+        when: 'la mosaïque créée, nommée',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'sky.frames.setup-switch',
@@ -415,6 +605,20 @@ export const states = [
     steps: [{ click: { role: 'tab', name: 'Galerie' } }],
     expect: { url: '/tabs/gallery' },
     code: 'apps/mobile/src/pages/GalleryPage.vue',
+    also: [
+      {
+        from: 'import.leave',
+        steps: [{ click: 'Abandonner' }, { settle: true }],
+        when: 'l’import abandonné',
+      },
+      {
+        from: 'import',
+        steps: [{ click: 'Importer' }, { settle: true }],
+        expect: { role: 'button', name: 'M13_2026-11-28 : À résoudre' },
+        when: 'les photos importées, à résoudre',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'gallery.empty',
@@ -445,6 +649,14 @@ export const states = [
     expect: { hidden: { role: 'button', name: /^Ciels : / } },
     code: 'apps/mobile/src/pages/gallery/',
     when: 'aucun ciel visité',
+    also: [
+      {
+        from: 'gallery.display.own',
+        steps: [{ click: { role: 'radio', name: '2' } }],
+        expect: { role: 'radio', name: '2', checked: true },
+        when: 'un autre nombre de photos par ligne : la galerie suit derrière la fiche',
+      },
+    ],
   },
   {
     id: 'gallery.display.filters',
@@ -486,6 +698,18 @@ export const states = [
     steps: [{ click: 'Trier par' }],
     expect: { text: 'Trier par' },
     code: 'apps/mobile/src/pages/GalleryPage.vue',
+    // A choice closes the sheet and orders the gallery; opened again, the sheet has it ticked.
+    also: [
+      'Nom (A–Z)',
+      'Nom (Z–A)',
+      "Date d'observation (récentes d'abord)",
+      "Date d'observation (anciennes d'abord)",
+    ].map((name) => ({
+      from: 'gallery.sort',
+      steps: [{ click: { role: 'radio', name } }, { settle: true }, { click: 'Trier par' }],
+      expect: { role: 'radio', name, checked: true },
+      when: `« ${name} »`,
+    })),
   },
   {
     id: 'gallery.add',
@@ -496,6 +720,7 @@ export const states = [
     expect: { text: 'Choisir des fichiers' },
     code: 'apps/mobile/src/pages/GalleryPage.vue',
     when: 'des fichiers (JPEG, PNG, TIFF, FITS, XISF) ou la galerie du téléphone (sur le téléphone)',
+    also: [{ from: 'gallery.empty', steps: [{ click: 'Ajouter des photos' }] }],
   },
 
   // ── Photo ─────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -507,6 +732,19 @@ export const states = [
     steps: [{ click: 'Cygnus_wide_2025-08-23' }],
     expect: { url: /^\/gallery\/photo\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PhotoPage.vue',
+    also: [
+      {
+        from: 'sky.photo',
+        steps: [{ click: 'Ouvrir dans la galerie' }, { settle: true }],
+        when: '« Ouvrir dans la galerie » de la fiche d’une photo sur la carte',
+      },
+      {
+        from: 'photo.zoomed',
+        steps: [{ click: 'Réinitialiser le zoom' }],
+        expect: { hidden: { role: 'button', name: 'Réinitialiser le zoom' } },
+        when: 'la photo rendue entière',
+      },
+    ],
   },
   {
     id: 'photo.buttons',
@@ -554,7 +792,22 @@ export const states = [
     steps: [{ click: 'Modifier' }],
     expect: { url: /^\/gallery\/photo\/[^/]+\/edit$/ },
     code: 'apps/mobile/src/pages/PhotoEditPage.vue',
-    also: [{ from: 'sky.photo', steps: [{ click: 'Modifier les métadonnées' }] }],
+    also: [
+      { from: 'sky.photo', steps: [{ click: 'Modifier les métadonnées' }] },
+      {
+        from: 'photo.edit',
+        steps: [{ click: "Supprimer la ligne d'intégration" }],
+        expect: { hidden: { role: 'button', name: 'Changer le filtre de la ligne 2' } },
+        when: 'une ligne de poses supprimée (de deux)',
+      },
+      {
+        from: 'photo.asteroid.results',
+        steps: [{ click: /^Ajouter la sélection/ }, { settle: true }],
+        expect: { text: /2022 CA38 ajouté/ },
+        when: 'l’astéroïde ajouté aux points d’intérêt : la page de modification et un message',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'photo.poi-add',
@@ -573,6 +826,20 @@ export const states = [
     steps: [{ click: { text: 'Identifier un astéroïde' } }],
     expect: { url: /\/identify\/asteroid$/ },
     code: 'apps/mobile/src/pages/identify/',
+    also: [
+      {
+        from: 'photo.asteroid',
+        steps: [{ click: 'Marquer le départ de la traînée' }],
+        expect: { role: 'button', name: 'Marquer le départ de la traînée', selected: true },
+        when: 'le départ de la traînée à marquer',
+      },
+      {
+        from: 'photo.asteroid.results',
+        steps: [{ click: 'Modifier la recherche' }],
+        expect: { text: 'Départ' },
+        when: '« Modifier la recherche » rouvre le marquage',
+      },
+    ],
   },
   {
     id: 'photo.supernova',
@@ -600,6 +867,10 @@ export const states = [
     steps: [{ click: 'Informations : Identifier un astéroïde' }],
     expect: { role: 'button', name: 'Fermer' },
     code: 'apps/mobile/src/pages/identify/IdentifyFrame.vue',
+    also: [
+      ['photo.comet', 'Informations : Identifier des comètes'],
+      ['photo.supernova', 'Informations : Identifier des supernovae'],
+    ].map(([from, click]) => ({ from, steps: [{ click }] })),
   },
   {
     id: 'photo.poi-types',
@@ -696,6 +967,17 @@ export const states = [
         ],
         when: 'la solution seule de solve-field (.wcs)',
       },
+      {
+        from: 'photo.info',
+        steps: [
+          { scrollTo: 'Charger un fichier WCS (fits/tiff)' },
+          {
+            files: 'Charger un fichier WCS (fits/tiff)',
+            fixture: 'tests/fixtures/astrometry/10796000-wcs.fits',
+          },
+        ],
+        when: 'depuis les informations de la photo',
+      },
     ],
   },
   {
@@ -712,6 +994,20 @@ export const states = [
     ],
     expect: { text: /astéroïdes trouvés/ },
     code: 'apps/mobile/src/pages/identify/IdentifyAsteroidPage.vue:116',
+    also: [
+      {
+        from: 'photo.asteroid.results',
+        steps: [{ click: { role: 'checkbox', name: /^Garder/ } }],
+        expect: { role: 'button', name: 'Ajouter la sélection (0)', disabled: true },
+        when: 'rien de coché : « Ajouter la sélection » grisé',
+      },
+      {
+        from: 'photo.asteroid.results',
+        steps: [{ click: { text: '2020 BJ61' } }],
+        expect: { text: /placer le repère de 2020 BJ61/ },
+        when: 'un autre astéroïde choisi : son repère à placer',
+      },
+    ],
   },
   {
     id: 'photo.edit.unsolved',
@@ -731,6 +1027,14 @@ export const states = [
     // A file whose date, exposures and gain differ from the photo's: the values to take, all ticked.
     steps: [{ files: 'Charger un fichier WCS (fits/tiff)', prepared: 'fitsOtherValues' }],
     expect: { text: /^Utiliser les valeurs du fichier \(\d+\)/ },
+    also: [
+      {
+        from: 'photo.edit.wcs-warnings',
+        steps: [{ click: 'Continuer quand même' }],
+        expect: { text: 'Valeurs déjà renseignées' },
+        when: '« Continuer quand même » d’un fichier qui ne semble pas être le bon',
+      },
+    ],
     code: 'apps/mobile/src/pages/gallery/WcsConflictsSheet.vue, apps/mobile/src/pages/PhotoEditPage.vue',
     when: 'le fichier porte d’autres valeurs pour des champs déjà remplis (comme l’éditeur de l’ordinateur) ; « Annuler » abandonne tout le fichier',
   },
@@ -785,6 +1089,12 @@ export const states = [
         ],
         when: '« Annuler » du placement à la main rouvre la page',
       },
+      // Each row of the import list opens its page.
+      ...[
+        ['import.unsolved', /^Non résolu astrométriquement/, 'un fichier non résolu'],
+        ['import.same-name', 'Nom déjà utilisé', 'un nom déjà utilisé'],
+        ['import.solve-failed', 'Échec de la résolution', 'une résolution échouée'],
+      ].map(([from, text, when]) => ({ from, steps: [{ click: { text } }], when })),
     ],
   },
   {
@@ -921,6 +1231,13 @@ export const states = [
       { wait: "Récupérer le résultat d'astrometry.net", timeout: 40_000 },
     ],
     expect: { text: "Récupérer le résultat d'astrometry.net" },
+    also: [
+      {
+        from: 'import.solve-unfinished',
+        steps: [{ click: { text: 'Résolution en cours' } }],
+        when: 'sa ligne dans la liste d’import',
+      },
+    ],
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:185',
     when: 'la résolution continue chez astrometry.net : récupérer le résultat sans nouvel envoi',
     changesData: true,
@@ -977,6 +1294,12 @@ export const states = [
         steps: [{ click: 'Annuler' }, { settle: true }],
         when: '« Annuler » du choix sur la carte rouvre la page',
       },
+      {
+        from: 'import.stars.search',
+        steps: [{ click: { role: 'option', name: /^Deneb \(α Cyg\)/ } }],
+        expect: { role: 'button', name: 'Valider' },
+        when: 'une étoile choisie pour le point 1',
+      },
     ],
   },
   {
@@ -1001,6 +1324,14 @@ export const states = [
     steps: [{ click: { selector: '.mob-photo-stage' } }, { click: 'RA/Déc' }],
     expect: { text: 'Ascension droite (J2000)' },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:377',
+    also: [
+      {
+        from: 'import.stars.radec',
+        steps: [{ click: 'OK' }],
+        expect: { text: 'Coordonnées invalides' },
+        when: '« OK » sans coordonnées : un message',
+      },
+    ],
   },
   {
     id: 'import.stars.map',
@@ -1072,6 +1403,24 @@ export const states = [
     steps: [{ click: { role: 'tab', name: 'Cibles' } }],
     expect: { text: 'Mag' },
     code: 'apps/mobile/src/pages/TargetsPage.vue',
+    also: [
+      {
+        from: 'targets.smart-mosaic',
+        steps: [
+          { click: /^Équipement : Seestar/ },
+          { click: { role: 'radio', name: 'Newton 200 + ASI 183' } },
+          { settle: true },
+        ],
+        expect: { role: 'button', name: /^Équipement : Newton 200/ },
+        when: 'retour à un autre setup',
+      },
+      {
+        from: 'targets.options',
+        steps: [{ scrollTo: 'Appliquer' }, { click: 'Appliquer' }, { settle: true }],
+        expect: { hidden: { text: 'Paramètres de recherche' } },
+        when: '« Appliquer » ferme les paramètres',
+      },
+    ],
   },
   {
     id: 'targets.shuffle',
@@ -1099,6 +1448,39 @@ export const states = [
     steps: [{ click: 'Paramètres de recherche' }],
     expect: { text: 'Trier par' },
     code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
+    // The buttons that leave a level or a direction out show it by their colour only: what the app saved proves it.
+    also: [
+      [['Intérêt 4 sur 5'], /"enabledRatings":\[(?:[0-35-9],?)*\]/, 'un intérêt laissé de côté'],
+      [
+        ['Difficulté 2 sur 5'],
+        /"enabledDifficulties":\[(?:[013-9],?)*\]/,
+        'une difficulté laissée de côté',
+      ],
+      [['Nord'], /"horizonDirs":\[(?:"[SEW]",?)*\]/, 'le nord laissé de côté'],
+      [['Sud'], /"horizonDirs":\[(?:"[NEW]",?)*\]/, 'le sud laissé de côté'],
+      [['Est'], /"horizonDirs":\[(?:"[NSW]",?)*\]/, 'l’est laissé de côté'],
+      [['Ouest'], /"horizonDirs":\[(?:"[NSE]",?)*\]/, 'l’ouest laissé de côté'],
+      [
+        ['Observatoire', 'Directions'],
+        /"skyAreaMode":"directions"/,
+        'retour au ciel par directions',
+      ],
+      [
+        ['Nord', 'Réinitialiser'],
+        /^(?![\s\S]*"horizonDirs":\[(?:"[SEW]",?)*\])/,
+        '« Réinitialiser » rend les quatre directions',
+      ],
+    ].map(([buttons, value, when]) => ({
+      from: 'targets.options',
+      // "Observatoire" and "Directions" are the choices of a segmented control (radios).
+      steps: buttons.flatMap((name) =>
+        ['Observatoire', 'Directions'].includes(name)
+          ? [{ click: { role: 'radio', name } }]
+          : [{ scrollTo: name }, { click: name }],
+      ),
+      expect: { stored: { key: 'targets-prefs-v3', value } },
+      when,
+    })),
   },
   {
     id: 'targets.regions',
@@ -1109,6 +1491,32 @@ export const states = [
     expect: { url: '/targets/regions' },
     code: 'apps/mobile/src/pages/RegionsPage.vue',
     when: 'aussi depuis un observatoire (Région) ; aucune région : seulement « Tout le ciel » et le +',
+    also: [
+      {
+        from: 'targets.regions.draw',
+        steps: [
+          {
+            dragMap: [
+              [0.3, 0.3],
+              [0.6, 0.3],
+              [0.5, 0.6],
+            ],
+          },
+          { fill: { label: 'Nom', text: 'Vers le sud' } },
+          { click: 'Terminer' },
+          { settle: true },
+        ],
+        expect: { text: 'Vers le sud' },
+        when: 'une région dessinée, nommée, terminée',
+        changesData: true,
+      },
+      {
+        from: 'targets.regions',
+        steps: [{ click: { text: 'Zone dégagée' } }, { click: { text: 'Tout le ciel' } }],
+        expect: { role: 'radio', name: 'Tout le ciel', checked: true },
+        when: 'une région choisie, puis tout le ciel',
+      },
+    ],
   },
   {
     id: 'targets.options.region',
@@ -1142,6 +1550,24 @@ export const states = [
     steps: [{ click: 'Dessiner une nouvelle région' }],
     expect: { text: 'Un doigt : dessiner · Deux doigts : déplacer la carte' },
     code: 'apps/mobile/src/pages/sky/SkyRegionDraw.vue',
+    when: '« Terminer » grisé tant que la région n’a ni tracé ni nom',
+    also: [
+      {
+        from: 'targets.regions.draw',
+        steps: [
+          {
+            dragMap: [
+              [0.3, 0.3],
+              [0.6, 0.3],
+              [0.5, 0.6],
+            ],
+          },
+          { click: 'Effacer le tracé' },
+        ],
+        expect: { role: 'button', name: 'Effacer le tracé', disabled: true },
+        when: 'le tracé effacé',
+      },
+    ],
   },
   {
     id: 'targets.sort',
@@ -1151,6 +1577,28 @@ export const states = [
     steps: [{ click: { text: 'Trier par' } }],
     expect: { text: 'Score global' },
     code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
+    // A choice closes the sheet; opened again, it has it ticked.
+    also: [
+      'Intérêt photo',
+      'Score global',
+      'Altitude max.',
+      'Heure au plus haut',
+      'Luminosité',
+      'Taille',
+      'Remplissage du champ',
+      'Nom',
+      'Difficulté',
+    ].map((name) => ({
+      from: 'targets.sort',
+      steps: [
+        { scrollTo: { role: 'radio', name } },
+        { click: { role: 'radio', name } },
+        { settle: true },
+        { click: { text: 'Trier par' } },
+      ],
+      expect: { role: 'radio', name, checked: true },
+      when: `« ${name} »`,
+    })),
   },
   {
     id: 'targets.catalogs',
@@ -1178,6 +1626,13 @@ export const states = [
     steps: [{ click: { text: 'Albireo' } }],
     expect: { url: /^\/targets\/[^/]+$/ },
     code: 'apps/mobile/src/pages/TargetDetailPage.vue',
+    also: [
+      {
+        from: 'targets.outside',
+        steps: [{ click: { text: "Galaxie d'Andromède" } }],
+        when: 'une cible hors de vos critères',
+      },
+    ],
   },
   {
     id: 'targets.on-map',
@@ -1285,6 +1740,27 @@ export const states = [
     expect: { text: 'Nuit d’hiver' },
     code: 'apps/mobile/src/pages/PlansPage.vue',
     when: 'un plan archivé : l’entrée « Archivés » en bas',
+    also: [
+      {
+        from: 'plans.archived',
+        steps: [{ click: { role: 'radio', name: /^En cours/ } }],
+        when: 'retour aux plans en cours',
+      },
+      {
+        from: 'plans.delete',
+        steps: [{ click: 'Supprimer le plan' }, { settle: true }],
+        expect: { hidden: { text: 'Nuit d’hiver' } },
+        when: 'le plan supprimé : la liste sans lui',
+        changesData: true,
+      },
+      {
+        from: 'plans',
+        steps: [{ click: 'Nouveau plan' }],
+        expect: { text: /^Nuit du 28 nov\. 2026/ },
+        when: '« Nouveau plan » : un plan de la nuit, dans la liste',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'plans.empty',
@@ -1313,6 +1789,17 @@ export const states = [
     expect: { url: /^\/plans\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PlanDetailPage.vue',
     when: 'le plan de ce soir : « Démarrer le plan »',
+    also: [
+      ['plans.live', 'Arrêter', 'le plan en direct arrêté'],
+      ['plans.passed', 'Déplacer à ce soir', 'un plan passé déplacé à ce soir'],
+      ['plans.live.finished', 'Non', 'le plan terminé gardé (pas archivé)'],
+    ].map(([from, click, when]) => ({
+      from,
+      steps: [{ click }],
+      expect: { role: 'button', name: 'Démarrer le plan' },
+      when,
+      changesData: true,
+    })),
   },
   {
     id: 'plans.detail',
@@ -1322,6 +1809,15 @@ export const states = [
     steps: [{ click: { text: 'Galaxies de printemps' } }],
     expect: { url: /^\/plans\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PlanDetailPage.vue',
+    also: [
+      ['Plus de minutes', '15'],
+      ['Moins de minutes', '5'],
+    ].map(([click, minutes]) => ({
+      from: 'plans.detail',
+      steps: [{ click }],
+      expect: { text: minutes },
+      when: `« ${click} » avant le méridien (10 au départ)`,
+    })),
   },
   {
     id: 'plans.passed',
@@ -1376,6 +1872,20 @@ export const states = [
     steps: [{ click: { text: /^Nébuleuse d.Orion/ } }],
     expect: { url: /^\/plans\/[^/]+\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PlanEntryPage.vue',
+    also: [
+      {
+        from: 'plans.passed',
+        steps: [{ click: { text: "Nébuleuse de l'Haltère" } }],
+        when: 'une cible d’un plan passé',
+      },
+      {
+        from: 'plans.window',
+        steps: [{ click: 'Enregistrer' }, { settle: true }],
+        expect: { hidden: { text: 'Pose unitaire' } },
+        when: 'la fenêtre enregistrée',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'plans.mosaic',
@@ -1412,6 +1922,14 @@ export const states = [
     steps: [{ click: { text: 'Ha' } }],
     expect: { text: 'Pose unitaire' },
     code: 'apps/mobile/src/pages/plans/',
+    also: [
+      {
+        from: 'plans.window.filter',
+        steps: [{ click: { text: 'Aucun filtre' } }],
+        expect: { hidden: { role: 'button', name: 'Filtre : Ha' } },
+        when: 'la fenêtre sans filtre',
+      },
+    ],
   },
   {
     id: 'plans.window.filter',
@@ -1439,6 +1957,15 @@ export const states = [
     code: 'apps/mobile/src/pages/PlansPage.vue',
     when: 'aucun plan archivé',
     changesData: true,
+    also: [
+      {
+        from: 'plans.empty',
+        steps: [{ click: 'Nouveau plan' }],
+        expect: { text: /^Nuit du 28 nov\. 2026/ },
+        when: 'le premier plan, de la nuit',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'plans.window.new',
@@ -1457,6 +1984,15 @@ export const states = [
     from: 'plans.tonight',
     steps: [{ click: 'Démarrer le plan' }],
     expect: { role: 'button', name: 'Passer' },
+    also: [
+      {
+        from: 'plans.live',
+        steps: [{ click: /^\+\d+ min/ }],
+        expect: { text: /Jusqu.à 22:08/ },
+        when: '« +10 min » : la fin de la cible repoussée',
+        changesData: true,
+      },
+    ],
     code: 'apps/mobile/src/live-plan-panel.ts, apps/mobile/src/pages/PlanDetailPage.vue',
     when: 'pendant une fenêtre (20:30 : Galaxie d’Andromède) : la cible, l’heure de fin, Passer / +10 min / Arrêter ; avant la première : « Début à » ; entre deux : « Pause » ; après : « Plan terminé »',
     changesData: true,
@@ -1521,6 +2057,18 @@ export const states = [
     title,
     page: 'plans',
     scenario,
+    // "Passer" during a target: the pause until the next one.
+    also:
+      id === 'plans.live.gap'
+        ? [
+            {
+              from: 'plans.live',
+              steps: [{ click: 'Passer' }],
+              when: '« Passer » pendant une cible',
+              changesData: true,
+            },
+          ]
+        : undefined,
     from: 'plans.tonight',
     steps: [{ click: 'Démarrer le plan' }],
     expect: { text: shown },
@@ -1537,6 +2085,15 @@ export const states = [
     steps: [{ click: { role: 'tab', name: 'Réglages' } }],
     expect: { url: '/tabs/settings' },
     code: 'apps/mobile/src/pages/SettingsPage.vue',
+    also: [
+      {
+        from: 'delete.confirm',
+        steps: [{ click: 'Supprimer' }],
+        expect: { text: 'Données supprimées avec succès' },
+        when: 'la suppression confirmée : les Réglages et un message',
+        changesData: true,
+      },
+    ],
   },
   ...[
     [
@@ -1562,6 +2119,13 @@ export const states = [
       'Observatoires',
       '/settings/observatories',
       'ObservatoriesPage',
+      [
+        {
+          from: 'main.no-observatory',
+          steps: [{ click: 'Choisir un observatoire' }],
+          when: '« Choisir un observatoire » du premier démarrage',
+        },
+      ],
     ],
     [
       'settings.display',
@@ -1586,6 +2150,21 @@ export const states = [
       'Ciels partagés',
       '/settings/shared-skies',
       'SharedSkiesPage',
+      [
+        {
+          from: 'shared-skies.open',
+          steps: [{ click: 'Mettre à jour' }],
+          expect: { text: 'Le ciel de Paul Martin est ouvert.' },
+          when: 'le ciel mis à jour : la liste et un message',
+          changesData: true,
+        },
+        {
+          from: 'shared-skies.share',
+          steps: [{ click: 'Créer le fichier' }],
+          expect: { text: /est en cours de création/ },
+          when: 'le fichier du ciel créé : la liste et un message (le téléphone ouvre son partage)',
+        },
+      ],
     ],
     [
       'settings.backup',
@@ -1594,6 +2173,14 @@ export const states = [
       'Exporter / Importer les données',
       '/settings/backup',
       'BackupPage',
+      [
+        {
+          from: 'backup.creating',
+          steps: [{ click: 'Interrompre la sauvegarde' }],
+          expect: { hidden: { text: 'Interrompre la sauvegarde' } },
+          when: 'la sauvegarde interrompue : rien n’est écrit',
+        },
+      ],
     ],
     [
       'settings.about',
@@ -1602,6 +2189,14 @@ export const states = [
       'À propos',
       '/settings/about',
       'AboutPage',
+      [
+        {
+          from: 'settings.about',
+          steps: [{ click: 'Partager le journal des erreurs' }],
+          expect: { text: "Aucune erreur n'a été enregistrée." },
+          when: 'aucune erreur à partager : un message (sinon le partage du téléphone)',
+        },
+      ],
     ],
     [
       'settings.privacy',
@@ -1626,11 +2221,25 @@ export const states = [
       'Supprimer toutes les données',
       '/settings/delete',
       'DeleteDataPage',
+      // A kind of data ticked turns "Supprimer" on.
+      [
+        'Supprimer les métadonnées des photos',
+        'Supprimer les modifications DSO',
+        'Supprimer le matériel personnalisé',
+        'Supprimer les setups',
+        'Supprimer les observatoires',
+      ].map((name) => ({
+        from: 'settings.delete',
+        steps: [{ click: { role: 'checkbox', name } }],
+        expect: { role: 'button', name: 'Supprimer', disabled: false },
+        when: `« ${name} » coché : « Supprimer » actif`,
+      })),
     ],
-  ].map(([id, title, page, row, url, file]) => ({
+  ].map(([id, title, page, row, url, file, also]) => ({
     id,
     title,
     page,
+    also,
     from: 'settings',
     // The row as a button (its section header can carry the same words): its name starts with its title.
     steps: [
@@ -1672,6 +2281,14 @@ export const states = [
     expect: { url: /^\/settings\/setups\/[^/]+$/ },
     code: 'apps/mobile/src/pages/SetupEditPage.vue',
     when: '« Supprimer » grisé quand des plans utilisent le setup (ils sont listés)',
+    also: [
+      {
+        from: 'gear.picker',
+        steps: [{ click: { text: 'Askar SQA55' } }],
+        expect: { text: 'Askar SQA55' },
+        when: 'un autre télescope choisi',
+      },
+    ],
   },
   {
     id: 'gear.picker',
@@ -1705,6 +2322,13 @@ export const states = [
       steps: [{ click: { text: `Ajouter ${one}` } }],
       expect: { url: `/settings/gear/${kind}/new` },
       code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
+      // From a choice sheet: its "Ajouter …" row.
+      also: {
+        telescope: [{ from: 'gear.picker', steps: [{ click: { text: 'Ajouter un télescope' } }] }],
+        filter: [
+          { from: 'plans.window.filter', steps: [{ click: { text: 'Ajouter un filtre' } }] },
+        ],
+      }[kind],
     },
   ]),
   {
@@ -1742,6 +2366,17 @@ export const states = [
     steps: [{ click: { text: 'Thème' } }],
     expect: { role: 'radio', name: /^Froid moderne/ },
     code: 'apps/mobile/src/pages/SettingsPage.vue',
+    // A theme chosen closes the sheet and recolours the app; opened again, the sheet has it ticked.
+    also: [['Chaud'], ['Froid classique'], ['Chaud', 'Froid moderne (défaut)']].map((names) => ({
+      from: 'settings.theme',
+      steps: names.flatMap((name) => [
+        { click: { role: 'radio', name } },
+        { settle: true },
+        { click: { text: 'Thème' } },
+      ]),
+      expect: { role: 'radio', name: names.at(-1), checked: true },
+      when: `le thème « ${names.at(-1)} »`,
+    })),
   },
 
   // ── Observatoires ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1753,6 +2388,27 @@ export const states = [
     steps: [{ click: { text: 'Jardin, Strasbourg' } }],
     expect: { url: /^\/settings\/observatories\/[^/]+$/ },
     code: 'apps/mobile/src/pages/ObservatoryEditPage.vue',
+    also: [
+      {
+        from: 'obs.dms',
+        steps: [{ click: { role: 'radio', name: 'Décimal' } }],
+        expect: { role: 'radio', name: 'Décimal', checked: true },
+        when: 'retour à la saisie décimale',
+      },
+      {
+        from: 'obs.timezone',
+        steps: [{ click: { text: 'UTC' } }, { settle: true }],
+        expect: { role: 'button', name: 'Fuseau horaire : UTC' },
+        when: 'un autre fuseau horaire choisi',
+      },
+      {
+        from: 'obs.edit',
+        // The replay's elevation tiles give 688 m, where the seeded observatory says 142 m.
+        steps: [{ click: "Recalculer l'altitude" }, { settle: true }],
+        expect: { field: { label: 'Altitude', value: '688' } },
+        when: 'l’altitude recalculée',
+      },
+    ],
   },
   {
     id: 'obs.edit.end',
@@ -1825,6 +2481,24 @@ export const states = [
     steps: [{ click: 'Info initialisation goto' }],
     expect: { url: /^\/settings\/observatories\/[^/]+\/goto$/ },
     code: 'apps/mobile/src/pages/GotoInitPage.vue',
+    // The clock's source: the phone's, or a time server (its gap to the phone's clock in a line under).
+    also: [
+      {
+        from: 'sky.day.observatory',
+        steps: [{ click: 'Info initialisation goto' }, { settle: true }],
+        expect: { url: /^\/settings\/observatories\/[^/]+\/goto$/ },
+        when: 'depuis les circonstances locales du ciel',
+      },
+      ...[
+        [['Précise'], 'Précise'],
+        [['Précise', 'Téléphone'], 'Téléphone'],
+      ].map(([radios, checked]) => ({
+        from: 'obs.goto',
+        steps: radios.map((name) => ({ click: { role: 'radio', name } })),
+        expect: { role: 'radio', name: checked, checked: true },
+        when: `l’heure « ${checked} »`,
+      })),
+    ],
   },
   {
     id: 'obs.goto.end',
@@ -1891,6 +2565,14 @@ export const states = [
     steps: [{ click: /^Photos/ }],
     expect: { text: 'Cygnus_wide_2025-08-23' },
     code: 'apps/mobile/src/pages/BackupPage.vue',
+    also: [
+      {
+        from: 'backup.photos',
+        steps: [{ click: { role: 'checkbox', name: 'Tout sélectionner' } }],
+        expect: { role: 'checkbox', name: 'Tout sélectionner', checked: false },
+        when: 'aucune photo à sauvegarder',
+      },
+    ],
   },
   ...[
     ['stats.catalog.done', 'Réglages, statistiques, un catalogue, photographiés', /^Photographiés/],
@@ -1912,6 +2594,12 @@ export const states = [
     steps: [{ click: /^Trier par/ }],
     expect: { text: 'Numéro' },
     code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
+    also: ['Numéro dans le catalogue', 'Magnitude'].map((name) => ({
+      from: 'stats.catalog.sort',
+      steps: [{ click: { role: 'radio', name } }, { settle: true }, { click: /^Trier par/ }],
+      expect: { role: 'radio', name, checked: true },
+      when: `le tri « ${name} »`,
+    })),
   },
   {
     id: 'shared-skies.open',
@@ -1993,6 +2681,14 @@ export const states = [
     from: 'backup.restore.setups',
     steps: [{ click: { role: 'radio', name: 'Garder les deux' } }],
     expect: { role: 'radio', name: 'Garder les deux', checked: true },
+    also: [
+      {
+        from: 'backup.restore.setups.chosen',
+        steps: [{ click: { role: 'radio', name: 'Remplacer' } }],
+        expect: { role: 'radio', name: 'Remplacer', checked: true },
+        when: 'l’autre option',
+      },
+    ],
     code: 'apps/mobile/src/pages/RestorePage.vue',
     when: 'un setup du même nom, différent, existe déjà : « Remplacer » ou « Garder les deux »',
   },

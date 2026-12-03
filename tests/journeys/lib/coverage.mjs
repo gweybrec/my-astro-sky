@@ -26,9 +26,12 @@ export const controlsScript = (uiTexts) => `(() => {
   // The phone's Ionic controls count by their host element: their own button or field is inside a shadow root.
   const CLICKABLE = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=menuitem], [role=option], [role=checkbox], [role=switch], [role=radio], [role=link], ion-button, ion-tab-button, ion-item[button], ion-segment-button, ion-toggle, ion-checkbox, ion-radio, ion-select, ion-searchbar, ion-back-button, ion-range';
   const PARTS = { 'side-panel': 'panneau latéral', 'map-container': 'carte', 'gallery-container': 'galerie', 'plans-container': 'plans', 'view-tabs': 'onglets' };
-  const shown = (el) => {
+  // \`anywhere\`: also a control scrolled out of view (the toggle sweep: a fold that only moves the controls below it
+  // into view reveals nothing).
+  const shown = (el, anywhere = false) => {
     const r = el.getBoundingClientRect();
-    if (r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false;
+    if (r.width < 2 || r.height < 2) return false;
+    if (!anywhere && (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight)) return false;
     for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
       const s = getComputedStyle(n);
       if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) < 0.05) return false;
@@ -56,11 +59,14 @@ export const controlsScript = (uiTexts) => `(() => {
     return 'page' + block;
   };
   // A row of a list: one of 3 or more siblings of the same tag and class, within 4 levels above the control.
+  // Classes that only say a row's state (an Ionic checkbox's "checkbox-checked") do not make it another kind of row.
+  // Sorted: Ionic adds its classes before or after the app's, depending on when the row was drawn.
+  const rowClass = (n) => String(n.className).split(/\\s+/).filter((c) => c && !/checked|selected|activated|focused|indeterminate|disabled/.test(c)).sort().join(' ');
   const listItemOf = (el) => {
     let n = el;
     for (let i = 0; i < 5 && n && n.parentElement; i++, n = n.parentElement) {
       if (!n.className || typeof n.className !== 'string') continue;
-      const same = [...n.parentElement.children].filter((c) => c.tagName === n.tagName && c.className === n.className);
+      const same = [...n.parentElement.children].filter((c) => c.tagName === n.tagName && rowClass(c) === rowClass(n));
       if (same.length >= 3) return n;
     }
     return null;
@@ -88,19 +94,24 @@ export const controlsScript = (uiTexts) => `(() => {
     return el;
   };
   const keyOf = (target) => {
+    // A step may find the native control inside an Ionic host's shadow root: count it as the host, as controls() does.
+    for (let root = target.getRootNode(); root instanceof ShadowRoot; root = target.getRootNode()) target = root.host;
     const el = controlOf(target);
     const own = norm(nameOf(el));
     const item = isUi(own) ? null : listItemOf(el);
-    const name = item ? '[ligne de liste .' + String(item.className).split(' ')[0] + '] ' + kindOf(el) : own;
+    // The row's own class names it: Ionic adds its classes ("md", "hydrated") in front once the row is drawn again.
+    const classes = rowClass(item || el).split(' ');
+    const rowName = classes.find((c) => /^mob-/.test(c)) || String((item || el).className).split(' ')[0];
+    const name = item ? '[ligne de liste .' + rowName + '] ' + kindOf(el) : own;
     return { key: layerOf(el) + ' | ' + kindOf(el) + ' | ' + name, layer: layerOf(el), kind: kindOf(el), name, disabled: isDisabled(el) };
   };
   // A toggle: a checkbox, a radio, a switch, or a button that shows a pressed state.
   // (A radio is left out: clicking it again does not undo it, so it needs a step like any choice.)
   const isToggle = (el) => el.matches('input[type=checkbox], [role=switch], [role=checkbox], [aria-pressed], ion-toggle, ion-checkbox');
-  const controls = () => {
+  const controls = (anywhere = false) => {
     const found = new Map();
     const add = (el) => {
-      if (!shown(el) || el.matches('canvas, label')) return;
+      if (!shown(el, anywhere) || el.matches('canvas, label')) return;
       const k = keyOf(el);
       if (!found.has(k.key)) found.set(k.key, k);
     };
@@ -121,7 +132,7 @@ export const controlsScript = (uiTexts) => `(() => {
   const base = (key) => key.replace(/\\s*\\([^)]*#[^)]*\\)/g, '').replace(/\\s+#.*$/, '').trim();
   const isMenuAction = (el) => el.matches('button:not([aria-pressed])') && Boolean(el.closest('.dropdown-panel'));
   const signature = () =>
-    controls().map((c) => {
+    controls(true).map((c) => {
       const el = [...document.querySelectorAll(CLICKABLE)].find((e) => keyOf(e).key === c.key);
       const confirm = Boolean(
         el &&
@@ -262,7 +273,7 @@ export async function sweepClose(page, coverage, stateId, back) {
 // Controls covered once their window is mapped (the user's rule, 2026-12-01): fields (typing in them opens no new
 // screen; one that does gets its state by hand) and the zoom buttons of a picture (one state shows them zoomed).
 const FIELD_KINDS =
-  /^(input (text|number|date|time|datetime-local|password|search|color|range|email|url|tel)|select|textarea|combobox|spinbutton|slider|searchbox|textbox)$/;
+  /^(input (text|number|date|time|datetime-local|password|search|color|range|email|url|tel)|select|textarea|combobox|spinbutton|slider|searchbox|textbox|ion-range)$/;
 const ZOOM_NAMES = /^(Zoomer|Dézoomer|Ajuster l'image à la vue|Taille réelle.*)$/;
 export const coveredByRule = (c) => FIELD_KINDS.test(c.kind) || ZOOM_NAMES.test(c.name);
 

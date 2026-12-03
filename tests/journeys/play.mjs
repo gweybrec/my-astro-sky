@@ -234,6 +234,8 @@ try {
             }
             // The controls this state shows; the ones its steps used count only once the state is reached.
             if (controlCoverage) {
+              // A sheet still sliding in is not "shown" yet: its controls are listed once nothing moves.
+              await settle(page);
               controlCoverage.see(
                 state.of ?? state.id,
                 await page.evaluate(() => window.__journeys?.controls() ?? []),
