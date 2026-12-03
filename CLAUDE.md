@@ -22,6 +22,8 @@ Any change to what the user sees, on the phone app (`apps/mobile/`) **or the des
 
 Before removing or retitling a board, or changing what the app does beyond what was asked, show the evidence (where the screen is or is not in the code, the journey state that proves it, the link of the board that replaces it, which board is newer) and wait for a clear yes on **that** item. A partial or unclear answer ("give me the link", a typo) is not a yes: ask again, never act on a guessed reading. Answering a question about a board is not consent to change it.
 
+**Never ask the user to review or approve a change they cannot see** (a hidden name such as `aria-label` or `title`, code, classes): make it, then report every change made (board titles and links, what changed). Test-data values are never differences.
+
 ## HARD RULE: NO UPLOAD TO ASTROMETRY.NET WITHOUT THE USER'S EXPLICIT CONSENT
 
 Never send a file to astrometry.net (nova.astrometry.net or its API) — not from the app, a script, `curl`, Playwright or a test — unless the user has said yes to **that** upload, clearly and unambiguously.
