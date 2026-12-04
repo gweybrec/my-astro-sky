@@ -314,11 +314,14 @@ export function isCentroidInsideBorder(centroid: Point, borderRadiusPU: number):
   return Math.hypot(centroid.x, centroid.y) <= borderRadiusPU;
 }
 
+/** Pixels kept past a photo's radius before it counts as off screen. */
+const CULL_SLACK_PX = 20;
+
 /**
  * Fast viewport cull test: is the photo's footprint entirely off-canvas at `view`?
- * Margin = 2× the sky footprint radius in canvas pixels, so a photo that extends
- * past its correspondence points is never incorrectly culled. This is the exact
- * test the sky-map pan/zoom loop runs every frame (via PhotoOverlay.updateTransforms).
+ * `halfDiag` reaches the photo's corners and edges (see projectPhotoMesh), so the margin is that radius in canvas
+ * pixels plus CULL_SLACK_PX for an edge bowing out between mesh points. This is the test the sky-map pan/zoom loop
+ * runs every frame (via PhotoLayer.updateTransforms).
  */
 export function isCentroidViewportCulled(
   centroid: Point,
@@ -326,7 +329,7 @@ export function isCentroidViewportCulled(
   view: ViewState,
 ): boolean {
   const cc = toCanvas(centroid.x, centroid.y, view);
-  const margin = halfDiag * view.scale * 2;
+  const margin = halfDiag * view.scale + CULL_SLACK_PX;
   return (
     cc.x + margin < 0 ||
     cc.x - margin > view.width ||

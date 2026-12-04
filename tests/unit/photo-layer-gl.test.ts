@@ -11,8 +11,9 @@ const render = vi.fn((_view: ViewState, photos: unknown[]) => {
   return { pending: false, failed: [] };
 });
 let drawn: number[] = [];
+const release = vi.fn();
 vi.mock('@myastrosky/render/photo-gl', () => ({
-  PhotoGlRenderer: { create: () => ({ render, release: vi.fn(), clear: vi.fn() }) },
+  PhotoGlRenderer: { create: () => ({ render, release, clear: vi.fn() }) },
 }));
 
 const { PhotoLayer } = await import('@myastrosky/render/photo-layer');
@@ -51,6 +52,7 @@ describe('PhotoLayer with WebGL', () => {
     setHemisphere('north');
     drawn = [];
     render.mockClear();
+    release.mockClear();
   });
 
   const make = () => {
@@ -79,5 +81,31 @@ describe('PhotoLayer with WebGL', () => {
     expect(drawn.at(-1)).toBe(1);
     // and the canvas is not one of the elements that mark hides (`.photos-frozen .photo-overlay-img`).
     expect(container.querySelector('canvas')!.classList.contains('photo-overlay-img')).toBe(false);
+  });
+
+  it('frees the large picture of a photo that leaves the screen, and keeps the thumbnail of one already on it', async () => {
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockResolvedValue(undefined);
+    let view = { ...VIEW, scale: 10000 };
+    const container = document.createElement('div');
+    const layer = new PhotoLayer(container, () => view, { photoUrl: (n) => `/files/${n}` });
+    layer.loadPhotos([
+      {
+        ...photo,
+        width: 4000,
+        height: 3000,
+        thumbFilename: '1-thumb.jpg',
+        manualPlacement: { ...photo.manualPlacement!, centerDec: 90, projPerPx: 0.0001 },
+      } as Photo,
+    ]);
+    const img = layer.getPlacedPhotos()[0].imgEl;
+    layer.updateTransforms();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(img.getAttribute('src')).toBe('/files/1.jpg');
+    view = { ...view, centerX: 50 };
+    layer.updateTransforms(true);
+    expect(img.getAttribute('src')).toBe('/files/1-thumb.jpg');
+    expect(release).toHaveBeenCalledWith(img);
+    layer.updateTransforms(true);
+    expect(release).toHaveBeenCalledTimes(1);
   });
 });

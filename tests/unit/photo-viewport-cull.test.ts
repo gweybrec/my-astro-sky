@@ -72,7 +72,7 @@ describe('PhotoOverlay viewport culling — updateTransforms()', () => {
     overlay.loadPhotos([makePhoto('c')]);
     const [placed] = overlay.getPlacedPhotos();
 
-    // canvasX = 700 + 5*500 = 3200; margin = 0.1*500*2 = 100; 3200-100=3100 > 1400 → cull
+    // canvasX = 700 + 5*500 = 3200; margin = 0.1*500 + 20 = 70; 3200-70=3130 > 1400 → cull
     placed.projCentroid = { x: 5, y: 0 };
     placed.projHalfDiag = 0.1;
     placed.projGen = CURRENT_GEN();
@@ -87,7 +87,7 @@ describe('PhotoOverlay viewport culling — updateTransforms()', () => {
     overlay.loadPhotos([makePhoto('d')]);
     const [placed] = overlay.getPlacedPhotos();
 
-    // canvasX = 700 - 5*500 = -1800; margin=100; -1800+100=-1700 < 0 → cull
+    // canvasX = 700 - 5*500 = -1800; margin=70; -1800+70=-1730 < 0 → cull
     placed.projCentroid = { x: -5, y: 0 };
     placed.projHalfDiag = 0.1;
     placed.projGen = CURRENT_GEN();
@@ -102,7 +102,7 @@ describe('PhotoOverlay viewport culling — updateTransforms()', () => {
     overlay.loadPhotos([makePhoto('e')]);
     const [placed] = overlay.getPlacedPhotos();
 
-    // canvasY = 450 - 5*500 = -2050; margin=100; -2050+100=-1950 < 0 → cull
+    // canvasY = 450 - 5*500 = -2050; margin=70; -2050+70=-1980 < 0 → cull
     placed.projCentroid = { x: 0, y: 5 };
     placed.projHalfDiag = 0.1;
     placed.projGen = CURRENT_GEN();
@@ -117,7 +117,7 @@ describe('PhotoOverlay viewport culling — updateTransforms()', () => {
     overlay.loadPhotos([makePhoto('f')]);
     const [placed] = overlay.getPlacedPhotos();
 
-    // canvasY = 450 + 5*500 = 3000 (py negative → y increases); margin=100; 3000-100=2900 > 900 → cull
+    // canvasY = 450 + 5*500 = 3000 (py negative → y increases); margin=70; 3000-70=2930 > 900 → cull
     placed.projCentroid = { x: 0, y: -5 };
     placed.projHalfDiag = 0.1;
     placed.projGen = CURRENT_GEN();
@@ -133,13 +133,27 @@ describe('PhotoOverlay viewport culling — updateTransforms()', () => {
     const [placed] = overlay.getPlacedPhotos();
 
     // canvasX = 700 + 1.5*500 = 1450 (just off right edge)
-    // margin = 0.5*500*2 = 500; cull condition: 1450 - 500 = 950 > 1400? No → NOT culled
+    // margin = 0.5*500 + 20 = 270; cull condition: 1450 - 270 = 1180 > 1400? No → NOT culled
     placed.projCentroid = { x: 1.5, y: 0 };
     placed.projHalfDiag = 0.5;
     placed.projGen = CURRENT_GEN();
     overlay.updateTransforms();
 
     expect(placed.viewportCulled).toBe(false);
+  });
+
+  it('culls a photo whose whole footprint is past the edge, however close', () => {
+    const overlay = makeOverlay(() => BASE_VIEW);
+    overlay.loadPhotos([makePhoto('g2')]);
+    const [placed] = overlay.getPlacedPhotos();
+
+    // canvasX = 700 + 2.4*500 = 1900; its nearest edge at 1900 - 0.5*500 = 1650, past 1400 + 20 → cull
+    placed.projCentroid = { x: 2.4, y: 0 };
+    placed.projHalfDiag = 0.5;
+    placed.projGen = CURRENT_GEN();
+    overlay.updateTransforms();
+
+    expect(placed.viewportCulled).toBe(true);
   });
 
   it('un-culls when the view pans to bring the photo back on screen', () => {

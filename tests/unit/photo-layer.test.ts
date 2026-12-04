@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PhotoLayer } from '@myastrosky/render/photo-layer';
 import type { Photo, ViewState } from '@myastrosky/core/types';
-import { setCenterMode, setHemisphere, setProjectionMode } from '@myastrosky/core/projection';
+import {
+  setCenterMode,
+  setHemisphere,
+  setProjectionMode,
+  setProjectionObserver,
+} from '@myastrosky/core/projection';
 
 /** The photo layer on its own: its files and its errors come from the hooks of the app that uses it. */
 
@@ -227,8 +232,8 @@ describe('PhotoLayer', () => {
         }),
       ]);
       const img = container.querySelector('img')!;
-      const shownAt = async (scale: number, moving = false) => {
-        view = { ...VIEW, scale };
+      const shownAt = async (scale: number, moving = false, centerX = 0) => {
+        view = { ...VIEW, scale, centerX };
         layer.updateTransforms(moving);
         await new Promise((r) => setTimeout(r, 0));
         return img.getAttribute('src');
@@ -267,9 +272,34 @@ describe('PhotoLayer', () => {
       expect(await shownAt(10000)).toBe('/files/big.jpg'); // the view has stopped
     });
 
-    it('without a copy, loads the full picture while moving as at rest, not the stretched thumbnail', async () => {
+    it('without a copy, loads no full picture while moving: the picture shown stays until the view stops', async () => {
       const { shownAt } = setUp({ medium: false });
-      expect(await shownAt(10000, true)).toBe('/files/big.jpg');
+      expect(await shownAt(10000, true)).toBe('/files/big-thumb.jpg');
+      expect(await shownAt(10000)).toBe('/files/big.jpg');
+      expect(await shownAt(12000, true)).toBe('/files/big.jpg');
+    });
+
+    it('gets its thumbnail back once off screen, and its large picture again once back', async () => {
+      const { shownAt } = setUp();
+      expect(await shownAt(10000)).toBe('/files/big.jpg');
+      expect(await shownAt(10000, true, 50)).toBe('/files/big-thumb.jpg'); // far off screen, even while moving
+      expect(await shownAt(10000)).toBe('/files/big.jpg');
+    });
+
+    it('stays on its thumbnail off screen while the clock turns the local sky', async () => {
+      setCenterMode('zenith');
+      setProjectionObserver(0, 45);
+      const { shownAt } = setUp();
+      expect(await shownAt(10000, false, 50)).toBe('/files/big-thumb.jpg');
+      setProjectionObserver(0.01, 45); // a new projection generation
+      expect(await shownAt(10000, false, 50)).toBe('/files/big-thumb.jpg');
+    });
+
+    it('gets its thumbnail back when hidden by the global switch', async () => {
+      const { layer, shownAt } = setUp();
+      expect(await shownAt(10000)).toBe('/files/big.jpg');
+      layer.setShowPhotos(false);
+      expect(await shownAt(10000)).toBe('/files/big-thumb.jpg');
     });
 
     it('shows the copy made after it was placed, once given its new data', async () => {
@@ -297,6 +327,40 @@ describe('PhotoLayer', () => {
       expect(await shownAt(900)).toBe('/files/big-medium.jpg'); // 360 page px, 720 screen px
       expect(await shownAt(5000)).toBe('/files/big.jpg'); // 2000 page px, 4000 screen px
     });
+  });
+
+  it('keeps the large pictures of the photos shown within a budget, the photos on top first', async () => {
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockResolvedValue(undefined);
+    // Three 48 MP photos on one spot (80 MP for all): the top one full, the next its copy, the last its thumbnail.
+    const big = (id: string, medium: boolean) =>
+      placedPhoto(id, {
+        width: 8000,
+        height: 6000,
+        thumbFilename: `${id}-thumb.jpg`,
+        mediumFilename: medium ? `${id}-medium.jpg` : undefined,
+        manualPlacement: {
+          centerRa: 0,
+          centerDec: 90,
+          rotationDeg: 0,
+          projPerPx: 0.0001,
+          mirrorX: false,
+          mirrorY: false,
+        },
+      });
+    const container = document.createElement('div');
+    const layer = new PhotoLayer(container, () => ({ ...VIEW, scale: 10000 }), {
+      photoUrl: (name) => `/files/${name}`,
+    });
+    layer.loadPhotos([big('low', false), big('mid', true), big('top', true)]);
+    layer.updateTransforms();
+    await new Promise((r) => setTimeout(r, 0));
+    const src = () => [...container.querySelectorAll('img')].map((i) => i.getAttribute('src'));
+    expect(src()).toEqual(['/files/low-thumb.jpg', '/files/mid-medium.jpg', '/files/top.jpg']);
+    // A picture finishing its load places its photo again: it keeps its share, the others theirs.
+    const imgs = [...container.querySelectorAll('img')];
+    for (const img of imgs) img.onload?.(new Event('load'));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(src()).toEqual(['/files/low-thumb.jpg', '/files/mid-medium.jpg', '/files/top.jpg']);
   });
 
   it('tells the app once when a photo cannot be placed', () => {

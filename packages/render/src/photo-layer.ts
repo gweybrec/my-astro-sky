@@ -54,6 +54,24 @@ const absoluteUrl = (url: string): string => {
   return abs;
 };
 
+/**
+ * Megapixels of medium and full pictures the photos shown may hold together. Each costs about 9 bytes a pixel (the
+ * decoded picture and its GPU texture with mipmaps): past ~2 GB the phone closes the app (193 photos zoomed in on a
+ * dense field loaded 1,060 MP). Beyond it the photos lowest in the draw order show a smaller picture.
+ */
+const LARGE_PICTURES_MP = 80;
+
+/** Megapixels of the picture `name` of `photo`: 0 for its thumbnail. */
+function pictureMegapixels(photo: Photo, name: string): number {
+  const mp = (photo.width * photo.height) / 1e6;
+  if (name === photo.filename) return mp;
+  if (name === photo.mediumFilename) {
+    const k = Math.min(1, MEDIUM_SIZE / Math.max(photo.width, photo.height));
+    return mp * k * k;
+  }
+  return 0;
+}
+
 export interface PlacedPhoto {
   photo: Photo;
   imgEl: HTMLImageElement;
@@ -76,6 +94,8 @@ export interface PlacedPhoto {
   projGen: number;
   /** The full picture being decoded off-screen before it replaces the thumbnail (see showSrc). */
   pendingSrc?: string;
+  /** Megapixels of the medium or full picture chosen for it (0 for the thumbnail): counted in LARGE_PICTURES_MP. */
+  pictureMP?: number;
   /** Where the photo is, in the projection it was last placed in (see PhotoLayer.geometryOf). */
   geometry?: PhotoGeometry;
   /** WebGL may not read its picture: it is shown as its `<img>`, as without WebGL. */
@@ -417,6 +437,9 @@ export class PhotoLayer {
    */
   private moving = false;
 
+  /** Inside placeEach: the megapixels of large pictures given so far to the photos above (see LARGE_PICTURES_MP). */
+  private largeMP = 0;
+
   private placeAll() {
     this.placing = true;
     try {
@@ -445,19 +468,29 @@ export class PhotoLayer {
       this.container.style.clipPath = 'none';
     }
 
-    for (const placed of this.placedPhotos) {
+    // From the top of the draw order down: the photos on top get the large pictures first.
+    this.largeMP = 0;
+    for (let i = this.placedPhotos.length - 1; i >= 0; i--) {
+      const placed = this.placedPhotos[i];
       // A photo hidden by hidePhoto stays hidden: placing it would show it again.
-      if (!placed.visible || placed.pendingDelete) continue;
+      if (placed.pendingDelete) continue;
+      if (!placed.visible) {
+        this.dropLargePicture(placed);
+        continue;
+      }
 
-      // Fast viewport cull: if we have a cached centroid, check whether the photo
-      // could possibly overlap the canvas before doing the full transform.
-      // Margin = 2× the photo's sky footprint radius in canvas pixels, so a photo
-      // that extends past its correspondence points is never incorrectly hidden.
-      // Only trust the cache when it was computed under the current projection
-      // generation — a hemisphere/mode/center switch remaps every RA/Dec to a new
-      // projection-space point, so a stale centroid would cull against the wrong
-      // coordinates and, because a culled photo skips applyTransform, never refresh
-      // (the photo stays hidden until forced, e.g. by toggling its visibility).
+      // Viewport cull: does the photo's footprint (its radius on screen, see isCentroidViewportCulled) reach the
+      // canvas? A centre computed under another projection generation (a hemisphere/mode/center switch, or the
+      // clock turning the local sky) is first computed again: trusted stale, it culled against the wrong place;
+      // skipped, every photo counted as on screen and loaded its large picture whenever the clock moved the sky.
+      if (placed.projCentroid === null || placed.projGen !== gen) {
+        const g = this.geometryOf(placed); // kept for applyTransform below
+        if (g) {
+          placed.projCentroid = g.coarse.centroid;
+          placed.projGen = g.gen;
+          placed.projHalfDiag = g.coarse.halfDiag;
+        }
+      }
       if (
         placed.projCentroid !== null &&
         placed.projGen === gen &&
@@ -465,6 +498,8 @@ export class PhotoLayer {
       ) {
         placed.viewportCulled = true;
         placed.imgEl.style.display = 'none';
+        // Off screen it keeps no large picture: zooming across many photos loaded each one's and kept them all.
+        this.dropLargePicture(placed);
         continue;
       }
       placed.viewportCulled = false;
@@ -878,19 +913,52 @@ export class PhotoLayer {
     if (!photo.manualPlacement && !isCentroidInsideBorder(coarse.centroid, this.borderRadiusPU)) {
       placed.borderHidden = true;
       imgEl.style.display = 'none';
+      this.dropLargePicture(placed);
       this.requestPhotoDraw();
       return;
     }
     placed.borderHidden = false;
-    imgEl.style.display =
-      this.showPhotos && this.isLabelAllowed(placed) && !this.hiddenByVisit(placed)
-        ? 'block'
-        : 'none';
+    const shown = this.showPhotos && this.isLabelAllowed(placed) && !this.hiddenByVisit(placed);
+    imgEl.style.display = shown ? 'block' : 'none';
 
     const matrix = meshCanvasAffine(coarse, photo.width, photo.height, view);
     if (!this.gl || placed.domFallback) imgEl.style.transform = affineToCSS(matrix);
-    this.showPictureFor(placed, matrix);
+    if (shown) this.showPictureFor(placed, matrix);
+    else this.dropLargePicture(placed);
     this.requestPhotoDraw();
+  }
+
+  /**
+   * Gives a photo no longer shown its thumbnail back and frees its picture on the GPU, when it held a medium or full
+   * one. Nothing to do (one comparison) for a photo already on its thumbnail.
+   */
+  private dropLargePicture(placed: PlacedPhoto): void {
+    if (!placed.pictureMP) return;
+    placed.pictureMP = 0;
+    placed.pendingSrc = undefined; // a decode under way is not swapped in
+    const { photo, imgEl } = placed;
+    if (!photo.thumbFilename) return;
+    const thumb = this.hooks.photoUrl(photo.thumbFilename);
+    if (imgEl.dataset.pausedSrc) {
+      imgEl.dataset.pausedSrc = thumb;
+      return;
+    }
+    if (imgEl.src === absoluteUrl(thumb)) return;
+    imgEl.src = thumb;
+    this.gl?.release(imgEl);
+  }
+
+  /** Megapixels of the large pictures held by the photos other than `placed` (outside placeEach). */
+  private largeMPOthers(placed: PlacedPhoto): number {
+    let sum = 0;
+    for (const p of this.placedPhotos) if (p.imgEl !== placed.imgEl) sum += p.pictureMP ?? 0;
+    return sum;
+  }
+
+  /** Records the picture chosen for `placed`, and counts it while placeEach gives them out. */
+  private countPicture(placed: PlacedPhoto, mp: number): void {
+    placed.pictureMP = mp;
+    if (this.placing) this.largeMP += mp;
   }
 
   /**
@@ -898,15 +966,21 @@ export class PhotoLayer {
    * medium-sized copy, by screen pixels along the longer side: the thumbnail up to its own size, the copy up to its
    * size, the full picture beyond, so no picture is shown stretched and the full one only when its detail shows.
    * Without one, as before copies existed: the thumbnail below 300 page pixels wide, else the full picture.
-   * While the view moves, a full picture already shown stays, and with a copy none is newly loaded: the copy
-   * stands in until the view stops. Without one the full picture loads as at rest (decoded off-screen, see showSrc):
-   * the thumbnail would show stretched for the whole gesture.
+   * While the view moves, a full picture already shown stays, and none is newly loaded: the copy stands in until the
+   * view stops, and without one the picture shown stays (a pinch across a field loaded every photo's full picture).
+   * The medium and full pictures of all photos shown stay within LARGE_PICTURES_MP: past it, a smaller one.
    */
   private showPictureFor(placed: PlacedPhoto, matrix: AffineMatrix): void {
     const { photo, imgEl } = placed;
+    // Off screen: placeEach gave it its thumbnail back.
+    if (placed.viewportCulled) return;
     // A paused picture is loaded again by setLoadingPaused.
     if ((!photo.thumbFilename && !photo.mediumFilename) || imgEl.dataset.pausedSrc) return;
-    if (this.moving && imgEl.src === absoluteUrl(this.hooks.photoUrl(photo.filename))) return;
+    const used = this.placing ? this.largeMP : this.largeMPOthers(placed);
+    if (this.moving && imgEl.src === absoluteUrl(this.hooks.photoUrl(photo.filename))) {
+      this.countPicture(placed, pictureMegapixels(photo, photo.filename));
+      return;
+    }
     const scale = Math.hypot(matrix.a, matrix.b);
     let name: string;
     if (photo.mediumFilename) {
@@ -916,7 +990,23 @@ export class PhotoLayer {
     } else {
       name = scale * photo.width < 300 ? photo.thumbFilename! : photo.filename;
     }
-    if (this.moving && name === photo.filename && photo.mediumFilename) name = photo.mediumFilename;
+    if (this.moving && name === photo.filename) {
+      if (!photo.mediumFilename) {
+        this.countPicture(placed, placed.pictureMP ?? 0);
+        return;
+      }
+      name = photo.mediumFilename;
+    }
+    let mp = pictureMegapixels(photo, name);
+    if (used + mp > LARGE_PICTURES_MP && name === photo.filename && photo.mediumFilename) {
+      name = photo.mediumFilename;
+      mp = pictureMegapixels(photo, name);
+    }
+    if (used + mp > LARGE_PICTURES_MP && photo.thumbFilename) {
+      name = photo.thumbFilename;
+      mp = 0;
+    }
+    this.countPicture(placed, mp);
     const src = this.hooks.photoUrl(name);
     if (imgEl.src === absoluteUrl(src)) placed.pendingSrc = undefined;
     else this.showSrc(placed, src, name !== photo.thumbFilename);
