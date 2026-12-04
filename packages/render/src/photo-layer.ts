@@ -137,7 +137,17 @@ export class PhotoLayer {
   protected hooks: PhotoLayerHooks;
   protected affineErrorShown = new Set<string>();
   protected defaultOpacity = 1.0;
-  protected borderRadiusPU = Infinity; // projection-unit radius of the border circle
+  /** The border's latitude (see setBorderParams); null: no border, nothing clipped. */
+  private borderLatDeg: number | null = null;
+
+  /**
+   * Projection-unit radius of the border circle, Infinity without one. Read from the projection each time: in the
+   * local sky or the fisheye it is the horizon, and a radius kept from before a switch to them (the phone sets the
+   * border once at start-up) drew the photos below the horizon, outside the sky circle.
+   */
+  protected get borderRadiusPU(): number {
+    return this.borderLatDeg === null ? Infinity : borderRadiusPU(this.borderLatDeg);
+  }
   protected showPhotos = true; // Global toggle for all photos
   protected visibleLabels: { [label: string]: boolean } = {};
   protected visiblePois: { [poiKey: string]: boolean } = {};
@@ -267,8 +277,7 @@ export class PhotoLayer {
    * border circle are hidden.  Call whenever hemisphere or borderLatDeg changes.
    */
   setBorderParams(hemisphere: 'north' | 'south', borderLatDeg: number) {
-    // In fisheye mode borderRadiusPU() returns 1.0 (horizon); in stereo it's the normal formula.
-    this.borderRadiusPU = borderRadiusPU(borderLatDeg);
+    this.borderLatDeg = borderLatDeg;
     void hemisphere;
   }
 

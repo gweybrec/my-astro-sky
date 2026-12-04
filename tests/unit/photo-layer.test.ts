@@ -363,6 +363,54 @@ describe('PhotoLayer', () => {
     expect(src()).toEqual(['/files/low-thumb.jpg', '/files/mid-medium.jpg', '/files/top.jpg']);
   });
 
+  describe('switched to the local sky after its border was set', () => {
+    const starPlacedAt = (id: string, dec: number) =>
+      placedPhoto(id, {
+        manualPlacement: undefined,
+        correspondences: [
+          [0, 0, 10, dec],
+          [100, 0, 11, dec],
+          [0, 100, 10, dec + 1],
+        ].map(([photoX, photoY, starRa, starDec], i) => ({
+          pointIndex: i,
+          photoX,
+          photoY,
+          starHip: 0,
+          starName: `s${i}`,
+          starRa,
+          starDec,
+        })) as never,
+      });
+
+    it('clips the photos to the horizon, not to the border of the polar view', () => {
+      const { container, layer } = make();
+      layer.loadPhotos([placedPhoto('1')]);
+      layer.setBorderParams('north', 45); // set once, as the phone does at start-up
+      layer.updateTransforms();
+      expect(container.style.clipPath).toMatch(/^circle\(1207\.\d+px /); // tan(67.5°) × 500
+      setCenterMode('zenith');
+      setProjectionObserver(0, 45);
+      layer.updateTransforms();
+      expect(container.style.clipPath).toMatch(/^circle\(500px /); // the horizon
+    });
+
+    it('hides a photo below the horizon', () => {
+      // Zoomed out (200 px a unit), so the photo just below the horizon (1.1 units out) is on screen.
+      const container = document.createElement('div');
+      const layer = new PhotoLayer(container, () => ({ ...VIEW, scale: 200 }), {
+        photoUrl: (name) => `/files/${name}`,
+      });
+      layer.loadPhotos([starPlacedAt('up', 60), starPlacedAt('down', -50)]);
+      layer.setBorderParams('north', 45);
+      setCenterMode('zenith');
+      setProjectionObserver(0, 45); // from latitude 45°, declination -50° never rises: just below the horizon
+      layer.updateTransforms();
+      const [up, down] = [...container.querySelectorAll('img')];
+      expect(up.style.display).not.toBe('none');
+      expect(down.style.display).toBe('none');
+    });
+  });
+
   it('tells the app once when a photo cannot be placed', () => {
     const onPlacementError = vi.fn();
     const { layer } = make({ onPlacementError });
