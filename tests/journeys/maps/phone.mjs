@@ -816,12 +816,32 @@ export const states = [
     ],
   },
   {
+    id: 'photo.edit.add-field',
+    title: 'Photo, modifier les infos, ajouter un champ',
+    page: 'photo',
+    from: 'photo.edit',
+    // Lists the capture fields the photo does not have yet; pointing at the button scrolls the page down to it.
+    steps: [{ click: 'Ajouter un champ…' }],
+    expect: { role: 'radio', name: 'Offset' },
+    code: 'apps/mobile/src/pages/gallery/PhotoMetadataForm.vue',
+    when: 'au moins un champ de capture que la photo n’a pas encore ; sinon le bouton est grisé',
+  },
+  {
     id: 'photo.poi-add',
     title: 'Ajouter un point d’intérêt',
     page: 'photo',
     from: 'photo.edit',
     steps: [{ click: { text: "Ajouter un point d'intérêt" } }],
     expect: { url: /\/poi$/ },
+    code: 'apps/mobile/src/pages/identify/PoiAddPage.vue',
+  },
+  {
+    id: 'photo.poi-add.type',
+    title: 'Ajouter un point d’intérêt, type',
+    page: 'photo',
+    from: 'photo.poi-add',
+    steps: [{ click: /^Type : / }],
+    expect: { role: 'radio', name: 'Supernova' },
     code: 'apps/mobile/src/pages/identify/PoiAddPage.vue',
   },
   {
@@ -2452,6 +2472,15 @@ export const states = [
       }[kind],
     },
   ]),
+  {
+    id: 'gear.add.camera.color-type',
+    title: 'Équipement, ajouter une caméra, type de couleur',
+    page: 'equipement',
+    from: 'gear.add.camera',
+    steps: [{ click: /^Type de couleur : / }],
+    expect: { role: 'radio', name: 'Mono' },
+    code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
+  },
   {
     id: 'gear.manage.none',
     title: 'Équipement, gérer les télescopes, aucun coché',
