@@ -68,6 +68,12 @@ export const states = [
         expect: { role: 'radio', name: 'Ciel', checked: true },
         when: 'l’onglet « Ciel » des résultats',
       },
+      {
+        // The ✕ empties the field and keeps the cursor in it: typing again searches anew.
+        from: 'sky.search',
+        steps: [{ click: 'Effacer la recherche' }, { type: 'M13' }],
+        when: 'après « Effacer la recherche »',
+      },
     ],
   },
   {

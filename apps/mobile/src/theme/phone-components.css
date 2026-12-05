@@ -155,6 +155,16 @@ ion-input.mob-search .native-input {
 .mob-search-wrap ion-input.mob-field.has-value {
   --padding-end: var(--mobile-touch-min);
 }
+/* The clear button lies over the field's right end: Ionic stacks its input (z-index 2), so a tap on the button
+   reached the input and the browser's own clear of a search field, never the app's (which keeps the cursor). */
+.mob-search-wrap .mob-search-clear {
+  z-index: var(--z-panel);
+}
+/* Only the app's clear button: the browser draws its own for a search field, which showed behind it. */
+.mob-search-wrap input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
 /* An exposure row's count and length: Ionic's inset is the design system's small one, so five digits fit. */
 .mob-integration ion-input.mob-field {
   --padding-start: var(--space-3);
