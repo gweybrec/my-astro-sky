@@ -542,6 +542,16 @@ export const states = [
     when: 'cadres libres : les setups qui font des mosaïques (pas les télescopes intelligents), puis « Nouveau setup »',
   },
   {
+    id: 'sky.frames.frame-setup',
+    title: 'Ciel, contours de champ, ajouter un cadre, choisir un setup',
+    page: 'ciel',
+    from: 'sky.frames',
+    steps: [{ click: 'Ajouter un cadre' }],
+    expect: { text: 'Choisir un setup' },
+    code: 'apps/mobile/src/pages/sky/SkyFramesSheet.vue',
+    when: 'cadres libres : tous les setups, télescopes intelligents compris, puis « Nouveau setup »',
+  },
+  {
     id: 'sky.search.day',
     title: 'Ciel, recherche, ciel du jour coupé',
     page: 'ciel',
@@ -917,6 +927,7 @@ export const states = [
     steps: [{ click: 'Gérer les types' }, { settle: true }],
     expect: { field: { label: 'Nom du type Comète', value: 'Comète' } },
     code: 'apps/mobile/src/pages/PoiTypesPage.vue',
+    when: 'la pastille de chaque type ouvre le sélecteur de couleur du téléphone (dessiné par Android, pas de planche ; à voir sur le téléphone)',
   },
   {
     id: 'photo.bars-hidden',
@@ -1586,7 +1597,7 @@ export const states = [
     steps: [{ click: 'Dessiner une nouvelle région' }],
     expect: { text: 'Un doigt : dessiner · Deux doigts : déplacer la carte' },
     code: 'apps/mobile/src/pages/sky/SkyRegionDraw.vue',
-    when: '« Terminer » grisé tant que la région n’a ni tracé ni nom',
+    when: '« Terminer » grisé tant que la région n’a ni tracé ni nom ; « Couleur » ouvre le sélecteur de couleur du téléphone (dessiné par Android, pas de planche ; à voir sur le téléphone)',
     also: [
       {
         from: 'targets.regions.draw',
@@ -2068,6 +2079,7 @@ export const states = [
     steps: [{ click: { text: 'Ha' } }],
     expect: { text: 'Pose unitaire' },
     code: 'apps/mobile/src/pages/plans/',
+    when: '« Couleur de la fenêtre » ouvre le sélecteur de couleur du téléphone (dessiné par Android, pas de planche ; à voir sur le téléphone)',
     also: [
       {
         from: 'plans.window.filter',
@@ -2122,6 +2134,7 @@ export const states = [
     steps: [{ click: { role: 'button', name: "Fenêtre d'observation" } }],
     expect: { text: 'Pose unitaire' },
     code: 'apps/mobile/src/pages/plans/',
+    when: '« Couleur de la fenêtre » ouvre le sélecteur de couleur du téléphone (dessiné par Android, pas de planche ; à voir sur le téléphone)',
   },
   {
     id: 'plans.live',
@@ -2492,6 +2505,9 @@ export const states = [
       steps: [{ click: { text: `Ajouter ${one}` } }],
       expect: { url: `/settings/gear/${kind}/new` },
       code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
+      ...(kind === 'filter' && {
+        when: '« Couleur » ouvre le sélecteur de couleur du téléphone (dessiné par Android, pas de planche ; à voir sur le téléphone)',
+      }),
       // From a choice sheet: its "Ajouter …" row.
       also: {
         telescope: [{ from: 'gear.picker', steps: [{ click: { text: 'Ajouter un télescope' } }] }],
