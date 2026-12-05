@@ -1641,6 +1641,22 @@ export const states = [
     ],
   },
   {
+    id: 'targets.detail.add-to-plan',
+    title: "Cibles, détail d'une cible, ajouter au plan",
+    page: 'cibles',
+    from: 'targets.detail',
+    steps: [{ click: 'Ajouter à un plan' }],
+    expect: { text: 'Nouveau plan' },
+    code: 'apps/mobile/src/pages/targets/PlanPickerSheet.vue',
+    also: [
+      {
+        from: 'sky.object',
+        steps: [{ click: 'Ajouter au plan' }],
+        when: 'l’icône « Ajouter au plan » de la fiche d’un objet du ciel profond',
+      },
+    ],
+  },
+  {
     id: 'targets.on-map',
     title: 'Ciel, voir une cible',
     page: 'ciel',
