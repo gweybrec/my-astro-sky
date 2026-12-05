@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { watch } from 'vue';
-import { IonList } from '@ionic/vue';
 import { getLang, t } from '@myastrosky/core/i18n/index';
 import { defaultPlanName } from '@myastrosky/core/targets/plan';
 import { todayISO } from '@myastrosky/core/targets/format';
@@ -60,7 +59,8 @@ async function addToNewPlan() {
 
 <template>
   <PhoneSheet v-model:open="open" :title="t('targets.plan.pickerTitle')" :subtitle="target.name">
-    <IonList v-if="target.star" class="mob-list" lines="none">
+    <!-- The rows lie on the sheet itself, as in the setup sheet: no list block, whose panel ground is lighter. -->
+    <template v-if="target.star">
       <PhoneRow
         v-for="plan in plans.activePlans"
         :key="plan.id"
@@ -68,7 +68,7 @@ async function addToNewPlan() {
         button
         @click="addStar(plan.id)"
       />
-    </IonList>
+    </template>
     <PhoneCheckRow
       v-for="plan in target.star ? [] : plans.activePlans"
       :key="plan.id"
@@ -76,8 +76,6 @@ async function addToNewPlan() {
       :model-value="plans.isInPlan(target.id, plan.id)"
       @update:model-value="toggle(plan.id)"
     />
-    <IonList class="mob-list" lines="none">
-      <PhoneRow :title="t('targets.plan.newPlan')" :lead="plusIcon" button @click="addToNewPlan" />
-    </IonList>
+    <PhoneRow :title="t('targets.plan.newPlan')" :lead="plusIcon" button @click="addToNewPlan" />
   </PhoneSheet>
 </template>
