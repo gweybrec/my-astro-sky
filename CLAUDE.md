@@ -13,7 +13,7 @@ Any change to what the user sees, on the phone app (`apps/mobile/`) **or the des
 2. **STOP and ask explicitly:** "Do you approve the mockups X? Yes or no."
 3. **Write no UI code before the user answers yes.** No screen, component, composable, style or test of that UI, and not "the parts that do not need the mockup" either.
 
-**Approving the plan is NOT approving the mockups.** Each mockup needs its own explicit yes. No new mockup is needed for a logic-only change the boards still show correctly, or for a fix that brings the app back to what its board shows.
+**Approving the plan is NOT approving the mockups.** Each mockup needs its own explicit yes. No new mockup is needed for a logic-only change the boards still show correctly, or for a fix that brings the app back to what its board shows. A missing board drawn from a built screen, exactly as the app shows it, is no proposal: nothing to develop, so no "(proposition)" and no approval; publish it, add its map state, report it.
 
 4. **The yes retitles the board at once:** drop "(proposition)" from the approved board's title on the canvas in the same turn, portrait and landscape. A built screen's board is never a proposal: the journey maps refuse a state whose title says "(proposition)".
 5. **About a board still titled "(proposition)", ask in this order:** was the user aware it is still a proposal; is it built (evidence: file:line, journey state); should it be built; only then, does the user approve the board. Never a bare "do you approve the mockup?".

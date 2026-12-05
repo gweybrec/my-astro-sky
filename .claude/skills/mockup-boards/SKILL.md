@@ -30,6 +30,10 @@ Retiring or retitling a board needs the evidence first and a clear yes on that b
 
 Plain words, one board at a time, each with its evidence (file:line, journey state, board link); keep the same account from one message to the next.
 
+## Drawing a missing board of a built screen
+
+A screen the app already shows but no board draws gets its board exactly as the app shows it (its code and the nearest boards' markup), with no "(proposition)" and no approval: nothing is to be developed. Render it, publish it at a free spot on its page, add its map state, check it plays, then report the board's title and link.
+
 ## Proposing a board
 
 1. Find the screen's current board on the right canvas (`project/canvas.json`: `boards[<file>].title`, `page`). Name boards to the user by their title, never by file name, with its link `<canvas link>#artboard-<file name without .dc.html>`.
