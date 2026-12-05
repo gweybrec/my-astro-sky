@@ -532,6 +532,16 @@ export const states = [
     ],
   },
   {
+    id: 'sky.frames.mosaic-setup',
+    title: 'Ciel, contours de champ, ajouter une mosaïque, choisir un setup',
+    page: 'ciel',
+    from: 'sky.frames',
+    steps: [{ click: 'Ajouter une mosaïque' }],
+    expect: { text: 'Choisir un setup' },
+    code: 'apps/mobile/src/pages/sky/SkyFramesSheet.vue',
+    when: 'cadres libres : les setups qui font des mosaïques (pas les télescopes intelligents), puis « Nouveau setup »',
+  },
+  {
     id: 'sky.search.day',
     title: 'Ciel, recherche, ciel du jour coupé',
     page: 'ciel',
@@ -1596,6 +1606,15 @@ export const states = [
     ],
   },
   {
+    id: 'targets.options.night',
+    title: 'Cibles, paramètres de recherche, nuit',
+    page: 'cibles',
+    from: 'targets.options',
+    steps: [{ click: /^Nuit : / }],
+    expect: { role: 'button', name: "Aujourd'hui" },
+    code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
+  },
+  {
     id: 'targets.sort',
     title: 'Cibles, trier par',
     page: 'cibles',
@@ -1880,6 +1899,16 @@ export const states = [
       expect: { text: minutes },
       when: `« ${click} » avant le méridien (10 au départ)`,
     })),
+  },
+  {
+    id: 'plans.detail.night',
+    title: 'Détail du plan, nuit',
+    page: 'plans',
+    from: 'plans.detail',
+    steps: [{ click: /^Nuit : / }],
+    expect: { role: 'button', name: "Aujourd'hui" },
+    code: 'apps/mobile/src/pages/PlanDetailPage.vue',
+    when: 'plan pas en cours ; en cours, un message dit que la nuit est verrouillée',
   },
   {
     id: 'plans.passed',
@@ -2482,6 +2511,25 @@ export const states = [
     code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
   },
   {
+    id: 'gear.add.filter.type',
+    title: 'Équipement, ajouter un filtre, type de filtre',
+    page: 'equipement',
+    from: 'gear.add.filter',
+    steps: [{ click: /^Type de filtre : / }],
+    expect: { role: 'radio', name: 'Solaire densité neutre' },
+    code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
+  },
+  {
+    id: 'gear.add.filter.mono-osc',
+    title: 'Équipement, ajouter un filtre, caméra visée',
+    page: 'equipement',
+    from: 'gear.add.filter',
+    // Pointing at the field scrolls the page down to it (landscape).
+    steps: [{ click: /^Caméra visée : / }],
+    expect: { role: 'radio', name: 'Couleur (OSC) uniquement' },
+    code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
+  },
+  {
     id: 'gear.manage.none',
     title: 'Équipement, gérer les télescopes, aucun coché',
     page: 'equipement',
@@ -2669,6 +2717,15 @@ export const states = [
     ],
   },
   {
+    id: 'obs.goto.observatory',
+    title: 'Observatoire, info initialisation goto, choisir l’observatoire',
+    page: 'observatoires',
+    from: 'obs.goto',
+    steps: [{ click: /^Observatoire : / }],
+    expect: { role: 'radio', name: 'Col du Donon' },
+    code: 'apps/mobile/src/pages/GotoInitPage.vue',
+  },
+  {
     id: 'obs.goto.end',
     title: 'Observatoire, info initialisation goto, bas de la page',
     page: 'observatoires',
@@ -2698,6 +2755,23 @@ export const states = [
     expect: { url: /^\/settings\/statistics\/[^/]+$/ },
     code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
   },
+  // The constellations counted, one choice shared by the statistics page and a catalogue's page.
+  ...[
+    ['settings.stats', 'Réglages, statistiques, constellations', 'StatisticsPage'],
+    [
+      'stats.catalog',
+      'Réglages, statistiques, un catalogue, constellations',
+      'StatisticsCatalogPage',
+    ],
+  ].map(([from, title, file]) => ({
+    id: `${from}.constellations`,
+    title,
+    page: 'reglages',
+    from,
+    steps: [{ click: /^Constellations : / }],
+    expect: { role: 'checkbox', name: 'Andromède' },
+    code: `apps/mobile/src/pages/${file}.vue`,
+  })),
   {
     id: 'shared-skies.share',
     title: 'Partager mon ciel',
