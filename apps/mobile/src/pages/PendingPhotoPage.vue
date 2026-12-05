@@ -30,10 +30,14 @@ import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
 import { useWcsLoad, type WcsLoaded } from '../composables/useWcsLoad';
 import {
+  beginPendingEdit,
+  discardPendingEdit,
+  endPendingEdit,
   openStoredPhoto,
   pendingDraft,
   pendingPhotoFile,
   pendingPhotos,
+  pendingEditChanged,
   pendingPlacement,
   removePendingPhoto,
   setPendingDraft,
@@ -133,6 +137,8 @@ onMounted(async () => {
       return;
     }
     original.value = copy(saved);
+    // Annuler gives up what this page changed, the placement methods' results included.
+    beginPendingEdit(id);
     Object.assign(draft, copy(unsavedDrafts.get(id) ?? saved));
     const photos = stored ?? (await getPhotos());
     knownLabels.value = [...new Set(photos.flatMap((p) => p.labels))];
@@ -162,7 +168,11 @@ onBeforeUnmount(() => {
 const loadedCards = ref<FitsCard[] | null>(null);
 const dirty = computed(
   () =>
-    original.value !== null && (isDraftDirty(draft, original.value) || loadedCards.value !== null),
+    original.value !== null &&
+    (isDraftDirty(draft, original.value) ||
+      loadedCards.value !== null ||
+      // A placement held since the page opened (`photo` makes this follow the photo's changes).
+      (photo.value !== null && pendingEditChanged(id))),
 );
 
 // ── Placement methods ─────────────────────────────────────────────────────────────────────────────
@@ -264,25 +274,28 @@ function goBack() {
 }
 
 async function mayLeave(): Promise<boolean> {
-  if (leaving || !dirty.value) {
-    unsavedDrafts.delete(id);
-    return true;
-  }
-  const ok = await confirm({
-    title: t('mobile.gallery.photoToAdd'),
-    message: t('gallery.unsavedChanges'),
-    confirmLabel: t('gallery.closeWithoutSaving'),
-    destructive: true,
-  });
-  if (ok) unsavedDrafts.delete(id);
-  return ok;
+  if (leaving) return true;
+  if (
+    dirty.value &&
+    !(await confirm({
+      title: t('mobile.gallery.photoToAdd'),
+      message: t('gallery.unsavedChanges'),
+      confirmLabel: t('gallery.closeWithoutSaving'),
+      destructive: true,
+    }))
+  )
+    return false;
+  unsavedDrafts.delete(id);
+  await discardPendingEdit(id);
+  return true;
 }
 
 async function cancel() {
   if (await mayLeave()) goBack();
 }
+// The phone's back button leaves as Annuler does: it asks when something changed, and gives up what this page changed.
 useBackClose(
-  () => !leaving && dirty.value,
+  () => !leaving,
   () => void cancel(),
 );
 
@@ -299,6 +312,7 @@ async function save() {
     await setPendingDraft(id, draft);
     if (loadedCards.value) await setPendingFitsHeaders(id, loadedCards.value);
     unsavedDrafts.delete(id);
+    endPendingEdit(id);
     // A gallery photo is saved again now (and placed, when it is); in the import list Importer stores it.
     if (current.storedId) {
       await storePendingPhoto(id);

@@ -314,6 +314,35 @@ describe('the page "Photo à ajouter"', () => {
     expect(confirm.mock.calls[0][0].message).toBeTruthy();
   });
 
+  it('asks before leaving a placement not saved, and gives it up: the gallery photo is "À résoudre" again', async () => {
+    getPhotos.mockResolvedValue([
+      {
+        id: 'w3',
+        originalName: 'M33',
+        filename: 'w3.png',
+        createdAt: '2026-11-15T00:00:00.000Z',
+        correspondences: [],
+        dsoIds: [],
+        labels: [],
+        pointsOfInterest: [],
+        notes: '',
+      },
+    ]);
+    const w = await mountPage('w3');
+    // Placed by hand on the map, then the page opens again ("Valider").
+    await holdPendingPlacement('w3', { correspondences: corr, dsoIds: [], by: 'hand' });
+    w.unmount();
+    const again = await mountPage('w3');
+    expect(rowWith(again, 'M33').find('.mob-row-sub').text()).toBe('✓ Placée à la main');
+    confirm.mockResolvedValueOnce(true);
+    await button(again, 'Annuler').trigger('click');
+    await flushPromises();
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(pendingPhotos.value.find((p) => p.id === 'w3')!.state).toBe('toPlace');
+    expect(setPhotoPlacement).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenCalledWith('/tabs/gallery');
+  });
+
   it('deletes the photo after asking', async () => {
     const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
     const w = await mountPage(photo.id);

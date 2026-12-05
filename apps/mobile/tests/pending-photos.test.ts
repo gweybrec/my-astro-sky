@@ -13,11 +13,15 @@ vi.mock('@myastrosky/app-state/api', () => api);
 
 import {
   addPendingPhoto,
+  beginPendingEdit,
+  discardPendingEdit,
+  endPendingEdit,
   holdPendingPlacement,
   openStoredPhoto,
   pendingPhotoFile,
   pictureName,
   pendingPhotoSolveFile,
+  pendingEditChanged,
   pendingPhotos,
   removePendingPhoto,
   resetPendingPhotos,
@@ -188,5 +192,57 @@ describe('the photos being worked on before they are saved', () => {
       manualPlacement: null,
     });
     expect(photo.correspondences).toEqual(CORR);
+  });
+
+  describe('what the page "Photo à ajouter" changed', () => {
+    const hand = {
+      correspondences: CORR,
+      manualPlacement: { ra: 1, dec: 2, fovWidth: 1, rotation: 0, flipX: false },
+      dsoIds: ['NGC7000'],
+      by: 'hand' as const,
+    };
+
+    it('gives up a placement found since the page opened: the gallery photo is "À résoudre" again', async () => {
+      await openStoredPhoto(stored());
+      beginPendingEdit('stored-1');
+      expect(pendingEditChanged('stored-1')).toBe(false);
+      await holdPendingPlacement('stored-1', hand as never);
+      // The page opens again after the method: where the photo stood when it first opened is kept.
+      beginPendingEdit('stored-1');
+      expect(pendingEditChanged('stored-1')).toBe(true);
+      await discardPendingEdit('stored-1');
+      expect(pendingPhotos.value[0].state).toBe('toPlace');
+      expect(pendingPhotos.value[0].placedBy).toBeUndefined();
+      expect(api.setPhotoOnlineSolve).toHaveBeenLastCalledWith('stored-1', null);
+      expect(pendingEditChanged('stored-1')).toBe(false);
+    });
+
+    it('gives back the placement and solve a photo had when the page opened', async () => {
+      const photo = await addPendingPhoto(new Blob(['x']), 'M31.jpg');
+      await setPendingState(photo.id, 'failed', { error: 'no stars' });
+      beginPendingEdit(photo.id);
+      await holdPendingPlacement(photo.id, { correspondences: CORR, dsoIds: [], by: 'stars' });
+      await discardPendingEdit(photo.id);
+      expect(pendingPhotos.value[0]).toMatchObject({ state: 'failed', error: 'no stars' });
+      expect(pendingPhotos.value[0].placedBy).toBeUndefined();
+    });
+
+    it('leaves a solve going on to end', async () => {
+      const photo = await addPendingPhoto(new Blob(['x']), 'M31.jpg');
+      beginPendingEdit(photo.id);
+      await setPendingState(photo.id, 'solving', { jobId: 'j' });
+      expect(pendingEditChanged(photo.id)).toBe(false);
+      await discardPendingEdit(photo.id);
+      expect(pendingPhotos.value[0]).toMatchObject({ state: 'solving', jobId: 'j' });
+    });
+
+    it('keeps what was saved: nothing to go back to after Enregistrer', async () => {
+      const photo = await addPendingPhoto(new Blob(['x']), 'M31.jpg');
+      beginPendingEdit(photo.id);
+      await holdPendingPlacement(photo.id, { correspondences: CORR, dsoIds: [], by: 'stars' });
+      endPendingEdit(photo.id);
+      await discardPendingEdit(photo.id);
+      expect(pendingPhotos.value[0]).toMatchObject({ state: 'placed', placedBy: 'stars' });
+    });
   });
 });

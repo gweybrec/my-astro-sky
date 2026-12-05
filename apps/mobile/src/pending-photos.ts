@@ -241,6 +241,7 @@ function publish() {
 /** Forgets every record (tests). */
 export function resetPendingPhotos(): void {
   records.clear();
+  openedAs.clear();
   pendingPhotos.value = [];
 }
 
@@ -463,8 +464,69 @@ export async function setPendingState(
   }
 }
 
+// ── The page "Photo à ajouter": what it changed, given up by Annuler ────────────────────────────────
+
+/** Where a photo stood when its page opened: its state, its solve and its held placement. */
+type StandingFields = Pick<
+  PendingRecord,
+  'state' | 'jobId' | 'submissionId' | 'sentAt' | 'fits' | 'error' | 'placement'
+>;
+const STANDING_KEYS = [
+  'state',
+  'jobId',
+  'submissionId',
+  'sentAt',
+  'fits',
+  'error',
+  'placement',
+] as const satisfies readonly (keyof StandingFields)[];
+const standingOf = (found: PendingRecord): StandingFields =>
+  plain(Object.fromEntries(STANDING_KEYS.map((key) => [key, found[key]])) as StandingFields);
+const openedAs = new Map<string, StandingFields>();
+/** A solve going on is not counted: it goes on when the page is left, as it does from the list. */
+const movedSince = (found: PendingRecord, before: StandingFields) =>
+  found.state !== 'solving' && JSON.stringify(standingOf(found)) !== JSON.stringify(before);
+
+/**
+ * Notes where a photo stands when its page opens. The page opens again after each placement method: the first note is
+ * kept until the page is saved or given up (`endPendingEdit`).
+ */
+export function beginPendingEdit(id: string): void {
+  const found = records.get(id);
+  if (found && !openedAs.has(id)) openedAs.set(id, standingOf(found));
+}
+
+/** The page is saved or given up: nothing is kept to go back to. */
+export function endPendingEdit(id: string): void {
+  openedAs.delete(id);
+}
+
+/** The photo was placed, or its solve changed, since its page opened (a solve going on is not counted). */
+export function pendingEditChanged(id: string): boolean {
+  const found = records.get(id);
+  const before = openedAs.get(id);
+  return !!found && !!before && movedSince(found, before);
+}
+
+/**
+ * Annuler: the photo goes back to where it stood when its page opened (a placement found there is dropped). A solve
+ * going on is left to end. A gallery photo's stored solve is set back with it.
+ */
+export async function discardPendingEdit(id: string): Promise<void> {
+  const found = records.get(id);
+  const before = openedAs.get(id);
+  openedAs.delete(id);
+  if (!found || !before || !movedSince(found, before)) return;
+  for (const key of STANDING_KEYS) delete found[key];
+  Object.assign(found, plain(before));
+  publish();
+  await keep(found);
+  if (found.storedId) await setPhotoOnlineSolve(found.storedId, onlineSolveOf(found));
+}
+
 /** Forgets a photo here (saved, given up, or deleted). */
 export async function removePendingPhoto(id: string): Promise<void> {
+  openedAs.delete(id);
   records.delete(id);
   publish();
   await forget(id);
