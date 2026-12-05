@@ -621,6 +621,24 @@ describe('the Cibles page', () => {
     expect(router.currentRoute.value.path).toBe('/settings/setups');
   });
 
+  it('offers "Ajouter un setup" first in the setup sheet, also with no setup, leading to a new setup', async () => {
+    backend.gear.listSetups.mockResolvedValue([]);
+    search.mockResolvedValue({ kind: 'empty', reason: 'no-setup' });
+    const { global, router } = app();
+    const w = show(TargetsPage, { global });
+    await settle();
+    await w.find('button[aria-label^="Équipement"]').trigger('click');
+    const sheet = w
+      .findAllComponents(PhoneRadioSheet as Component)
+      .find((c) => (c.props() as { title: string }).title === 'Setup')!;
+    expect((sheet.props() as { open: boolean }).open).toBe(true);
+    const add = sheet.findAll('.mob-row').find((r) => r.text() === 'Ajouter un setup')!;
+    await add.trigger('click');
+    await settle();
+    expect((sheet.props() as { open: boolean }).open).toBe(false);
+    expect(router.currentRoute.value.path).toBe('/settings/setups/new');
+  });
+
   it('asks for the observing location when none is set, with its button leading to it', async () => {
     search.mockResolvedValue({ kind: 'empty', reason: 'no-location' });
     const { global, router } = app();

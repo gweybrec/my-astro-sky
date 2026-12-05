@@ -39,6 +39,7 @@ import PhoneTargetRow from '../components/PhoneTargetRow.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneBusy from '../components/PhoneBusy.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
+import PhoneRow from '../components/PhoneRow.vue';
 import TypesSheet from './targets/TypesSheet.vue';
 import SearchSettingsSheet from './targets/SearchSettingsSheet.vue';
 import slidersIcon from '../icons/sliders.svg?raw';
@@ -117,6 +118,12 @@ function chooseObservatory() {
   if (observatories.observatories.length > 0) void router.push('/settings/observatories');
   else if (planId.value) void router.push(`/settings/observatories/new?plan=${planId.value}`);
   else void router.push('/settings/observatories/new?targets=1');
+}
+
+/** "Ajouter un setup" of the setup sheet: the editor of a new setup; the list is searched again when it is back. */
+function newSetup() {
+  setupsOpen.value = false;
+  void router.push('/settings/setups/new');
 }
 
 /** The plan the list adds to, when it was opened from one. */
@@ -478,6 +485,11 @@ function openTarget(id: string) {
       :title="t('targets.gear.setup')"
       :options="setupOptions"
       @update:open="closed"
-    />
+    >
+      <!-- Boards "Cibles, choisir un setup" and "…, aucun setup, choisir un setup". -->
+      <template #before>
+        <PhoneRow :title="t('fovOverlay.addSetup')" :lead="plusIcon" button @click="newSetup" />
+      </template>
+    </PhoneRadioSheet>
   </IonPage>
 </template>

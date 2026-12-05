@@ -1730,6 +1730,26 @@ export const states = [
     code: 'apps/mobile/src/pages/TargetsPage.vue:412',
     when: 'aucun setup (ici aussi aucun observatoire)',
   },
+  {
+    id: 'targets.setup',
+    title: 'Cibles, choisir un setup',
+    page: 'cibles',
+    from: 'targets',
+    steps: [{ click: /^Équipement : / }],
+    expect: { text: 'Ajouter un setup' },
+    code: 'apps/mobile/src/pages/TargetsPage.vue',
+  },
+  {
+    id: 'targets.no-setup.setup',
+    title: 'Cibles, aucun setup, choisir un setup',
+    page: 'cibles',
+    from: 'targets.no-setup',
+    steps: [{ click: /^Équipement : / }],
+    // The empty screen's own button says "Ajouter un setup" too: the sheet's row is the proof.
+    expect: { selector: '.mob-sheet .mob-row-lead' },
+    code: 'apps/mobile/src/pages/TargetsPage.vue',
+    when: 'aucun setup : seulement « Ajouter un setup »',
+  },
 
   // ── Plans ─────────────────────────────────────────────────────────────────────────────────────────────────────────
   {
