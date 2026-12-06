@@ -77,7 +77,7 @@ const ids = sortDsoIdsByImportance(props.photo.dsoIds ?? []);
         :label="visible ? t('photos.hide') : t('photos.show')"
         @click="toggleVisible"
       >
-        <AppIcon :svg="visible ? eyeOffIcon : eyeIcon" />
+        <AppIcon :svg="visible ? eyeIcon : eyeOffIcon" />
       </PhoneIconButton>
       <PhoneIconButton :label="t('photos.openInGallery')" @click="emit('gallery')"
         ><AppIcon :svg="imageIcon"

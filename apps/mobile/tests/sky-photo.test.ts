@@ -188,6 +188,14 @@ describe('the photo sheet', () => {
     expect(layer.toggleVisibility).toHaveBeenCalledTimes(2);
   });
 
+  it('shows the photo state with the eye, as the desktop: open while shown, crossed out once hidden', async () => {
+    const { w } = mountSheet();
+    // The crossed-out eye (eye-off.svg) is the one with a slash line.
+    expect(button(w, 'Masquer').html()).not.toContain('<line');
+    await button(w, 'Masquer').trigger('click');
+    expect(button(w, 'Afficher').html()).toContain('<line');
+  });
+
   it('opens the photo in the gallery', async () => {
     const { w } = mountSheet();
     await button(w, 'Ouvrir dans la galerie').trigger('click');
