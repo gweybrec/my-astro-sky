@@ -1885,13 +1885,21 @@ export const states = [
       ['plans.live', 'Arrêter', 'le plan en direct arrêté'],
       ['plans.passed', 'Déplacer à ce soir', 'un plan passé déplacé à ce soir'],
       ['plans.live.finished', 'Non', 'le plan terminé gardé (pas archivé)'],
-    ].map(([from, click, when]) => ({
-      from,
-      steps: [{ click }],
-      expect: { role: 'button', name: 'Démarrer le plan' },
-      when,
-      changesData: true,
-    })),
+    ]
+      .map(([from, click, when]) => ({
+        from,
+        steps: [{ click }],
+        expect: { role: 'button', name: 'Démarrer le plan' },
+        when,
+        changesData: true,
+      }))
+      .concat({
+        from: 'sky.plan-view',
+        // The sheet first: its veil covers the top bar.
+        steps: [{ click: 'Fermer' }, { settle: true }, { click: 'Retour' }],
+        expect: { role: 'button', name: 'Démarrer le plan' },
+        when: 'retour de la carte du plan',
+      }),
   },
   {
     id: 'plans.detail',
@@ -1956,6 +1964,60 @@ export const states = [
     steps: [{ click: { text: 'Renommer le plan' } }],
     expect: { text: 'Valider' },
     code: 'apps/mobile/src/pages/plans/PlanRenameSheet.vue',
+  },
+  {
+    id: 'sky.plan-view',
+    title: 'Ciel, voir un plan',
+    page: 'ciel',
+    from: 'plans.actions',
+    // The map in a mode of its own: the plan's name and "Contours de champ" in its top bar, the sheet on its frames.
+    steps: [{ click: { text: 'Afficher sur la carte' } }],
+    expect: { text: 'Ajouter une mosaïque' },
+    code: 'apps/mobile/src/composables/usePlanOnMap.ts, apps/mobile/src/pages/SkyPage.vue:588, apps/mobile/src/pages/sky/SkyFramesSheet.vue',
+    when: 'ni recherche ni onglets ; la feuille sans interrupteur, ni « Cadres », ni « Setup », ni « Ouvrir les détails du plan »',
+  },
+  {
+    id: 'sky.plan-mosaic-view',
+    title: "Ciel, voir une mosaïque d'un plan",
+    page: 'ciel',
+    from: 'plans.mosaic',
+    // The plan's map mode on the mosaic: its own sheet, without "Supprimer la mosaïque".
+    steps: [{ click: { text: 'Afficher sur la carte' } }],
+    expect: { text: 'Modifier la mosaïque' },
+    code: 'apps/mobile/src/pages/PlanMosaicPage.vue:200, apps/mobile/src/composables/usePlanOnMap.ts, apps/mobile/src/pages/sky/SkyFrameSheet.vue',
+    when: 'le nom du plan dans la barre, sans bouton « Contours de champ » ; la feuille sans « Supprimer la mosaïque »',
+  },
+  {
+    id: 'plans.archived.detail',
+    title: 'Plan, archivé',
+    page: 'plans',
+    from: 'plans.archived',
+    // An archived plan takes no new target: its page has no "+".
+    steps: [{ click: { text: 'Nuit archivée' } }, { wait: 'Info initialisation goto' }],
+    expect: { hidden: { role: 'button', name: 'Ajouter une cible' } },
+    code: 'apps/mobile/src/pages/PlanDetailPage.vue:426',
+    when: 'un plan archivé : ni « + », ni « Démarrer le plan »',
+    // Archived from its own page: the page stays, now without its "+".
+    also: [
+      ['plans.passed', 'un plan passé archivé (« Archiver » de l’avertissement)'],
+      ['plans.live.finished', 'le plan terminé archivé (« Archiver » de la question)'],
+    ].map(([from, when]) => ({
+      from,
+      steps: [{ click: 'Archiver' }],
+      expect: { hidden: { role: 'button', name: 'Ajouter une cible' } },
+      when,
+      changesData: true,
+    })),
+  },
+  {
+    id: 'plans.archived.actions',
+    title: 'Plan, archivé, actions',
+    page: 'plans',
+    from: 'plans.archived.detail',
+    steps: [{ click: 'Actions du plan' }],
+    expect: { text: 'Désarchiver le plan' },
+    code: 'apps/mobile/src/pages/plans/PlanActionsSheet.vue',
+    when: 'un plan archivé : sans « Afficher sur la carte »',
   },
   {
     id: 'plans.export-pdf',
