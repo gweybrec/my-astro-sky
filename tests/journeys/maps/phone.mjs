@@ -2871,9 +2871,11 @@ export const states = [
     title: 'Réglages, statistiques, un catalogue',
     page: 'reglages',
     from: 'settings.stats',
-    steps: [{ click: { text: 'Messier' } }],
-    expect: { url: /^\/settings\/statistics\/[^/]+$/ },
+    // The board draws "Manquants" chosen; the page opens on "Tous" (as the desktop's).
+    steps: [{ click: { text: 'Messier' } }, { click: { role: 'radio', name: /^Manquants/ } }],
+    expect: { role: 'radio', name: /^Manquants/, checked: true },
     code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
+    when: '« Manquants » : les objets pas encore photographiés',
   },
   // The constellations counted, one choice shared by the statistics page and a catalogue's page.
   ...[
