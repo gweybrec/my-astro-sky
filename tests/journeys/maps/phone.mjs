@@ -1551,11 +1551,12 @@ export const states = [
   },
   {
     id: 'targets.options',
-    title: 'Cibles, paramètres de recherche',
+    title: 'Cibles, paramètres de recherche, directions',
     page: 'cibles',
     from: 'targets',
     steps: [{ click: 'Paramètres de recherche' }],
-    expect: { text: 'Trier par' },
+    expect: { role: 'radio', name: 'Directions', checked: true },
+    when: 'le ciel observable sur « Directions », comme à l’ouverture',
     code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
     // The buttons that leave a level or a direction out show it by their colour only: what the app saved proves it.
     also: [
@@ -1626,6 +1627,16 @@ export const states = [
         when: 'une région choisie, puis tout le ciel',
       },
     ],
+  },
+  {
+    id: 'targets.options.observatory',
+    title: 'Cibles, paramètres de recherche, observatoire',
+    page: 'cibles',
+    from: 'targets.options',
+    steps: [{ click: { role: 'radio', name: 'Observatoire' } }],
+    expect: { text: /^Le ciel observable de / },
+    code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
+    when: 'un observatoire choisi ; sinon « Observatoire » est grisé',
   },
   {
     id: 'targets.options.region',
