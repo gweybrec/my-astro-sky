@@ -110,6 +110,10 @@
           {
             "type": "command",
             "command": "node .claude/hooks/ui-verify-guard.js"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/long-run-status-guard.js"
           }
         ]
       }
