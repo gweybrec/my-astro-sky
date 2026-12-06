@@ -541,6 +541,18 @@ export const states = [
     expect: { role: 'button', name: 'Afficher les objets' },
     code: 'src/gallery.ts:633',
     when: "les points d'intérêt identifiés (avec une position) sont épinglés sur la photo ; sans position, « Afficher les points d'intérêt » est grisé et son info-bulle le dit",
+    also: [
+      {
+        // The photo turned a quarter right and saved so: the board draws nothing that tells a turn (note
+        // "photoRotate"), so the screen stays this board; the picture's rotation class proves it.
+        from: 'gallery.photo',
+        steps: [{ click: 'Faire pivoter à droite' }],
+        expect: { selector: 'img.photo-turn-picture.rotate-90[alt="Cygnus_wide_2025-08-23"]' },
+        code: 'src/gallery.ts:782',
+        when: '« Faire pivoter à droite » : la photo tournée d’un quart (le fichier ne change pas) ; modifications non enregistrées : demande d’abord',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'gallery.photo.objects',
@@ -692,17 +704,6 @@ export const states = [
       steps: [{ click: section }],
       expect: { selector: `.sheet-section-toggle[aria-expanded="false"]:has-text("${section}")` },
     })),
-  },
-  {
-    id: 'gallery.photo.rotated',
-    title: "Bureau, galerie, détail d'une photo, pivotée",
-    page: 'galerie',
-    from: 'gallery.photo',
-    steps: [{ click: 'Faire pivoter à droite' }],
-    expect: { role: 'button', name: 'Afficher les objets' },
-    code: 'src/gallery.ts:782',
-    when: 'la photo est montrée tournée d’un quart (le fichier ne change pas) ; modifications non enregistrées : demande d’abord',
-    changesData: true,
   },
   {
     id: 'gallery.photo.zoomed',

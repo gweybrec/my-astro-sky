@@ -780,6 +780,19 @@ export const states = [
     steps: [{ click: 'Affichage' }],
     expect: { role: 'button', name: 'Informations sur la photo' },
     code: 'apps/mobile/src/pages/gallery/PhotoViewButtons.vue',
+    also: [
+      {
+        // The photo turned a quarter right and saved so; the boards draw the photo's name, not its picture, so the
+        // screen stays this board (note "photoRotate"). The landscape test photo shows already turned a quarter
+        // upright ("Pivoter les photos en paysage"): one press more shows it upside down.
+        from: 'photo.buttons',
+        steps: [{ click: 'Faire pivoter à droite' }, { settle: true }],
+        expect: { selector: '.mob-photo-view[style*="scale(1) rotate(180deg)"]' },
+        code: 'apps/mobile/src/pages/PhotoPage.vue:267',
+        when: '« Faire pivoter à droite » : la photo tournée d’un quart vers la droite, rotation enregistrée avec elle',
+        changesData: true,
+      },
+    ],
   },
   {
     id: 'photo.info',
