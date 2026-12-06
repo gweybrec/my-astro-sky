@@ -17,6 +17,9 @@
 //   { dblclick: { selector: '.mob-photo-stage' } }   a double tap (the phone's photo zoom)
 //   { drag: { selector: '.mob-photo-stage' }, by: [-150, 0] }   pressed at the middle of a control (or `at`) and
 //                                           moved by [dx, dy] px; `hold: true` keeps it pressed (a swipe caught half-way)
+//   { sheetStop: 2 }                        the open phone sheet put at that stop (Ionic's breakpoints, 0 closed), where
+//                                           a finger's pull leaves it; a pull by mouse lands by its speed, not always
+//                                           there. A stop the sheet does not have (landscape: it holds the room) leaves it
 //   { fill: { label: 'Nom', text: 'Mon site' } }   a field by its label or placeholder
 //   { select: { label: 'Style de tracé', option: 'Stellarium' } }
 //   { press: 'Escape' }
@@ -215,6 +218,21 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
       return await (await used(locate(page, step.scrollTo))).scrollIntoViewIfNeeded({ timeout });
     if (step.dblclick !== undefined)
       return await (await used(locate(page, step.dblclick))).dblclick({ timeout });
+    if (step.sheetStop !== undefined) {
+      // A sheet still sliding in goes back to the stop it opens at.
+      await settle(page);
+      await page.evaluate(async (n) => {
+        const open = [...document.querySelectorAll('ion-modal.modal-sheet')].filter(
+          (modal) => !modal.classList.contains('overlay-hidden'),
+        );
+        const modal = open.pop();
+        if (!modal) throw new Error('no open sheet');
+        const stops = modal.breakpoints ?? [];
+        if (n < stops.length) await modal.setCurrentBreakpoint(stops[n]);
+      }, step.sheetStop);
+      await settle(page);
+      return;
+    }
     if (step.drag !== undefined) {
       // A finger pressed on the control's middle and moved: a swipe, a sheet pulled up, a frame moved on the map.
       const box = await (await used(locate(page, step.drag))).boundingBox({ timeout });

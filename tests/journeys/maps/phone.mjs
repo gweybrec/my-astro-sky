@@ -786,9 +786,48 @@ export const states = [
     title: 'Photo, informations',
     page: 'photo',
     from: 'photo.buttons',
-    steps: [{ click: 'Informations sur la photo' }],
+    // The bottom of the sheet: pointing at its last button scrolls the sheet down to it.
+    steps: [
+      { click: 'Informations sur la photo' },
+      { hover: { role: 'button', name: 'Supprimer' } },
+    ],
     expect: { role: 'button', name: 'En-têtes' },
     code: 'apps/mobile/src/pages/gallery/PhotoInfoSheet.vue',
+  },
+  {
+    id: 'photo.info.top',
+    title: 'Photo, informations, haut de la fiche',
+    page: 'photo',
+    from: 'photo.objects',
+    // The sheet as it opens, over the drawn objects: the "Catalogues" field shows only while they are drawn.
+    steps: [{ click: 'Informations sur la photo' }],
+    expect: { role: 'button', name: /^Catalogues/ },
+    code: 'apps/mobile/src/pages/gallery/PhotoInfoSheet.vue',
+    when: 'les objets dessinés sur la photo ; sans eux, la fiche n’a pas le champ « Catalogues »',
+  },
+  {
+    id: 'photo.info.catalogs',
+    title: 'Photo, informations, catalogues',
+    page: 'photo',
+    from: 'photo.info.top',
+    // Portrait: the sheet pulled up to its second stop, just above the actions, where "Catalogues" shows. Landscape: the
+    // sheet already holds the room (no such stop); pointing at the field scrolls it to the middle.
+    steps: [{ sheetStop: 2 }, { hover: { role: 'button', name: /^Catalogues/ } }],
+    expect: { role: 'button', name: /^Catalogues/ },
+    code: 'apps/mobile/src/pages/gallery/PhotoInfoSheet.vue:119',
+    when: 'les objets dessinés sur la photo',
+  },
+  {
+    id: 'photo.info.full',
+    title: 'Photo, informations, fiche entière',
+    page: 'photo',
+    from: 'photo.info.catalogs',
+    // The third stop: the whole sheet, nothing left to scroll.
+    steps: [{ sheetStop: 3 }],
+    expect: { role: 'button', name: 'Supprimer' },
+    code: 'apps/mobile/src/composables/useSheetStops.ts',
+    when: 'en portrait (en paysage, la fiche tient déjà toute la hauteur et défile)',
+    landscape: false,
   },
   {
     id: 'photo.objects',
@@ -799,6 +838,16 @@ export const states = [
     expect: { role: 'button', name: 'Afficher les objets', selected: true },
     code: 'apps/mobile/src/pages/gallery/PhotoViewButtons.vue',
     when: 'photo placée ; sinon le bouton est grisé',
+  },
+  {
+    id: 'photo.pois',
+    title: "Photo, points d'intérêt affichés",
+    page: 'photo',
+    from: 'photo.buttons',
+    steps: [{ click: "Afficher les points d'intérêt" }],
+    expect: { role: 'button', name: "Afficher les points d'intérêt", selected: true },
+    code: 'apps/mobile/src/composables/usePhotoOverlay.ts',
+    when: 'photo placée et au moins un de ses points d’intérêt avec une position ; sinon le bouton est grisé',
   },
   {
     id: 'photo.headers',
