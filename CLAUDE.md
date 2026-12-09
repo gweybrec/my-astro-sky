@@ -40,6 +40,7 @@ Never send a file to astrometry.net (nova.astrometry.net or its API) — not fro
 | `src/CLAUDE.md`                | Frontend: browser verification + "what to verify", CSS/UnoCSS rules, ui-verify, i18n details, frontend conventions                 |
 | `server/CLAUDE.md`             | Backend: env vars, `/api` routes, Swagger annotations, backend logging                                                             |
 | `tests/CLAUDE.md`              | The testing rule, Vitest + happy-dom setup, `tests/fixtures/` inventory, Vue component-test patterns                               |
+| `tests/journeys/CLAUDE.md`     | Comparing the app with its boards: `--boards`, marks, kinds of line, review pictures                                               |
 | `scripts/CLAUDE.md`            | DSO catalog regeneration (`dso:generate`) and filter catalog colour seeding                                                        |
 | `docs/CLAUDE.md`               | The two-audience documentation-file map and its rules                                                                              |
 | `packages/core/CLAUDE.md`      | Platform-neutral `@myastrosky/core` workspace package: no DOM/Node globals, import restrictions, shims, tests                      |

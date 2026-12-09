@@ -1,0 +1,24 @@
+# CLAUDE.md — `tests/journeys/`
+
+Journeys, scenarios and the journey maps: `tests/CLAUDE.md`, Journeys. This file: comparing the app with its boards.
+
+## Comparing the app with its boards (`--boards`)
+
+`npm run journeys -- phone --only targets* --portrait --no-coverage --reuse-build --boards phone` (PowerShell, `C:\`)
+compares each state with its board in `.boards/<canvas>/` (git-ignored copy; refresh it and check its version with
+`scripts/boards-copy.mjs`). No model judges: the same build and boards print the same lines, byte for byte
+(`Math.random` is seeded, `lib/browser.mjs`). A path through other data (`<id>@1`) is not compared.
+
+- **Compared** (`lib/boards.mjs`, `compareScreens`; screens read by `lib/pieces.mjs`, `readScreen`): pieces matched by
+  their marks (`data-piece`, `data-key`, `data-record`, `data-value`), never by texts or classes; of each pair its
+  words, on/greyed out, drawn size and place (1 px allowed). Lists and sheets are compared whole, however scrolled; a
+  sheet is placed by its bottom. A chart: its box only. The map's drawing goes to review.
+- **Lines:** `[écart]` the look differs; `[marque manquante]` the same words, marked on one side only; `[données]` the
+  board shows other data than the scenario (another object, or differing words all numbers or words no text of the
+  app uses, `lib/ui-texts.mjs`); `[à revoir]` a script cannot tell. A state matches its board's look with no
+  `[écart]` and no `[marque manquante]`.
+- **One cause, one line:** what follows from a difference is printed under it with `↳` and not counted.
+- **Review:** each `[à revoir]` is pictured once in `.playwright-mcp/journeys/review/<map>/` (`N.png`: app left,
+  board right; `review.md`: the checklist to tick as the same or with the difference seen).
+- A rule changed in `lib/boards.mjs` gets its case in `tests/unit/journeys-compare.test.ts`; two runs must then print
+  the same lines.

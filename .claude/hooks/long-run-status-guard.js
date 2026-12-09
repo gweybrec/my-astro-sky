@@ -1,11 +1,13 @@
 // Stop hook: a background command still running needs a 30-minute status check, and the user is told it is on.
 //
-// The user's rule: "During a long run (journeys, verify, a build) give me a short progress status about every 30
-// minutes, so the conversation's cache does not expire: watch it with a Monitor that prints the progress every ~25-30
-// minutes." A status only helps as a message in the conversation: a Monitor wakes Claude at its events and at its
-// expiry (at most 30 minutes), so Claude posts the status then.
+// The user's rule: "During a long run give me a short progress status about every 30 minutes, so the conversation's
+// cache does not expire: watch it with a Monitor that prints the progress every ~25-30 minutes." A status only helps
+// as a message in the conversation: a Monitor wakes Claude at its events and at its expiry (at most 30 minutes), so
+// Claude posts the status then. A long run is one that can exceed the 10-minute foreground limit (whole journeys, a
+// commit whose hook replays them); a check that ends sooner (verify, tests, lint, a build) runs in the foreground
+// (short-run-foreground-guard.js refuses it in the background).
 //
-// A "long run" is ANY command Claude started in the background (Bash or PowerShell with run_in_background) whose
+// Here, a "long run" is ANY command Claude started in the background (Bash or PowerShell with run_in_background) whose
 // "finished" notice has not arrived: no list of commands, no guess about how long it takes. When Claude stops:
 //
 //   1. a background command is running and no Monitor is running → BLOCKED: set up the 30-minute check;
