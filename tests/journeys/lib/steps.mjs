@@ -32,8 +32,10 @@
 //   { files: 'Restaurer une sauvegarde', prepared: 'backup' }   a file the scenario wrote when seeding (`files`)
 //   { files: 'Choisir un fichier…', fixture: 'tests/fixtures/solve-field/LDN1235.wcs' }   a committed fixture
 //   { wait: 'Résolu' }                      waits until a text is shown (up to `timeout` ms, default 20 s)
+//   { check: { records: ['M31'] } }        an expectation on the way (what a choice gives, before a sheet opens again)
 //   { pause: 1500 }                         last resort: an animation that leaves no sign when it ends
-// An expectation (`expect` of a state) is one of:
+// An expectation (`expect` of a state) is one of, or a list of them that must all hold:
+//   { records: ['M106', 'M51'] }            the rows' records (`data-record`), first ones in order: a data change
 //   { dialog: 'Réglages' }                  a dialog with that name or heading is open
 //   { text: 'Aucune photo' }                a text is visible
 //   { hidden: { role: 'button', name: '+ Ajouter des photos' } }   a control (or a text) is no longer shown
@@ -355,6 +357,8 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
       ]);
       return await chooser.setFiles(files);
     }
+    // An expectation on the way (the list a sort gives, read before its sheet opens again).
+    if (step.check !== undefined) return await checkExpect(page, step.check);
     if (step.wait !== undefined)
       return await page
         .getByText(nameMatcher(step.wait))
@@ -367,10 +371,36 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
   }
 }
 
-/** Checks a state's expectation; throws when it does not hold within `timeout` ms. */
+/**
+ * Checks a state's expectation; throws when it does not hold within `timeout` ms. A list of expectations must all hold
+ * (a control's state and the data it changes). `records`: the records the screen's rows show (their `data-record`
+ * marks), first ones in order: what a data change (a sort, a filter, another setup) must give.
+ */
 export async function checkExpect(page, expect, { timeout = 10_000 } = {}) {
   if (!expect) return;
+  if (Array.isArray(expect)) {
+    for (const one of expect) await checkExpect(page, one, { timeout });
+    return;
+  }
   try {
+    if (expect.records !== undefined) {
+      const want = expect.records;
+      const deadline = Date.now() + timeout;
+      for (;;) {
+        const shown = await page.evaluate(() =>
+          [...document.querySelectorAll('[data-piece="row"][data-record]')]
+            .filter((el) => el.checkVisibility() && !el.closest('[aria-hidden="true"]'))
+            .map((el) => el.getAttribute('data-record')),
+        );
+        const head = shown.slice(0, want.length);
+        if (head.join('|') === want.join('|')) return;
+        if (Date.now() > deadline)
+          throw new Error(
+            `the rows show ${JSON.stringify(shown.slice(0, Math.max(want.length, 8)))}`,
+          );
+        await page.waitForTimeout(100);
+      }
+    }
     if (expect.dialog !== undefined) {
       const name = nameMatcher(expect.dialog);
       const dialog = page

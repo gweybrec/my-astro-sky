@@ -29,6 +29,19 @@ import {
 } from './lib/coverage.mjs';
 import { validateMap } from './lib/map.mjs';
 import { captureBoard } from './lib/capture.mjs';
+import {
+  compareScreens,
+  createComponentSizes,
+  loadCanvas,
+  openBoard,
+  readPage,
+  reviewPair,
+  sideBySide,
+} from './lib/boards.mjs';
+import { checkPieces, readPieces, readScreen } from './lib/pieces.mjs';
+import { changedFiles, keysOfDiff, sourceGraph, statesToReplay } from './lib/affected.mjs';
+import { execFileSync } from 'node:child_process';
+import { BOARDS_DIR, CANVASES, readCopy } from '../../scripts/boards-copy.mjs';
 
 const args = process.argv.slice(2);
 const mapName = args.find((a) => !a.startsWith('--')) ?? 'desktop';
@@ -42,6 +55,38 @@ const capture = args.includes('--capture');
 const shots = args.includes('--shots') || capture;
 // --reuse-build: start on the last build of the apps (after a change to the map only, not to the app).
 let reuseBuild = args.includes('--reuse-build');
+// --boards <canvas>: each state is compared with its board, in the local copy of that canvas (phone, landscape,
+// desktop: `.boards/<canvas>/`, refreshed by scripts/boards-copy.mjs), or in a folder holding a canvas.json.
+const boardsCopy = option('--boards');
+const boardsDir =
+  boardsCopy && boardsCopy in CANVASES ? path.join(BOARDS_DIR, boardsCopy, 'project') : boardsCopy;
+const canvas = boardsDir ? loadCanvas(boardsDir) : null;
+// Which version of the canvas the comparison reads: printed before and after the run.
+const boardsVersion = (() => {
+  if (!boardsCopy) return null;
+  const copy = boardsCopy in CANVASES ? readCopy(boardsCopy) : null;
+  return copy
+    ? `${boardsCopy} version ${copy.version}, copied ${copy.taken.slice(0, 16).replace('T', ' ')}`
+    : boardsDir;
+})();
+if (boardsVersion) console.log(`Boards: ${boardsVersion}`);
+// --boards-advisory: with --boards, the differences are counted per state but do not fail the run (the git hook,
+// while the boards do not match the app yet).
+const boardsAdvisory = args.includes('--boards-advisory');
+// --board-shots <folder>: for each state that differs from its board, the app and the board side by side.
+const boardShots = option('--board-shots');
+// --pieces: each state's design-system marks are checked (lib/pieces.mjs): unmarked controls, unknown kinds, ids.
+const pieces = args.includes('--pieces');
+// --pieces-dump <file>: each state's marked pieces written to a JSON file (lib/pieces.mjs, readPieces), which
+// scripts/mark-boards.mjs reads to mark the boards with the same values and records.
+const piecesDump = option('--pieces-dump');
+const dumped = {};
+// --screens-dump <file>: each state's screen as the comparison reads it (lib/pieces.mjs, readScreen), which
+// scripts/align-boards.mjs reads to give the boards the app's data.
+const screensDump = option('--screens-dump');
+const screens = {};
+// Every component's height on every screen, app and boards: one component must measure the same everywhere.
+const componentSizes = canvas ? createComponentSizes() : null;
 
 const mapPath = path.join(repo, 'tests/journeys/maps', `${mapName}.mjs`);
 if (!fs.existsSync(mapPath)) {
@@ -157,7 +202,41 @@ if (explore) {
 }
 
 let selected = states;
-const only = option('--only');
+let only = option('--only');
+// --changed [ref]: the states a change can alter (lib/affected.mjs), against ref (HEAD by default: what is not committed
+// yet); with --staged, the files staged for the next commit.
+if (args.includes('--changed') || args.includes('--staged')) {
+  const next = option('--changed');
+  const ref = next && !next.startsWith('--') ? next : 'HEAD';
+  const staged = args.includes('--staged');
+  const changed = changedFiles(repo, ref, { staged });
+  // The keys a changed text file touches, from its diff.
+  const keysOf = (f) =>
+    keysOfDiff(
+      execFileSync('git', ['diff', ...(staged ? ['--cached'] : []), '-U0', ref, '--', f], {
+        cwd: repo,
+        encoding: 'utf8',
+      }),
+    );
+  const pick = statesToReplay({
+    app: map.app,
+    states: states.filter((s) => !s.of && !s.landscapeOf),
+    byId,
+    changed,
+    keysOf,
+    ...sourceGraph(repo, map.app),
+  });
+  console.log(
+    pick.everything
+      ? `Every state: shared style ${pick.why.join(', ')} changed.`
+      : `${pick.ids.length} state(s) reached by the UI files among ${changed.length} changed file(s)` +
+          (pick.unknown.length
+            ? `; ${pick.unknown.length} state(s) name no code: not replayed.`
+            : '.'),
+  );
+  if (!pick.ids.length) process.exit(0);
+  only = pick.ids.join(',');
+}
 if (only) {
   const wanted = only.split(',');
   // A state's other paths (`also`) come with it.
@@ -173,6 +252,12 @@ if (only) {
 
 // --portrait (phone): leaves out the states played sideways, while building the map.
 if (args.includes('--portrait')) selected = selected.filter((s) => !s.landscapeOf);
+// --dry: prints the states the run would play, and stops.
+if (args.includes('--dry')) {
+  for (const s of selected) console.log(s.id);
+  console.log(`${selected.length} state(s).`);
+  process.exit(0);
+}
 const playable = selected.filter((s) => s.runsOn === 'chrome');
 const elsewhere = selected.filter((s) => s.runsOn !== 'chrome');
 const byScenario = new Map();
@@ -189,12 +274,27 @@ const measure = !args.includes('--no-coverage') && (!only || args.includes('--co
 const controlCoverage = measure ? createControlCoverage() : null;
 let codeCoverage = null;
 const results = [];
+// Board differences a script cannot settle (drawings, a rendering a few pixels apart): pictured side by side.
+const reviewDir = path.join(repo, '.playwright-mcp/journeys/review', mapName);
+fs.rmSync(reviewDir, { recursive: true, force: true });
+const reviews = [];
+const KIND_WORDS = {
+  gap: '[écart]',
+  mark: '[marque manquante]',
+  data: '[données]',
+  review: '[à revoir]',
+};
 let browser;
 try {
   browser = await launchBrowser({ headed });
   for (const [scenarioName, list] of byScenario) {
     console.log(`\nScenario ${scenarioName} (${list.length} states)`);
-    const run = await startScenario(scenarioName, { phone, reuseBuild, log: () => {} });
+    const run = await startScenario(scenarioName, {
+      phone,
+      reuseBuild,
+      // Only why a kept build is built again: a run told to reuse it says why it takes longer.
+      log: (line) => line.startsWith('the kept build') && console.log(line),
+    });
     // Every scenario's server serves the same build: its scripts are counted as one.
     if (measure && !codeCoverage)
       codeCoverage = createCodeCoverage(['http://127.0.0.1:', 'http://localhost:']);
@@ -220,7 +320,16 @@ try {
           });
           const errors = [];
           page.on('pageerror', (e) => errors.push(String(e).split('\n')[0]));
+          // A component that throws while it draws is caught by the app (reportError writes it to the console) and
+          // leaves the screen half drawn, or not drawn at all: it fails the state.
+          const crashes = [];
+          page.on('console', (m) => {
+            if (m.type() === 'error' && m.text().includes('vue_component_error'))
+              crashes.push(m.text().split('\n')[0]);
+          });
           let failure = null;
+          let boardProblems = [];
+          let pieceProblems = [];
           const usedHere = [];
           try {
             if (map.ready) await checkExpect(page, map.ready, { timeout: 30_000 });
@@ -232,6 +341,7 @@ try {
                 });
               await checkExpect(page, step.expect);
             }
+            if (crashes.length) throw new Error(`a component failed to draw: ${crashes[0]}`);
             // The controls this state shows; the ones its steps used count only once the state is reached.
             if (controlCoverage) {
               // A sheet still sliding in is not "shown" yet: its controls are listed once nothing moves.
@@ -259,6 +369,67 @@ try {
                   pageId: state.page,
                   size: page.viewportSize(),
                 });
+            }
+            if (pieces) {
+              await settle(page);
+              pieceProblems = await checkPieces(page);
+            }
+            // Another path to a state (`also`) shows the same screen: its pieces are the state's own.
+            if (piecesDump && !state.of) {
+              await settle(page);
+              dumped[state.id] = { title: state.title, pieces: await readPieces(page) };
+            }
+            if (screensDump && !state.of) {
+              await settle(page);
+              screens[state.id] = { title: state.title, pieces: await readScreen(page) };
+            }
+            // The state against its board: the board its title names, less what the state declares it changes. Another
+            // path to a state (`also`) reaches the same state with other data (another setup, other filters): its
+            // expectations check that data; the board, drawn for the state's own path, is not compared.
+            if (canvas && !state.of) {
+              await settle(page);
+              const board = canvas.byTitle.get(state.title);
+              if (!board)
+                boardProblems = [
+                  { kind: 'gap', text: `aucune planche « ${state.title} » dans ${canvas.dir}` },
+                ];
+              else {
+                const shown = await readPage(page);
+                const opened = await openBoard(browser, canvas, board).catch((err) => err);
+                if (opened instanceof Error)
+                  boardProblems = [{ kind: 'gap', text: opened.message }];
+                else
+                  try {
+                    const drawn = await readPage(opened.page);
+                    boardProblems = compareScreens(shown, drawn, {
+                      height: board.h,
+                      detail: true,
+                    });
+                    // What a script cannot tell is pictured side by side, for a person or an agent to judge.
+                    // The same difference on several states (the tab bar) is pictured once, with its states listed.
+                    for (const d of boardProblems.filter((x) => x.kind === 'review')) {
+                      const seen = reviews.find((r) => r.text === d.text);
+                      if (seen) {
+                        if (!seen.states.includes(state.id)) seen.states.push(state.id);
+                        continue;
+                      }
+                      const picture = path.join(reviewDir, `${reviews.length + 1}.png`);
+                      await reviewPair(page, opened.page, d.a, d.b, picture).catch(() => {});
+                      reviews.push({
+                        states: [state.id],
+                        board: board.title,
+                        text: d.text,
+                        picture,
+                      });
+                    }
+                    componentSizes.add(state.id, 'app', shown);
+                    componentSizes.add(`« ${board.title} »`, 'planche', drawn);
+                    if (boardShots && boardProblems.some((d) => d.kind !== 'review'))
+                      await sideBySide(page, opened.page, path.join(boardShots, `${state.id}.png`));
+                  } finally {
+                    await opened.context.close();
+                  }
+              }
             }
             // A gesture caught half-way is let go before anything else is touched.
             if ((state.steps ?? []).at(-1)?.hold) await page.mouse.up();
@@ -294,10 +465,10 @@ try {
           }
           if (codeCoverage) codeCoverage.add(await page.coverage.stopJSCoverage().catch(() => []));
           await context.close();
-          return { failure, errors };
+          return { failure, errors, boardProblems, pieceProblems };
         };
         // A state that fails is tried once more on a fresh page: one that then passes is reported as unsteady.
-        let { failure: error, errors: pageErrors } = await attempt();
+        let { failure: error, errors: pageErrors, boardProblems, pieceProblems } = await attempt();
         let unsteady = false;
         if (error && !chain(state).some((c) => c.changesData)) {
           const second = await attempt();
@@ -306,13 +477,38 @@ try {
             unsteady = error;
             error = null;
             pageErrors = second.errors;
+            boardProblems = second.boardProblems;
+            pieceProblems = second.pieceProblems;
           }
         }
         const seconds = ((Date.now() - started) / 1000).toFixed(1);
-        results.push({ state, error, pageErrors, unsteady });
-        const mark = error ? '✗' : unsteady ? '~' : '✓';
+        results.push({ state, error, pageErrors, unsteady, boardProblems, pieceProblems });
+        const gaps = boardProblems.filter((d) => d.kind !== 'review');
+        const toReview = boardProblems.filter((d) => d.kind === 'review');
+        // Other data on the board (another object, another date) leaves the look in sync: listed, not a mismatch.
+        const look = gaps.filter((d) => d.kind !== 'data');
+        const mark = error ? '✗' : look.length || pieceProblems.length ? '≠' : unsteady ? '~' : '✓';
         const note = unsteady ? ` passed on the 2nd try; 1st: ${unsteady}` : '';
         console.log(`${mark} ${state.id} (${seconds} s)${note}${error ? `\n    ${error}` : ''}`);
+        if (gaps.length)
+          console.log(
+            boardsAdvisory
+              ? `    ≠ planche « ${state.title} » : ${gaps.length} différence(s)`
+              : `    ≠ planche « ${state.title} » :\n      ${gaps
+                  .map((d) =>
+                    [
+                      `${KIND_WORDS[d.kind]} ${d.text}`,
+                      ...(d.follows ?? []).map((f) => `  ↳ ${f.text}`),
+                    ].join('\n      '),
+                  )
+                  .join('\n      ')}`,
+          );
+        if (toReview.length)
+          console.log(
+            `    ? planche « ${state.title} » : ${toReview.length} à revoir côte à côte (${reviewDir})`,
+          );
+        if (pieceProblems.length)
+          console.log(`    ≠ marques :\n      ${pieceProblems.join('\n      ')}`);
         for (const e of pageErrors) console.log(`    page error: ${e}`);
         if (chain(state).some((c) => c.changesData)) await run.reset();
       }
@@ -364,4 +560,95 @@ if (elsewhere.length) {
   );
   for (const s of elsewhere) console.log(`  [${s.runsOn}] ${s.id}: ${s.title}: ${s.why}`);
 }
-if (failed.length) process.exitCode = 1;
+if (piecesDump) {
+  fs.mkdirSync(path.dirname(path.resolve(piecesDump)), { recursive: true });
+  fs.writeFileSync(piecesDump, JSON.stringify(dumped, null, 1));
+  console.log(`Pieces of ${Object.keys(dumped).length} states written to ${piecesDump}`);
+}
+if (screensDump) {
+  fs.mkdirSync(path.dirname(path.resolve(screensDump)), { recursive: true });
+  fs.writeFileSync(screensDump, JSON.stringify(screens, null, 1));
+  console.log(`Screens of ${Object.keys(screens).length} states written to ${screensDump}`);
+}
+// A state matches its board when no gap and no missing mark remain; what is to be reviewed side by side is apart, and
+// so is the data the board shows (another object, another date): its look is in sync.
+const offBoard = results.filter(
+  (r) => !r.error && r.boardProblems.some((d) => d.kind === 'gap' || d.kind === 'mark'),
+);
+const unmarked = results.filter((r) => !r.error && r.pieceProblems.length);
+if (pieces)
+  console.log(
+    `${results.length - failed.length - unmarked.length} / ${results.length - failed.length} states have every piece marked.`,
+  );
+const uneven = componentSizes ? componentSizes.report() : [];
+if (uneven.length)
+  console.log(
+    `\nComposants de hauteurs différentes selon l'écran (${uneven.length}) :\n  ${uneven.join('\n  ')}`,
+  );
+if (canvas) {
+  // Only a state's own path is compared with its board (another path brings other data).
+  const compared = results.filter((r) => !r.error && !r.state.of);
+  // The same difference on several states (a component drawn on every screen) is one difference.
+  const grouped = new Map();
+  // So is one size on several pieces of a kind (every row of a list 73 px high instead of 56): a rule of that component.
+  const SIZE =
+    /^(.*?)([\w-]+):[^ ]+(?: « [^»]* »)? : (\d+(?:\.\d+)?×\d+(?:\.\d+)? dans l'app, \S+ sur la planche)$/;
+  for (const r of compared)
+    for (const d of r.boardProblems) {
+      const size = d.text.match(SIZE);
+      const key = size ? `${d.kind}|${size[2]}|${size[3]}` : `${d.kind}|${d.text}`;
+      if (!grouped.has(key))
+        grouped.set(key, {
+          kind: d.kind,
+          text: d.text,
+          follows: (d.follows ?? []).map((f) => f.text),
+          states: [],
+          pieces: new Set(),
+        });
+      const g = grouped.get(key);
+      for (const f of d.follows ?? []) if (!g.follows.includes(f.text)) g.follows.push(f.text);
+      if (!g.states.includes(r.state.id)) g.states.push(r.state.id);
+      g.pieces.add(d.text.split(' : ')[0].split(' « ')[0]);
+      if (size && g.pieces.size > 1) g.text = `${size[2]} (${g.pieces.size} pièces) : ${size[3]}`;
+    }
+  const all = [...grouped.values()];
+  if (all.length) {
+    console.log(`\nDifférences, chacune une fois (${all.length}) :`);
+    for (const kind of ['gap', 'mark', 'data', 'review'])
+      for (const d of all.filter((x) => x.kind === kind))
+        console.log(
+          [
+            `  ${KIND_WORDS[kind]} ${d.text}  [${d.states.length} état(s) : ${d.states.slice(0, 4).join(', ')}${d.states.length > 4 ? ', …' : ''}]`,
+            ...d.follows.map((f) => `      ↳ ${f}`),
+          ].join('\n'),
+        );
+  }
+  const counted = (kind) => all.filter((x) => x.kind === kind).length;
+  console.log(
+    `${compared.length - offBoard.length} / ${compared.length} states match their board's look (${boardsVersion}); ` +
+      `differences, each once: ${counted('gap')} gaps, ${counted('mark')} missing marks, ` +
+      `${counted('data')} with other data on the board, ${counted('review')} to review side by side.`,
+  );
+  if (reviews.length) {
+    fs.mkdirSync(reviewDir, { recursive: true });
+    fs.writeFileSync(path.join(reviewDir, 'review.json'), JSON.stringify(reviews, null, 1));
+    const md = [
+      '# Side-by-side review',
+      '',
+      'For each picture (App on the left, Planche on the right): is it a real difference, or the same thing rendered slightly differently?',
+      '',
+      ...reviews.map(
+        (r) =>
+          `- [ ] « ${r.board} »${r.states.length > 1 ? ` (and ${r.states.length - 1} more states: ${r.states.slice(1).join(', ')})` : ''}: ${r.text} — [picture](${path.basename(r.picture)})`,
+      ),
+    ];
+    fs.writeFileSync(path.join(reviewDir, 'review.md'), md.join('\n') + '\n');
+    console.log(
+      `To review side by side: ${reviews.length} pictures, listed in ${path.join(reviewDir, 'review.md')}`,
+    );
+  }
+}
+if (canvas && boardsAdvisory && (offBoard.length || uneven.length))
+  console.log('Board differences are reported only (--boards-advisory): they do not fail the run.');
+const boardsFail = !boardsAdvisory && (offBoard.length || uneven.length);
+if (failed.length || unmarked.length || boardsFail) process.exitCode = 1;

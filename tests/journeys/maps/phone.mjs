@@ -1520,13 +1520,19 @@ export const states = [
           { click: { role: 'radio', name: 'Newton 200 + ASI 183' } },
           { settle: true },
         ],
-        expect: { role: 'button', name: /^Équipement : Newton 200/ },
+        expect: [
+          { role: 'button', name: /^Équipement : Newton 200/ },
+          { records: ['M42', 'SH2-264', 'SH2-245'] },
+        ],
         when: 'retour à un autre setup',
       },
       {
         from: 'targets.options',
         steps: [{ scrollTo: 'Appliquer' }, { click: 'Appliquer' }, { settle: true }],
-        expect: { hidden: { text: 'Paramètres de recherche' } },
+        expect: [
+          { hidden: { text: 'Paramètres de recherche' } },
+          { records: ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M82', 'M27', 'NGC884'] },
+        ],
         when: '« Appliquer » ferme les paramètres',
       },
     ],
@@ -1560,34 +1566,70 @@ export const states = [
     code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
     // The buttons that leave a level or a direction out show it by their colour only: what the app saved proves it.
     also: [
-      [['Intérêt 4 sur 5'], /"enabledRatings":\[(?:[0-35-9],?)*\]/, 'un intérêt laissé de côté'],
+      [
+        ['Intérêt 5 sur 5'],
+        /"enabledRatings":\[(?:[0-46-9],?)*\]/,
+        'un intérêt laissé de côté',
+        ['star:9640', 'star:43103', 'M110', 'M29', 'M38', 'M15', 'NGC559', 'NGC4656'],
+      ],
       [
         ['Difficulté 2 sur 5'],
         /"enabledDifficulties":\[(?:[013-9],?)*\]/,
         'une difficulté laissée de côté',
+        ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M82', 'M27', 'M64', 'M81', 'NGC7635'],
       ],
-      [['Nord'], /"horizonDirs":\[(?:"[SEW]",?)*\]/, 'le nord laissé de côté'],
-      [['Sud'], /"horizonDirs":\[(?:"[NEW]",?)*\]/, 'le sud laissé de côté'],
-      [['Est'], /"horizonDirs":\[(?:"[NSW]",?)*\]/, 'l’est laissé de côté'],
-      [['Ouest'], /"horizonDirs":\[(?:"[NSE]",?)*\]/, 'l’ouest laissé de côté'],
+      [
+        ['Nord'],
+        /"horizonDirs":\[(?:"[SEW]",?)*\]/,
+        'le nord laissé de côté',
+        ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M27', 'NGC4565', 'M64'],
+      ],
+      [
+        ['Sud'],
+        /"horizonDirs":\[(?:"[NEW]",?)*\]/,
+        'le sud laissé de côté',
+        ['M82', 'NGC884', 'M81', 'M97', 'NGC869', 'NGC7635', 'M101', 'IC1848'],
+      ],
+      [
+        ['Est'],
+        /"horizonDirs":\[(?:"[NSW]",?)*\]/,
+        'l’est laissé de côté',
+        ['star:95947', 'M27', 'NGC884', 'NGC891', 'NGC869', 'NGC7635', 'NGC6888', 'M57'],
+      ],
+      [
+        ['Ouest'],
+        /"horizonDirs":\[(?:"[NSE]",?)*\]/,
+        'l’ouest laissé de côté',
+        ['M106', 'M51', 'M63', 'NGC2239', 'M82', 'NGC4565', 'M64', 'M81'],
+      ],
       [
         ['Observatoire', 'Directions'],
         /"skyAreaMode":"directions"/,
         'retour au ciel par directions',
+        ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M82', 'M27', 'NGC884'],
       ],
       [
         ['Nord', 'Réinitialiser'],
         /^(?![\s\S]*"horizonDirs":\[(?:"[SEW]",?)*\])/,
         '« Réinitialiser » rend les quatre directions',
+        ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M82', 'M27', 'NGC884'],
       ],
-    ].map(([buttons, value, when]) => ({
+    ].map(([buttons, value, when, records]) => ({
       from: 'targets.options',
       // "Observatoire" and "Directions" are the choices of a segmented control (radios).
-      steps: buttons.flatMap((name) =>
-        ['Observatoire', 'Directions'].includes(name)
-          ? [{ click: { role: 'radio', name } }]
-          : [{ scrollTo: name }, { click: name }],
-      ),
+      // Then the list it gives, read once the sheet is applied, and the sheet opened again.
+      steps: [
+        ...buttons.flatMap((name) =>
+          ['Observatoire', 'Directions'].includes(name)
+            ? [{ click: { role: 'radio', name } }]
+            : [{ scrollTo: name }, { click: name }],
+        ),
+        { scrollTo: 'Appliquer' },
+        { click: 'Appliquer' },
+        { settle: true },
+        { check: { records } },
+        { click: 'Paramètres de recherche' },
+      ],
       expect: { stored: { key: 'targets-prefs-v3', value } },
       when,
     })),
@@ -1708,21 +1750,82 @@ export const states = [
     code: 'apps/mobile/src/pages/targets/SearchSettingsSheet.vue',
     // A choice closes the sheet; opened again, it has it ticked.
     also: [
-      'Intérêt photo',
-      'Score global',
-      'Altitude max.',
-      'Heure au plus haut',
-      'Luminosité',
-      'Taille',
-      'Remplissage du champ',
-      'Nom',
-      'Difficulté',
-    ].map((name) => ({
+      ['Intérêt photo', ['star:95947', 'M106', 'M51', 'M63', 'NGC2239', 'M82', 'M27', 'NGC884']],
+      [
+        'Score global',
+        [
+          'star:95947',
+          'M106',
+          'M51',
+          'M63',
+          'NGC2239',
+          'M82',
+          'M27',
+          'NGC884',
+          'NGC4565',
+          'M64',
+          'M81',
+          'NGC891',
+          'star:9640',
+          'star:43103',
+          'M110',
+        ],
+      ],
+      [
+        'Altitude max.',
+        ['LBN564', 'NGC147', 'LBN561', 'NGC2541', 'IC1535', 'NGC51', 'NGC185', 'NGC2686'],
+      ],
+      [
+        'Heure au plus haut',
+        ['star:95947', 'star:104214', 'star:91919', 'star:84345', 'M27', 'M29', 'M15', 'NGC6910'],
+      ],
+      [
+        'Luminosité',
+        [
+          'star:24436',
+          'star:49669',
+          'star:36850',
+          'star:11767',
+          'star:50583',
+          'star:9640',
+          'star:65378',
+          'star:72105',
+        ],
+      ],
+      ['Taille', ['LBN331', 'LBN377', 'LBN227', 'LBN453', 'LBN429', 'LBN587', 'LBN400', 'LBN272']],
+      [
+        'Remplissage du champ',
+        [
+          'star:95947',
+          'star:9640',
+          'star:43103',
+          'star:72105',
+          'star:49669',
+          'star:63125',
+          'star:65477',
+          'star:104214',
+        ],
+      ],
+      [
+        'Nom',
+        ['star:91919', 'Abell7', 'Abell24', 'Abell28', 'Abell30', 'Abell31', 'Abell77', 'Abell78'],
+      ],
+      [
+        'Difficulté',
+        ['NGC7023', 'vdB31', 'vdB141', 'vdB126', 'NGC1333', 'vdB152', 'NGC7129', 'NGC1788'],
+      ],
+    ].map(([name, records]) => ({
       from: 'targets.sort',
       steps: [
         { scrollTo: { role: 'radio', name } },
         { click: { role: 'radio', name } },
         { settle: true },
+        // The list it gives, once the search settings are applied; then the sort opened again.
+        { scrollTo: 'Appliquer' },
+        { click: 'Appliquer' },
+        { settle: true },
+        { check: { records } },
+        { click: 'Paramètres de recherche' },
         { click: { text: 'Trier par' } },
       ],
       expect: { role: 'radio', name, checked: true },
@@ -1752,13 +1855,15 @@ export const states = [
     title: "Cibles, détail d'une cible",
     page: 'cibles',
     from: 'targets',
-    steps: [{ click: { text: 'Albireo' } }],
+    // A deep-sky object, with every fact of the board (a star has no size, field or difficulty).
+    steps: [{ click: { text: 'Galaxie du Tourbillon' } }],
     expect: { url: /^\/targets\/[^/]+$/ },
     code: 'apps/mobile/src/pages/TargetDetailPage.vue',
     also: [
       {
         from: 'targets.outside',
         steps: [{ click: { text: "Galaxie d'Andromède" } }],
+        expect: [{ url: /^\/targets\/[^/]+$/ }, { text: "Galaxie d'Andromède" }],
         when: 'une cible hors de vos critères',
       },
     ],

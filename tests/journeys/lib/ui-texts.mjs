@@ -20,3 +20,29 @@ const strings = (o) =>
 export const UI_TEXTS = [
   ...new Set([...strings(fr), ...strings(mobileFr)].map(normalizeText)),
 ].filter((s) => s.length > 0);
+
+/** The words of the app's own texts, in lower case (markup and {placeholders} left out). */
+const UI_WORDS = new Set(
+  [...strings(fr), ...strings(mobileFr)].flatMap((t) =>
+    t
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/\{[^}]*\}/g, ' ')
+      .toLowerCase()
+      .split(/[^\p{L}]+/u)
+      .filter(Boolean),
+  ),
+);
+
+/** The words and numbers of a text, in lower case: what tells two texts apart. */
+export const wordsOf = (s) =>
+  String(s ?? '')
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}.:°]+/u)
+    .map((w) => w.replace(/^[.:]+|[.:]+$/g, ''))
+    .filter((w) => /[\p{L}\p{N}]/u.test(w));
+
+/**
+ * Whether a word is data rather than the interface's: a number (a magnitude, a time, a day) or a word no text of the
+ * app uses (a month, an object's or a place's name).
+ */
+export const isDataWord = (w) => /\p{N}/u.test(w) || !UI_WORDS.has(w.toLowerCase());

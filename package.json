@@ -29,6 +29,7 @@
     "check:alignment": "node .claude/skills/check-alignment/scripts/run.mjs mobile",
     "journeys:serve": "node --import tsx tests/journeys/serve.mjs",
     "journeys": "node --import tsx tests/journeys/play.mjs",
+    "prepare": "node scripts/install-git-hooks.mjs",
     "journeys:report": "node --import tsx tests/journeys/report.mjs",
     "mobile:icons": "node apps/mobile/scripts/make-icons.mjs",
     "download-catalog": "bash scripts/download-catalog.sh",

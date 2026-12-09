@@ -8,9 +8,12 @@
 //   - the limit of API calls a minute: emptied every second (a run opens hundreds of pages);
 //   - the local solvers: a program named journeys-fake-astap or journeys-fake-solve-field is not started; it answers
 //     its version, and a solve writes the WCS file JOURNEY_FAKE_WCS next to the picture, as the real ones do;
+//   - the random ids (crypto.randomUUID, which the uuid package also calls): counted from 1, so a seed gives its records
+//     the same ids on every run, and a board can name a row by its record;
 //   - with JOURNEY_TIMER_SCALE (0.01): the server's waits of a second or more are that much shorter, so that what
 //     takes minutes (following an astrometry.net solve until it gives up) takes seconds.
 import childProcess from 'node:child_process';
+import nodeCrypto from 'node:crypto';
 import dgram from 'node:dgram';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -67,6 +70,15 @@ export function sandboxExecFile(real, wcs) {
         })
       : real[util.promisify.custom](cmd, args, opts);
   return execFile;
+}
+
+/** A function giving ids in the shape of a random UUID (version 4), counted from 1: 00000000-0000-4000-8000-000000000001. */
+export function countedUuid() {
+  let n = 0;
+  return () => {
+    n += 1;
+    return `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+  };
 }
 
 const RealDate = Date;
@@ -178,6 +190,10 @@ if (process.env.JOURNEY_SANDBOX === '1') {
   }
   // The server imports `execFile` by name: the module's own export is replaced, then synced to its named export.
   childProcess.execFile = sandboxExecFile(childProcess.execFile, process.env.JOURNEY_FAKE_WCS);
+  // One counter for both: the global crypto (the uuid package) and node:crypto's named export (the server's own).
+  const uuid = countedUuid();
+  globalThis.crypto.randomUUID = uuid;
+  nodeCrypto.randomUUID = uuid;
   syncBuiltinESMExports();
   // No limit of calls a minute: a run opens hundreds of fresh pages from one address. The server's own limiter is
   // emptied each second (the module the server has loaded: imported once it runs, the same instance).

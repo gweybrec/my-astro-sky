@@ -1,4 +1,4 @@
-/* global document -- used inside the page, by addInitScript */
+/* global document, MutationObserver -- used inside the page, by addInitScript */
 // Opens a started scenario in the installed Chrome (playwright-core: nothing is downloaded): the page's clock starts at
 // the scenario's date, its storage holds the scenario's entries, and any request it makes outside the scenario's own
 // server is refused and noted.
@@ -72,15 +72,37 @@ export async function openPage(
   });
   // The list of controls on screen, for the coverage of controls (lib/coverage.mjs).
   await context.addInitScript(controlsScript(UI_TEXTS));
+  // The same random numbers on every run (a list shown "au hasard" draws the same objects): a state is one screen.
+  await context.addInitScript(() => {
+    let seed = 0x2f6b1a3d;
+    Math.random = () => {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  });
   const entries = { ...run.storage, ...storage };
   await context.addInitScript(
     ({ entries: e, phone: p }) => {
-      if (sessionStorage.getItem('__journeys_storage_set')) return;
-      sessionStorage.setItem('__journeys_storage_set', '1');
-      for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v);
+      // The storage once per page: the app's own changes are kept when it loads again.
+      if (!sessionStorage.getItem('__journeys_storage_set')) {
+        sessionStorage.setItem('__journeys_storage_set', '1');
+        for (const [k, v] of Object.entries(e)) localStorage.setItem(k, v);
+      }
+      // The phone's system bars, as the boards draw them, on the page's <html> (not there yet when this runs).
       if (p) {
-        document.documentElement.style.setProperty('--safe-top', '24px');
-        document.documentElement.style.setProperty('--safe-bottom', '24px');
+        const apply = () => {
+          document.documentElement.style.setProperty('--safe-top', '24px');
+          document.documentElement.style.setProperty('--safe-bottom', '24px');
+        };
+        if (document.documentElement) apply();
+        else
+          new MutationObserver((_, observer) => {
+            if (!document.documentElement) return;
+            apply();
+            observer.disconnect();
+          }).observe(document, { childList: true });
       }
     },
     { entries, phone },

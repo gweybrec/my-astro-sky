@@ -1,0 +1,658 @@
+// Gives the mockup boards the data of the journeys' test scenarios: each board takes, from the app's screen of the
+// state that names it, the records it shows (which objects, regions, plans), its texts (names, figures, counts), and
+// which choices are on, piece by piece through the marks (scripts/mark-boards.mjs). The board's design is kept: only
+// its data changes. Rows, facts, chips and the like the app shows more or fewer of are copied from the board's own
+// or taken away. Reads the local copy of a canvas (`.boards/<canvas>/`) and writes the changed boards to another
+// folder, to be shown to the user and published once approved; the copy itself is never changed.
+//
+//   node --import tsx scripts/align-boards.mjs <canvas> --screens <file> --out <folder> [--only <state id prefix>]
+//     [--from <folder>]   boards to start from in place of the copy's (marked again by scripts/mark-boards.mjs)
+//
+// `--screens`: the app's screens (`npm run journeys -- phone --screens-dump <file>`, tests/journeys/lib/pieces.mjs
+// readScreen). What it cannot carry over (a text with more parts than the board has places for, a piece the board
+// does not have) is listed, never guessed.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Window } from 'happy-dom';
+import { PIECE_KINDS, pieceIdOf } from '../packages/core/src/piece-kinds.ts';
+import { BOARDS_DIR, CANVASES } from './boards-copy.mjs';
+import { frenchTexts } from './mark-boards.mjs';
+
+// The app's French interface texts (its translations), read once.
+let interfaceTexts;
+const isInterface = (text) => (interfaceTexts ??= frenchTexts().exact).has(text);
+
+/** Kinds whose pieces are data: as many as the app shows, each with the app's record or value. */
+const DATA_KINDS = new Set([
+  'row',
+  'choice-row',
+  'check-row',
+  'chip',
+  'photo-tile',
+  'fact',
+  'badge',
+  'rating',
+  'topbar-title',
+]);
+
+/** Buttons inside a data piece: they follow the app's piece, one by one (a delete button on the user's own gear). */
+const INSIDE_BUTTONS = new Set(['icon-button', 'button']);
+
+/** The kinds of rows: one named by a translation is part of the interface, never data. */
+const ROWS = new Set(['row', 'choice-row', 'check-row']);
+
+/** Data kinds there is one of where they are (a page's title): given the app's data, never added or taken away. */
+const ONE_OF = new Set(['topbar-title']);
+
+/** Kinds a board draws by their value (a warning badge in orange, a mosaic badge in purple). */
+const VALUE_DRAWN = new Set(['badge']);
+
+const PIECE = '[data-piece]';
+const step = (el) => `${el.getAttribute('data-piece')}:${pieceIdOf(el, PIECE_KINDS) || '?'}`;
+const parentPath = (p) => p.path.split(' / ').slice(0, -1).join(' / ');
+const ownStep = (p) => p.path.split(' / ').at(-1);
+
+/** The piece around an element, or null. */
+const holderOf = (el) => {
+  let at = el.parentElement?.closest(PIECE) ?? null;
+  // The map is drawn under what floats over it (a sheet): it holds no piece (tests/journeys/lib/pieces.mjs).
+  while (at?.getAttribute('data-piece') === 'map') at = at.parentElement?.closest(PIECE) ?? null;
+  return at;
+};
+
+/** A board element's own text nodes, in order: not inside a piece it holds, not hidden from the screen. */
+function ownLeaves(el) {
+  const out = [];
+  const walk = (node) => {
+    for (const child of node.childNodes) {
+      if (child.nodeType === 3) {
+        if (child.textContent.trim()) out.push(child);
+      } else if (child.nodeType === 1) {
+        if (child.hasAttribute('data-piece')) continue;
+        if (child.getAttribute('aria-hidden') === 'true') continue;
+        if (['STYLE', 'SCRIPT'].includes(child.tagName)) continue;
+        walk(child);
+      }
+    }
+  };
+  walk(el);
+  return out;
+}
+
+/** The elements of a piece that are its own (not inside a piece it holds), itself first. */
+const ownElements = (el) => [
+  el,
+  ...[...el.querySelectorAll('*')].filter((e) => e.closest(PIECE) === el),
+];
+
+const ON_ATTRS = ['aria-pressed', 'aria-checked', 'aria-selected'];
+const isOn = (el) =>
+  ownElements(el).some(
+    (e) =>
+      ON_ATTRS.some((a) => e.getAttribute(a) === 'true') ||
+      (e.matches('input[type=checkbox], input[type=radio]') && e.hasAttribute('checked')),
+  );
+
+// How a text looks, as the journeys read it (tests/journeys/lib/pieces.mjs): the design system's classes on the
+// elements between it and its piece.
+const LOOKS = ['m-mono', 'mob-status--success', 'mob-status--warn', 'mob-status--danger'];
+const lookOf = (piece, el) => {
+  const found = new Set();
+  for (let e = el; e && e !== piece; e = e.parentElement)
+    for (const c of LOOKS) if (e.classList.contains(c)) found.add(c);
+  return [...found].sort().join(' ');
+};
+
+// Greyed out, read as the journeys read it (tests/journeys/lib/pieces.mjs).
+const isOff = (el) =>
+  ownElements(el).some(
+    (e) =>
+      (e.hasAttribute('disabled') && e.getAttribute('disabled') !== 'false') ||
+      e.getAttribute('aria-disabled') === 'true',
+  );
+
+/**
+ * Aligns one board with the app's screen of its state. `app`: the pieces of that screen (readScreen). Returns the new
+ * source, the changes in words and what could not be carried over.
+ */
+export function alignBoard(source, app) {
+  const window = new Window();
+  const doc = new window.DOMParser().parseFromString(source, 'text/html');
+  const changes = [];
+  const problems = [];
+  const shown = (el) => !el.closest('[aria-hidden="true"]');
+  const boardKids = (holder) =>
+    [...doc.querySelectorAll(PIECE)].filter((el) => shown(el) && holderOf(el) === holder);
+  // The app pieces a piece holds (null: the screen's own), in order. The screen lists its pieces in the page's order,
+  // each followed by the pieces inside it: unnamed rows share a path, so a row's own are the ones right after it.
+  const pieces = app.filter((p) => p.kind !== 'screen');
+  const depth = (p) => p.path.split(' / ').length;
+  const appKids = (holder) => {
+    if (!holder) return pieces.filter((p) => depth(p) === 1);
+    const kids = [];
+    for (let i = pieces.indexOf(holder) + 1; i < pieces.length; i++) {
+      const p = pieces[i];
+      if (depth(p) <= depth(holder)) break;
+      if (depth(p) === depth(holder) + 1 && parentPath(p) === holder.path) kids.push(p);
+    }
+    return kids;
+  };
+
+  // A text the board shows in an attribute too (an aria-label "Équipement : Équipement 1") follows its leaf.
+  const replaceInAttributes = (el, from, to) => {
+    if (!from || from === to) return;
+    for (const e of ownElements(el))
+      for (const attr of ['aria-label', 'title', 'placeholder', 'alt'])
+        if (e.getAttribute(attr)?.includes(from))
+          e.setAttribute(attr, e.getAttribute(attr).split(from).join(to));
+  };
+
+  const setPiece = (b, a) => {
+    const where = step(b);
+    for (const [attr, v] of [
+      ['data-record', a.record],
+      ['data-value', a.value],
+    ])
+      if ((b.getAttribute(attr) ?? null) !== (v ?? null) && (v !== null || b.hasAttribute(attr))) {
+        if (v === null) b.removeAttribute(attr);
+        else b.setAttribute(attr, v);
+      }
+    // A piece named by its text's key takes the app's key (a fact paired with another of the app's).
+    if (pieceIdOf(b, PIECE_KINDS) !== a.id && PIECE_KINDS[a.kind]?.id.includes('key')) {
+      const key =
+        a.value !== null && a.id.endsWith(`=${a.value}`)
+          ? a.id.slice(0, -(a.value.length + 1))
+          : a.id;
+      if (key && key !== a.record && key !== a.value && key !== a.kind)
+        b.setAttribute('data-key', key);
+    }
+    // Texts: the board's own leaves take the app's, in order; leaves the app does not have go, extra ones are copied
+    // from the board's last. A chart's texts follow its drawing (an hour at its place on the axis): it stays as it is.
+    // So does a piece drawn another way (the board's stars a rating where the app writes them): only the texts both
+    // have in the same place change.
+    if (a.kind === 'chart') return true;
+    const kindsInside = (list) => [...new Set(list)].sort().join(',');
+    const sameInside =
+      kindsInside(boardKids(b).map((k) => k.getAttribute('data-piece'))) ===
+      kindsInside(appKids(a).map((k) => k.kind));
+    const leaves = ownLeaves(b);
+    const appLeaves = a.leaves ?? [];
+    // Only a data piece loses or gains texts; an interface piece (a sheet holding a calendar the app draws out of
+    // reach) keeps those the app does not give.
+    const keepOwn = !sameInside || !DATA_KINDS.has(a.kind);
+    const want = keepOwn
+      ? leaves.map((n, k) => (k < appLeaves.length ? appLeaves[k] : n.textContent.trim()))
+      : appLeaves;
+    if (keepOwn && appLeaves.length !== leaves.length)
+      problems.push(`${where} : dessiné autrement que dans l'app, textes laissés tels quels`);
+    const before = leaves.map((n) => n.textContent.trim());
+    for (let i = 0; i < Math.min(leaves.length, want.length); i++) {
+      const old = leaves[i].textContent;
+      const lead = old.match(/^\s*/)[0];
+      const trail = old.match(/\s*$/)[0];
+      if (old.trim() !== want[i]) {
+        leaves[i].textContent = `${lead}${want[i]}${trail}`;
+        replaceInAttributes(b, old.trim(), want[i]);
+      }
+    }
+    for (const n of leaves.slice(want.length)) {
+      const parent = n.parentElement;
+      if (parent !== b && parent.textContent.trim() === n.textContent.trim()) parent.remove();
+      else n.remove();
+    }
+    if (want.length > leaves.length) {
+      const last = leaves.at(-1);
+      const model = last && last.parentElement !== b ? last.parentElement : null;
+      if (!model)
+        problems.push(
+          `${where} : ${want.length - leaves.length} texte(s) de l'app sans place sur la planche`,
+        );
+      else
+        for (const text of want.slice(leaves.length).reverse()) {
+          const copy = model.cloneNode(true);
+          copy.textContent = text;
+          model.after(copy);
+        }
+    }
+    const after = ownLeaves(b).map((n) => n.textContent.trim());
+    if (before.join('|') !== after.join('|'))
+      changes.push(`${where} : « ${before.join(' ')} » → « ${after.join(' ')} »`);
+    // Each text takes the app's look (a time in the monospace face, "Pas encore de fenêtre" not; a warning in its
+    // colour), on the element that holds that text alone; anything else is left as drawn and reported.
+    if (a.looks && !keepOwn) {
+      const now = ownLeaves(b);
+      now.forEach((n, i) => {
+        const look = a.looks[i];
+        if (look === undefined || lookOf(b, n.parentElement) === look) return;
+        const holder = n.parentElement;
+        const alone = holder !== b && holder.textContent.trim() === n.textContent.trim();
+        const outer = [];
+        for (let e = holder.parentElement; e && e !== b; e = e.parentElement)
+          if (LOOKS.some((c) => e.classList.contains(c))) outer.push(e);
+        if (!alone || outer.length) {
+          problems.push(`${where} : aspect de « ${n.textContent.trim()} » laissé tel quel`);
+          return;
+        }
+        const had = lookOf(b, holder);
+        for (const c of LOOKS) holder.classList.remove(c);
+        for (const c of look.split(' ').filter(Boolean)) holder.classList.add(c);
+        changes.push(
+          `${where} : aspect de « ${n.textContent.trim()} » : ${had || 'simple'} → ${look || 'simple'}`,
+        );
+      });
+    }
+    // What is typed in its field (a search for "Andromède"): the board's field shows it.
+    const fields = ownElements(b).filter(
+      (e) =>
+        e.matches('input, textarea') &&
+        !['checkbox', 'radio', 'range', 'hidden'].includes(e.getAttribute('type')),
+    );
+    (a.typed ?? []).forEach((v, i) => {
+      const f = fields[i];
+      if (!f || (f.getAttribute('value') ?? '') === v) return;
+      if (v) f.setAttribute('value', v);
+      else f.removeAttribute('value');
+      changes.push(`${where} : champ « ${v} »`);
+    });
+    // On or off: the attribute the board uses for it.
+    if (a.on !== isOn(b)) {
+      const holders = ownElements(b).filter(
+        (e) =>
+          ON_ATTRS.some((x) => e.hasAttribute(x)) ||
+          e.matches('input[type=checkbox], input[type=radio]'),
+      );
+      if (!holders.length)
+        problems.push(
+          `${where} : ${a.on ? 'actif' : 'inactif'} dans l'app, la planche n'a pas d'état`,
+        );
+      for (const e of holders) {
+        for (const x of ON_ATTRS) if (e.hasAttribute(x)) e.setAttribute(x, String(a.on));
+        if (e.matches('input')) {
+          if (a.on) e.setAttribute('checked', '');
+          else e.removeAttribute('checked');
+        }
+      }
+      if (holders.length) changes.push(`${where} : ${a.on ? 'activé' : 'désactivé'}`);
+    }
+    // Greyed out or available (a save button on an empty form): `disabled` on a control, else `aria-disabled`. Not for
+    // rows: the app's greyed rows do not say so (Ionic drops `aria-disabled` on an item that is not clickable).
+    if (typeof a.off === 'boolean' && a.off !== isOff(b) && !ROWS.has(a.kind)) {
+      const controls = ownElements(b).filter((e) => e.matches('button, input, select, textarea'));
+      for (const e of controls.length ? controls : [b]) {
+        e.removeAttribute('aria-disabled');
+        if (!a.off) e.removeAttribute('disabled');
+        else if (controls.length) e.setAttribute('disabled', '');
+        else e.setAttribute('aria-disabled', 'true');
+      }
+      changes.push(`${where} : ${a.off ? 'grisé' : 'disponible'}`);
+    }
+    return sameInside;
+  };
+
+  // A row of the interface ("Ajouter un télescope", "Trier par"): its text is one of the app's own, word for word. It
+  // never stands for a row of data, nor the reverse; a row whose text a pattern makes ("Nuit du 2026-10-03") is data.
+  // (A fact or a title named by its key does take another's data.)
+  const boardInterfaceRow = (x) =>
+    ROWS.has(x.getAttribute('data-piece')) &&
+    !x.hasAttribute('data-record') &&
+    !x.hasAttribute('data-value') &&
+    isInterface(ownLeaves(x)[0]?.textContent.trim() ?? '');
+  const appInterfaceRow = (x) =>
+    ROWS.has(x.kind) && x.record === null && x.value === null && isInterface(x.leaves?.[0] ?? '');
+
+  // redrawn: the holder is drawn another way than in the app (stars where the app writes a figure); its pieces still
+  // take the app's data, but none comes or goes.
+  const align = (holder, appHolder, redrawn = false) => {
+    const bs = boardKids(holder);
+    // A list the app shows scrolled (a picker opened on the chosen row): the board draws what is in sight, so the
+    // data pieces scrolled out above it are left out.
+    const as = appKids(appHolder).filter((p, i, list) => {
+      if (!p.out || !DATA_KINDS.has(p.kind)) return true;
+      return (
+        !list.slice(i + 1).some((q) => q.kind === p.kind && !q.out) ||
+        list.slice(0, i).some((q) => q.kind === p.kind && !q.out)
+      );
+    });
+    const pairs = [];
+    const freeB = new Set(bs);
+    const freeA = new Set(as);
+    for (const a of as) {
+      const b = bs.find((x) => freeB.has(x) && step(x) === ownStep(a));
+      if (b) {
+        pairs.push([b, a]);
+        freeB.delete(b);
+        freeA.delete(a);
+      }
+    }
+    // A board piece that can stand for an app piece: any, but a badge only one of its value (or, unmarked, of its
+    // text): a warning badge is not a mosaic one.
+    const fits = (b, x) => {
+      const kind = b.getAttribute('data-piece');
+      if (!VALUE_DRAWN.has(kind)) return true;
+      return b.hasAttribute('data-value')
+        ? b.getAttribute('data-value') === x.value
+        : b.textContent.trim() === x.leaves.join(' ');
+    };
+    // A piece the board names by nothing (a sheet titled with an object's name), alone of its kind on both sides:
+    // the same piece.
+    const kindsLeft = new Set([...freeB].map((x) => x.getAttribute('data-piece')));
+    for (const kind of kindsLeft) {
+      const lb = [...freeB].filter((x) => x.getAttribute('data-piece') === kind);
+      const la = [...freeA].filter((x) => x.kind === kind);
+      if (
+        lb.length === 1 &&
+        la.length === 1 &&
+        !pieceIdOf(lb[0], PIECE_KINDS) &&
+        fits(lb[0], la[0])
+      ) {
+        pairs.push([lb[0], la[0]]);
+        freeB.delete(lb[0]);
+        freeA.delete(la[0]);
+      }
+    }
+    // The heading each piece is under (the last section header before it), '' above the first.
+    const sectionsOf = (list, stepOf) => {
+      const at = new Map();
+      let key = '';
+      for (const x of list) {
+        const st = stepOf(x);
+        if (st.startsWith('section-header:')) key = st;
+        at.set(x, key);
+      }
+      return at;
+    };
+    const bSection = sectionsOf(bs, step);
+    const aSection = sectionsOf(as, ownStep);
+    // The board piece a new one is copied from: of the same kind, under the same heading if there is one, of the same
+    // value (a warning badge is not drawn like a mosaic badge); none when the board has no piece of that value.
+    const modelFor = (kind, key, a) => {
+      const all = bs.filter(
+        (x) => x.isConnected && x.getAttribute('data-piece') === kind && !boardInterfaceRow(x),
+      );
+      const here = all.filter((x) => bSection.get(x) === key);
+      const pool = here.length ? here : all;
+      // Only a badge is drawn by its value; another piece's value is its own (a setup's id), no model has it.
+      if (a.value === null || !VALUE_DRAWN.has(kind)) return pool.at(-1);
+      const same = (list) => list.filter((x) => x.getAttribute('data-value') === a.value).at(-1);
+      return same(pool) ?? same(all) ?? null;
+    };
+    // Data pieces of another record or value: paired in order, kind by kind.
+    for (const kind of DATA_KINDS) {
+      // Rows of the interface stay out of the pairing of data (boardInterfaceRow).
+      const lb = bs.filter(
+        (x) => freeB.has(x) && x.getAttribute('data-piece') === kind && !boardInterfaceRow(x),
+      );
+      const la = as.filter((x) => freeA.has(x) && x.kind === kind && !appInterfaceRow(x));
+      // Drawn another way on the board (other pieces inside: a line of magnitude where the app has facts): a design
+      // question, not data. The board's pieces of that kind stay as they are.
+      // Buttons aside: one that some rows have and others not (a delete button on the user's own gear) follows each
+      // row's app piece (followInside).
+      const inner = (list, kidsOf) =>
+        [...new Set(list.flatMap(kidsOf).filter((k) => !INSIDE_BUTTONS.has(k)))].sort().join(',');
+      const boardInner = inner(
+        bs.filter((x) => x.getAttribute('data-piece') === kind),
+        (x) => boardKids(x).map((k) => k.getAttribute('data-piece')),
+      );
+      const appInner = inner(
+        as.filter((x) => x.kind === kind),
+        (x) => appKids(x).map((k) => k.kind),
+      );
+      if (lb.length && la.length && boardInner !== appInner) {
+        problems.push(
+          `${kind} : dessinés autrement que dans l'app (planche : ${boardInner || 'rien'} ; app : ${appInner || 'rien'}), laissés tels quels`,
+        );
+        for (const x of lb) freeB.delete(x);
+        for (const x of la) freeA.delete(x);
+        continue;
+      }
+      // More on the board: they go. More in the app: copies of a board piece of that kind.
+      // Only data comes and goes: a piece with a record or a value, one inside such a piece (a fact of an
+      // object's row), or one the board names by nothing but its data (a region of made-up name). A row of the
+      // interface ("Trier par") the app does not show here stays, and is listed.
+      const isData = (x) =>
+        !pieceIdOf(x, PIECE_KINDS) ||
+        x.hasAttribute('data-record') ||
+        x.hasAttribute('data-value') ||
+        !!x.parentElement?.closest('[data-record], [data-value]');
+      // A list cut by headings ("Hors de vos critères"): pieces are paired, removed and added within their heading.
+      const keys = [
+        ...new Set([...lb.map((x) => bSection.get(x)), ...la.map((x) => aSection.get(x))]),
+      ];
+      for (const key of keys) {
+        const sb = lb.filter((x) => bSection.get(x) === key);
+        const sa = la.filter((x) => aSection.get(x) === key);
+        // In order; a badge only with one of its value (or, unmarked, of its text).
+        const usedB = new Set();
+        const usedA = new Set();
+        for (const x of sa) {
+          const b = sb.find((y) => !usedB.has(y) && fits(y, x));
+          if (!b) continue;
+          usedB.add(b);
+          usedA.add(x);
+          pairs.push([b, x]);
+          freeB.delete(b);
+          freeA.delete(x);
+        }
+        const restB = sb.filter((y) => !usedB.has(y));
+        const restA = sa.filter((x) => !usedA.has(x));
+        for (const b of restB) {
+          if (redrawn || !isData(b) || ONE_OF.has(kind)) continue;
+          changes.push(`${step(b)} : retiré`);
+          b.remove();
+          freeB.delete(b);
+        }
+        for (const a of restA) {
+          freeA.delete(a);
+          // What the app has out of sight (further down its list) is not drawn on the board.
+          if (redrawn || a.out || ONE_OF.has(kind)) continue;
+          const model = modelFor(kind, key, a);
+          if (!model) {
+            problems.push(
+              `${a.path} : dans l'app, aucune pièce « ${kind} »${a.value === null ? '' : ` de valeur ${a.value}`} à copier sur la planche`,
+            );
+            continue;
+          }
+          const copy = model.cloneNode(true);
+          // After the last of its kind under its heading, else just under the heading; in the app's order (below).
+          const last = bs
+            .filter(
+              (x) =>
+                x.isConnected && x.getAttribute('data-piece') === kind && bSection.get(x) === key,
+            )
+            .at(-1);
+          const heading = bs.find((x) => step(x) === key);
+          if (last) last.after(copy);
+          else if (heading) heading.after(copy);
+          else model.parentElement.append(copy);
+          bs.push(copy);
+          bSection.set(copy, key);
+          pairs.push([copy, a]);
+          changes.push(`${a.path} : ajouté (copie de ${step(model)})`);
+        }
+      }
+      // A board that draws its list pinned to the bottom (scrolled to its end) while the app shows its top: unpinned.
+      if (as.some((x) => x.kind === kind) && !as.find((x) => x.kind === kind).out)
+        for (const x of bs)
+          if (x.isConnected && x.getAttribute('data-piece') === kind) {
+            const pin = x.closest('.dso-end');
+            if (pin) {
+              pin.classList.remove('dso-end');
+              changes.push(`liste de ${kind} montrée depuis son début`);
+            }
+          }
+    }
+    for (const b of freeB) problems.push(`${step(b)} : sur la planche, pas dans l'app`);
+    for (const a of freeA) if (!a.out) problems.push(`${a.path} : dans l'app, pas sur la planche`);
+    // The data pieces of one parent element follow the app's order.
+    const byParent = new Map();
+    for (const [b, a] of pairs) {
+      if (!DATA_KINDS.has(a.kind)) continue;
+      if (!byParent.has(b.parentElement)) byParent.set(b.parentElement, []);
+      byParent.get(b.parentElement).push([b, as.indexOf(a)]);
+    }
+    for (const [parent, list] of byParent) {
+      const slots = list
+        .map(([b]) => b)
+        .sort((x, y) => (x.compareDocumentPosition(y) & 4 ? -1 : 1));
+      const anchors = slots.map((s) => {
+        const mark = doc.createComment('slot');
+        parent.insertBefore(mark, s);
+        return mark;
+      });
+      const ordered = [...list].sort((x, y) => x[1] - y[1]).map(([b]) => b);
+      ordered.forEach((b, i) => anchors[i].replaceWith(b));
+    }
+    for (const [b, a] of pairs) {
+      if (DATA_KINDS.has(a.kind)) followInside(b, a);
+      align(b, a, !setPiece(b, a));
+    }
+  };
+
+  // The interface pieces inside a data piece follow its app piece: a row of the app with no delete button loses the
+  // board's, one with a button the board's row lacks gets a copy of that button from another row of the board.
+  // Every interface piece inside a data piece, as the board draws it before anything changes: where it sits (its
+  // parent and next sibling, by tag and class) and a copy, so a row can take the button another row has lost.
+  const like = (e, f) => !!e && !!f && e.tagName === f.tagName && e.className === f.className;
+  const insideModels = [...doc.querySelectorAll(PIECE)]
+    .filter(
+      (m) =>
+        shown(m) &&
+        !DATA_KINDS.has(m.getAttribute('data-piece')) &&
+        DATA_KINDS.has(holderOf(m)?.getAttribute('data-piece')),
+    )
+    .map((m) => ({
+      step: step(m),
+      holderKind: holderOf(m).getAttribute('data-piece'),
+      parent: m.parentElement === holderOf(m) ? null : m.parentElement.cloneNode(false),
+      next: m.nextElementSibling?.cloneNode(false) ?? null,
+      copy: m.cloneNode(true),
+    }));
+  const followInside = (b, a) => {
+    // Buttons only; one the app has out of sight (behind a sheet) is still there.
+    const appSteps = appKids(a).filter((k) => INSIDE_BUTTONS.has(k.kind));
+    const kids = boardKids(b).filter((k) => INSIDE_BUTTONS.has(k.getAttribute('data-piece')));
+    for (const k of kids)
+      if (!appSteps.some((x) => ownStep(x) === step(k))) {
+        changes.push(`${step(b)} / ${step(k)} : retiré`);
+        k.remove();
+      }
+    for (const x of appSteps.filter((k) => !k.out)) {
+      if (boardKids(b).some((k) => step(k) === ownStep(x))) continue;
+      // The same button in another piece of the same kind, and where it sits there.
+      const model = insideModels.find(
+        (m) => m.step === ownStep(x) && m.holderKind === b.getAttribute('data-piece'),
+      );
+      if (!model) {
+        problems.push(`${x.path} : dans l'app, aucune pièce « ${x.kind} » à copier sur la planche`);
+        continue;
+      }
+      const parent = model.parent
+        ? ([...b.querySelectorAll('*')].find((e) => like(e, model.parent)) ?? b)
+        : b;
+      const before = [...parent.children].find((e) => like(e, model.next)) ?? null;
+      parent.insertBefore(model.copy.cloneNode(true), before);
+      changes.push(`${step(b)} / ${ownStep(x)} : ajouté (copie)`);
+    }
+  };
+  align(null, null);
+
+  // The texts outside every piece (an object's catalogue line): the app's, in order, when both have as many.
+  const screen = app.find((p) => p.kind === 'screen');
+  if (screen) {
+    const loose = [];
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === 3) {
+          if (child.textContent.trim()) loose.push(child);
+        } else if (child.nodeType === 1) {
+          if (child.hasAttribute('data-piece') || child.getAttribute('aria-hidden') === 'true')
+            continue;
+          if (['STYLE', 'SCRIPT', 'TEMPLATE'].includes(child.tagName)) continue;
+          walk(child);
+        }
+      }
+    };
+    walk(doc.body);
+    const before = loose.map((n) => n.textContent.trim());
+    if (before.length !== screen.leaves.length)
+      problems.push(
+        `textes hors des pièces : « ${before.join(' | ')} » sur la planche, « ${screen.leaves.join(' | ')} » dans l'app`,
+      );
+    else
+      loose.forEach((n, i) => {
+        const was = before[i];
+        const now = screen.leaves[i];
+        if (was === now) return;
+        // An interface text (a heading, a label) is design: it is reported, never replaced by data.
+        if (isInterface(was) || isInterface(now)) {
+          problems.push(`texte hors des pièces : « ${was} » sur la planche, « ${now} » dans l'app`);
+          return;
+        }
+        const old = n.textContent;
+        n.textContent = `${old.match(/^\s*/)[0]}${now}${old.match(/\s*$/)[0]}`;
+        changes.push(`texte hors des pièces : « ${was} » → « ${now} »`);
+      });
+  }
+
+  // Only the body changes: the board's head (its styles, its fonts) stays as written.
+  const open = source.search(/<body[^>]*>/i);
+  const close = source.search(/<\/body>/i);
+  if (open < 0 || close < 0) throw new Error('the board has no <body>');
+  const bodyStart = source.indexOf('>', open) + 1;
+  const out = source.slice(0, bodyStart) + doc.body.innerHTML + source.slice(close);
+  return { source: changes.length ? out : source, changes, problems };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const option = (name) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : undefined;
+  };
+  const canvas = args[0];
+  const screensFile = option('--screens');
+  const outDir = option('--out');
+  const only = option('--only');
+  const from = option('--from');
+  if (!(canvas in CANVASES) || !screensFile || !outDir) {
+    console.error(
+      'node --import tsx scripts/align-boards.mjs <canvas> --screens <file> --out <folder> [--only <prefix>]',
+    );
+    process.exitCode = 2;
+    return;
+  }
+  const project = path.join(BOARDS_DIR, canvas, 'project');
+  const boards = JSON.parse(fs.readFileSync(path.join(project, 'canvas.json'), 'utf8')).boards;
+  const fileOf = new Map(Object.entries(boards).map(([file, b]) => [b.title, file]));
+  const screens = JSON.parse(fs.readFileSync(screensFile, 'utf8'));
+  const done = new Set();
+  let changed = 0;
+  for (const [id, state] of Object.entries(screens)) {
+    if (only && !id.startsWith(only)) continue;
+    const file = fileOf.get(state.title);
+    if (!file || done.has(file)) continue;
+    done.add(file);
+    // `--from`: boards to start from (just marked again) in place of the copy's.
+    const fromFile = from && path.join(from, 'project', file);
+    const source = fs.readFileSync(
+      fromFile && fs.existsSync(fromFile) ? fromFile : path.join(project, file),
+      'utf8',
+    );
+    const result = alignBoard(source, state.pieces);
+    console.log(
+      `${file} (${state.title}, état ${id}) : ${result.changes.length} changements${result.problems.length ? `, ${result.problems.length} à voir` : ''}`,
+    );
+    for (const c of result.changes) console.log(`  ${c}`);
+    for (const p of result.problems) console.log(`  ! ${p}`);
+    if (result.changes.length) {
+      changed++;
+      const target = path.join(outDir, 'project', file);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, result.source);
+    }
+  }
+  console.log(`${changed} planches changées dans ${outDir}.`);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

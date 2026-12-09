@@ -39,7 +39,82 @@ export async function loadScenario(name) {
   return import(pathToFileURL(path.join(scenariosDir, `${name}.mjs`)).href);
 }
 
+// What a build is made from: the newer any of these files, the older the build.
+const SOURCES = [
+  'src',
+  'packages',
+  'public',
+  'resources',
+  'index.html',
+  'vite.config.ts',
+  'uno.config.ts',
+  'apps/mobile/src',
+  'apps/mobile/index.html',
+  'apps/mobile/vite.config.ts',
+];
+const STAMP = '.journeys-build.json';
+
+/** The newest change among the files under `entries` (node_modules left out). */
+function newestChange(entries) {
+  let newest = 0;
+  const visit = (p) => {
+    let st;
+    try {
+      st = fs.statSync(p);
+    } catch {
+      return;
+    }
+    if (st.isDirectory()) {
+      for (const name of fs.readdirSync(p)) if (name !== 'node_modules') visit(path.join(p, name));
+    } else newest = Math.max(newest, st.mtimeMs);
+  };
+  for (const e of entries) visit(node(e));
+  return newest;
+}
+
+/** Every file of a build folder with its size, relative to it. */
+function filesOf(dir) {
+  const out = {};
+  const visit = (p) => {
+    for (const name of fs.readdirSync(p)) {
+      const full = path.join(p, name);
+      const st = fs.statSync(full);
+      if (st.isDirectory()) visit(full);
+      else if (name !== STAMP) out[path.relative(dir, full).split(path.sep).join('/')] = st.size;
+    }
+  };
+  if (fs.existsSync(dir)) visit(dir);
+  return out;
+}
+
+/**
+ * Why a kept build cannot be used, or null when it can: every file it was made with is still there at its size (the
+ * system's clean-up of old temporary files removes some), and no source is newer than it.
+ */
+export function staleBuild(dir) {
+  let stamp;
+  try {
+    stamp = JSON.parse(fs.readFileSync(path.join(dir, STAMP), 'utf8'));
+  } catch {
+    return 'no record of the last build';
+  }
+  const now = filesOf(dir);
+  const lost = Object.entries(stamp.files).filter(([f, size]) => now[f] !== size);
+  if (lost.length) return `${lost.length} of its files missing or changed (${lost[0][0]}…)`;
+  if (newestChange(SOURCES) > stamp.builtAt) return 'a source changed since';
+  return null;
+}
+
+/** Whether a kept build is used: asked for, and still whole and up to date (else said, and built again). */
+function keep(reuseBuild, dir, label, log) {
+  if (!reuseBuild) return false;
+  const why = staleBuild(dir);
+  if (why) log(`the kept build of ${label} is not used: ${why}; building it again`);
+  return !why;
+}
+
 function build(args, label) {
+  const builtAt = Date.now();
   const result = spawnSync(
     process.execPath,
     [node('node_modules/vite/bin/vite.js'), 'build', ...args],
@@ -54,6 +129,8 @@ function build(args, label) {
     throw new SetupError(
       `Building ${label} failed:\n${(result.stderr || result.stdout).slice(-1500)}`,
     );
+  const dir = args[args.indexOf('--outDir') + 1];
+  fs.writeFileSync(path.join(dir, STAMP), JSON.stringify({ builtAt, files: filesOf(dir) }));
 }
 
 /**
@@ -77,7 +154,7 @@ export async function startScenario(
   };
   try {
     const desktopDist = path.join(BUILD_DIR, 'desktop');
-    if (!reuseBuild || !fs.existsSync(path.join(desktopDist, 'index.html'))) {
+    if (!keep(reuseBuild, desktopDist, 'the desktop app', log)) {
       log('building the desktop app…');
       // Hidden source maps (not named by the scripts): the code coverage maps the built code back to the sources.
       build(
@@ -95,7 +172,7 @@ export async function startScenario(
       });
       if (copy.status !== 0) throw new SetupError('Copying the phone app’s bundled data failed.');
       phoneDist = path.join(BUILD_DIR, 'phone');
-      if (!reuseBuild || !fs.existsSync(path.join(phoneDist, 'index.html')))
+      if (!keep(reuseBuild, phoneDist, 'the phone app', log))
         build(
           [
             'apps/mobile',

@@ -12,6 +12,7 @@ import {
   installClock,
   isLocalAddress,
   sandboxFetch,
+  countedUuid,
 } from '../journeys/lib/sandbox.mjs';
 
 const text = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -81,6 +82,17 @@ describe('createReplay', () => {
     expect(() => createReplay([{ url: 'https://x.test/' }], () => new Uint8Array())).toThrow(
       /no responses/,
     );
+  });
+});
+
+describe('countedUuid', () => {
+  it('counts ids from 1, each in the shape of a random UUID', () => {
+    const next = countedUuid();
+    expect([next(), next()]).toEqual([
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000002',
+    ]);
+    expect(countedUuid()()).toBe('00000000-0000-4000-8000-000000000001');
   });
 });
 

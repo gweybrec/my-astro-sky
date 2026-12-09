@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import { alignBoard } from '../../scripts/align-boards.mjs';
+
+const board = (body: string) =>
+  `<!doctype html><html lang="fr"><head><title>B</title><style>.a>b{}</style></head><body><div id="root">${body}</div></body></html>`;
+
+const row = (id: string, title: string, sub: string, mag: string) =>
+  `<button class="mob-row" data-piece="row" data-record="${id}"><span class="mob-row-title">${title}</span>` +
+  `<span class="sub">${sub}</span><div class="mob-facts" data-piece="facts">` +
+  `<div class="mob-fact" data-piece="fact" data-key="mag"><span class="l">Mag</span><span class="v">${mag}</span></div>` +
+  `<div class="mob-fact" data-piece="fact" data-key="size"><span class="l">Taille</span><span class="v">12'</span></div>` +
+  `</div></button>`;
+
+// A piece as readScreen gives it (tests/journeys/lib/pieces.mjs), with what alignBoard reads.
+const piece = (path: string, leaves: string[], more = {}) => {
+  const last = path.split(' / ').at(-1)!;
+  const [kind, id] = last.split(':');
+  return { path, kind, id, record: null, value: null, on: false, leaves, ...more };
+};
+
+describe('alignBoard', () => {
+  it("gives the board the app's records, texts and counts, keeping its design", () => {
+    const source = board(
+      `<button class="mob-btn" data-piece="button" data-key="gear" aria-label="Équipement : Équipement 1"><span>Équipement 1</span></button>` +
+        row('IC5146', 'Nébuleuse du Cocon', 'IC5146', '7.2') +
+        row('M76', 'Petite Haltère', 'M76', '10.1') +
+        row('M57', 'Lyre', 'M57', '8.8'),
+    );
+    const app = [
+      piece('button:gear', ['Newton 200']),
+      piece('row:M106', ['M106'], { record: 'M106' }),
+      piece('row:M106 / facts:facts', []),
+      piece('row:M106 / facts:facts / fact:mag', ['Mag', '8.4']),
+      piece('row:M51', ['Galaxie du Tourbillon', 'M51'], { record: 'M51' }),
+      piece('row:M51 / facts:facts', []),
+      piece('row:M51 / facts:facts / fact:mag', ['Mag', '8.4']),
+      piece('row:M51 / facts:facts / fact:size', ['Taille', "13.7'"]),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(problems).toEqual([]);
+    expect(out).toContain('aria-label="Équipement : Newton 200"><span>Newton 200</span>');
+    // The first row is M106 with no designation line and no size; the second M51; the third row goes.
+    expect(out).toContain(
+      '<button class="mob-row" data-piece="row" data-record="M106"><span class="mob-row-title">M106</span><div',
+    );
+    expect(out).toContain(
+      'data-record="M51"><span class="mob-row-title">Galaxie du Tourbillon</span><span class="sub">M51</span>',
+    );
+    expect(out).not.toContain('M57');
+    expect(out.match(/data-key="size"/g)).toHaveLength(1);
+    expect(out).toContain('<span class="v">13.7\'</span>');
+    // The head stays as written.
+    expect(
+      out.startsWith(
+        '<!doctype html><html lang="fr"><head><title>B</title><style>.a>b{}</style></head>',
+      ),
+    ).toBe(true);
+  });
+
+  it('turns choices on and off with the attribute the board uses, and changes nothing when the data is the same', () => {
+    const source = board(
+      `<button class="mob-row" data-piece="choice-row" data-value="rating" aria-checked="true"><span>Intérêt</span></button>` +
+        `<label class="mob-row" data-piece="choice-row" data-value="name"><span>Nom</span><input type="radio"></label>`,
+    );
+    const app = [
+      piece('choice-row:rating', ['Intérêt'], { value: 'rating' }),
+      piece('choice-row:name', ['Nom'], { value: 'name', on: true }),
+    ];
+    const { source: out, changes } = alignBoard(source, app);
+    expect(changes).toEqual(['choice-row:rating : désactivé', 'choice-row:name : activé']);
+    expect(out).toContain('aria-checked="false"');
+    expect(out).toContain('<input type="radio" checked="">');
+    const same = [piece('choice-row:rating', ['Intérêt'], { value: 'rating', on: true }), app[1]];
+    const again = alignBoard(
+      source.replace('<input type="radio">', '<input type="radio" checked>'),
+      same,
+    );
+    expect(again.changes).toEqual([]);
+  });
+
+  it('leaves rows drawn another way than in the app as they are', () => {
+    const source = board(
+      `<button class="mob-row" data-piece="row" data-record="M57"><span>Lyre</span><span>Magnitude 8.8</span>` +
+        `<span class="mob-badge" data-piece="badge" data-value="type">PN</span></button>`,
+    );
+    const app = [
+      piece('row:M51', ['Tourbillon'], { record: 'M51' }),
+      piece('row:M51 / badge:type', ['Galaxie'], { value: 'type' }),
+      piece('row:M51 / facts:facts', []),
+    ];
+    const { source: out, changes, problems } = alignBoard(source, app);
+    expect(out).toBe(source);
+    expect(changes).toEqual([]);
+    expect(problems).toEqual([
+      "row : dessinés autrement que dans l'app (planche : badge ; app : badge,facts), laissés tels quels",
+    ]);
+  });
+
+  it("keeps a page's title, pairs a lone unnamed sheet, and takes the texts outside every piece", () => {
+    const source = board(
+      `<h1 class="mob-topbar-title" data-piece="topbar-title">Andromède</h1><span>NGC7000</span>` +
+        `<div class="mob-sheet" data-piece="sheet"><h2>Andromède</h2></div>`,
+    );
+    const titled = [
+      piece('topbar-title:M51', ['Tourbillon'], { record: 'M51' }),
+      piece('screen', ['M51']),
+      piece('sheet:frame.move', ['Tourbillon']),
+    ];
+    const one = alignBoard(source, titled);
+    expect(one.problems).toEqual([]);
+    expect(one.source).toContain(
+      '<h1 class="mob-topbar-title" data-piece="topbar-title" data-record="M51">Tourbillon</h1><span>M51</span>',
+    );
+    expect(one.source).toContain('data-piece="sheet" data-key="frame.move"><h2>Tourbillon</h2>');
+    // No title in the app: the board keeps its own.
+    const untitled = alignBoard(source, [piece('screen', ['NGC7000'])]);
+    expect(untitled.source).toContain('>Andromède</h1>');
+  });
+
+  it('keeps the texts of an interface piece the app does not give, and the inside of a piece drawn another way', () => {
+    const source = board(
+      `<div class="mob-sheet" data-piece="sheet" data-key="night"><h2>Nuit</h2><span>octobre</span><span>3</span></div>` +
+        `<button data-piece="button" data-key="ratingN=4"><span data-piece="rating" class="stars">★★★★</span></button>`,
+    );
+    const { source: out, changes } = alignBoard(source, [
+      piece('sheet:night', ['Nuit']),
+      piece('button:ratingN=4', ['4+']),
+    ]);
+    expect(out).toContain('<h2>Nuit</h2><span>octobre</span><span>3</span>');
+    expect(out).toContain('data-piece="rating"');
+    expect(changes).toEqual([]);
+  });
+
+  it('keeps each row under its heading, unpins a list the app shows from its top, and copies a badge of its value', () => {
+    const badge = (value: string, text: string, cls = 'b') =>
+      `<span class="${cls}" data-piece="badge" data-value="${value}">${text}</span>`;
+    const line = (id: string, more = '') =>
+      `<div class="r" data-piece="row" data-record="${id}"><span>${id}</span>${badge('type', 'PN')}${more}</div>`;
+    const source = board(
+      `<div class="search" data-piece="search" data-key="find"><input placeholder="Rechercher"></div>` +
+        `<div class="mob-scroll dso-end">${line('M57')}${line('M27')}` +
+        `<h3 data-piece="section-header" data-key="outside">Hors de vos critères (2)</h3>` +
+        `${line('M8', badge('warn', 'Trop basse', 'warn'))}${line('IC1805')}</div>`,
+    );
+    const app = [
+      piece('search:find', [], { typed: ['Andromède'] }),
+      piece('row:M32', ['M32'], { record: 'M32' }),
+      piece('row:M32 / badge:type', ['E'], { value: 'type' }),
+      piece('section-header:outside', ['Hors de vos critères (1)']),
+      piece('row:M31', ['M31'], { record: 'M31' }),
+      piece('row:M31 / badge:type', ['Sb'], { value: 'type' }),
+      piece('row:M31 / badge:warn', ['Trop grande'], { value: 'warn' }),
+      piece('row:M31 / badge:mosaic', ['Mosaïque'], { value: 'mosaic' }),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(out).toContain('<input placeholder="Rechercher" value="Andromède">');
+    expect(out).toContain('<div class="mob-scroll">');
+    expect(out.indexOf('data-record="M32"')).toBeLessThan(out.indexOf('Hors de vos critères (1)'));
+    expect(out.indexOf('Hors de vos critères (1)')).toBeLessThan(out.indexOf('data-record="M31"'));
+    expect(out).not.toMatch(/M57|M27|M8|IC1805/);
+    expect(out).toContain(
+      '<span class="warn" data-piece="badge" data-value="warn">Trop grande</span>',
+    );
+    expect(problems).toContain(
+      "row:M31 / badge:mosaic : dans l'app, aucune pièce « badge » de valeur mosaic à copier sur la planche",
+    );
+  });
+
+  it('pairs a badge only with one of its value, or of its text when the board leaves it unmarked', () => {
+    const source = board(
+      `<div data-piece="row" data-record="M31"><span class="mosaic" data-piece="badge">Mosaïque</span></div>` +
+        `<div data-piece="row" data-record="M45"><span class="mosaic" data-piece="badge">Mosaïque</span></div>`,
+    );
+    const { source: out, problems } = alignBoard(source, [
+      piece('row:M42', [], { record: 'M42' }),
+      piece('row:M42 / badge:mosaic', ['Mosaïque'], { value: 'mosaic' }),
+      piece('row:SH2-264', [], { record: 'SH2-264' }),
+      piece('row:SH2-264 / badge:warn', ['Trop grande'], { value: 'warn' }),
+    ]);
+    expect(out).toContain(
+      'data-record="M42"><span class="mosaic" data-piece="badge" data-value="mosaic">Mosaïque</span>',
+    );
+    expect(out).toContain('data-record="SH2-264"></div>');
+    expect(problems).toEqual([
+      "row:SH2-264 / badge:warn : dans l'app, aucune pièce « badge » de valeur warn à copier sur la planche",
+    ]);
+  });
+
+  it('never puts data in the place of an interface text outside the pieces', () => {
+    const source = board(`<h2>Carte du ciel</h2><span>NGC7000</span>`);
+    const { source: out, problems } = alignBoard(source, [
+      piece('screen', ['Dessiner une région', 'M51']),
+    ]);
+    expect(out).toContain('<h2>Carte du ciel</h2><span>M51</span>');
+    expect(problems).toEqual([
+      "texte hors des pièces : « Carte du ciel » sur la planche, « Dessiner une région » dans l'app",
+    ]);
+  });
+
+  it('lists what it cannot carry over', () => {
+    const source = board(
+      `<button class="mob-icon-btn" data-piece="icon-button" data-key="shuffle"></button>`,
+    );
+    const app = [piece('topbar-button:random', [])];
+    expect(alignBoard(source, app).problems).toEqual([
+      "icon-button:shuffle : sur la planche, pas dans l'app",
+      "topbar-button:random : dans l'app, pas sur la planche",
+    ]);
+  });
+
+  it('greys out a button the app greys out, and gives back one the app offers', () => {
+    const source = board(
+      `<button class="mob-btn" data-piece="button" data-key="save"><span>Enregistrer</span></button>` +
+        `<button class="mob-btn" data-piece="button" data-key="go" disabled><span>Aller</span></button>`,
+    );
+    const app = [
+      piece('button:save', ['Enregistrer'], { off: true }),
+      piece('button:go', ['Aller'], { off: false }),
+    ];
+    const { source: out, changes } = alignBoard(source, app);
+    expect(out).toContain('data-key="save" disabled=""><span>Enregistrer');
+    expect(out).toContain('data-key="go"><span>Aller');
+    expect(changes).toEqual(['button:save : grisé', 'button:go : disponible']);
+  });
+
+  it('pairs the rows in sight when the app shows its list scrolled', () => {
+    const item = (name: string) =>
+      `<div class="mob-row" data-piece="row"><span class="mob-row-title">${name}</span></div>`;
+    const add = `<div class="mob-row" data-piece="row" data-key="add"><span class="mob-row-title">Ajouter</span></div>`;
+    const source = board(add + item('Celestron C6') + item('Celestron C8'));
+    const app = [
+      piece('row:add', ['Ajouter'], { out: true }),
+      piece('row:?', ['Askar 130PHQ'], { id: '', out: true }),
+      piece('row:?', ['Askar ACL200'], { id: '', out: true }),
+      piece('row:?', ['Celestron C8'], { id: '' }),
+      piece('row:?', ['Celestron C9.25'], { id: '' }),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).not.toContain('Askar');
+    // The row of the interface stays as it is: no data is written into it.
+    expect(out).toContain(add);
+    expect(out.indexOf('Celestron C8')).toBeLessThan(out.indexOf('Celestron C9.25'));
+  });
+
+  it("gives each row the buttons of the app's row, copied from another row of the board", () => {
+    const trash = `<button class="mob-icon-btn" data-piece="icon-button" data-key="del" aria-label="Supprimer"></button>`;
+    const item = (name: string, extra = '') =>
+      `<div class="mob-row" data-piece="check-row"><span class="mob-row-title">${name}</span>${extra}<input type="checkbox"></div>`;
+    const source = board(item('GSO Newton', trash) + item('Celestron C6'));
+    const app = [
+      piece('check-row:?', ['Askar 130PHQ'], { id: '' }),
+      piece('check-row:?', ['Mon Newton'], { id: '' }),
+      piece('check-row:? / icon-button:del', []),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(problems).toEqual([]);
+    // The first row loses its button, the second gets one, in the same place before the tick box.
+    expect(out).toContain(
+      '<span class="mob-row-title">Askar 130PHQ</span><input type="checkbox"></div>',
+    );
+    expect(out).toContain(`<span class="mob-row-title">Mon Newton</span>${trash}<input`);
+  });
+
+  it("gives each text the app's look, only where an element holds that text alone", () => {
+    const source = board(
+      `<div class="mob-row" data-piece="row"><span class="mob-row-title">Pléiades</span>` +
+        `<span class="mob-row-sub"><span class="m-mono">02:00 – 04:30</span></span></div>` +
+        `<div class="mob-row" data-piece="row"><span class="mob-row-title">M31.fits</span>` +
+        `<span class="mob-row-sub m-secondary mob-status--success">✓ Déjà résolue</span></div>` +
+        `<div class="mob-row" data-piece="row"><span class="m-mono"><span>Andromède</span> <b>12</b></span></div>`,
+    );
+    const app = [
+      piece('row:?', ['Pléiades', "Pas encore de fenêtre d'observation"], { looks: ['', ''] }),
+      piece('row:?', ['M13.jpg', 'À résoudre'], { looks: ['', 'mob-status--warn'] }),
+      piece('row:?', ['Cassiopée', '3'], { looks: ['m-mono', ''] }),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(out).toContain(
+      `<span class="mob-row-sub"><span class="">Pas encore de fenêtre d'observation</span></span>`,
+    );
+    expect(out).toContain(
+      '<span class="mob-row-sub m-secondary mob-status--warn">À résoudre</span>',
+    );
+    // The third row's look holds both texts: left as drawn, and said.
+    expect(out).toContain('<b>3</b>');
+    expect(problems).toContain('row:? : aspect de « 3 » laissé tel quel');
+  });
+});

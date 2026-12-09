@@ -31,6 +31,8 @@ build/
 /RELEASE_BODY.md
 
 # Local working material: never committed (see docs/CLAUDE.md)
+# The local copy of the mockup canvases the journeys compare with (scripts/boards-copy.mjs)
+/.boards/
 /design/
 /.claude/work-packages/
 /.claude/tracking/
