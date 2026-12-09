@@ -7,6 +7,7 @@ import AppIcon from './AppIcon.vue';
 import PhoneBusy from './PhoneBusy.vue';
 import PhoneTags from './PhoneTags.vue';
 import imageIcon from '@icons/image.svg?raw';
+import { vPiece } from '../piece';
 
 // A photo of the gallery (boards "Galerie" and "Galerie, résolutions en cours"): one card holding the picture and, in the
 // same border, the photo's file name and its chips in the desktop's order, on two rows at most; the chips that do not
@@ -42,6 +43,7 @@ const src = computed(() => (props.paused && !loaded.value ? undefined : props.pi
 
 <template>
   <button
+    v-piece="'photo-tile'"
     type="button"
     class="mob-photo mob-photo-card"
     :aria-label="state ? t('mobile.format.labelValue', { label: name, value: state }) : name"

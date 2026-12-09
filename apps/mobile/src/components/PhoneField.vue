@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useId } from 'vue';
 import { IonInput } from '@ionic/vue';
+import { vPiece } from '../piece';
 
 // A text or number field (`.mob-field`) on Ionic's input, with the label over it and, when there is one, the unit
 // printed after it, outside the field.
@@ -36,6 +37,7 @@ const id = useId();
       <IonInput
         :id="id"
         v-model="model"
+        v-piece="'field'"
         class="mob-field m-body"
         :type="type ?? 'text'"
         :inputmode="inputmode"
@@ -51,6 +53,7 @@ const id = useId();
       v-else
       :id="id"
       v-model="model"
+      v-piece="'field'"
       class="mob-field m-body"
       :type="type ?? 'text'"
       :inputmode="inputmode"

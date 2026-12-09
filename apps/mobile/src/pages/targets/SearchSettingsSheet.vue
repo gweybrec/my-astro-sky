@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { getLang, t } from '@myastrosky/core/i18n/index';
+import { escapeHtml } from '@myastrosky/core/html';
 import { DSO_CATALOGS_ALL } from '@myastrosky/core/catalog/dso-registry';
 import { getConstellationInfos } from '@myastrosky/core/catalog/star-registry';
 import { todayISO } from '@myastrosky/core/targets/format';
@@ -147,16 +148,11 @@ const observatoryRegion = computed(() => {
   const id = observatory.value?.skyRegionId;
   return id ? regionsStore.regions.find((r) => r.id === id) : undefined;
 });
-/** The note's text around the observatory's name and its sky, and around the region's name (the names in bold). */
-const noteParts = computed(() => {
-  const [before, rest = ''] = t('observatory.skyNote', { name: '\u0000', sky: '\u0001' }).split(
-    '\u0000',
-  );
-  const [middle, after = ''] = rest.split('\u0001');
-  return [before, middle, after];
-});
-const regionParts = computed(() =>
-  t('observatory.skyNoteRegion', { region: '\u0000' }).split('\u0000'),
+/** The observatory's sky in its note: its region (the sentence holds the region's name in bold), or the whole sky. */
+const noteSky = computed(() =>
+  observatoryRegion.value
+    ? t('observatory.skyNoteRegion', { region: escapeHtml(observatoryRegion.value.name) })
+    : t('observatory.skyNoteWhole'),
 );
 const dirs = computed(() => new Set(targetsPrefs.horizonDirs ?? ['N', 'S', 'E', 'W']));
 /** The sky filter in use: the directions or the region, never both (the switch above them). */
@@ -275,15 +271,12 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
       </PhoneButton>
     </div>
     <PhoneHelper v-else-if="skyMode === 'observatory'">
-      <template v-if="observatory"
-        >{{ noteParts[0] }}<b class="sky-note-name">{{ observatory.name }}</b
-        >{{ noteParts[1]
-        }}<template v-if="observatoryRegion"
-          >{{ regionParts[0] }}<b class="sky-note-name">{{ observatoryRegion.name }}</b
-          >{{ regionParts[1] }}</template
-        ><template v-else>{{ t('observatory.skyNoteWhole') }}</template
-        >{{ noteParts[2] }}</template
-      >
+      <!-- eslint-disable-next-line vue/no-v-html -- our own sentence with its bold; the names in it are escaped -->
+      <span
+        v-if="observatory"
+        class="sky-note"
+        v-html="t('observatory.skyNote', { name: escapeHtml(observatory.name), sky: noteSky })"
+      />
       <template v-else>{{ t('observatory.skyNoteNone') }}</template>
     </PhoneHelper>
     <div v-else class="mob-form-row" style="padding-bottom: var(--space-4)">
@@ -365,6 +358,7 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
       <PhoneButton
         v-for="n in LEVELS"
         :key="n"
+        :data-value="n"
         :pressed="ratings.has(n)"
         :aria-label="t('mobile.targets.ratingN', { n })"
         @click="toggleRating(n)"
@@ -380,6 +374,7 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
       <PhoneButton
         v-for="n in LEVELS"
         :key="n"
+        :data-value="n"
         :pressed="difficulties.has(n)"
         :aria-label="t('mobile.targets.difficultyN', { n })"
         @click="toggleDifficulty(n)"
@@ -485,7 +480,7 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
 
 <style scoped>
 /* The names in the note of the observatory's sky (board "Cibles, paramètres de recherche"). */
-.sky-note-name {
+.sky-note :deep(b) {
   color: var(--text-bright);
   font-weight: 500;
 }

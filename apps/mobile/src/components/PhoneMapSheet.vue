@@ -6,6 +6,7 @@ import { useSheetStops } from '../composables/useSheetStops';
 import { useLandscape } from '../composables/useLandscape';
 import { MAP_SHEET_HOST, SHEET_HOLD } from './map-sheet';
 import PhoneSheetGrab from './PhoneSheetGrab.vue';
+import { vPiece } from '../piece';
 
 // A sheet of the map (`.mob-map-sheet`: the object, photo and frame sheets): Ionic's sheet modal over the bottom of the
 // map, with no scrim, so the map stays in view and can be touched. It follows the finger and closes from where it is
@@ -141,6 +142,7 @@ function dismissed(event: CustomEvent<{ role?: string }>) {
     >
       <section
         ref="sheet"
+        v-piece="'sheet'"
         class="mob-sheet mob-map-sheet"
         :class="{ 'mob-sheet--fixed': stops?.height }"
         :style="sheetStyle"

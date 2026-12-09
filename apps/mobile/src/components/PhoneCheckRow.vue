@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { IonCheckbox } from '@ionic/vue';
+import { vPiece } from '../piece';
 
 // A row with a tick box at its right end (`.mob-row` + `.mob-check`) on Ionic's checkbox: the whole row is the tap
 // target. The title wraps; `subs` are the lines under it and `warn` the ones in the warning colour. The `badges` slot
@@ -28,6 +29,7 @@ const model = defineModel<boolean>({ default: false });
 
 <template>
   <IonCheckbox
+    v-piece="'check-row'"
     class="mob-row mob-check-row"
     justify="space-between"
     label-placement="start"

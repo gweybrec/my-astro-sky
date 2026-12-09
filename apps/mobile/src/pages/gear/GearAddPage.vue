@@ -25,6 +25,7 @@ import PhoneRadioSheet from '../../components/PhoneRadioSheet.vue';
 import caretIcon from '../../icons/chevron-down.svg?raw';
 import { KIND_TEXTS, isGearKind } from './gear-kinds';
 import { gearAdded } from './gear-added';
+import { vPiece } from '../../piece';
 
 // The boards "Équipement, ajouter un télescope / une caméra / un accessoire / un filtre", as the desktop's add window:
 // the shared field list, the red asterisk on the required ones, the help behind an "i" where it is not obvious from the
@@ -88,7 +89,7 @@ async function save() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/setups" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t(KIND_TEXTS[kind].add) }}
       </h1>
     </PhoneTopBar>

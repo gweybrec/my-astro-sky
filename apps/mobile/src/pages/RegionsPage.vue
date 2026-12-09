@@ -16,6 +16,7 @@ import PhoneIconButton from '../components/PhoneIconButton.vue';
 import PhoneFab from '../components/PhoneFab.vue';
 import pinIcon from '@icons/map-pin.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Cibles, régions du ciel": "Tout le ciel" and the saved regions, one of which filters the targets. A tap on
 // a name chooses it at once; the pin shows the region on the sky map (board "Voir une région") and the plus draws a new
@@ -72,7 +73,7 @@ async function remove(region: { id: string; name: string }) {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/targets" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('targets.skyRegion.label') }}
       </h1>
     </PhoneTopBar>
@@ -84,7 +85,7 @@ async function remove(region: { id: string; name: string }) {
           :aria-label="t('targets.skyRegion.label')"
           style="background: var(--bg-panel)"
         >
-          <div class="mob-row mob-row--region">
+          <div v-piece="{ kind: 'choice-row', value: 'none' }" class="mob-row mob-row--region">
             <IonButton
               fill="clear"
               class="mob-row-main m-body"
@@ -98,7 +99,12 @@ async function remove(region: { id: string; name: string }) {
               >
             </IonButton>
           </div>
-          <div v-for="region in store.regions" :key="region.id" class="mob-row mob-row--region">
+          <div
+            v-for="region in store.regions"
+            :key="region.id"
+            v-piece="{ kind: 'choice-row', value: region.id }"
+            class="mob-row mob-row--region"
+          >
             <IonButton
               fill="clear"
               class="mob-row-main m-body"

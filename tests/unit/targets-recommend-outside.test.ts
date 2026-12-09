@@ -3,7 +3,7 @@ import type { AccessoryData, CameraData, TelescopeData } from '@myastrosky/core/
 import type { DSO } from '@myastrosky/core/types';
 import type { TargetsPrefs } from '@myastrosky/core/targets/prefs';
 import { runTargetRecommendation } from '@myastrosky/core/targets/recommend';
-import { outsideLabels } from '@myastrosky/core/targets/outside';
+import { outsideLabels, outsideWarnings } from '@myastrosky/core/targets/outside';
 import { setLang } from '@myastrosky/core/i18n/index';
 
 // A 100 mm f/5 refractor with a 10 mm square sensor: a 1.15° frame.
@@ -160,5 +160,17 @@ describe('outsideLabels', () => {
 
   it('prints nothing for a target inside the criteria', () => {
     expect(outsideLabels({ maxAltDeg: 50 }, { minAltDeg: 20, maxAltDeg: 80 })).toEqual([]);
+  });
+
+  it('gives each warning its translation key with its text', () => {
+    expect(
+      outsideWarnings(
+        { outside: ['too-low', 'photographed'], maxAltDeg: 19.2 },
+        { minAltDeg: 20, maxAltDeg: 80 },
+      ),
+    ).toEqual([
+      { key: 'targets.outside.tooLow', text: 'Trop basse · 19° < 20°' },
+      { key: 'targets.outside.photographed', text: 'Déjà photographiée' },
+    ]);
   });
 });

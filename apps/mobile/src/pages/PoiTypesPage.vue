@@ -26,6 +26,7 @@ import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import plusIcon from '@icons/plus.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Types de points d'intérêt", as the desktop's PoiTypesModal: the shared list of the types, each with its
 // colour (the phone's colour picker) and its name, removed with the bin; a new one is added under them. Nothing is
@@ -105,7 +106,9 @@ async function save() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/gallery" :before="mayLeave" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('poi.typesTitle') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('poi.typesTitle') }}
+      </h1>
       <PhoneInfoButton :title="t('poi.typesTitle')" :message="t('poi.typesHint')" />
     </PhoneTopBar>
     <IonContent :scroll-y="false">

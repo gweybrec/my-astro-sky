@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { IonButton, IonSpinner } from '@ionic/vue';
+import { vPiece } from '../piece';
 
 // The design system's text button (`.mob-btn`) on Ionic's button. Roles follow the desktop: the default is the
 // ghost/cancel button, `action` the accent fill, `confirm` the green save/validate button, `danger` the outlined
@@ -51,6 +52,7 @@ const typeClass = computed(() => {
 
 <template>
   <IonButton
+    v-piece="'button'"
     fill="clear"
     :disabled="disabled"
     :aria-disabled="waiting || busy || unavailable ? 'true' : undefined"

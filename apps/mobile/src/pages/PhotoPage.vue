@@ -37,6 +37,7 @@ import PhotoViewButtons from './gallery/PhotoViewButtons.vue';
 import { pendingWcs, useWcsLoad } from '../composables/useWcsLoad';
 import moreIcon from '../icons/more-vertical.svg?raw';
 import resetIcon from '../icons/rotate-ccw.svg?raw';
+import { vPiece } from '../piece';
 
 // A photo's own screen, from the boards "Photo, détail", "Photo, zoom" and "Photo, informations": the photo on a dark
 // stage, the top bar with the photo's name, and the sheet of its information. The whole photo is fitted under the bar,
@@ -308,7 +309,9 @@ async function loadWcs() {
             @touchstart.stop
           >
             <PhoneBackButton float fallback="/tabs/gallery" />
-            <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ title }}</h1>
+            <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+              {{ title }}
+            </h1>
             <PhoneIconButton
               float
               :expanded="buttonsOpen"

@@ -2,6 +2,7 @@
 import { IonButton } from '@ionic/vue';
 import { useLongPressLabel } from '../composables/useLongPressLabel';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
+import { vPiece } from '../piece';
 
 // The design system's icon-only button (`.mob-icon-btn`, 48 x 48) on Ionic's button. It has no printed label: the
 // name (`label`) is the accessible name and shows beside the button on a long press.
@@ -59,6 +60,7 @@ function onClick(event: MouseEvent) {
 <template>
   <IonButton
     v-bind="$attrs"
+    v-piece="{ kind: 'icon-button', inBar: true }"
     fill="clear"
     class="mob-icon-btn"
     :class="{

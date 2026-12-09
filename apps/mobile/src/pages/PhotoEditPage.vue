@@ -42,6 +42,7 @@ import PhotoMetadataForm from './gallery/PhotoMetadataForm.vue';
 import WcsConflictsSheet from './gallery/WcsConflictsSheet.vue';
 import { useRowFilterAdd } from '../composables/useRowFilterAdd';
 import { integrationRowHasData, recentIntegrationFilters } from '@myastrosky/core/integration-rows';
+import { vPiece } from '../piece';
 
 // The board "Photo, modifier les infos": the form of a photo's metadata (`PhotoMetadataForm`), with what the desktop's
 // editor does (`MetadataEditorPanel.vue`): nothing is saved before Enregistrer, and leaving with changes asks first. The points of
@@ -258,7 +259,7 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="fallback" :before="mayLeave" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('gallery.metadataTitle') }}
       </h1>
     </PhoneTopBar>

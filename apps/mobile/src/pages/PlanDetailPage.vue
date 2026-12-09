@@ -57,6 +57,7 @@ import PlanRenameSheet from './plans/PlanRenameSheet.vue';
 import moreIcon from '../icons/more-vertical.svg?raw';
 import sortIcon from '../icons/arrow-up-down.svg?raw';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Détail du plan", "Plan, actions" and "Plan, confirmer la suppression": the night of the plan, then its
 // plan's equipment (a field: choosing another may ask about its mosaics, board "Ciel, changer d'équipement"), then its
@@ -338,7 +339,9 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/plans" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ plan?.name }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ plan?.name }}
+      </h1>
       <PhoneIconButton :label="t('targets.sort.label')" @click="sortOpen = true"
         ><AppIcon :svg="sortIcon"
       /></PhoneIconButton>

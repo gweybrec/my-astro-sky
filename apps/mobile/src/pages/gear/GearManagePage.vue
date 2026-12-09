@@ -24,6 +24,7 @@ import PhoneIconButton from '../../components/PhoneIconButton.vue';
 import plusIcon from '@icons/plus.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
 import { KIND_TEXTS, isGearKind, loadGearItems, needsOne, type GearItem } from './gear-kinds';
+import { vPiece } from '../../piece';
 
 // The boards "Équipement, gérer les télescopes / caméras / accessoires / filtres", as the desktop's manage window: every
 // item with a tick box (unticked = hidden from the setup's pickers, or from the filter lists), the count of the ticked
@@ -100,7 +101,9 @@ async function remove(item: GearItem) {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/setups" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t(texts.manageTitle) }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t(texts.manageTitle) }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-page-fill mob-page-column mob-page-pad mob-page-stack">

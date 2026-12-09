@@ -7,6 +7,7 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
 import PhoneCredit from '../components/PhoneCredit.vue';
+import { vPiece } from '../piece';
 
 // The board "Réglages, crédits des données": the desktop's data credits, section by section (the catalogues, the
 // reference documents, the online data with the line saying it is downloaded, not shipped).
@@ -17,7 +18,7 @@ const sections = dataCreditSections();
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('settings.dataCreditsTitle') }}
       </h1>
     </PhoneTopBar>

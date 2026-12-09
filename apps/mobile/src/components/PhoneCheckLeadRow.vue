@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { IonCheckbox } from '@ionic/vue';
+import { vPiece } from '../piece';
 
 // A row with a tick box at its start, in the round holder of a row's lead (`.mob-row-lead`), and its title and lines
 // beside it: the tick box and the text are two targets (the board "Ciel, contours de champ": the tick box shows a
@@ -34,7 +35,11 @@ function onStripClick(e: MouseEvent) {
 </script>
 
 <template>
-  <div class="mob-row mob-check-lead-row" :class="{ 'mob-row--current': current }">
+  <div
+    v-piece="'check-row'"
+    class="mob-row mob-check-lead-row"
+    :class="{ 'mob-row--current': current }"
+  >
     <span class="mob-check-lead-hit" @click="onStripClick">
       <span class="mob-row-lead">
         <IonCheckbox

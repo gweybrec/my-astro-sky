@@ -3,6 +3,7 @@ import { IonItem } from '@ionic/vue';
 import AppIcon from './AppIcon.vue';
 import PhoneBusy from './PhoneBusy.vue';
 import chevronIcon from '../icons/chevron-right.svg?raw';
+import { vPiece } from '../piece';
 
 // A list row (`.mob-row`) on Ionic's item: title, up to a few lines under it, a leading icon, a trailing value,
 // a chevron, or anything in the `trail` slot (a switch, a button); the `title-end` slot follows the title on its line
@@ -57,6 +58,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
 <template>
   <IonItem
+    v-piece="'row'"
     class="mob-row"
     :class="{
       'mob-row--danger': danger,

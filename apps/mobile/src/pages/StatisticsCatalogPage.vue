@@ -39,6 +39,7 @@ import {
 import { useShowTargetOnMap } from '../composables/useShowTargetOnMap';
 import caretIcon from '../icons/chevron-down.svg?raw';
 import sortIcon from '../icons/arrow-up-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Réglages, statistiques, un catalogue": one catalogue's objects in the constellations chosen on the
 // statistics page (changed here too), all, the missing or the photographed ones, by constellation in folds, sorted by
@@ -165,7 +166,9 @@ async function showOnMap(e: CatalogEntry) {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/statistics" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ catalogLabel }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ catalogLabel }}
+      </h1>
       <span class="stats-catalog-count m-mono">{{ photographedCount }} / {{ all.length }}</span>
     </PhoneTopBar>
     <IonContent :scroll-y="false">

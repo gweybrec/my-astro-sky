@@ -4,6 +4,7 @@ import { IonButton, IonInput } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import AppIcon from './AppIcon.vue';
 import closeIcon from '@icons/close-x.svg?raw';
+import { vPiece } from '../piece';
 
 // The search field of a top bar (`.mob-search`) on Ionic's input. With `clearable` it is wrapped (`.mob-search-wrap`)
 // with the clear button at its right end, shown while there is text. With `field` it has the look of a form field
@@ -30,6 +31,7 @@ function clear() {
     <IonInput
       ref="input"
       v-model="model"
+      v-piece="field ? 'field' : 'search'"
       :class="field ? 'mob-field' : 'mob-search'"
       class="m-body"
       type="search"
@@ -53,6 +55,7 @@ function clear() {
     v-else
     ref="input"
     v-model="model"
+    v-piece="field ? 'field' : 'search'"
     :class="field ? 'mob-field' : 'mob-search'"
     class="m-body"
     type="search"

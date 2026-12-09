@@ -8,6 +8,7 @@ import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneFab from '../components/PhoneFab.vue';
+import { vPiece } from '../piece';
 
 // The board "Réglages, setups": the list of setups, each with its gear and its field of view; a tap opens the
 // editor, the plus adds a setup.
@@ -24,7 +25,7 @@ onIonViewWillEnter(() => void load());
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.settings.setups') }}
       </h1>
     </PhoneTopBar>

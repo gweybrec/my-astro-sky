@@ -5,6 +5,7 @@ import PhoneBadge from './PhoneBadge.vue';
 import PhoneIconButton from './PhoneIconButton.vue';
 import AppIcon from './AppIcon.vue';
 import mapPinIcon from '@icons/map-pin.svg?raw';
+import { vPiece } from '../piece';
 
 // An object of a catalogue (board "Réglages, statistiques, un catalogue"): its designation, the green "Photographié"
 // badge once photographed and the rating's stars at the right end; its name in the language under it; then its type
@@ -26,7 +27,7 @@ const emit = defineEmits<{ map: [] }>();
 </script>
 
 <template>
-  <IonItem class="mob-row mob-row--roomy" lines="none" :detail="false">
+  <IonItem v-piece="'row'" class="mob-row mob-row--roomy" lines="none" :detail="false">
     <div class="mob-row-line">
       <span class="mob-row-body">
         <span class="mob-target-head phone-object-head">
@@ -34,9 +35,13 @@ const emit = defineEmits<{ map: [] }>();
           <PhoneBadge v-if="photographed" kind="success">{{
             t('stats.catalog.photographed')
           }}</PhoneBadge>
-          <span v-if="rating" class="mob-rating m-secondary" :aria-label="ratingLabel">{{
-            rating
-          }}</span>
+          <span
+            v-if="rating"
+            v-piece="'rating'"
+            class="mob-rating m-secondary"
+            :aria-label="ratingLabel"
+            >{{ rating }}</span
+          >
         </span>
         <span v-if="name" class="mob-row-sub m-secondary">{{ name }}</span>
         <span class="mob-row-sub mob-meta m-secondary">

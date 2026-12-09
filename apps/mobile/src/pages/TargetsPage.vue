@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vPiece } from '../piece';
 import { computed, ref, shallowRef } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonPage, IonContent, onIonViewWillEnter } from '@ionic/vue';
@@ -8,7 +9,7 @@ import { ALL_DSO_TYPES } from '@myastrosky/core/targets/filters';
 import { formatClock24, todayISO } from '@myastrosky/core/targets/format';
 import { planSearchPrefs } from '@myastrosky/core/targets/night';
 import { matchesTargetQuery } from '@myastrosky/core/targets/query';
-import { outsideLabels } from '@myastrosky/core/targets/outside';
+import { outsideWarnings } from '@myastrosky/core/targets/outside';
 import type { GearLists } from '@myastrosky/core/targets/plan-setup';
 import {
   runTargetRecommendationSliced,
@@ -176,7 +177,7 @@ const {
 } = useGrowingList(() => [...shown.value, ...shownOutside.value], CHUNK);
 const toRow = (s: TargetSuggestion) => ({
   id: s.dso.id,
-  warnings: s.outside ? outsideLabels(s, altRange) : undefined,
+  warnings: s.outside ? outsideWarnings(s, altRange) : undefined,
   ...targetCard(
     s.dso,
     {
@@ -356,12 +357,24 @@ function openTarget(id: string) {
   <IonPage>
     <PhoneTopBar v-if="planId && !landscape">
       <PhoneBackButton :fallback="`/plans/${planId}`" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ plan?.name }}</h1>
+      <h1
+        v-piece="'topbar-title'"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+        :data-record="plan?.id"
+      >
+        {{ plan?.name }}
+      </h1>
     </PhoneTopBar>
     <PhoneTopBar>
       <template v-if="planId && landscape">
         <PhoneBackButton :fallback="`/plans/${planId}`" />
-        <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ plan?.name }}</h1>
+        <h1
+          v-piece="'topbar-title'"
+          class="mob-topbar-title mob-topbar-title--grow m-title"
+          :data-record="plan?.id"
+        >
+          {{ plan?.name }}
+        </h1>
       </template>
       <PhoneSearch
         v-model="search"
@@ -437,13 +450,18 @@ function openTarget(id: string) {
         <template v-else>
           <!-- The "no target" message fills the list's height: drawn only when nothing at all matches, else it would push
                the objects outside the criteria below the screen. -->
-          <div v-if="shown.length === 0 && shownOutside.length === 0" class="mob-empty">
+          <div
+            v-if="shown.length === 0 && shownOutside.length === 0"
+            v-piece="'empty'"
+            class="mob-empty"
+          >
             <p class="mob-empty-text m-body">{{ t('targets.results.empty') }}</p>
           </div>
           <div v-else-if="shown.length > 0" class="mob-cols2">
             <PhoneTargetRow
               v-for="row in rows"
               :key="row.id"
+              :data-record="row.id"
               :title="row.title"
               :designation="row.designation"
               :type-label="row.typeLabel"
@@ -462,6 +480,7 @@ function openTarget(id: string) {
               <PhoneTargetRow
                 v-for="row in outsideRows"
                 :key="row.id"
+                :data-record="row.id"
                 :title="row.title"
                 :designation="row.designation"
                 :type-label="row.typeLabel"

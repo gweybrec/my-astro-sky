@@ -10,6 +10,7 @@ import AppIcon from '../components/AppIcon.vue';
 import shareIcon from '@icons/share.svg?raw';
 import { useErrorToast } from '../composables/useErrorToast';
 import { shareErrorLog } from '../error-log-share';
+import { vPiece } from '../piece';
 
 // The board "Réglages, à propos": what the desktop's "À propos" window shows. The version, the build, the author
 // (the name over the email address, which opens the mail app) and the licence, the button that shares the error log
@@ -61,7 +62,7 @@ const features = computed(() =>
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('settings.aboutTitle') }}
       </h1>
     </PhoneTopBar>

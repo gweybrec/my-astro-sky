@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vPiece } from '../piece';
 import { computed, ref, shallowRef } from 'vue';
 import { useRoute } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter } from '@ionic/vue';
@@ -154,7 +155,13 @@ const pickerTarget = computed(() => ({
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="planId ? `/plans/${planId}/targets` : '/tabs/targets'" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ name }}</h1>
+      <h1
+        v-piece="'topbar-title'"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+        :data-record="dsoId"
+      >
+        {{ name }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div v-if="dso" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">

@@ -71,6 +71,7 @@ import trashIcon from '@icons/trash.svg?raw';
 import targetIcon from '@icons/target.svg?raw';
 import cloudIcon from '@icons/cloud.svg?raw';
 import smartphoneIcon from '../icons/smartphone.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Photo à ajouter" and "…, placée": a photo not stored yet, from the import list or the gallery's waiting
 // photos. Its file and where it stands, the placement methods (as the desktop's cards of "Ajouter des photos"), and
@@ -353,7 +354,7 @@ async function deletePhoto() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="fallback" :before="mayLeave" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.gallery.photoToAdd') }}
       </h1>
       <PhoneIconButton danger :label="t('photos.deleteThisPhoto')" @click="deletePhoto">

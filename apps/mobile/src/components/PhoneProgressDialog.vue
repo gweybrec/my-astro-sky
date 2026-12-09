@@ -2,6 +2,7 @@
 import { IonModal } from '@ionic/vue';
 import PhoneButton from './PhoneButton.vue';
 import PhoneProgressRow from './PhoneProgressRow.vue';
+import { vPiece } from '../piece';
 
 // A blocking message while something runs (board "Réglages, sauvegarde en cours, avec progression"): its title, its
 // progress, and one red button that stops it. Nothing behind it answers while it is open: neither a tap outside nor the
@@ -36,7 +37,13 @@ const mayClose = () => !props.open;
     class="mob-dialog-modal"
     data-test="progress-dialog"
   >
-    <div class="phone-progress-dialog" role="alertdialog" aria-modal="true" :aria-label="title">
+    <div
+      v-piece="'dialog'"
+      class="phone-progress-dialog"
+      role="alertdialog"
+      aria-modal="true"
+      :aria-label="title"
+    >
       <h2 class="phone-progress-dialog-title">{{ title }}</h2>
       <PhoneProgressRow :title="label" :value="value" :percent="percent" />
       <p v-if="note" class="phone-progress-dialog-note m-secondary" data-test="progress-note">

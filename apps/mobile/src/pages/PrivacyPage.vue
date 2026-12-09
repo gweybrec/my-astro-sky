@@ -3,6 +3,7 @@ import { IonPage, IonContent } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
+import { vPiece } from '../piece';
 
 // The boards "Réglages, confidentialité" and "Confidentialité, ciels partagés": the desktop's privacy texts, a title
 // and a paragraph for each feature that reaches an outside server, then the shared skies and the error log. The desktop's IP geolocation block is left out: the phone takes its position from the
@@ -21,7 +22,7 @@ const blocks = [
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('settings.privacyTitle') }}
       </h1>
     </PhoneTopBar>

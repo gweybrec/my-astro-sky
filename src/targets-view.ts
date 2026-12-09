@@ -46,6 +46,7 @@ import {
   computeFovTargetScale,
 } from '@myastrosky/core/gear-presets';
 import { getHemisphere } from '@myastrosky/core/projection';
+import { escapeHtml } from '@myastrosky/core/html';
 import { withObservatoryPlace } from '@myastrosky/core/observatory-site';
 import { buildSetupInfoRows } from '@myastrosky/core/setup-info';
 import type { ObserverLocation } from '@myastrosky/core/target-recommender';
@@ -1629,23 +1630,13 @@ export class TargetsView {
       const region = o.skyRegionId
         ? this.skyRegionsStore.regions.find((r) => r.id === o.skyRegionId)
         : undefined;
-      const bold = (text: string): HTMLElement => {
-        const b = document.createElement('b');
-        b.className = 'font-medium text-[var(--text-bright)]';
-        b.textContent = text;
-        return b;
-      };
+      // The sentence holds its bold (`<b>{name}</b>`); the names the user typed go into it escaped.
       const sky = region
-        ? [
-            t('observatory.skyNoteRegion', { region: '\u0000' }).split('\u0000')[0],
-            bold(region.name),
-          ]
-        : [t('observatory.skyNoteWhole')];
-      const [before, after] = t('observatory.skyNote', { name: '\u0000', sky: '\u0001' }).split(
-        '\u0000',
-      );
-      const [middle, end] = after.split('\u0001');
-      obsNote.append(before, bold(o.name), middle, ...sky, end);
+        ? t('observatory.skyNoteRegion', { region: escapeHtml(region.name) })
+        : t('observatory.skyNoteWhole');
+      obsNote.innerHTML = t('observatory.skyNote', { name: escapeHtml(o.name), sky });
+      for (const b of obsNote.querySelectorAll('b'))
+        b.className = 'font-medium text-[var(--text-bright)]';
     };
 
     /** Shows one side; a click on Region with no region chosen opens the list at once. */

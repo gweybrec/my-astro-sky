@@ -5,6 +5,7 @@ import { formatAlt } from '@myastrosky/core/format-utils';
 import { formatClock24 } from '@myastrosky/core/targets/format';
 import type { AltSample } from '@myastrosky/core/sky-geometry';
 import { altChartLayout, type AltChartWindow } from '@myastrosky/core/targets/alt-chart';
+import { vPiece } from '../piece';
 
 // A target's altitude over the night (`.mob-alt-chart`; the desktop's trajectory chart,
 // sharing its scale): 0 to 90° up with lines at 20, 40, 60 and 80°, the night across with every second hour under it,
@@ -46,7 +47,7 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div class="mob-alt-chart">
+  <div v-piece="'chart'" class="mob-alt-chart">
     <svg :viewBox="`0 0 ${W} ${H}`" role="img" :aria-label="label" focusable="false">
       <rect
         v-for="(w, n) in layout.windows"

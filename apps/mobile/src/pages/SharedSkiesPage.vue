@@ -18,6 +18,7 @@ import PhoneIconButton from '../components/PhoneIconButton.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import trashIcon from '@icons/trash.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Ciels visités": the desktop's shared skies window. "Partager mon ciel…" opens its page, "Ouvrir un ciel
 // partagé…" picks a file and asks (boards "Ouvrir un ciel partagé", "…, mise à jour"), then keeps it with its progress
@@ -69,7 +70,9 @@ async function remove(sky: SharedSky) {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('sharedSky.title') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('sharedSky.title') }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-section-gap-sm">

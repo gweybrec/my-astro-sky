@@ -35,6 +35,7 @@ import PhoneSheet from '../components/PhoneSheet.vue';
 import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
 import { useBackupRun } from '../composables/useBackupRun';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Réglages, supprimer des données": the desktop's delete window. The Photos field opens the sheet "Réglages,
 // photos à supprimer"; Supprimer asks first ("Réglages, confirmer la suppression"), then goes back to Réglages.
@@ -173,7 +174,7 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('settings.deleteModalTitle') }}
       </h1>
     </PhoneTopBar>

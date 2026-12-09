@@ -15,6 +15,7 @@ import PhoneFab from '../components/PhoneFab.vue';
 import PhoneIconButton from '../components/PhoneIconButton.vue';
 import AppIcon from '../components/AppIcon.vue';
 import telescopeIcon from '@icons/telescope.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Réglages, observatoires": every observatory with its position and elevation, searchable by name; a tap
 // opens the editor, its telescope button the goto initialisation info, the plus adds one.
@@ -43,7 +44,7 @@ function summary(o: ObservatoryData): string {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('observatory.title') }}
       </h1>
     </PhoneTopBar>

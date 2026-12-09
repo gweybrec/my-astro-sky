@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppIcon from './AppIcon.vue';
 import PhoneFilterBadge from './PhoneFilterBadge.vue';
+import { vPiece } from '../piece';
 
 // Read-only figures (`.mob-facts`): label over value with no card, each as wide as its
 // text, as many to a line as fit, as the desktop lists a target's or a photo's figures; a long value wraps inside the
@@ -12,6 +13,8 @@ import PhoneFilterBadge from './PhoneFilterBadge.vue';
 defineProps<{
   facts: {
     label: string;
+    /** The translation key of `label`, added by the build beside `label: t(…)` (scripts/vue-piece-keys.mjs). */
+    labelKey?: string;
     value: string;
     tone?: 'success' | 'warn' | 'danger';
     rating?: boolean;
@@ -26,10 +29,12 @@ defineProps<{
 </script>
 
 <template>
-  <div class="mob-facts">
+  <div v-piece="'facts'" class="mob-facts">
     <div
       v-for="fact in facts"
       :key="fact.label"
+      v-piece="'fact'"
+      :data-key="fact.labelKey"
       class="mob-fact"
       :class="{ 'mob-fact--line': fact.line, 'mob-fact--exposures': fact.exposures }"
       :title="fact.line ? fact.value : undefined"

@@ -32,6 +32,7 @@ import PhoneIconButton from '../../components/PhoneIconButton.vue';
 import PhoneRadioSheet from '../../components/PhoneRadioSheet.vue';
 import caretIcon from '../../icons/chevron-down.svg?raw';
 import resetIcon from '../../icons/rotate-ccw.svg?raw';
+import { vPiece } from '../../piece';
 
 // The board "Objet, modifier": the desktop's "Modifier les métadonnées DSO" as a page, opened from the map's object
 // sheet. The fields hold the user's corrections; empty, they show the catalogue's value as a hint. "Réinitialiser"
@@ -120,7 +121,9 @@ async function save() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/sky" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('dso.editModalTitle') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('dso.editModalTitle') }}
+      </h1>
       <PhoneIconButton :label="t('dso.editReset')" @click="reset"
         ><AppIcon :svg="resetIcon"
       /></PhoneIconButton>

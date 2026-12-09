@@ -8,6 +8,7 @@ import galleryIcon from '@icons/image.svg?raw';
 import targetsIcon from '@icons/target.svg?raw';
 import plansIcon from '@icons/plan-list.svg?raw';
 import settingsIcon from '../icons/gear.svg?raw';
+import { vPiece } from '../piece';
 
 // The root is an IonPage: Ionic Vue's router needs one at the root of every route component, the tabs one included
 // (without it, going back to a tab from a pushed page fails and the screen stays on the pushed page).
@@ -27,6 +28,7 @@ const tabs = [
       <IonRouterOutlet />
       <!-- eslint-disable vue/no-deprecated-slot-attribute -- slot of Ionic's web component, not a Vue 2 slot -->
       <IonTabBar
+        v-piece="'tab-bar'"
         slot="bottom"
         :class="{ 'mob-tabbar-hidden': tabBarHidden }"
         :aria-label="t('mobile.tabs.navLabel')"
@@ -35,6 +37,7 @@ const tabs = [
         <IonTabButton
           v-for="item in tabs"
           :key="item.tab"
+          v-piece="{ kind: 'tab', key: item.label }"
           :tab="item.tab"
           :href="`/tabs/${item.tab}`"
         >

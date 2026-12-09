@@ -6,6 +6,7 @@ import { photoAsShown, quarterTurnsOf } from '@myastrosky/core/photo-rotation';
 import { photoFileUrl } from '@myastrosky/app-state/api';
 import PhoneInfoButton from '../../components/PhoneInfoButton.vue';
 import PhonePhotoStage, { type PhotoPoint } from '../../components/PhonePhotoStage.vue';
+import { vPiece } from '../../piece';
 
 // The frame of the pages that identify objects on a solved photo (boards "Identifier un astéroïde", "Identifier des
 // supernovae", "Identifier des comètes", "Ajouter un point d'intérêt"), the star identification's layout: the title bar
@@ -38,7 +39,9 @@ const size = computed(() => {
     <IonContent :scroll-y="false">
       <div class="mob-page-fill mob-map-mode mob-identify-frame">
         <header class="mob-topbar">
-          <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ title }}</h1>
+          <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+            {{ title }}
+          </h1>
           <PhoneInfoButton :title="title" :message="info" />
         </header>
         <PhonePhotoStage

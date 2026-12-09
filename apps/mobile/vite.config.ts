@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
+import { pieceKeys, pieceKeysInCode } from '../../scripts/vue-piece-keys.mjs';
 
 const fromHere = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const pkg = JSON.parse(readFileSync(fromHere('../../package.json'), 'utf-8')) as {
@@ -16,7 +17,12 @@ const author = typeof pkg.author === 'object' ? pkg.author : { name: pkg.author 
 const apiTarget = process.env.MOBILE_API_TARGET || 'http://localhost:3002';
 
 export default defineConfig({
-  plugins: [vue()],
+  // Each element named by a translation carries its key (data-key), and each `label: t(…)` of the code its `labelKey`:
+  // they name the design system's pieces (src/piece.ts).
+  plugins: [
+    pieceKeysInCode(),
+    vue({ template: { compilerOptions: { nodeTransforms: [pieceKeys] } } }),
+  ],
   // The app's version, written by the release process in the repository's package.json, and what the "À propos" page
   // shows with it, as the desktop's build injects them.
   define: {

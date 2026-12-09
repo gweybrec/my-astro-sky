@@ -46,6 +46,7 @@ import checkIcon from '@icons/check.svg?raw';
 import PhoneSheet from '../components/PhoneSheet.vue';
 import { deviceTimeZone, knownTimeZones } from '@myastrosky/core/goto-init';
 import { foldText, foldedWords, includesEveryWord } from '@myastrosky/core/text-fold';
+import { vPiece } from '../piece';
 
 // The boards "Observatoire, modifier" and "…, bas de la page": the name, the position (decimal or degrees-minutes-
 // seconds), the elevation (looked up from the position unless typed), the eye height and the terrain horizon, the
@@ -361,7 +362,7 @@ watch(skyMode, (mode) => {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/observatories" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ savedId ? t('observatory.edit') : t('observatory.new') }}
       </h1>
     </PhoneTopBar>

@@ -22,6 +22,7 @@ import PhoneField from '../components/PhoneField.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
 import PhoneSheet from '../components/PhoneSheet.vue';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Partager mon ciel": the name shown, whether gear travels (ticked at first), the photos (the photos on the
 // map, all ticked at first, picked in the backup's photo sheet), then "Créer le fichier", which writes the file and
@@ -94,7 +95,7 @@ async function share() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/shared-skies" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('sharedSky.shareTitle') }}
       </h1>
     </PhoneTopBar>

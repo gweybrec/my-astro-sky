@@ -376,7 +376,7 @@ function raiseError() {
             constellation="SGR"
             rating="★★★★★"
             :facts="targetFacts"
-            :warnings="['Trop basse · 19° < 20°']"
+            :warnings="[{ key: 'targets.outside.tooLow', text: 'Trop basse · 19° < 20°' }]"
           />
           <PhoneTargetRow
             title="Nébuleuse de la Rosette"
@@ -385,7 +385,10 @@ function raiseError() {
             constellation="MON"
             rating="★★★★★"
             :facts="targetFacts"
-            :warnings="['Trop grande pour le champ', 'Déjà photographiée']"
+            :warnings="[
+              { key: 'targets.outside.tooBig', text: 'Trop grande pour le champ' },
+              { key: 'targets.outside.photographed', text: 'Déjà photographiée' },
+            ]"
           />
           <!-- A smart telescope's target shot in mosaic mode: the mosaic badge after the constellation's. -->
           <PhoneTargetRow

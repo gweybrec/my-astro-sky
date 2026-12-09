@@ -39,6 +39,7 @@ import PhoneRow from '../components/PhoneRow.vue';
 import PhoneSearch from '../components/PhoneSearch.vue';
 import checkIcon from '@icons/check.svg?raw';
 import mapIcon from '../icons/map.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Identifier les étoiles", "…, choisir une étoile" and "…, RA/Déc", as the desktop's star identification
 // does it (`openManualIdentifyModal`): a tap on the photo puts the next point on a star, and each point is named by a
@@ -273,7 +274,9 @@ async function validate() {
       <div class="mob-page-fill mob-map-mode mob-identify-frame">
         <header class="mob-topbar">
           <PhoneBackButton :action="cancel" />
-          <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ title }}</h1>
+          <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+            {{ title }}
+          </h1>
         </header>
         <PhonePhotoStage
           ref="stage"

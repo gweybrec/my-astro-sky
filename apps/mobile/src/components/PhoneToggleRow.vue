@@ -2,6 +2,7 @@
 import { IonToggle } from '@ionic/vue';
 import PhoneInfoButton from './PhoneInfoButton.vue';
 import AppIcon from './AppIcon.vue';
+import { vPiece } from '../piece';
 
 // A settings row with a switch: the whole row is the tap target and the change applies at once. With `info` the title
 // is followed by the "i" button (its explanation opens in the small dialog), the switch keeps the right end. With
@@ -21,6 +22,7 @@ const model = defineModel<boolean>({ default: false });
 
 <template>
   <IonToggle
+    v-piece="'switch-row'"
     class="mob-row mob-toggle-row"
     :class="{ 'mob-toggle-row--info': info || icon }"
     justify="space-between"

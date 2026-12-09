@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { IonItem } from '@ionic/vue';
+import type { OutsideWarning } from '@myastrosky/core/targets/outside';
 import PhoneBadge from './PhoneBadge.vue';
 import PhoneFacts from './PhoneFacts.vue';
+import { vPiece } from '../piece';
 
 // A result of the Cibles list or of the map's search (`.mob-row--roomy`) on Ionic's item: the name with the rating's
 // stars at its right end, then the designation with the type and constellation badges, then the figures as compact
@@ -26,13 +28,14 @@ defineProps<{
   /** A deep-sky object's figures, label over value. */
   facts?: { label: string; value: string }[];
   /** Why the target is outside the search's criteria ("Trop basse · 19° < 20°"); the row is dimmed when set. */
-  warnings?: string[];
+  warnings?: OutsideWarning[];
 }>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 </script>
 
 <template>
   <IonItem
+    v-piece="'row'"
     class="mob-row mob-row--roomy"
     :class="{ 'mob-target--outside': warnings?.length }"
     lines="none"
@@ -44,7 +47,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
       <span class="mob-row-body">
         <span class="mob-target-head">
           <span class="mob-row-title m-body">{{ title }}</span>
-          <span v-if="rating" class="mob-rating m-secondary">{{ rating }}</span>
+          <span v-if="rating" v-piece="'rating'" class="mob-rating m-secondary">{{ rating }}</span>
         </span>
         <span class="mob-row-sub mob-meta m-secondary">
           <span v-if="designation">{{ designation }}</span>
@@ -53,7 +56,9 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
           <PhoneBadge v-if="mosaic" kind="mosaic">{{ mosaic }}</PhoneBadge>
         </span>
         <span v-if="warnings?.length" class="mob-row-badges mob-target-warnings">
-          <PhoneBadge v-for="w in warnings" :key="w" kind="warn">{{ w }}</PhoneBadge>
+          <PhoneBadge v-for="w in warnings" :key="w.key" kind="warn" :data-key="w.key">{{
+            w.text
+          }}</PhoneBadge>
         </span>
         <span v-if="magnitude" class="mob-row-sub m-secondary">{{ magnitude }}</span>
         <PhoneFacts v-if="facts?.length" class="mob-target-facts" :facts="facts" />

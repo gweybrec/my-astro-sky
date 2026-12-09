@@ -20,6 +20,7 @@ import PhoneToggleRow from '../components/PhoneToggleRow.vue';
 import PhoneReorderList from '../components/PhoneReorderList.vue';
 import AppIcon from '../components/AppIcon.vue';
 import imageIcon from '@icons/image.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Ciel, ordre d'affichage", opened from a photo's sheet on the map: the placed photos, the one drawn on top
 // first, the photo of the sheet highlighted. As the desktop's "Ordre d'affichage" window, the list can be searched
@@ -89,7 +90,9 @@ onBeforeUnmount(() => {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/sky" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('photos.zOrder') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('photos.zOrder') }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div

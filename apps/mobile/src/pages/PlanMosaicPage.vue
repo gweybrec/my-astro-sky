@@ -41,6 +41,7 @@ import gridIcon from '../icons/mosaic-grid.svg?raw';
 import mapPinIcon from '@icons/map-pin.svg?raw';
 import plusIcon from '@icons/plus.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Plan, détail d'une mosaïque" and "Plan, mosaïque, détail des panneaux": what the desktop shows of a plan's
 // mosaic (its row in the plan), for the plan's night and setup. Under the name, the tiles × a tile's field → the
@@ -222,7 +223,9 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="`/plans/${planId}`" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ mosaic ? title : '' }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ mosaic ? title : '' }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div v-if="mosaic" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">

@@ -17,6 +17,7 @@ import PhoneInfoButton from '../components/PhoneInfoButton.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
 import PhoneSegmented from '../components/PhoneSegmented.vue';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Observatoire, info initialisation goto": what a goto mount asks for at initialisation, ticking every tenth
 // of a second: the clock (the phone's, or the precise one: an online time server or the satellites), the date in both
@@ -151,7 +152,9 @@ onBeforeUnmount(stop);
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/observatories" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('goto.title') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('goto.title') }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
@@ -200,7 +203,14 @@ onBeforeUnmount(stop);
           </div>
 
           <dl class="goto-facts">
-            <div v-for="f in facts" :key="f.key" class="mob-fact goto-fact">
+            <!-- labelKey: written by the build beside each `label: t(…)` (scripts/vue-piece-keys.mjs). -->
+            <div
+              v-for="f in facts"
+              :key="f.key"
+              v-piece="'fact'"
+              :data-key="(f as { labelKey?: string }).labelKey"
+              class="mob-fact goto-fact"
+            >
               <dt class="mob-fact-label m-caption">{{ f.label }}</dt>
               <dd class="mob-fact-value m-body m-mono">{{ f.value }}</dd>
               <dd v-if="f.sub" class="goto-sub m-caption">{{ f.sub }}</dd>

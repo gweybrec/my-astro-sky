@@ -3,6 +3,7 @@ import { ref } from 'vue';
 import AppIcon from './AppIcon.vue';
 import PhoneButton from './PhoneButton.vue';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // A colour that opens the phone's own colour picker: the desktop's colour input. Two looks: a swatch alone
 // (`.mob-swatch-btn`, the types of points of interest, board "Types de points d'intérêt"), or, with `field`, a field
@@ -38,7 +39,14 @@ function open() {
     /></span>
     <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
   </PhoneButton>
-  <button v-else type="button" class="mob-swatch-btn" :aria-label="label" @click="open">
+  <button
+    v-else
+    v-piece="'swatch-button'"
+    type="button"
+    class="mob-swatch-btn"
+    :aria-label="label"
+    @click="open"
+  >
     <span class="mob-swatch" :style="{ background: color }" />
   </button>
   <span class="mob-picker-inputs">

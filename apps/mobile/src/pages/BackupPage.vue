@@ -27,6 +27,7 @@ import PhoneSheet from '../components/PhoneSheet.vue';
 import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
 import { useBackupRun } from '../composables/useBackupRun';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import { vPiece } from '../piece';
 
 // The board "Réglages, exporter et importer". Keyboard shortcuts are not offered on the phone. The Photos field opens
 // the sheet "Réglages, photos à sauvegarder"; "Choisir un fichier" reads a backup and opens the restore screen.
@@ -130,7 +131,7 @@ async function chooseFile() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.settings.exportImport') }}
       </h1>
     </PhoneTopBar>

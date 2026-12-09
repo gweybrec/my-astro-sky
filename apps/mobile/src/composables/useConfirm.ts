@@ -12,7 +12,18 @@ export interface ConfirmOptions {
   destructive?: boolean;
   /** A line under the message in the danger colour (board "Réglages, confirmer la suppression": cannot be undone). */
   warning?: string;
+  /** The translation keys of the title and the buttons, added by the build beside `title: t(…)`, `confirmLabel: t(…)`…
+   * (scripts/vue-piece-keys.mjs): they mark the dialog and its buttons as pieces of the design system (src/piece.ts). */
+  titleKey?: string;
+  confirmLabelKey?: string;
+  cancelLabelKey?: string;
 }
+
+/** The marks of a piece of the design system on an element Ionic draws (an alert and its buttons). */
+const pieceMark = (kind: 'dialog' | 'button', key: string | undefined) => ({
+  'data-piece': kind,
+  ...(key ? { 'data-key': key } : {}),
+});
 
 /** The dialog of the board "Plan, confirmer la suppression": a title, a message, then Annuler and the confirm button. */
 export function useConfirm() {
@@ -26,15 +37,21 @@ export function useConfirm() {
         ? ['mob-dialog-alert', 'mob-dialog-alert--warning']
         : 'mob-dialog-alert',
       backdropDismiss: true,
+      htmlAttributes: pieceMark('dialog', options.titleKey),
       buttons: [
         {
           text: options.cancelLabel ?? t('modal.cancel'),
           role: 'cancel',
           cssClass: 'mob-btn mob-btn--lg m-body',
+          htmlAttributes: pieceMark(
+            'button',
+            options.cancelLabel === undefined ? 'modal.cancel' : options.cancelLabelKey,
+          ),
         },
         {
           text: options.confirmLabel,
           role: 'confirm',
+          htmlAttributes: pieceMark('button', options.confirmLabelKey),
           cssClass: `mob-btn mob-btn--lg m-body-strong ${options.destructive ? 'mob-btn--danger-fill' : 'mob-btn--confirm'}`,
         },
       ],

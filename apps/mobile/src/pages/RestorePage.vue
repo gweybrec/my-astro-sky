@@ -16,6 +16,7 @@ import PhoneProgressDialog from '../components/PhoneProgressDialog.vue';
 import PhoneRadioGroup from '../components/PhoneRadioGroup.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
+import { vPiece } from '../piece';
 
 // The boards "Restaurer, photos", "Restaurer, setups" (and "…, option choisie"), "Restaurer, plans" and "Restaurer, le reste": one page per
 // step of the restore of the file read on the backup page, "Suivant" at the bottom and the restore on the last step.
@@ -77,7 +78,7 @@ async function restore() {
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/backup" />
       <div class="restore-heading">
-        <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+        <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
           {{ t('settings.importTitle') }}
         </h1>
         <span

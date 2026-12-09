@@ -8,6 +8,7 @@ import PhoneSheetGrab from './PhoneSheetGrab.vue';
 import { useSheetStops } from '../composables/useSheetStops';
 import { useLandscape } from '../composables/useLandscape';
 import backIcon from '../icons/arrow-left.svg?raw';
+import { vPiece } from '../piece';
 
 // A bottom sheet (`.mob-sheet`) on Ionic's modal. It takes the height of its content (60 % of the screen at most, 70 %
 // with `tall`), the body scrolls past that. The Android back button and a tap on the backdrop close it (Ionic's
@@ -105,6 +106,7 @@ function dismissed() {
   >
     <section
       ref="sheet"
+      v-piece="'sheet'"
       class="mob-sheet"
       :class="[
         tall ? 'mob-sheet--auto-lg' : 'mob-sheet--auto',
@@ -130,6 +132,7 @@ function dismissed() {
       <div
         v-if="$slots.footer"
         v-show="!footerHidden"
+        v-piece="'sheet-footer'"
         class="mob-sheet-footer"
         :class="{ 'mob-sheet-footer--primary-wide': primaryWide }"
       >

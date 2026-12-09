@@ -11,6 +11,7 @@ import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
 import { chooseTheme, currentTheme } from '../app-theme';
+import { vPiece } from '../piece';
 
 const LANGUAGE_ROW = 'settings.languageLabel';
 const THEME_ROW = 'settings.themeLabel';
@@ -152,7 +153,7 @@ function onRow(row: RowDef) {
 <template>
   <IonPage>
     <PhoneTopBar>
-      <h1 class="mob-topbar-title m-title">{{ t('settings.section') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title m-title">{{ t('settings.section') }}</h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column">

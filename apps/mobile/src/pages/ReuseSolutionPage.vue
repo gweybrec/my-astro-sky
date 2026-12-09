@@ -21,6 +21,7 @@ import PhoneIconButton from '../components/PhoneIconButton.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import refreshIcon from '../icons/refresh-cw.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Importer, réutiliser une solution astrometry.net", "…, astrometry.net refuse" and "…, rien de chargé": the
 // submissions of the astrometry.net account, most recent first, five at a time as the desktop's list
@@ -124,7 +125,7 @@ onMounted(() => void load(0, true));
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/gallery" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.gallery.reuseSolution') }}
       </h1>
       <PhoneIconButton :label="t('modal.refreshSubmissions')" :disabled="loading" @click="refresh"

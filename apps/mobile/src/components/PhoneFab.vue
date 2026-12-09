@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { IonFab, IonFabButton } from '@ionic/vue';
 import AppIcon from './AppIcon.vue';
 import plusIcon from '@icons/plus.svg?raw';
+import { vPiece } from '../piece';
 
 // The floating plus (`.mob-fab`, 56 px) at the bottom right: adding something is always a plus button.
 const props = defineProps<{
@@ -26,6 +27,7 @@ const hostClass = computed(() => [
   <!-- eslint-disable-next-line vue/no-deprecated-slot-attribute -- slot of Ionic's web component, not a Vue 2 slot -->
   <IonFab slot="fixed" :class="hostClass">
     <IonFabButton
+      v-piece="'floating-button'"
       class="mob-fab"
       :class="{ 'mob-waiting': waiting }"
       :aria-disabled="waiting ? 'true' : undefined"

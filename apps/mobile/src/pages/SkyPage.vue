@@ -14,6 +14,7 @@ import { reportError } from '@myastrosky/core/platform/error-hook';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import { catalogsReady } from '../catalogs';
+import { vPiece } from '../piece';
 import { photoMediumsMade, photoSizesRepaired } from '../photo-sizes';
 import {
   clearSkySelection,
@@ -587,7 +588,9 @@ onBeforeUnmount(() => {
       >
         <header v-if="modeBar" class="mob-topbar">
           <PhoneBackButton :action="modeBar.back" />
-          <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ modeBar.title }}</h1>
+          <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+            {{ modeBar.title }}
+          </h1>
           <PhoneIconButton
             v-if="planShown && !planShown.mosaicId"
             :label="t('fovOverlay.popupTitle')"
@@ -595,7 +598,7 @@ onBeforeUnmount(() => {
             ><AppIcon :svg="telescopeIcon"
           /></PhoneIconButton>
         </header>
-        <main ref="mapEl" class="mob-map">
+        <main ref="mapEl" v-piece="'map'" class="mob-map">
           <canvas ref="canvas" class="mob-sky-canvas" />
           <div ref="photoBox" class="mob-photo-layer" />
           <canvas ref="overlayCanvas" class="mob-sky-overlay" />

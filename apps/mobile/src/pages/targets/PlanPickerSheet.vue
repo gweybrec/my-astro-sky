@@ -64,6 +64,7 @@ async function addToNewPlan() {
       <PhoneRow
         v-for="plan in plans.activePlans"
         :key="plan.id"
+        :data-record="plan.id"
         :title="plan.name"
         button
         @click="addStar(plan.id)"
@@ -72,6 +73,7 @@ async function addToNewPlan() {
     <PhoneCheckRow
       v-for="plan in target.star ? [] : plans.activePlans"
       :key="plan.id"
+      :data-record="plan.id"
       :title="plan.name"
       :model-value="plans.isInPlan(target.id, plan.id)"
       @update:model-value="toggle(plan.id)"

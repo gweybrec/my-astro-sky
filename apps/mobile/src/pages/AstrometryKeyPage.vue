@@ -17,6 +17,7 @@ import PhoneField from '../components/PhoneField.vue';
 import PhoneFooter from '../components/PhoneFooter.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
 import PhoneInfoButton from '../components/PhoneInfoButton.vue';
+import { vPiece } from '../piece';
 
 // The board "Réglages, clé astrometry.net": the key of the online solver, as the desktop's solver settings handle it.
 // A stored key is never shown: the field is empty with dots as its placeholder, and a line says a key is configured.
@@ -94,7 +95,7 @@ async function clear() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.settings.astrometryKey') }}
       </h1>
     </PhoneTopBar>

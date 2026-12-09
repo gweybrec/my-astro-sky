@@ -33,6 +33,7 @@ import TargetSummary from './targets/TargetSummary.vue';
 import mapPinIcon from '@icons/map-pin.svg?raw';
 import plusIcon from '@icons/plus.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
+import { vPiece } from '../piece';
 
 // The boards "Plan, détail d'une cible" and "Plan, fenêtre d'observation": the target's figures for the plan's night
 // and setup, its suggested filters (board "Plan, cible, filtres suggérés": the desktop's recipe, a sheet), its
@@ -145,7 +146,9 @@ async function removeFromPlan() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="`/plans/${planId}`" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ name }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ name }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div v-if="dso" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">

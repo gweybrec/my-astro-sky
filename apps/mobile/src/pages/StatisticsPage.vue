@@ -17,6 +17,7 @@ import PhoneProgressRow from '../components/PhoneProgressRow.vue';
 import SkyCheckSheet from './sky/SkyCheckSheet.vue';
 import { catalogsReady } from '../catalogs';
 import { useStatisticsConstellations } from '../composables/useStatisticsFilter';
+import { vPiece } from '../piece';
 
 // The board "Réglages, statistiques": the desktop's catalog-completion tracker (the 🏆 button), with the same
 // constellation filter. One row per DSO catalog family: the name and the "N / M" count of photographed objects,
@@ -68,7 +69,9 @@ function pct(cat: DSOCatalog): number {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ t('stats.modalTitle') }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ t('stats.modalTitle') }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column">

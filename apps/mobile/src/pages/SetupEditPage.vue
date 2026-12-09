@@ -52,6 +52,7 @@ import trashIcon from '@icons/trash.svg?raw';
 import penIcon from '@icons/pen.svg?raw';
 import { KIND_TEXTS, telescopeLine } from './gear/gear-kinds';
 import { takeGearAdded } from './gear/gear-added';
+import { vPiece } from '../piece';
 
 // The boards "Équipement, modifier le setup" and "Équipement, choisir un télescope". The route's `id` is a setup's id,
 // or `new` for a setup being added (the same page without the plans that use it and without the delete row). The pen
@@ -312,7 +313,7 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/setups" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ setupId ? t('fovOverlay.editModalTitle') : t('fovOverlay.modalTitle') }}
       </h1>
     </PhoneTopBar>

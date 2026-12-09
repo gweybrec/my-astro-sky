@@ -6,6 +6,7 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneToggleRow from '../components/PhoneToggleRow.vue';
 import { autoRotateLandscape, loadPhotoDisplay, setAutoRotateLandscape } from '../photo-display';
+import { vPiece } from '../piece';
 
 // The board "Réglages, affichage": how photos are shown. Its one setting, under "Galerie", turns a landscape photo a
 // quarter on an upright phone (on at first); the change applies at once and is kept on the phone.
@@ -16,7 +17,7 @@ loadPhotoDisplay();
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/settings" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('mobile.photo.display') }}
       </h1>
     </PhoneTopBar>

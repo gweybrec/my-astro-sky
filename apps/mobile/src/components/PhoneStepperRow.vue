@@ -3,6 +3,7 @@ import PhoneButton from './PhoneButton.vue';
 import AppIcon from './AppIcon.vue';
 import minusIcon from '../icons/minus.svg?raw';
 import plusIcon from '@icons/plus.svg?raw';
+import { vPiece } from '../piece';
 
 // A stepper row (`.mob-stepper-row`): label | minus | value | plus, the three right columns the same in every stepper
 // row. A tap steps the value by `step`, within `min` and `max` (the button at the end is greyed).
@@ -25,7 +26,7 @@ const stepBy = (n: number) => {
 </script>
 
 <template>
-  <div class="mob-stepper-row" role="group" :aria-label="label">
+  <div v-piece="'stepper-row'" class="mob-stepper-row" role="group" :aria-label="label">
     <span class="mob-stepper-label m-body">{{ label }}</span>
     <PhoneButton :aria-label="lessLabel" :disabled="model <= min" @click="stepBy(-step)"
       ><AppIcon :svg="minusIcon"

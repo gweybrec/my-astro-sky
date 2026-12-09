@@ -82,6 +82,7 @@ const setAll = (on: boolean) =>
         <PhoneCheckRow
           v-for="o in g.options"
           :key="o.value"
+          :data-value="o.value"
           :title="o.label"
           :subs="o.sub ? [o.sub] : []"
           :model-value="chosen.has(o.value)"
@@ -93,6 +94,7 @@ const setAll = (on: boolean) =>
       <PhoneCheckRow
         v-for="o in options"
         :key="o.value"
+        :data-value="o.value"
         :title="o.label"
         :subs="o.sub ? [o.sub] : []"
         :model-value="chosen.has(o.value)"

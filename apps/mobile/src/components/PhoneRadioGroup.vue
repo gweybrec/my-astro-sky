@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="V extends string">
 import { IonRadio, IonRadioGroup } from '@ionic/vue';
+import { vPiece } from '../piece';
 
 // A group of choice rows (`.mob-row` with the design system's `.mob-radio` at the right end) on Ionic's radio group:
 // the whole row is the tap target, and a tap reports `pick` even on the row already chosen. Nothing is chosen while
@@ -41,6 +42,7 @@ function changed(value: V) {
     <IonRadio
       v-for="o in options"
       :key="o.value"
+      v-piece="{ kind: 'choice-row', value: String(o.value) }"
       class="mob-row mob-radio-row"
       :value="o.value"
       justify="space-between"

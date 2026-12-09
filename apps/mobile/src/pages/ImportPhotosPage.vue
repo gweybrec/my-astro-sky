@@ -26,6 +26,7 @@ import PhoneFooter from '../components/PhoneFooter.vue';
 import PhoneButton from '../components/PhoneButton.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import imageIcon from '@icons/image.svg?raw';
+import { vPiece } from '../piece';
 
 // The page "Importer des photos": one row per chosen file with where it stands; a tap opens its page "Photo à ajouter"
 // (placement methods and metadata), which comes back here. The list stays as it is while those pages are open.
@@ -142,7 +143,9 @@ async function run() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/gallery" :before="mayLeave" />
-      <h1 class="mob-topbar-title mob-topbar-title--grow m-title">{{ title }}</h1>
+      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+        {{ title }}
+      </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-pad">

@@ -1,4 +1,5 @@
 <script setup lang="ts" generic="V extends string">
+import { vPiece } from '../piece';
 // A choice among a few short values side by side (`.mob-seg` of the design system): one row of equal buttons, the
 // chosen one filled. For values that fit a row whatever the screen; a longer list is a `PhoneRadioGroup`.
 defineProps<{
@@ -17,6 +18,7 @@ const model = defineModel<V | undefined>();
       <button
         v-for="o in options"
         :key="o.value"
+        v-piece="{ kind: 'segment', value: String(o.value) }"
         type="button"
         class="mob-seg-btn m-body"
         role="radio"
