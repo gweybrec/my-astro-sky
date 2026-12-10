@@ -36,7 +36,7 @@ const model = defineModel<boolean>({ default: false });
       <span class="mob-row-title mob-row-title--wrap m-body">{{ title }}</span>
       <!-- The "i" lies inside the switch's label: its tap must not flip the switch. -->
       <span v-if="info" class="mob-toggle-info" @click.stop.prevent
-        ><PhoneInfoButton :title="title" :message="info"
+        ><PhoneInfoButton :title="title" :message="info" :data-title-key="$attrs['data-key']"
       /></span>
     </span>
     <span v-else-if="sub" class="mob-row-body">

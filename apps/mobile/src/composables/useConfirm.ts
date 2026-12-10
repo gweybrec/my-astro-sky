@@ -64,13 +64,21 @@ export function useConfirm() {
 }
 
 /** The small dialog behind an "i" button (board "Identification, explication ouverte"): a title, the text, Fermer. */
-export async function showInfo(title: string, message: string): Promise<void> {
+export async function showInfo(title: string, message: string, titleKey?: string): Promise<void> {
   const alert = await alertController.create({
     header: title,
     message,
     cssClass: 'mob-dialog-alert mob-dialog-alert--single',
     backdropDismiss: true,
-    buttons: [{ text: t('modal.close'), role: 'cancel', cssClass: 'mob-btn mob-btn--lg m-body' }],
+    htmlAttributes: pieceMark('dialog', titleKey),
+    buttons: [
+      {
+        text: t('modal.close'),
+        role: 'cancel',
+        cssClass: 'mob-btn mob-btn--lg m-body',
+        htmlAttributes: pieceMark('button', 'modal.close'),
+      },
+    ],
   });
   await alert.present();
   await alert.onDidDismiss();

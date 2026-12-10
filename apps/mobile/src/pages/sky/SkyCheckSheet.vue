@@ -56,7 +56,11 @@ const setAll = (on: boolean) =>
 
 <template>
   <PhoneSheet v-model:open="open" :title="title" tall>
-    <PhoneEmptyState v-if="emptyText && options.length === 0" :text="emptyText" />
+    <PhoneEmptyState
+      v-if="emptyText && options.length === 0"
+      :data-key="$attrs['data-empty-text-key']"
+      :text="emptyText"
+    />
     <PhoneCheckRow
       v-else
       :title="t('mobile.targets.all')"
@@ -67,6 +71,7 @@ const setAll = (on: boolean) =>
     <template v-if="groups">
       <template v-for="g in groups" :key="g.id">
         <PhoneCheckRow
+          :data-value="g.id"
           :title="g.label"
           :swatch="g.color"
           strong

@@ -70,7 +70,7 @@ function toggleSteppers() {
         <AppIcon :svg="rewindIcon" />
       </PhoneIconButton>
       <PhoneIconButton
-        :label="paused ? t('skyTime.play') : t('skyTime.stop')"
+        :label="t(paused ? 'skyTime.play' : 'skyTime.stop')"
         @click="time.togglePaused()"
       >
         <AppIcon :svg="paused ? playIcon : pauseIcon" />

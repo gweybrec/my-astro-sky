@@ -97,6 +97,8 @@ describe('the shared phone components', () => {
   it('PhoneToggleRow puts its icon before the title, and keeps the "i" of a disabled row tappable', async () => {
     const w = mount(PhoneToggleRow, {
       props: { title: 'Lune', info: 'La Lune.', icon: '<svg></svg>', disabled: true },
+      // The key the build writes beside `:title="t(…)"`: the dialog of the "i" is marked with it.
+      attrs: { 'data-key': 'display.moon' },
       global,
     });
     const line = w.find('.mob-toggle-info-line');
@@ -104,7 +106,7 @@ describe('the shared phone components', () => {
     expect(line.find('.mob-row-lead').html()).toContain('<svg');
     expect(line.find('.mob-row-title').text()).toBe('Lune');
     await line.find('.mob-toggle-info button').trigger('click');
-    expect(showInfo).toHaveBeenCalledWith('Lune', 'La Lune.');
+    expect(showInfo).toHaveBeenCalledWith('Lune', 'La Lune.', 'display.moon');
   });
 
   describe('long press on an icon button', () => {

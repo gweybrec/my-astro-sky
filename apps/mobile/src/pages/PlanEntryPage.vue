@@ -146,7 +146,11 @@ async function removeFromPlan() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="`/plans/${planId}`" />
-      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1
+        v-piece="'topbar-title'"
+        :data-record="entryId"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+      >
         {{ name }}
       </h1>
     </PhoneTopBar>
@@ -166,6 +170,7 @@ async function removeFromPlan() {
           <PhoneRow
             v-for="row in windows"
             :key="row.w.id"
+            :data-record="row.w.id"
             :title="row.title"
             :subs="row.range ? [row.range] : []"
             :value="row.frames"

@@ -129,6 +129,7 @@ async function create() {
             <PhoneRow
               v-for="row in rows"
               :key="row.id"
+              :data-record="row.id"
               :title="row.name"
               :subs="[row.sub]"
               :lead="planIcon"

@@ -76,6 +76,7 @@ const pageLabel = (n: number) => t('mobile.sky.pageOf', { n, total: pages.value.
         <PhoneChip
           v-for="id in pageIds"
           :key="id"
+          :data-record="id"
           compact
           :still="still"
           @click="emit('pick', id)"

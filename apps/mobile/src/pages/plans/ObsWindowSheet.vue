@@ -19,6 +19,7 @@ import PhoneToggleRow from '../../components/PhoneToggleRow.vue';
 import PhoneNativePicker from '../../components/PhoneNativePicker.vue';
 import PhoneColorButton from '../../components/PhoneColorButton.vue';
 import AppIcon from '../../components/AppIcon.vue';
+import { vPiece } from '../../piece';
 import FilterPickSheet from '../gear/FilterPickSheet.vue';
 import { OBS_WINDOW_FILTERS } from '@myastrosky/core/observation-windows';
 import { formatLongDuration } from '../../composables/usePlans';
@@ -205,6 +206,8 @@ function addFilter() {
       <IonInput
         id="obs-frame"
         v-model="frameText"
+        v-piece="'field'"
+        :aria-label="t('mobile.plans.frame')"
         class="mob-field m-body"
         type="text"
         inputmode="numeric"

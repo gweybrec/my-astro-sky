@@ -91,7 +91,7 @@ function newSetup() {
 <template>
   <PhoneSheet
     v-model:open="open"
-    :title="mosaic ? t('fovOverlay.createMosaicTitle') : t('fovOverlay.createFrameTitle')"
+    :title="t(mosaic ? 'fovOverlay.createMosaicTitle' : 'fovOverlay.createFrameTitle')"
     :subtitle="target.name"
     tall
   >
@@ -100,6 +100,7 @@ function newSetup() {
       <PhoneRow
         v-for="p in eligiblePlans"
         :key="p.id"
+        :data-record="p.id"
         :title="p.name"
         :subs="setupName(p.setupId) ? [setupName(p.setupId)] : []"
         button

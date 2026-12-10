@@ -65,7 +65,7 @@ async function confirm() {
     <PhoneHelper>{{ t('fovOverlay.switchSetupIntro') }}</PhoneHelper>
     <div class="mob-panel">
       <template v-for="row in rows" :key="row.item.id">
-        <PhoneRow :title="row.item.label" :subs="[row.proposal]" />
+        <PhoneRow :data-record="row.item.id" :title="row.item.label" :subs="[row.proposal]" />
         <PhoneSegmented v-model="row.decision.value" :options="choices" :label="row.item.label" />
       </template>
     </div>

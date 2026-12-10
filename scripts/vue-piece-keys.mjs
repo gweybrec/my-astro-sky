@@ -165,7 +165,8 @@ const kebab = (name) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
 
 /**
  * The compiler rule: adds `data-key` to an element named by a translation (one it does not already carry), and
- * `data-<prop>-key` for each other label it is given translated (`:button-label="t('a.b')"` → `data-button-label-key`),
+ * `data-<prop>-key` for each other label or text it is given translated (`:button-label="t('a.b')"` →
+ * `data-button-label-key`, `:empty-text` → `data-empty-text-key`),
  * which the component hands to the piece that shows that label (PhoneEmptyState's button).
  */
 export function pieceKeys(node, context) {
@@ -180,7 +181,7 @@ export function pieceKeys(node, context) {
   for (const prop of node.props) {
     if (prop.type !== DIRECTIVE || prop.name !== 'bind' || !prop.arg?.isStatic) continue;
     const name = kebab(prop.arg.content);
-    if (!/.-label$/.test(name) || name === 'aria-label') continue;
+    if (!/.-(label|text)$/.test(name) || name === 'aria-label') continue;
     const key = keyOfExpression(prop.exp?.loc?.source);
     if (key) labels.push([`data-${name}-key`, key]);
   }

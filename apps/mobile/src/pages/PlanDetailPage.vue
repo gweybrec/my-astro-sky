@@ -339,7 +339,11 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/plans" />
-      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1
+        v-piece="'topbar-title'"
+        :data-record="plan?.id"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+      >
         {{ plan?.name }}
       </h1>
       <PhoneIconButton :label="t('targets.sort.label')" @click="sortOpen = true"
@@ -415,6 +419,7 @@ async function remove() {
           <PhoneRow
             v-for="row in rows"
             :key="row.id"
+            :data-record="row.id"
             :title="row.title"
             :subs="row.sub ? [row.sub] : []"
             :mono="row.mono"

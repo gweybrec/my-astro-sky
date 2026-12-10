@@ -33,6 +33,10 @@ export const PIECE_KINDS = {
   toast: { what: 'a short message', id: ['key'] },
   'section-header': { what: 'a section header', id: ['key'] },
   row: { what: 'a row (title, line under it, value or chevron)', id: ['key', 'record'] },
+  'live-card': {
+    what: "a started plan's card (the object imaged now, until when, its buttons)",
+    id: ['kind'],
+  },
   'choice-row': { what: 'a row of a single-choice list', id: ['value'] },
   'check-row': { what: 'a row with a tick box', id: ['value', 'record', 'key'] },
   'switch-row': { what: 'a row with a switch', id: ['key'] },

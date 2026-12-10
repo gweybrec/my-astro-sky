@@ -104,6 +104,12 @@ const p = { label: t('y'), labelKey: 'y' }`);
     expect(code).not.toContain('data-aria-label-key');
   });
 
+  it('writes the key of a text handed on under its own name', () => {
+    const code = compiled('<SkyCheckSheet :empty-text="t(\'display.noPoiYet\')" />');
+    expect(code).toContain('"data-empty-text-key": "display.noPoiYet"');
+    expect(code).not.toContain('"data-key"');
+  });
+
   it('leaves alone an element that already carries a key', () => {
     const code = compiled('<span data-key="given">{{ t(\'a.b\') }}</span>');
     expect(code).toContain('"data-key": "given"');

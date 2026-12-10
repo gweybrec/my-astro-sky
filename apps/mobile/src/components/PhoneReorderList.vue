@@ -3,6 +3,7 @@ import { IonReorderGroup, IonItem, IonReorder } from '@ionic/vue';
 import type { ItemReorderEventDetail } from '@ionic/vue';
 import AppIcon from './AppIcon.vue';
 import gripIcon from '../icons/grip.svg?raw';
+import { vPiece } from '../piece';
 
 // A reorderable list (board "Ciel, ordre d'affichage"): each entry is a drag handle and a row. `items` are the
 // entries' ids in order; releasing a drag emits the new order. With `openable` a tap on a row (not on its handle)
@@ -36,6 +37,8 @@ function onReorder(event: CustomEvent<ItemReorderEventDetail>) {
         /></IonReorder>
         <IonItem
           v-if="openable"
+          v-piece="'row'"
+          :data-record="item.id"
           class="mob-row"
           button
           :detail="false"
@@ -44,7 +47,9 @@ function onReorder(event: CustomEvent<ItemReorderEventDetail>) {
         >
           <div class="mob-row-line"><slot :id="item.id" /></div>
         </IonItem>
-        <div v-else class="mob-row"><slot :id="item.id" /></div>
+        <div v-else v-piece="'row'" :data-record="item.id" class="mob-row">
+          <slot :id="item.id" />
+        </div>
       </div>
     </IonItem>
   </IonReorderGroup>

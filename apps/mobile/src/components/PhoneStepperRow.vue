@@ -28,11 +28,19 @@ const stepBy = (n: number) => {
 <template>
   <div v-piece="'stepper-row'" class="mob-stepper-row" role="group" :aria-label="label">
     <span class="mob-stepper-label m-body">{{ label }}</span>
-    <PhoneButton :aria-label="lessLabel" :disabled="model <= min" @click="stepBy(-step)"
+    <PhoneButton
+      :aria-label="lessLabel"
+      :data-key="$attrs['data-less-label-key']"
+      :disabled="model <= min"
+      @click="stepBy(-step)"
       ><AppIcon :svg="minusIcon"
     /></PhoneButton>
     <span class="mob-stepper-value m-mono" aria-live="polite">{{ model }}</span>
-    <PhoneButton :aria-label="moreLabel" :disabled="model >= max" @click="stepBy(step)"
+    <PhoneButton
+      :aria-label="moreLabel"
+      :data-key="$attrs['data-more-label-key']"
+      :disabled="model >= max"
+      @click="stepBy(step)"
       ><AppIcon :svg="plusIcon"
     /></PhoneButton>
   </div>

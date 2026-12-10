@@ -1018,6 +1018,8 @@ describe('the search settings sheet', () => {
     expect(showInfo).toHaveBeenCalledWith(
       "Respecter l'horizon",
       'Exclure les cibles cachées par le relief à leur culmination',
+      // No build here writes the title's key (scripts/vue-piece-keys.mjs).
+      undefined,
     );
   });
 

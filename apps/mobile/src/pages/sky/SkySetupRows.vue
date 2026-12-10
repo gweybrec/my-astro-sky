@@ -19,6 +19,7 @@ onMounted(() => load().catch((error) => void showError(error)));
   <template v-for="line in lines" :key="line.setup.id">
     <PhoneRow
       v-if="!exclude?.(line.setup.id)"
+      :data-record="line.setup.id"
       :title="line.setup.name"
       :subs="line.subs.slice(0, 1)"
       button

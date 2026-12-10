@@ -9,6 +9,8 @@ import closeIcon from '@icons/close-x.svg?raw';
 defineProps<{
   items: readonly {
     label: string;
+    /** The id of the record the chip shows (an object), its mark for the journeys. */
+    record?: string;
     /** SVG markup of an icon before the text (the kind of a point of interest), in `color`. */
     icon?: string | null;
     color?: string;
@@ -22,6 +24,7 @@ const emit = defineEmits<{ remove: [index: number] }>();
     <PhoneChip
       v-for="(item, index) in items"
       :key="`${index}|${item.label}`"
+      :data-record="item.record"
       class="mob-chip--remove"
       :aria-label="t('mobile.photo.removeChip', { name: item.label })"
       @click="emit('remove', index)"

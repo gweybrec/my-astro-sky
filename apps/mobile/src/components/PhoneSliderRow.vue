@@ -28,7 +28,12 @@ const model = defineModel<number>({ required: true });
     :class="{ 'mob-slider-row--stack': stack || info, 'mob-slider-row--info': info }"
   >
     <span class="mob-slider-label m-body">{{ label }}</span>
-    <PhoneInfoButton v-if="info" :title="label" :message="info" />
+    <PhoneInfoButton
+      v-if="info"
+      :title="label"
+      :message="info"
+      :data-title-key="$attrs['data-key']"
+    />
     <IonRange
       class="mob-slider"
       :aria-label="label"

@@ -217,6 +217,7 @@ function openPlan() {
         <PhoneCheckLeadRow
           v-for="f in rows"
           :key="f.id"
+          :data-record="f.id"
           :model-value="f.visible !== false"
           :title="frameName(f)"
           :subs="[frameStatus(f, grid(f))]"
@@ -232,6 +233,7 @@ function openPlan() {
         <PhoneRow
           v-for="f in rows"
           :key="f.id"
+          :data-record="f.id"
           :title="frameName(f)"
           :subs="[frameStatus(f, grid(f))].filter(Boolean)"
           button

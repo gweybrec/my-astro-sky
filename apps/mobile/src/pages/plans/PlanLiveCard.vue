@@ -6,6 +6,7 @@ import { formatClock24 } from '@myastrosky/core/targets/format';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
 import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneButton from '../../components/PhoneButton.vue';
+import { vPiece } from '../../piece';
 
 // The live card at the top of a started plan (boards "Plan, en direct", "avant le début", "pause"): what is imaged now
 // and until when, its progress, what comes next, and Passer / +10 min (only while a target is imaged) / Arrêter.
@@ -26,7 +27,7 @@ function parts(text: string): { text: string; mono: boolean }[] {
 
 <template>
   <PhoneSectionHeader>{{ t('live.section') }}</PhoneSectionHeader>
-  <div class="mob-row mob-live-card">
+  <div v-piece="'live-card'" class="mob-row mob-live-card">
     <span class="mob-row-body">
       <span class="mob-row-title m-title mob-live-title"
         ><template v-for="(p, i) in parts(card.title)" :key="i"

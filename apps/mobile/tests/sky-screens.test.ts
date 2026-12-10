@@ -184,6 +184,8 @@ describe('the layers sheet ("Ciel, circonstances locales")', () => {
     expect(showInfo).toHaveBeenCalledWith(
       "Trajectoire de l'objet sélectionné",
       expect.stringContaining("lieu d'observation"),
+      // No build here writes the title's key (scripts/vue-piece-keys.mjs).
+      undefined,
     );
   });
 

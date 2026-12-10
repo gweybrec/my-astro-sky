@@ -223,7 +223,11 @@ async function remove() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton :fallback="`/plans/${planId}`" />
-      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1
+        v-piece="'topbar-title'"
+        :data-record="mosaic?.id"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+      >
         {{ mosaic ? title : '' }}
       </h1>
     </PhoneTopBar>
@@ -259,6 +263,7 @@ async function remove() {
           <PhoneRow
             v-for="row in windows"
             :key="row.w.id"
+            :data-record="row.w.id"
             :title="row.title"
             :subs="row.range ? [row.range] : []"
             :value="row.frames"
@@ -298,7 +303,14 @@ async function remove() {
       :subtitle="mosaic ? title : ''"
     >
       <IonList class="mob-list" lines="none">
-        <PhoneRow v-for="p in panels" :key="p.id" :title="p.title" :subs="p.subs" mono />
+        <PhoneRow
+          v-for="p in panels"
+          :key="p.id"
+          :data-record="p.id"
+          :title="p.title"
+          :subs="p.subs"
+          mono
+        />
       </IonList>
     </PhoneSheet>
     <ObsWindowSheet

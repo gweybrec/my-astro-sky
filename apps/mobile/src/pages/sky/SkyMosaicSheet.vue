@@ -253,6 +253,7 @@ async function save() {
       <PhoneRow
         v-for="d in results"
         :key="d.id"
+        :data-record="d.id"
         :title="resultTitle(d)"
         button
         @pointerdown.prevent
@@ -261,7 +262,7 @@ async function save() {
     </IonList>
     <PhoneRemoveChips
       v-show="!listing"
-      :items="form.targets.map((d) => ({ label: d.displayName || d.id }))"
+      :items="form.targets.map((d) => ({ label: d.displayName || d.id, record: d.id }))"
       @remove="removeTarget"
     />
     <PhoneStepperRow
@@ -294,7 +295,7 @@ async function save() {
     <template #footer>
       <PhoneButton size="lg" @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="save">{{
-        mosaicId ? t('targets.gear.save') : t('fovOverlay.mosaicCreate')
+        t(mosaicId ? 'targets.gear.save' : 'fovOverlay.mosaicCreate')
       }}</PhoneButton>
     </template>
   </PhoneSheet>

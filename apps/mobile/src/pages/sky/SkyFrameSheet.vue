@@ -284,7 +284,7 @@ async function remove() {
     />
     <PhoneRow
       v-if="!viewing"
-      :title="isMosaic ? t('fovOverlay.deleteMosaic') : t('fovOverlay.deleteFrame')"
+      :title="t(isMosaic ? 'fovOverlay.deleteMosaic' : 'fovOverlay.deleteFrame')"
       :lead="trashIcon"
       danger
       button
@@ -294,6 +294,7 @@ async function remove() {
       <PhoneRow
         v-for="p in planChoices"
         :key="p.id"
+        :data-record="p.id"
         :title="p.name"
         :subs="p.reason ? [p.reason] : []"
         :disabled="p.reason !== null"

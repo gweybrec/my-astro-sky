@@ -362,17 +362,26 @@ async function endPlanView() {
 }
 useBackClose(() => planShown.value !== null, endPlanView);
 
-// The bar of the mode on: its title and what its back arrow does.
-const modeBar = computed(() => {
-  if (placing.value) return { title: t('manual.modeLabel'), back: cancelPlacement };
-  if (picking.value) return { title: t('modal.mapPickTooltip'), back: () => endPick(null) };
-  if (regionDrawing.value)
-    return { title: t('mobile.targets.regionDrawTitle'), back: endRegionMode };
-  if (regionShown.value) return { title: regionShown.value.region.name, back: endRegionMode };
-  if (targetShown.value) return { title: targetTitle.value, back: endTargetView };
-  if (planShown.value) return { title: planShown.value.name, back: endPlanView };
-  return null;
-});
+// The bar of the mode on: its title and what its back arrow does. `titleKey` is added by the build beside a title
+// translated here (scripts/vue-piece-keys.mjs), `record` names a title that shows a record: the marks of the title.
+const modeBar = computed(
+  (): {
+    title: string;
+    titleKey?: string;
+    record?: string;
+    back: () => void;
+  } | null => {
+    if (placing.value) return { title: t('manual.modeLabel'), back: cancelPlacement };
+    if (picking.value) return { title: t('modal.mapPickTooltip'), back: () => endPick(null) };
+    if (regionDrawing.value)
+      return { title: t('mobile.targets.regionDrawTitle'), back: endRegionMode };
+    if (regionShown.value) return { title: regionShown.value.region.name, back: endRegionMode };
+    if (targetShown.value) return { title: targetTitle.value, back: endTargetView };
+    if (planShown.value)
+      return { title: planShown.value.name, record: planShown.value.planId, back: endPlanView };
+    return null;
+  },
+);
 const inMode = computed(() => modeBar.value !== null);
 const onSkyView = (listener: () => void) => sky?.onView(listener) ?? (() => undefined);
 
@@ -588,7 +597,12 @@ onBeforeUnmount(() => {
       >
         <header v-if="modeBar" class="mob-topbar">
           <PhoneBackButton :action="modeBar.back" />
-          <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+          <h1
+            v-piece="'topbar-title'"
+            :data-key="modeBar.titleKey"
+            :data-record="modeBar.record"
+            class="mob-topbar-title mob-topbar-title--grow m-title"
+          >
             {{ modeBar.title }}
           </h1>
           <PhoneIconButton
