@@ -113,6 +113,41 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   const problems = [];
   const add = (kind, text, a = null, b = null, info = null) =>
     problems.push({ kind, text, a, b, info });
+  // Colours are named by the board's design (its tokens), else the app's.
+  const palette = {
+    ...(app.find((p) => p.kind === 'screen')?.palette ?? {}),
+    ...(board.find((p) => p.kind === 'screen')?.palette ?? {}),
+  };
+  const named = nameUnnamed(app, board);
+  board = named.board;
+  for (const [was, is] of named.renamed) {
+    const a = app.find((p) => p.path === is);
+    add('mark', `${name(a)} : marquée dans l'app, sans nom sur la planche (${was})`, a, null);
+  }
+  // A piece titled by data in the app, named by its title's key on the board: other data; its own words are not
+  // compared again, what it holds is.
+  for (const [was, is] of named.retitled) {
+    const a = app.find((p) => p.path === is);
+    const b = board.find((p) => p.path === is);
+    if (a && b)
+      add(
+        'data',
+        `${name(a)} : « ${b.text.slice(0, 40)} » sur la planche (nommée ${was.split(' / ').at(-1)}), un autre titre`,
+        a,
+        b,
+      );
+  }
+  const retitled = new Set(named.retitled.values());
+  // The page under a sheet or a dialog may be another page than the app's (a window drawn over the plan, opened from
+  // the object in the app; the boards' alignment leaves it as it is, scripts/align-boards.mjs): their interface pieces
+  // (named by a key) mostly differ. That is one difference, and only what floats over it is compared.
+  const other = otherPage(app, board);
+  if (other) {
+    add('gap', other);
+    const layered = (p) => !!p.layer;
+    app = app.filter(layered);
+    board = board.filter(layered);
+  }
   const byPath = (list) => {
     const m = new Map();
     for (const p of list) {
@@ -139,13 +174,36 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   // deep (a star drawn as a rating piece beside « 1 » on one side, « 1 ★ » written whole on the other): one missing
   // mark, neither a missing piece nor another text.
   const { unmarked, sameText } = marksAsText(A, B);
-  for (const [x, here, there, holder] of unmarked.values())
+  // One piece marked otherwise on each side (a badge named by its key in the app, by its tone alone on the board):
+  // one missing mark.
+  const entries = [...unmarked.values()];
+  const paired = new Set();
+  for (const e of entries) {
+    const [x, here, , holder] = e;
+    if (here !== "dans l'app" || paired.has(e)) continue;
+    const f = entries.find(
+      ([y, there, , h]) =>
+        there === 'sur la planche' && h === holder && y.kind === x.kind && y.text === x.text,
+    );
+    if (!f || paired.has(f)) continue;
+    paired.add(e).add(f);
+    const step = (p) => p.path.split(' / ').at(-1);
+    add(
+      'mark',
+      `${name(x)} : marquée ${step(x)} dans l'app, ${step(f[0])} sur la planche`,
+      x,
+      f[0],
+    );
+  }
+  for (const e of entries.filter((x) => !paired.has(x))) {
+    const [x, here, there, holder] = e;
     add(
       'mark',
       `${name(x)} : une pièce ${here}, du texte de ${holder} ${there}`,
       here === "dans l'app" ? x : null,
       here === "dans l'app" ? null : x,
     );
+  }
   for (const [k, b] of B) {
     const a = A.get(k);
     if (a) pairs.push({ a, b });
@@ -184,11 +242,14 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   for (const p of pairs) {
     const { a, b } = p;
     // A drawing (the map): its box is compared like any piece's, its content side by side.
-    if (DRAWN.has(a.kind)) add('review', `${name(a)} : dessin, à comparer côte à côte`, a, b);
+    // A board that draws only a stand-in for it (its caption on a fill) has no drawing to compare.
+    if (DRAWN.has(a.kind)) {
+      if (b.pictures !== false) add('review', `${name(a)} : dessin, à comparer côte à côte`, a, b);
+    }
     // A chart draws data (a library draws it): its box is compared, its content is checked on the data.
     else if (DATA_DRAWN.has(a.kind)) continue;
     else if (a.kind === 'screen') compareLoose(a, b, app, board, add);
-    else if (a.text !== b.text && !sameText.has(a.path))
+    else if (a.text !== b.text && !sameText.has(a.path) && !retitled.has(a.path))
       add(
         'gap',
         `${name(a)} : texte « ${a.text} » dans l'app, « ${b.text} » sur la planche`,
@@ -196,13 +257,10 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
         b,
         { what: 'text' },
       );
+    if (!DRAWN.has(a.kind) && !DATA_DRAWN.has(a.kind) && a.kind !== 'screen')
+      compareLook(a, b, add, palette);
     if (a.on !== b.on)
-      add(
-        'gap',
-        `${name(a)} : ${a.on ? 'actif' : 'inactif'} dans l'app, ${b.on ? 'actif' : 'inactif'} sur la planche`,
-        a,
-        b,
-      );
+      add('gap', `${name(a)} : ${onWord(a.on)} dans l'app, ${onWord(b.on)} sur la planche`, a, b);
     if (a.off !== b.off)
       add(
         'gap',
@@ -227,9 +285,416 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   comparePlaces(measured, report, height, rendering);
   const merged = mergeCauses(problems, app, board);
   for (const x of merged) if (x.kind === 'gap' && fromData(x)) x.kind = 'data';
+  for (const x of merged)
+    if (x.info?.moved) {
+      const p = x.a ?? x.b;
+      x.kind = 'data';
+      x.text = `${p.path.split(' / ').at(-1)}${p.text ? ` « ${p.text.slice(0, 40)} »` : ''} : dans ${x.info.moved.app} dans l'app, dans ${x.info.moved.board} sur la planche`;
+    }
   return detail
     ? merged
     : merged.flatMap((x) => [x.text, ...(x.follows ?? []).map((f) => `↳ ${f.text}`)]);
+}
+
+/**
+ * A board piece the marking could not name (`kind:?`) that stands where the app has one piece of that kind which the
+ * board has nowhere: the same piece, its name missing on the board. It takes the app's name (and so do the pieces it
+ * holds), so that it is compared like any other, and the missing name is one missing mark. Several unnamed pieces, or
+ * several app pieces they could be, stay as they are.
+ */
+// The icons of the icon set by their shapes, to name them (lib/pieces.mjs, shapeOf: the same reading of a file).
+let iconNames;
+const GEOMETRY = [
+  'd',
+  'cx',
+  'cy',
+  'r',
+  'rx',
+  'ry',
+  'x',
+  'y',
+  'width',
+  'height',
+  'x1',
+  'y1',
+  'x2',
+  'y2',
+  'points',
+];
+export function shapeOfSvg(svg) {
+  const attrs = (tag) => {
+    const out = {};
+    for (const m of tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) out[m[1]] = m[2];
+    return out;
+  };
+  const root = attrs(/<svg\b[^>]*>/.exec(svg)?.[0] ?? '');
+  const shapes = [
+    ...svg.matchAll(/<(path|circle|rect|line|polyline|polygon|ellipse)\b[^>]*>/g),
+  ].map((m) => {
+    const at = attrs(m[0]);
+    return (
+      m[1] +
+      GEOMETRY.filter((g) => g in at)
+        .map((g) => ` ${g}=${at[g].replace(/\s+/g, ' ').trim()}`)
+        .join('')
+    );
+  });
+  return [`viewBox=${(root.viewBox ?? '').replace(/\s+/g, ' ').trim()}`, ...shapes.sort()].join(
+    ';',
+  );
+}
+function iconName(shape) {
+  if (!iconNames) {
+    iconNames = new Map();
+    for (const dir of ['apps/mobile/src/icons', 'src/icons']) {
+      const full = path.join(repo, dir);
+      if (!fs.existsSync(full)) continue;
+      for (const f of fs.readdirSync(full).filter((x) => x.endsWith('.svg')))
+        if (!iconNames.has(shapeOfSvg(fs.readFileSync(path.join(full, f), 'utf8'))))
+          iconNames.set(shapeOfSvg(fs.readFileSync(path.join(full, f), 'utf8')), f.slice(0, -4));
+    }
+  }
+  if (iconNames.has(shape)) return iconNames.get(shape);
+  // Not one of the app's icon files: a short sign of its shapes, the same for the same drawing.
+  let h = 5381;
+  for (const ch of shape) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0;
+  return `inconnue #${h.toString(36)}`;
+}
+
+/** Two colours (`rgba(r,g,b,a)`) the eye takes for one: each channel within 2, the opacity within 0.02. */
+function sameColour(u, v) {
+  if (u === v) return true;
+  if (!u || !v) return false;
+  const p = (c) => c.match(/[\d.]+/g)?.map(Number) ?? [];
+  const [x, y] = [p(u), p(v)];
+  if (x.length !== 4 || y.length !== 4) return false;
+  return x.slice(0, 3).every((n, i) => Math.abs(n - y[i]) <= 2) && Math.abs(x[3] - y[3]) <= 0.02;
+}
+const sameColours = (u, v) =>
+  u.length === v.length && u.every((c) => v.some((d) => sameColour(c, d)));
+
+/**
+ * How a pair of pieces looks, as the browser draws it on each side: the colour, font and opacity of each of its texts,
+ * the colours of its fills and borders, the rounding of its fill, its shadow, its opacity, and its icons (which one,
+ * its colour, its size). Each difference is a `gap` of `what: 'style'`, keyed by what changed and from what to what:
+ * the same change on many pieces is one cause (mergeCauses).
+ */
+function compareLook(a, b, add, palette) {
+  const named = (c) => (c ? (palette[c] ?? c) : 'aucune');
+  const nameAll = (list) => (list.length ? list.map((c) => palette[c] ?? c).join(', ') : 'aucun');
+  // The same change twice in one piece (two red stars) is one line.
+  const seen = new Set();
+  const style = (prop, words, from, to) => {
+    // One colour drawn in place of another is one cause, on a text, an icon or a slider.
+    const key = `${['color', 'slider'].includes(prop) ? 'colour' : prop}|${from}|${to}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    add('gap', `${name(a)} : ${words}`, a, b, { what: 'style', prop, key });
+  };
+  // Its texts, paired by their words (in order when both sides have the same words).
+  const al = a.leaves ?? [];
+  const bl = b.leaves ?? [];
+  const used = new Set();
+  // Numbers drawn in a look the other side gives another of its numbers (the chosen day of a calendar): which number
+  // is chosen is data.
+  const NUMBER = /^\d+$/;
+  const looks = (leaves, styles, prop) =>
+    new Set(leaves.map((t, i) => NUMBER.test(t) && styles?.[i] && styles[i][prop]).filter(Boolean));
+  const looksA = { color: looks(al, a.styles, 'color'), font: looks(al, a.styles, 'font') };
+  const looksB = { color: looks(bl, b.styles, 'color'), font: looks(bl, b.styles, 'font') };
+  const chosen = [];
+  // A number whose colour (or font) is the one the other side gives another of its numbers.
+  const traded = (leaf, u, v, prop) =>
+    NUMBER.test(leaf) &&
+    u[prop] !== v[prop] &&
+    looksA[prop].has(v[prop]) &&
+    looksB[prop].has(u[prop]);
+  for (const [i, leaf] of al.entries()) {
+    let j = bl[i] === leaf && !used.has(i) ? i : bl.findIndex((t, k) => t === leaf && !used.has(k));
+    if (j < 0) continue;
+    used.add(j);
+    // Words written more times on one side than the other (a unit « s » the board writes twice): which of them is this
+    // one cannot be told, so their look is not compared.
+    if (al.filter((t) => t === leaf).length !== bl.filter((t) => t === leaf).length) continue;
+    const u = a.styles?.[i];
+    const v = b.styles?.[j];
+    if (!u || !v) continue;
+    const colourTraded = traded(leaf, u, v, 'color');
+    const fontTraded = traded(leaf, u, v, 'font');
+    if ((colourTraded || fontTraded) && !chosen.includes(`« ${leaf} »`)) chosen.push(`« ${leaf} »`);
+    const w = `« ${leaf.slice(0, 30)} »`;
+    if (!colourTraded && !sameColour(u.color, v.color))
+      style(
+        'color',
+        `couleur de ${w} ${named(u.color)} dans l'app, ${named(v.color)} sur la planche`,
+        named(u.color),
+        named(v.color),
+      );
+    if (!fontTraded && u.font !== v.font)
+      style(
+        'font',
+        `police de ${w} ${u.font} dans l'app, ${v.font} sur la planche`,
+        u.font,
+        v.font,
+      );
+    if (Math.abs(u.opacity - v.opacity) > 0.02 && a.off === b.off)
+      style(
+        'opacity',
+        `opacité de ${w} ${u.opacity} dans l'app, ${v.opacity} sur la planche`,
+        u.opacity,
+        v.opacity,
+      );
+  }
+  if (chosen.length)
+    add(
+      'data',
+      `${name(a)} : mis en avant autrement : ${chosen.join(', ')} (un autre nombre choisi sur la planche)`,
+      a,
+      b,
+    );
+  const pa = a.paint;
+  const pb = b.paint;
+  // Pieces it holds on one side only (a badge marked on one side) take their paint with them: already a difference.
+  if (!pa || !pb || a.inner !== b.inner) return;
+  // Its slider, tick box or radio button, by its colour (lib/pieces.mjs, paintOf).
+  for (const [i, c] of (pa.controls ?? []).entries()) {
+    const d = pb.controls?.[i];
+    if (d && c.kind === d.kind && !sameColour(c.color, d.color))
+      style(
+        'slider',
+        `couleur ${c.kind} ${named(c.color)} dans l'app, ${named(d.color)} sur la planche`,
+        named(c.color),
+        named(d.color),
+      );
+  }
+  if (!sameColours(pa.fills, pb.fills))
+    style(
+      'fill',
+      `fond ${nameAll(pa.fills)} dans l'app, ${nameAll(pb.fills)} sur la planche`,
+      nameAll(pa.fills),
+      nameAll(pb.fills),
+    );
+  // Its swatches paint the colours of records (a filter's, a window's): another colour is other data.
+  const sa = pa.swatches ?? [];
+  const sb = pb.swatches ?? [];
+  if (sa.length !== sb.length || sa.some((c, i) => !sameColour(c, sb[i])))
+    add(
+      'data',
+      `${name(a)} : ${sa.length + sb.length > 2 ? 'pastilles' : 'pastille'} ${nameAll(sa)} dans l'app, ${nameAll(sb)} sur la planche`,
+      a,
+      b,
+    );
+  const border = (list) =>
+    list.length
+      ? list.map((x) => x.replace(/rgba\([^)]*\)/, (c) => palette[c] ?? c)).join(', ')
+      : 'aucune';
+  const sameBorders =
+    pa.borders.length === pb.borders.length &&
+    pa.borders.every((x) =>
+      pb.borders.some(
+        (y) => x.split(' ')[0] === y.split(' ')[0] && sameColour(x.split(' ')[1], y.split(' ')[1]),
+      ),
+    );
+  if (!sameBorders)
+    style(
+      'border',
+      `bordure ${border(pa.borders)} dans l'app, ${border(pb.borders)} sur la planche`,
+      border(pa.borders),
+      border(pb.borders),
+    );
+  if (Math.abs(pa.radius - pb.radius) > NEAR)
+    style(
+      'radius',
+      `arrondi ${pa.radius}px dans l'app, ${pb.radius}px sur la planche`,
+      pa.radius,
+      pb.radius,
+    );
+  if (pa.shadow !== pb.shadow)
+    style(
+      'shadow',
+      `${pa.shadow ? 'ombre' : 'sans ombre'} dans l'app, ${pb.shadow ? 'ombre' : 'sans ombre'} sur la planche`,
+      pa.shadow,
+      pb.shadow,
+    );
+  if (Math.abs(pa.opacity - pb.opacity) > 0.02 && a.off === b.off)
+    style(
+      'opacity',
+      `opacité ${pa.opacity} dans l'app, ${pb.opacity} sur la planche`,
+      pa.opacity,
+      pb.opacity,
+    );
+  // Its icons, in the order they show: which ones (one line for all of them), then the colour and size of each that
+  // is the same drawing on both sides.
+  const ia = pa.icons;
+  const ib = pb.icons;
+  const names = (list) => (list.length ? list.map((x) => iconName(x.shape)).join(', ') : 'aucune');
+  if (ia.length !== ib.length || ia.some((x, i) => x.shape !== ib[i].shape)) {
+    const one = ia.length === 1 && ib.length === 1;
+    style(
+      'icons',
+      `${one ? 'icône' : 'icônes'} ${names(ia)} dans l'app, ${names(ib)} sur la planche`,
+      names(ia),
+      names(ib),
+    );
+  }
+  if (ia.length !== ib.length) return;
+  for (const [i, x] of ia.entries()) {
+    const y = ib[i];
+    if (x.shape !== y.shape) continue;
+    const nx = iconName(x.shape);
+    if (!sameColour(x.color, y.color))
+      style(
+        'color',
+        `couleur de l'icône ${nx} ${named(x.color)} dans l'app, ${named(y.color)} sur la planche`,
+        named(x.color),
+        named(y.color),
+      );
+    if (Math.abs(x.w - y.w) > NEAR || Math.abs(x.h - y.h) > NEAR)
+      style(
+        'icon-size',
+        `icône ${nx} ${x.w}×${x.h} dans l'app, ${y.w}×${y.h} sur la planche`,
+        `${x.w}×${x.h}`,
+        `${y.w}×${y.h}`,
+      );
+  }
+}
+
+// On, off, or half on (a "Tous" box with some of its rows ticked).
+const onWord = (on) => (on === 'mixed' ? 'à moitié actif' : on ? 'actif' : 'inactif');
+
+/**
+ * Whether the page under a sheet or a dialog is another page on the board than in the app: both show one, and of the
+ * interface pieces of their pages (named by a key, no record or value; the back button left out) fewer than half are
+ * shared. Its line, naming each page by its title, or null.
+ */
+function otherPage(app, board) {
+  const keys = (list) =>
+    new Set(
+      list
+        .filter(
+          (p) =>
+            !p.layer &&
+            p.kind !== 'screen' &&
+            p.record === null &&
+            p.value === null &&
+            !p.path.endsWith(':?') &&
+            !p.path.endsWith('mobile.nav.back'),
+        )
+        .map((p) => p.path),
+    );
+  if (!app.some((p) => p.layer) || !board.some((p) => p.layer)) return null;
+  const a = keys(app);
+  const b = keys(board);
+  const shared = [...a].filter((k) => b.has(k)).length;
+  if (a.size < 2 || b.size < 2 || shared >= Math.min(a.size, b.size) / 2) return null;
+  const title = (list) => {
+    const t = list.find((p) => !p.layer && p.kind === 'topbar-title');
+    return t ? `« ${t.text} »` : 'sans titre';
+  };
+  return `page sous la feuille : ${title(app)} dans l'app, ${title(board)} sur la planche (une autre page, seule la feuille est comparée)`;
+}
+
+function nameUnnamed(app, board) {
+  const segs = (p) => p.split(' / ');
+  const prefixes = (list) =>
+    new Set(list.flatMap((p) => segs(p.path).map((_, i, s) => s.slice(0, i + 1).join(' / '))));
+  const inBoard = prefixes(board);
+  const inApp = [...prefixes(app)];
+  const unnamed = [...inBoard].filter(
+    (k) =>
+      k.endsWith(':?') &&
+      !segs(k)
+        .slice(0, -1)
+        .some((s) => s.endsWith(':?')),
+  );
+  const renamed = new Map();
+  // Pieces named one by one (several with one path): piece → the app path it takes.
+  const each = new Map();
+  const taken = new Set();
+  for (const k of unnamed) {
+    const parent = segs(k).slice(0, -1).join(' / ');
+    const kind = segs(k).at(-1).slice(0, -2);
+    const alike = unnamed.filter(
+      (u) =>
+        segs(u).slice(0, -1).join(' / ') === parent &&
+        u.startsWith(`${parent ? `${parent} / ` : ''}${kind}:`),
+    );
+    const could = inApp.filter((p) => {
+      const s = segs(p);
+      return (
+        s.length === segs(k).length &&
+        s.slice(0, -1).join(' / ') === parent &&
+        s.at(-1).startsWith(`${kind}:`) &&
+        !s.at(-1).endsWith(':?') &&
+        !inBoard.has(p)
+      );
+    });
+    if (alike.length === 1 && could.length === 1 && !taken.has(could[0])) {
+      renamed.set(k, could[0]);
+      taken.add(could[0]);
+    } else if (alike.length === 1 && could.length > 1) {
+      // As many unnamed pieces, holding nothing, as the app has of that kind there (the − and + of a stepper): each
+      // takes the name of the app's piece in the same order along the line.
+      const mine = board.filter((p) => p.path === k);
+      const holds = board.some((p) => p.path.startsWith(`${k} / `));
+      if (mine.length === could.length && !holds && could.every((c) => !taken.has(c))) {
+        const at = (p) => [p.y, p.x];
+        const order = (u, v) =>
+          at(u)[0] - at(v)[0] > 4 ? 1 : at(v)[0] - at(u)[0] > 4 ? -1 : u.x - v.x;
+        const theirs = could.map((c) => app.find((p) => p.path === c)).filter(Boolean);
+        if (theirs.length === mine.length) {
+          theirs.sort(order);
+          [...mine].sort(order).forEach((p, i) => {
+            each.set(p, theirs[i].path);
+            taken.add(theirs[i].path);
+          });
+        }
+      }
+    }
+  }
+  // The other way round: an app piece without a name (a sheet titled by a plan's name) where the board names its
+  // one piece of that kind by a text's key (its title read as a default name): the same piece, titled by other data.
+  const appSet = new Set(inApp);
+  const retitled = new Map();
+  const appUnnamed = inApp.filter(
+    (k) =>
+      k.endsWith(':?') &&
+      !segs(k)
+        .slice(0, -1)
+        .some((s) => s.endsWith(':?')),
+  );
+  for (const k of appUnnamed) {
+    const parent = segs(k).slice(0, -1).join(' / ');
+    const kind = segs(k).at(-1).slice(0, -2);
+    const sameLevel = (p) => {
+      const s = segs(p);
+      return (
+        s.length === segs(k).length &&
+        s.slice(0, -1).join(' / ') === parent &&
+        s.at(-1).startsWith(`${kind}:`)
+      );
+    };
+    const could = [...inBoard].filter((p) => sameLevel(p) && !p.endsWith(':?') && !appSet.has(p));
+    if (appUnnamed.filter(sameLevel).length === 1 && could.length === 1 && !inBoard.has(k))
+      retitled.set(could[0], k);
+  }
+  const reports = [...renamed, ...[...each].map(([p, is]) => [p.path, is])];
+  if (!reports.length && !retitled.size) return { board, renamed: reports, retitled };
+  const rename = (path) => {
+    for (const [was, is] of [...renamed, ...retitled])
+      if (path === was || path.startsWith(`${was} / `)) return is + path.slice(was.length);
+    return path;
+  };
+  return {
+    board: board.map((p) => {
+      const path = each.get(p) ?? rename(p.path);
+      return path === p.path
+        ? p
+        : { ...p, path, layer: p.layer && rename(p.layer), id: path.split(':').at(-1) };
+    }),
+    renamed: reports,
+    retitled,
+  };
 }
 
 /** A width within this many pixels, with the same words and height, may be rendering: reviewed side by side. */
@@ -271,6 +736,29 @@ function mergeCauses(problems, app, board) {
   const sideOf = (m) => (m.a ? 'a' : 'b');
   const boxOf = (m) => m.a ?? m.b;
 
+  // One piece in another record on each side (a « Date passée » badge on another plan's row): which record holds it
+  // is data, one line.
+  const lastStep = (x) => pathOf(x).split(' / ').at(-1);
+  for (const m of missing) {
+    if (up.has(m) || m.info.moved) continue;
+    const parent = parentOf(pathOf(m));
+    const n = missing.find(
+      (o) =>
+        o !== m &&
+        !up.has(o) &&
+        !o.info.moved &&
+        sideOf(o) !== sideOf(m) &&
+        lastStep(o) === lastStep(m) &&
+        boxOf(o).text === boxOf(m).text &&
+        parentOf(pathOf(o)) !== parent &&
+        pieceOn(sideOf(m), parent)?.record &&
+        pieceOn(sideOf(o), parentOf(pathOf(o)))?.record,
+    );
+    if (!n) continue;
+    const [inApp, onBoard] = sideOf(m) === 'a' ? [m, n] : [n, m];
+    m.info.moved = { app: parentOf(pathOf(inApp)), board: parentOf(pathOf(onBoard)) };
+    follow(n, m);
+  }
   // Pieces on one side only, side by side or in the place of each other.
   for (const [i, m] of missing.entries())
     for (const n of missing.slice(i + 1)) {
@@ -316,6 +804,8 @@ function mergeCauses(problems, app, board) {
     const pa = pads('a', s.a);
     const pb = pads('b', s.b);
     if (pa && pb && near(pa[0], pb[0]) && near(pa[1], pb[1])) follow(s, content);
+    // A piece it holds on one side only, the only piece it holds (a badge in a row of texts): it grows with it.
+    else if ((!pa || !pb) && content.info.what === 'missing') follow(s, content);
   }
   for (const pl of places) {
     const { axis, ref, holder, dA, dB } = pl.info;
@@ -367,6 +857,60 @@ function mergeCauses(problems, app, board) {
       return parentOf(pathOf(m)) === parentOf(pathOf(x)) && overlapY(box, me);
     });
   for (const x of [...places, ...sizes]) follow(x, between(x));
+
+  // The same change of look on several pieces (a colour of the design): one cause.
+  const styles = gaps.filter((x) => x.info.what === 'style');
+  for (const [i, x] of styles.entries())
+    follow(
+      x,
+      styles.slice(0, i).find((y) => y.info.key === x.info.key),
+    );
+  // A piece whose font differs is drawn at another size.
+  for (const s of sizes)
+    follow(
+      s,
+      styles.find((x) => pathOf(x) === pathOf(s) && x.info.prop === 'font'),
+    );
+
+  // A few pixels of text width (`review`): pieces of one kind on one line, each a few pixels narrower (or each wider),
+  // are one cause, their words drawn otherwise; the gap between two centred ones moves by half their two changes.
+  const reviews = problems.filter((x) => x.kind === 'review' && x.info && x.a && x.b);
+  const reviewSizes = reviews.filter((x) => x.info.what === 'size');
+  // A few pixels of width from a font drawn otherwise (its letter spacing): that font is the cause.
+  for (const s of reviewSizes)
+    follow(
+      s,
+      styles.find((x) => pathOf(x) === pathOf(s) && x.info.prop === 'font'),
+    );
+  const kindOf = (x) => x.a.kind;
+  const dw = (x) => x.a.w - x.b.w;
+  for (const [i, x] of reviewSizes.entries()) {
+    const first = reviewSizes
+      .slice(0, i)
+      .find(
+        (y) =>
+          parentOf(pathOf(y)) === parentOf(pathOf(x)) &&
+          kindOf(y) === kindOf(x) &&
+          overlapY(x.a, y.a) &&
+          Math.sign(dw(y)) === Math.sign(dw(x)),
+      );
+    follow(x, first);
+  }
+  const widthChange = (path) => {
+    const s = reviewSizes.find((x) => pathOf(x) === path);
+    if (s) return dw(s);
+    const a = pieceOn('a', path);
+    const b = pieceOn('b', path);
+    return a && b ? a.w - b.w : null;
+  };
+  for (const pl of reviews.filter((x) => x.info.what === 'place' && x.info.axis === 'x')) {
+    const own = reviewSizes.find((x) => pathOf(x) === pathOf(pl));
+    const ref = widthChange(pl.info.ref);
+    if (ref === null) continue;
+    const mine = own ? dw(own) : (widthChange(pathOf(pl)) ?? 0);
+    if (near(pl.info.dA - pl.info.dB, -(ref + mine) / 2))
+      follow(pl, own ?? reviewSizes.find((x) => pathOf(x) === pl.info.ref));
+  }
 
   for (const x of up.keys()) {
     const r = root(x);
@@ -572,7 +1116,15 @@ function comparePlaces(pairs, report, height, rendering) {
     if (left) {
       const gapA = a.x - (left.a.x + left.a.w);
       const gapB = b.x - (left.b.x + left.b.w);
-      if (Math.abs(gapA - gapB) > NEAR)
+      // In the app it may have gone to another line (chips that wrap): no distance along a line then.
+      if (!overlapY(left.a, a))
+        report(
+          p,
+          `sur une autre ligne que ${left.a.path} dans l'app, à ${gapB} px à sa droite sur la planche`,
+          'gap',
+          place('x', left.a.path, gapA, gapB),
+        );
+      else if (Math.abs(gapA - gapB) > NEAR)
         report(
           p,
           `${gapA} px à droite de ${left.a.path} dans l'app, ${gapB} sur la planche`,

@@ -60,6 +60,37 @@ describe('mark-boards', () => {
     ).toBe(marked.source);
   });
 
+  it('takes the name off two pieces of one place named alike, and marks a live card as its own piece', () => {
+    const source = board(
+      '<div class="mob-row mob-live-card"><span class="mob-row-title">Pléiades</span></div>' +
+        '<button class="mob-row"><span class="mob-row-title">Pléiades</span></button>' +
+        '<button class="mob-row"><span class="mob-row-title">Pléiades</span><span class="mob-row-sub">02:00</span></button>',
+    );
+    const appPieces = [
+      [{ kind: 'row', key: null, value: null, record: 'pe-1', texts: ['Pléiades'] }],
+    ];
+    const marked = markBoard(source, { appPieces, texts, objects: new Set() });
+    expect(marked.source).toContain('<div class="mob-row mob-live-card" data-piece="live-card">');
+    expect(marked.source).not.toContain('data-record="pe-1"');
+    expect(marked.problems.filter((p: string) => p.includes('deux fois'))).toHaveLength(2);
+  });
+
+  it('keeps a record the board has when the app shows it here, though two rows share a name', () => {
+    const source = board(
+      '<button class="mob-row" data-record="pe-2"><span class="mob-row-title">Orion</span></button>' +
+        '<button class="mob-row" data-record="pe-1"><span class="mob-row-title">Orion</span></button>',
+    );
+    const appPieces = [
+      [
+        { kind: 'row', key: null, value: null, record: 'pe-1', texts: ['Orion'] },
+        { kind: 'row', key: null, value: null, record: 'pe-2', texts: ['Orion'] },
+      ],
+    ];
+    const marked = markBoard(source, { appPieces, texts, objects: new Set() });
+    expect(marked.problems).toEqual([]);
+    expect(marked.source.indexOf('pe-2')).toBeLessThan(marked.source.indexOf('pe-1'));
+  });
+
   it('names a piece after the app piece whose text comes from the same translation', () => {
     const source = board(
       '<button class="mob-btn"><span class="mob-btn-label">2 types</span></button>',
@@ -80,6 +111,45 @@ describe('mark-boards', () => {
     const marked = markBoard(source, { appPieces, texts, objects: new Set() });
     expect(marked.problems).toEqual([]);
     expect(marked.source).toContain('data-piece="button" data-key="targets.typeFilter"');
+  });
+
+  it('names the one piece showing only data after the one of the app, never two', () => {
+    const dateButton = (text: string) =>
+      `<button class="mob-btn"><span class="mob-btn-label">${text}</span></button>`;
+    const appPieces = [
+      [
+        {
+          kind: 'button',
+          id: 'mobile.sky.dateField',
+          path: '',
+          key: 'mobile.sky.dateField',
+          value: null,
+          record: null,
+          texts: ['2026-11-28 21:30', 'Date et heure, régler : 2026-11-28 21:30'],
+        },
+      ],
+    ];
+    const one = markBoard(board(dateButton('2026-10-03 22:15 · ×60')), {
+      appPieces,
+      texts,
+      objects: new Set(),
+    });
+    expect(one.problems).toEqual([]);
+    expect(one.source).toContain('data-piece="button" data-key="mobile.sky.dateField"');
+    // Two such pieces on the board: which is which cannot be told, nothing is named.
+    const two = markBoard(board(dateButton('2026-10-03') + dateButton('22:15')), {
+      appPieces,
+      texts,
+      objects: new Set(),
+    });
+    expect(two.source).not.toContain('data-key="mobile.sky.dateField"');
+    // Not on this screen of the app: named after the app's other screens, which all name it one way.
+    const elsewhere = markBoard(board(dateButton('2026-10-03 22:15')), {
+      appPieces: [[], appPieces[0]],
+      texts,
+      objects: new Set(),
+    });
+    expect(elsewhere.source).toContain('data-key="mobile.sky.dateField"');
   });
 
   it('lists a text of two keys the app does not settle, and an unmarked control', () => {

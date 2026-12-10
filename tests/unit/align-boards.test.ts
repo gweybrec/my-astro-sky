@@ -117,6 +117,104 @@ describe('alignBoard', () => {
     expect(untitled.source).toContain('>Andromède</h1>');
   });
 
+  it('keeps the rows of a list the app shows no row of: drawn another way, never emptied', () => {
+    const source = board(
+      `<div class="list"><div class="entry"><button class="drag"></button><div class="mob-row" data-piece="row" data-record="a"><span>A</span></div></div>` +
+        `<div class="entry"><button class="drag"></button><div class="mob-row" data-piece="row" data-record="b"><span>B</span></div></div></div>`,
+    );
+    const { source: out } = alignBoard(source, [piece('search:find', [''])]);
+    expect(out).toBe(source);
+  });
+
+  it('takes a row away with its entry, and with the piece that follows each row alike', () => {
+    const entries = board(
+      `<div class="list"><div class="entry"><button class="drag"></button><div class="mob-row" data-piece="row" data-record="a"><span>A</span></div></div>` +
+        `<div class="entry"><button class="drag"></button><div class="mob-row" data-piece="row" data-record="b"><span>B</span></div></div></div>`,
+    );
+    const one = alignBoard(entries, [piece('row:a', ['A'], { record: 'a' })]).source;
+    expect(one.match(/class="entry"/g)).toHaveLength(1);
+    expect(one.match(/class="drag"/g)).toHaveLength(1);
+    const choice = (name: string) =>
+      `<div class="form"><div class="mob-seg" aria-label="${name}"><button data-piece="segment" data-value="apply">Appliquer</button></div></div>`;
+    const followed = board(
+      `<div class="panel"><div class="mob-row" data-piece="row" data-record="a"><span>A</span></div>${choice('A')}` +
+        `<div class="mob-row" data-piece="row" data-record="b"><span>B</span></div>${choice('B')}</div>`,
+    );
+    const two = alignBoard(followed, [
+      piece('row:a', ['A'], { record: 'a' }),
+      piece('segment:apply', ['Appliquer'], { value: 'apply' }),
+    ]).source;
+    expect(two).not.toContain('aria-label="B"');
+    expect(two.match(/class="form"/g)).toHaveLength(1);
+  });
+
+  it('leaves the page under a sheet as it is when it is another page than the app shows', () => {
+    const source = board(
+      `<h2 data-piece="section-header" data-key="plan.summary">Résumé</h2>` +
+        `<h2 data-piece="section-header" data-key="plan.count">4 objets</h2>` +
+        `<button class="mob-row" data-piece="row" data-record="pe-1"><span>Galaxie</span></button>` +
+        `<section data-piece="sheet" data-key="window"><h3 data-piece="topbar-title" data-key="window.title">Fenêtre</h3>` +
+        `<div data-piece="fact" data-key="window.start"><span>Début</span><span>21:00</span></div></section>`,
+    );
+    const out = alignBoard(source, [
+      piece('fact:results.maxAlt', ['Alt. max', '36°'], { layer: '' }),
+      piece('fact:results.size', ['Taille', '1.5°'], { layer: '' }),
+      piece('sheet:window', [], { layer: 'sheet:window' }),
+      piece('sheet:window / topbar-title:window.title', ['Fenêtre'], { layer: 'sheet:window' }),
+      piece('sheet:window / fact:window.start', ['Début', '22:33'], { layer: 'sheet:window' }),
+    ]);
+    expect(out.source).toContain('4 objets');
+    expect(out.source).toContain('Galaxie');
+    expect(out.source).toContain('22:33');
+    expect(out.problems.join('\n')).toContain('page sous la feuille');
+  });
+
+  it('keeps an unnamed piece that shows a text of the app, and takes away one that shows only data', () => {
+    const facts = board(
+      `<div class="mob-facts" data-piece="facts">` +
+        `<div class="mob-fact" data-piece="fact" data-key="mag"><span class="l">Mag</span><span class="v">4.0</span></div>` +
+        `<div class="mob-fact" data-piece="fact"><span class="l">Équipement</span><span class="v">Askar FRA400</span></div>` +
+        `<div class="mob-fact" data-piece="fact"><span class="l">Zorglub</span><span class="v">12</span></div></div>`,
+    );
+    const out = alignBoard(facts, [
+      piece('facts:facts', [], {}),
+      piece('facts:facts / fact:mag', ['Mag', '4.0']),
+    ]).source;
+    expect(out).toContain('Équipement');
+    expect(out).not.toContain('Zorglub');
+  });
+
+  it('leaves whole a data piece drawn with another number of texts, and never touches the map', () => {
+    const source = board(
+      `<div class="mob-map" data-piece="map"><span>Carte du ciel</span><span>M31.jpg</span></div>` +
+        `<div class="mob-fact" data-piece="fact" data-key="integ"><span>Intégration</span><span>40 × 300 s</span><span class="mob-badge" data-piece="badge">Ha</span><span>32 × 300 s</span></div>`,
+    );
+    const { source: out, problems } = alignBoard(source, [
+      piece('map:map', ['Un doigt : déplacer', 'M13.jpg']),
+      piece('fact:integ', ['Intégration', '60 × 180 s Ha']),
+    ]);
+    expect(out).toBe(source);
+    expect(problems).toContain(
+      "fact:integ : dessiné autrement que dans l'app, textes laissés tels quels",
+    );
+  });
+
+  it("gives an empty field the app's placeholder when it is data, never an interface one", () => {
+    const source = board(
+      `<input class="mob-field" data-piece="field" data-key="nameFr" placeholder="Galaxie d'Andromède">` +
+        `<input class="mob-field" data-piece="field" data-key="find" placeholder="Rechercher une photo…">`,
+    );
+    const { source: out, problems } = alignBoard(source, [
+      piece('field:nameFr', [], { text: "Grand Amas d'Hercule", typed: [''] }),
+      piece('field:find', [], { text: 'Rechercher…', typed: [''] }),
+    ]);
+    expect(out).toContain('placeholder="Grand Amas d\'Hercule"');
+    expect(out).toContain('placeholder="Rechercher une photo…"');
+    expect(problems).toContain(
+      "field:find : texte indicatif « Rechercher une photo… » sur la planche, « Rechercher… » dans l'app",
+    );
+  });
+
   it('keeps the texts of an interface piece the app does not give, and the inside of a piece drawn another way', () => {
     const source = board(
       `<div class="mob-sheet" data-piece="sheet" data-key="night"><h2>Nuit</h2><span>octobre</span><span>3</span></div>` +

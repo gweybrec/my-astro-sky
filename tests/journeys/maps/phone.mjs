@@ -470,14 +470,14 @@ export const states = [
     title: 'Ciel, déplacer le cadre',
     page: 'ciel',
     from: 'sky.object.frame.free',
-    // Unpinned, the frame is dragged (the view moves out to it: near the map's middle; sideways, its right edge
-    // beside the sheet); the finger is held.
+    // Unpinned, the frame is dragged once the view has stopped on the object (the frame just above it, on the right
+    // of the sheet sideways); the finger is held.
     steps: [
       { click: { role: 'switch', name: /^Épingler/ } },
       { settle: true },
       {
         drag: { selector: MAP },
-        at: { portrait: [0.5, 0.498], landscape: [0.565, 0.56] },
+        at: { portrait: [0.498, 0.36], landscape: [0.77, 0.54] },
         by: [40, 30],
         hold: true,
       },

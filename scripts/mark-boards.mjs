@@ -4,6 +4,7 @@
 // marked boards to another folder, to be published to the canvas; the copy itself is never changed.
 //
 //   node --import tsx scripts/mark-boards.mjs <canvas> --pieces <file> --out <folder> [--only <state id prefix>]
+//     [--from <folder>]   boards to start from in place of the copy's (given the test data by align-boards.mjs)
 //
 // `--pieces`: the app's pieces of the states whose boards are marked (`npm run journeys -- phone --pieces-dump
 // <file>`). A board piece takes its kind from its design-system class (the class the app's component has), then its
@@ -38,6 +39,7 @@ const RULES = [
   ['.mob-seg-btn', 'segment'],
   ['.mob-swatch-btn', 'swatch-button'],
   ['.mob-btn', 'button'],
+  ['.mob-live-card', 'live-card'],
   ['.mob-slider-row', 'slider-row'],
   ['.mob-stepper-row', 'stepper-row'],
   [
@@ -197,6 +199,9 @@ const piecePath = (el) => {
   return kinds.join('/');
 };
 
+/** A text of data only: figures and signs, no word ("2026-10-03 22:15 · ×60", "1 / 1"). */
+const dataOnly = (text) => !!text && /\d/.test(text) && !/\p{L}/u.test(text);
+
 /** The ids of the catalogue's objects (a row showing one has it as its record). */
 function catalogueIds() {
   const dso = JSON.parse(fs.readFileSync(path.join(repo, 'public/data/dso.json'), 'utf8'));
@@ -213,6 +218,15 @@ export function markBoard(source, { appPieces, texts, objects }) {
   const window = new Window();
   const doc = new window.DOMParser().parseFromString(clean, 'text/html');
   const elements = [...doc.querySelectorAll('*')];
+  // The records the board already had (given by align-boards.mjs from the app's screen): kept when the app shows that
+  // record (an id names one record on every screen), for two rows of one name ("Nébuleuse d'Orion", an object and its mosaic) cannot be told
+  // apart by their words.
+  const before = [
+    ...new window.DOMParser().parseFromString(source, 'text/html').querySelectorAll('*'),
+  ];
+  const priorRecord = new Map(
+    elements.map((el, i) => [el, before[i]?.getAttribute('data-record') ?? null]),
+  );
   const tags = startTags(clean);
   if (tags.length !== elements.length || tags.some((t, i) => t.name !== elements[i].localName))
     throw new Error('the board is not plain HTML this script can follow (its tags do not match)');
@@ -263,25 +277,35 @@ export function markBoard(source, { appPieces, texts, objects }) {
     // The app piece of this kind with the same name: its value, record and key. The board's names are tried best
     // first, each against every name of the app's pieces, spaces aside (the app spaces "1★" by its layout).
     let learned = null;
+    const prior = priorRecord.get(el);
+    if (prior)
+      learned =
+        appPieces
+          .flat()
+          .find(
+            (p) =>
+              p.kind === kind && p.record === prior && (p.path === undefined || p.path === path),
+          ) ?? null;
     const bare = (s) => s.replace(/\s/g, '');
-    find: for (const group of appPieces)
-      for (const name of names.map(bare)) {
-        const same = group.filter(
-          (p) =>
-            p.kind === kind &&
-            (p.path === undefined || p.path === path) &&
-            p.texts?.some((t) => bare(t) === name),
-        );
-        const ways = new Set(same.map((p) => JSON.stringify([appKey(p), p.value, p.record])));
-        if (ways.size === 1) {
-          learned = same[0];
-          break find;
+    if (!learned)
+      find: for (const group of appPieces)
+        for (const name of names.map(bare)) {
+          const same = group.filter(
+            (p) =>
+              p.kind === kind &&
+              (p.path === undefined || p.path === path) &&
+              p.texts?.some((t) => bare(t) === name),
+          );
+          const ways = new Set(same.map((p) => JSON.stringify([appKey(p), p.value, p.record])));
+          if (ways.size === 1) {
+            learned = same[0];
+            break find;
+          }
+          if (ways.size > 1) {
+            problems.push(`${describe(el)} : plusieurs pièces de l'appli portent ce nom`);
+            break find;
+          }
         }
-        if (ways.size > 1) {
-          problems.push(`${describe(el)} : plusieurs pièces de l'appli portent ce nom`);
-          break find;
-        }
-      }
     // Else the app piece of this kind and place whose text comes from the same translation: "2 types" on the board
     // and "15 types" in the app are both "{n} types".
     if (!learned) {
@@ -300,6 +324,29 @@ export function markBoard(source, { appPieces, texts, objects }) {
             break;
           }
         }
+    }
+    // Else, for a piece showing only data (a date, a figure), the one app piece of this kind and place on this screen
+    // that shows only data, when the board too has only this one: "2026-10-03 22:15" on the board is the app's
+    // "2026-11-28 21:30".
+    if (!learned && dataOnly(names[0])) {
+      const onBoard = pieces.filter(
+        (x) =>
+          x.getAttribute('data-piece') === kind &&
+          piecePath(x) === path &&
+          dataOnly(pieceTexts(x)[0]),
+      );
+      const showing = (group) =>
+        group.filter(
+          (p) =>
+            p.kind === kind && (p.path === undefined || p.path === path) && dataOnly(p.texts?.[0]),
+        );
+      // On this screen; else on the app's other screens, when they all name it one way (the date bar a board draws
+      // where the app does not show it: named, so the comparison says the board has it and the app not).
+      const here = showing(appPieces[0]);
+      const elsewhere = here.length ? [] : showing(appPieces.at(-1));
+      const ways = new Set(elsewhere.map((p) => JSON.stringify([appKey(p), p.value, p.record])));
+      if (onBoard.length === 1 && here.length === 1) learned = here[0];
+      else if (onBoard.length === 1 && !here.length && ways.size === 1) learned = elsewhere[0];
     }
     if (learned) {
       if (learned.value !== null) el.setAttribute('data-value', learned.value);
@@ -344,8 +391,10 @@ export function markBoard(source, { appPieces, texts, objects }) {
     }
   }
 
-  // What the comparison will read: every piece named, no id twice in one holder, no control left out.
-  const seen = new Set();
+  // What the comparison will read: every piece named, no id twice in one holder, no control left out. Two pieces of
+  // one holder given one name (a card whose title is also a row's) lose it both: which one the app's piece is cannot
+  // be told, and a wrong pair would carry one's content onto the other.
+  const named = new Map();
   for (const el of pieces) {
     const id = pieceIdOf(el, PIECE_KINDS);
     if (!id) {
@@ -354,9 +403,16 @@ export function markBoard(source, { appPieces, texts, objects }) {
     }
     const holder = el.parentElement.closest('[data-piece]');
     const at = `${holder ? pieces.indexOf(holder) : -1}|${el.getAttribute('data-piece')}|${id}`;
-    if (seen.has(at)) problems.push(`${describe(el)} : id « ${id} » deux fois au même endroit`);
-    seen.add(at);
+    named.set(at, [...(named.get(at) ?? []), el]);
   }
+  for (const same of named.values())
+    if (same.length > 1)
+      for (const el of same) {
+        problems.push(
+          `${describe(el)} : id « ${pieceIdOf(el, PIECE_KINDS)} » deux fois au même endroit, retiré`,
+        );
+        for (const a of ['data-key', 'data-value', 'data-record']) el.removeAttribute(a);
+      }
   for (const el of doc.querySelectorAll(CONTROLS)) {
     if (el.closest('[aria-hidden="true"]')) continue;
     const piece = el.closest('[data-piece]');
@@ -391,9 +447,10 @@ function main() {
   const dumpFile = option('--pieces');
   const outDir = option('--out');
   const only = option('--only');
+  const from = option('--from');
   if (!(canvas in CANVASES) || !dumpFile || !outDir) {
     console.error(
-      'node --import tsx scripts/mark-boards.mjs <canvas> --pieces <file> --out <folder> [--only <prefix>]',
+      'node --import tsx scripts/mark-boards.mjs <canvas> --pieces <file> --out <folder> [--only <prefix>] [--from <folder>]',
     );
     process.exitCode = 2;
     return;
@@ -419,7 +476,12 @@ function main() {
   }
   let faults = 0;
   for (const [file, drawn] of byFile) {
-    const source = fs.readFileSync(path.join(project, file), 'utf8');
+    // `--from`: boards to start from (just given the test data) in place of the copy's.
+    const fromFile = from && path.join(from, 'project', file);
+    const source = fs.readFileSync(
+      fromFile && fs.existsSync(fromFile) ? fromFile : path.join(project, file),
+      'utf8',
+    );
     const appPieces = [drawn.flatMap((s) => s.pieces), everywhere];
     try {
       const marked = markBoard(source, { appPieces, texts, objects });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { compareScreens, createComponentSizes } from '../journeys/lib/boards.mjs';
+import fs from 'node:fs';
+import { compareScreens, createComponentSizes, shapeOfSvg } from '../journeys/lib/boards.mjs';
 
 // A piece as readScreen gives it (lib/pieces.mjs).
 const piece = (path: string, box: [number, number, number, number], more = {}) => {
@@ -320,6 +321,430 @@ describe('compareScreens', () => {
     const board = screen();
     board[3] = { ...board[3], h: 40, cut: true };
     expect(compareScreens(screen(), board)).toEqual([]);
+  });
+
+  it('takes an unnamed board piece for the one app piece of its kind the board lacks: one missing mark', () => {
+    const app = [
+      ...screen(),
+      piece('search:search.placeholder', [16, 40, 300, 48], { text: 'M13' }),
+    ];
+    const board = [...screen(), piece('search:?', [16, 40, 248, 48], { text: 'M13' })];
+    expect(compareScreens(app, board)).toEqual([
+      "search:search.placeholder « M13 » : marquée dans l'app, sans nom sur la planche (search:?)",
+      "search:search.placeholder « M13 » : 300×48 dans l'app, 248×48 sur la planche",
+      "↳ topbar-button:targets.formTitle : 44 px à droite de search:search.placeholder dans l'app, 96 sur la planche",
+    ]);
+    // Two unnamed rows could be either app row: they stay as they are.
+    const rows = screen().map((p) =>
+      p.path.startsWith('row:') ? { ...p, path: p.path.replace(/row:M3\d/, 'row:?') } : p,
+    );
+    expect(compareScreens(screen(), rows).filter((l) => l.includes('sans nom'))).toEqual([]);
+  });
+
+  it('prints tabs whose words are drawn a few pixels narrower as one cause, their centred gaps under it', () => {
+    // Three tabs centred in thirds of the bar: each label 2 px narrower on the board, centres unchanged.
+    const tabs = (narrower: number) => [
+      piece('tab-bar:tab-bar', [0, 835, 412, 80], { inner: 'tab' }),
+      ...['Ciel', 'Galerie', 'Cibles'].map((text, i) => {
+        const w = 40 - narrower;
+        return piece(`tab-bar:tab-bar / tab:${text}`, [68.5 + 137 * i - w / 2, 860, w, 45], {
+          text,
+        });
+      }),
+    ];
+    expect(compareScreens(tabs(0), tabs(2))).toEqual([
+      "tab-bar:tab-bar / tab:Ciel « Ciel » : 40×45 dans l'app, 38×45 sur la planche",
+      "↳ tab-bar:tab-bar / tab:Galerie « Galerie » : 40×45 dans l'app, 38×45 sur la planche",
+      "↳ tab-bar:tab-bar / tab:Cibles « Cibles » : 40×45 dans l'app, 38×45 sur la planche",
+      "↳ tab-bar:tab-bar / tab:Galerie « Galerie » : 97 px à droite de tab-bar:tab-bar / tab:Ciel dans l'app, 99 sur la planche",
+      "↳ tab-bar:tab-bar / tab:Cibles « Cibles » : 97 px à droite de tab-bar:tab-bar / tab:Galerie dans l'app, 99 sur la planche",
+    ]);
+  });
+
+  it('sends the map to review only when the board draws on it', () => {
+    const map = (pictures: boolean) => [piece('map:map', [0, 24, 412, 811], { pictures })];
+    expect(compareScreens(map(true), map(false))).toEqual([]);
+    expect(compareScreens(map(true), map(true))).toEqual([
+      'map:map : dessin, à comparer côte à côte',
+    ]);
+  });
+
+  it('says a piece went to another line rather than giving a distance along a line it left', () => {
+    const chips = (wrapped: boolean) => [
+      piece('sheet:s', [0, 500, 412, 300]),
+      piece('sheet:s / chip:A', [16, 600, 100, 32], { text: 'A' }),
+      piece('sheet:s / chip:B', wrapped ? [16, 640, 100, 32] : [124, 600, 100, 32], { text: 'B' }),
+    ];
+    expect(compareScreens(chips(true), chips(false))).toContain(
+      "sheet:s / chip:B « B » : sur une autre ligne que sheet:s / chip:A dans l'app, à 8 px à sa droite sur la planche",
+    );
+  });
+
+  it('compares how each piece is drawn: colours by their design name, fonts, fills, rounding, icons', () => {
+    const blue = 'rgba(100,150,220,0.9)';
+    const grey = 'rgba(138,159,176,1)';
+    const arrow = shapeOfSvg(fs.readFileSync('apps/mobile/src/icons/arrow-left.svg', 'utf8'));
+    const look = (color: string, font: string, fill: string[], radius: number, icon: string) => [
+      piece('screen', [0, 0, 412, 915], {
+        kind: 'screen',
+        palette: { [blue]: '--accent-color', [grey]: '--text-secondary' },
+      }),
+      piece('row:M31', [0, 100, 412, 72], {
+        text: 'Andromède',
+        leaves: ['Andromède'],
+        styles: [{ color, font, opacity: 1 }],
+        paint: {
+          fills: fill,
+          borders: [],
+          radius,
+          shadow: false,
+          opacity: 1,
+          icons: [{ shape: icon, color, w: 20, h: 20 }],
+        },
+      }),
+    ];
+    expect(
+      compareScreens(
+        look(blue, 'Outfit 500 16px', [grey], 8, arrow),
+        look(grey, 'Outfit 400 16px', [], 0, 'viewBox=0 0 24 24;path d=M1 1'),
+      ),
+    ).toEqual([
+      "row:M31 « Andromède » : couleur de « Andromède » --accent-color dans l'app, --text-secondary sur la planche",
+      "row:M31 « Andromède » : police de « Andromède » Outfit 500 16px dans l'app, Outfit 400 16px sur la planche",
+      "row:M31 « Andromède » : fond --text-secondary dans l'app, aucun sur la planche",
+      "row:M31 « Andromède » : arrondi 8px dans l'app, 0px sur la planche",
+      "row:M31 « Andromède » : icône arrow-left dans l'app, inconnue #76c02q sur la planche",
+    ]);
+  });
+
+  it('takes a colour drawn within 2 of each channel for the same colour', () => {
+    const one = (color: string) => [
+      piece('row:M31', [0, 100, 412, 72], {
+        text: 'A',
+        leaves: ['A'],
+        styles: [{ color, font: 'Outfit 400 16px', opacity: 1 }],
+      }),
+    ];
+    expect(compareScreens(one('rgba(100,150,220,1)'), one('rgba(101,149,221,1)'))).toEqual([]);
+  });
+
+  it('prints the same change of colour on several pieces as one cause', () => {
+    const rows = (color: string) =>
+      ['M31', 'M33'].map((id, i) =>
+        piece(`row:${id}`, [0, 100 + 72 * i, 412, 72], {
+          text: id,
+          leaves: [id],
+          styles: [{ color, font: 'Outfit 400 16px', opacity: 1 }],
+        }),
+      );
+    expect(compareScreens(rows('rgba(1,1,1,1)'), rows('rgba(90,90,90,1)'))).toEqual([
+      "row:M31 « M31 » : couleur de « M31 » rgba(1,1,1,1) dans l'app, rgba(90,90,90,1) sur la planche",
+      "↳ row:M33 « M33 » : couleur de « M33 » rgba(1,1,1,1) dans l'app, rgba(90,90,90,1) sur la planche",
+    ]);
+  });
+
+  it('says a change of look once per piece, compares a slider by its colour, and leaves the fills of a holder whose marked pieces differ', () => {
+    const paint = (more = {}) => ({
+      fills: [],
+      borders: [],
+      radius: 0,
+      shadow: false,
+      opacity: 1,
+      icons: [],
+      controls: [],
+      ...more,
+    });
+    const red = 'rgba(204,119,119,1)';
+    const pink = 'rgba(204,136,136,1)';
+    const field = (star: string, fills: string[], inner: string, slider: string) => [
+      piece('sheet:s / field:name', [0, 100, 412, 72], {
+        text: 'Nom * Cible *',
+        leaves: ['Nom', '*', 'Cible', '*'],
+        styles: ['rgba(1,1,1,1)', star, 'rgba(1,1,1,1)', star].map((color) => ({
+          color,
+          font: 'Outfit 400 16px',
+          opacity: 1,
+        })),
+        inner,
+        paint: paint({ fills }),
+      }),
+      piece('sheet:s / slider-row:o', [0, 200, 412, 72], {
+        paint: paint({ controls: [{ kind: 'du curseur', color: slider }] }),
+      }),
+    ];
+    expect(compareScreens(field(red, [red], '', red), field(pink, [], 'badge', pink))).toEqual([
+      "sheet:s / field:name « Nom * Cible * » : couleur de « * » rgba(204,119,119,1) dans l'app, rgba(204,136,136,1) sur la planche",
+      "↳ sheet:s / slider-row:o : couleur du curseur rgba(204,119,119,1) dans l'app, rgba(204,136,136,1) sur la planche",
+    ]);
+  });
+
+  it('prints the icons of a piece drawn otherwise as one line, their colours and sizes left out', () => {
+    const icons = (shapes: string[], w: number) => [
+      piece('sheet:night', [0, 400, 412, 400], {
+        paint: {
+          fills: [],
+          borders: [],
+          radius: 0,
+          shadow: false,
+          opacity: 1,
+          controls: [],
+          icons: shapes.map((shape) => ({ shape, color: `rgba(${w},0,0,1)`, w, h: w })),
+        },
+      }),
+    ];
+    const lines = compareScreens(icons(['a', 'b', 'c'], 24), icons(['x', 'y', 'z'], 14));
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toMatch(
+      /^sheet:night : icônes inconnue #\w+, inconnue #\w+, inconnue #\w+ dans l'app, /,
+    );
+  });
+
+  it('compares only the sheet when the board draws it over another page than the app', () => {
+    const sheet = (title: string) => [
+      piece('sheet:window', [0, 500, 412, 415], { layer: 'sheet:window', text: title }),
+      piece('sheet:window / field:start', [16, 560, 380, 48], {
+        layer: 'sheet:window',
+        text: '22:33',
+      }),
+    ];
+    const app = [
+      piece('topbar-title:pe-8', [60, 30, 200, 40], { record: 'pe-8', text: "Nébuleuse d'Orion" }),
+      piece('facts:facts', [0, 100, 412, 140]),
+      piece('facts:facts / fact:maxAlt', [16, 110, 180, 40], { text: 'Alt. max 36°' }),
+      piece('chart:chart', [0, 250, 412, 200]),
+      ...sheet('Fenêtre'),
+    ];
+    const board = [
+      piece('topbar-title:plan-1', [60, 30, 200, 40], { record: 'plan-1', text: 'Nuit du 3' }),
+      piece('topbar-button:actions', [360, 30, 40, 40]),
+      piece('section-header:summary', [16, 100, 380, 20], { text: 'Résumé' }),
+      piece('facts:facts', [0, 130, 412, 40]),
+      piece('facts:facts / fact:nightStart', [16, 130, 180, 40], { text: 'Début de nuit 20:48' }),
+      ...sheet('Fenêtre'),
+    ];
+    for (const p of [...app, ...board]) if (!('record' in p)) Object.assign(p, { record: null });
+    for (const p of [...app, ...board]) if (!('value' in p)) Object.assign(p, { value: null });
+    expect(compareScreens(app, board)).toEqual([
+      "page sous la feuille : « Nébuleuse d'Orion » dans l'app, « Nuit du 3 » sur la planche (une autre page, seule la feuille est comparée)",
+    ]);
+    // The same page under it: compared piece by piece.
+    expect(compareScreens(app, [...app.filter((p) => p.kind !== 'chart')])).toEqual([
+      "chart:chart : dans l'app, pas sur la planche",
+    ]);
+  });
+
+  it('names the unnamed buttons of a board stepper after the app buttons, in their order', () => {
+    const row = (buttons: [string, number][]) => [
+      piece('stepper-row:minutes', [0, 100, 412, 56], { text: 'Minutes 10' }),
+      ...buttons.map(([key, x]) => piece(`stepper-row:minutes / button:${key}`, [x, 104, 48, 48])),
+    ];
+    const app = row([
+      ['fewer', 300],
+      ['more', 360],
+    ]);
+    const board = row([
+      ['?', 360],
+      ['?', 300],
+    ]);
+    expect(compareScreens(app, board)).toEqual([
+      "stepper-row:minutes / button:fewer : marquée dans l'app, sans nom sur la planche (stepper-row:minutes / button:?)",
+      "stepper-row:minutes / button:more : marquée dans l'app, sans nom sur la planche (stepper-row:minutes / button:?)",
+    ]);
+  });
+
+  it('puts the size of a row under the badge it holds on one side only', () => {
+    const rows = (badge: boolean) => [
+      piece('row:p1', [0, 100, 412, badge ? 87 : 61], { text: 'Nuit passée' }),
+      ...(badge
+        ? [piece('row:p1 / badge:passed', [16, 150, 100, 24], { text: 'Date passée' })]
+        : []),
+    ];
+    expect(compareScreens(rows(false), rows(true))).toEqual([
+      "row:p1 / badge:passed « Date passée » : sur la planche, pas dans l'app",
+      "↳ row:p1 « Nuit passée » : 412×61 dans l'app, 412×87 sur la planche",
+    ]);
+  });
+
+  it('puts a few pixels of width under the letter spacing that makes them', () => {
+    const tab = (font: string, w: number) => [
+      piece('tab-bar:tab-bar', [0, 835, 412, 80], { inner: 'tab' }),
+      piece('tab-bar:tab-bar / tab:sky', [20, 860, w, 45], {
+        text: 'Galerie',
+        leaves: ['Galerie'],
+        styles: [{ color: 'rgba(1,1,1,1)', font, opacity: 1 }],
+      }),
+    ];
+    expect(
+      compareScreens(tab('Outfit 400 12px espacement 0.4px', 42), tab('Outfit 400 12px', 39.5)),
+    ).toEqual([
+      "tab-bar:tab-bar / tab:sky « Galerie » : police de « Galerie » Outfit 400 12px espacement 0.4px dans l'app, Outfit 400 12px sur la planche",
+      "↳ tab-bar:tab-bar / tab:sky « Galerie » : 42×45 dans l'app, 39.5×45 sur la planche",
+    ]);
+  });
+
+  it("tells a record's colour (a swatch) and a chosen number from the design's look: other data", () => {
+    const paint = (swatches: string[]) => ({
+      fills: ['rgba(9,9,9,1)'],
+      swatches,
+      borders: [],
+      radius: 0,
+      shadow: false,
+      opacity: 1,
+      icons: [],
+      controls: [],
+    });
+    const plain = { color: 'rgba(1,1,1,1)', font: 'Outfit 400 14px', opacity: 1 };
+    const bright = { color: 'rgba(255,255,255,1)', font: 'Outfit 400 14px', opacity: 1 };
+    const sheet = (swatch: string, day: string) => [
+      piece('sheet:night', [0, 400, 412, 400], {
+        text: '1 2 3',
+        leaves: ['1', '2', '3'],
+        styles: ['1', '2', '3'].map((d) => (d === day ? bright : plain)),
+        paint: paint([swatch]),
+      }),
+    ];
+    expect(
+      compareScreens(sheet('rgba(40,80,200,1)', '3'), sheet('rgba(200,200,200,1)', '2'), {
+        detail: true,
+      }).map((x: { kind: string; text: string }) => [x.kind, x.text]),
+    ).toEqual([
+      [
+        'data',
+        'sheet:night « 1 2 3 » : mis en avant autrement : « 2 », « 3 » (un autre nombre choisi sur la planche)',
+      ],
+      [
+        'data',
+        "sheet:night « 1 2 3 » : pastille rgba(40,80,200,1) dans l'app, rgba(200,200,200,1) sur la planche",
+      ],
+    ]);
+  });
+
+  it('pairs a sheet titled by a name in the app with the one the board names by its title, and compares its rows', () => {
+    const sheet = (key: string, title: string, remove: string) => [
+      piece(`sheet:${key}`, [0, 500, 412, 415], {
+        layer: `sheet:${key}`,
+        text: `${title} Renommer ${remove}`,
+      }),
+      piece(`sheet:${key} / row:rename`, [0, 560, 412, 56], {
+        layer: `sheet:${key}`,
+        text: 'Renommer',
+      }),
+      piece(`sheet:${key} / row:delete`, [0, 616, 412, 56], {
+        layer: `sheet:${key}`,
+        text: remove,
+      }),
+    ];
+    expect(
+      compareScreens(
+        sheet('?', 'Nuit d’hiver', 'Supprimer'),
+        sheet('plan.defaultName', 'Nuit du 3', 'Effacer'),
+        {
+          detail: true,
+        },
+      ).map((x: { kind: string; text: string }) => [x.kind, x.text]),
+    ).toEqual([
+      [
+        'data',
+        'sheet:? « Nuit d’hiver Renommer Supprimer » : « Nuit du 3 Renommer Effacer » sur la planche (nommée sheet:plan.defaultName), un autre titre',
+      ],
+      [
+        'gap',
+        "sheet:? / row:delete « Supprimer » : texte « Supprimer » dans l'app, « Effacer » sur la planche",
+      ],
+    ]);
+  });
+
+  it('tells a chosen day drawn in another colour and weight as data, and keeps a weight no number of the other side has', () => {
+    const day = (color: string, weight: number) => ({
+      color,
+      font: `Outfit ${weight} 14px`,
+      opacity: 1,
+    });
+    const plain = day('rgba(1,1,1,1)', 400);
+    const calendar = (styles: object[]) => [
+      piece('sheet:night', [0, 400, 412, 400], {
+        text: '1 2 3',
+        leaves: ['1', '2', '3'],
+        styles,
+      }),
+    ];
+    const lines = compareScreens(
+      calendar([plain, plain, day('rgba(255,255,255,1)', 500)]),
+      calendar([day('rgba(1,1,1,1)', 600), day('rgba(255,255,255,1)', 500), plain]),
+      { detail: true },
+    ).map((x: { kind: string; text: string }) => [x.kind, x.text]);
+    expect(lines).toEqual([
+      [
+        'gap',
+        "sheet:night « 1 2 3 » : police de « 1 » Outfit 400 14px dans l'app, Outfit 600 14px sur la planche",
+      ],
+      [
+        'data',
+        'sheet:night « 1 2 3 » : mis en avant autrement : « 2 », « 3 » (un autre nombre choisi sur la planche)',
+      ],
+    ]);
+  });
+
+  it('tells a badge on another record row on each side as data, the rows growing with it under it', () => {
+    const rows = (passed: string) =>
+      ['p1', 'p2'].flatMap((id, i) => [
+        piece(`row:${id}`, [0, 100 + 100 * i, 412, id === passed ? 87 : 61], {
+          record: id,
+          text: id,
+        }),
+        ...(id === passed
+          ? [
+              piece(`row:${id} / badge:passed`, [16, 150 + 100 * i, 100, 24], {
+                text: 'Date passée',
+              }),
+            ]
+          : []),
+      ]);
+    expect(
+      compareScreens(rows('p1'), rows('p2'), { detail: true }).map(
+        (x: { kind: string; text: string }) => x.kind,
+      ),
+    ).toEqual(['data']);
+    expect(compareScreens(rows('p1'), rows('p2'))[0]).toBe(
+      "badge:passed « Date passée » : dans row:p1 dans l'app, dans row:p2 sur la planche",
+    );
+  });
+
+  it('leaves the look of a word written more times on one side than the other', () => {
+    const style = (font: string) => ({ color: 'rgba(1,1,1,1)', font, opacity: 1 });
+    const app = [
+      piece('sheet:w', [0, 400, 412, 400], {
+        text: 'Pose s',
+        leaves: ['Pose', 's'],
+        styles: [style('Outfit 400 16px'), style('Outfit 400 16px')],
+      }),
+    ];
+    const board = [
+      piece('sheet:w', [0, 400, 412, 400], {
+        text: 'Pose s s',
+        leaves: ['Pose', 's', 's'],
+        styles: [style('Outfit 400 16px'), style('DM Mono 400 14px'), style('Outfit 400 16px')],
+      }),
+    ];
+    expect(compareScreens(app, board).filter((l) => l.includes('police'))).toEqual([]);
+  });
+
+  it('prints a piece marked otherwise on each side as one missing mark', () => {
+    const row = (badge: string) => [
+      piece('row:p7', [0, 100, 412, 61], { text: 'Nuit d’hiver' }),
+      piece(`row:p7 / ${badge}`, [300, 110, 90, 24], { text: 'En direct' }),
+    ];
+    expect(compareScreens(row('badge:live=success'), row('badge:success'))).toEqual([
+      "row:p7 / badge:live=success « En direct » : marquée badge:live=success dans l'app, badge:success sur la planche",
+    ]);
+  });
+
+  it('tells a half-ticked box from an empty one', () => {
+    const app = screen();
+    app[1] = { ...app[1], on: 'mixed' };
+    expect(compareScreens(app, screen())).toEqual([
+      "row:M31 « Galaxie d'Andromède » : à moitié actif dans l'app, inactif sur la planche",
+    ]);
   });
 });
 

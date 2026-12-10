@@ -333,7 +333,12 @@ try {
           const usedHere = [];
           try {
             if (map.ready) await checkExpect(page, map.ready, { timeout: 30_000 });
+            let reached = false;
             for (const step of chain(state)) {
+              // A state reached on the way is used once nothing moves: a tap on a sheet still sliding in scrolls its
+              // list by however far it had come, and the screen read at the end would change from run to run.
+              if (reached) await settle(page);
+              reached = true;
               for (const s of step.steps ?? [])
                 await playStep(page, s, {
                   onUse: (key) => usedHere.push(key),
@@ -387,6 +392,9 @@ try {
             // path to a state (`also`) reaches the same state with other data (another setup, other filters): its
             // expectations check that data; the board, drawn for the state's own path, is not compared.
             if (canvas && !state.of) {
+              // Nothing hovers on a phone: the pointer left over a control after the last tap would draw its hover
+              // colour on some runs only.
+              await page.mouse.move(-1, -1);
               await settle(page);
               const board = canvas.byTitle.get(state.title);
               if (!board)
@@ -596,7 +604,13 @@ if (canvas) {
   for (const r of compared)
     for (const d of r.boardProblems) {
       const size = d.text.match(SIZE);
-      const key = size ? `${d.kind}|${size[2]}|${size[3]}` : `${d.kind}|${d.text}`;
+      // And one change of look (a colour, a border) on pieces of several states: one cause, the others under it.
+      const look = d.info?.what === 'style' ? d.info.key : null;
+      const key = size
+        ? `${d.kind}|${size[2]}|${size[3]}`
+        : look
+          ? `${d.kind}|style|${look}`
+          : `${d.kind}|${d.text}`;
       if (!grouped.has(key))
         grouped.set(key, {
           kind: d.kind,
@@ -606,6 +620,7 @@ if (canvas) {
           pieces: new Set(),
         });
       const g = grouped.get(key);
+      if (look && d.text !== g.text && !g.follows.includes(d.text)) g.follows.push(d.text);
       for (const f of d.follows ?? []) if (!g.follows.includes(f.text)) g.follows.push(f.text);
       if (!g.states.includes(r.state.id)) g.states.push(r.state.id);
       g.pieces.add(d.text.split(' : ')[0].split(' « ')[0]);

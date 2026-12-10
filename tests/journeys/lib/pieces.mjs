@@ -1,4 +1,4 @@
-/* global document, innerWidth, innerHeight, getComputedStyle, NodeFilter -- used inside the page */
+/* global document, innerWidth, innerHeight, getComputedStyle, NodeFilter, CSS -- used inside the page */
 // The marks of the design system's pieces (`data-piece`, `data-piece-id`; packages/core/src/piece-kinds.ts) on the
 // screen a journey reached. The comparison with the boards reads only these marks, so a control without one, a kind
 // that is not in the list, a piece without an id or two pieces of one holder with the same id is a fault of the
@@ -177,7 +177,10 @@ export function readScreen(page) {
         !el.closest('.ion-page-hidden');
       const LAYER = '[data-piece=sheet], [data-piece=dialog]';
       // Covered: the point at its centre belongs to another sheet or dialog than its own (a sheet opened over another).
+      // The map is never covered: the map's sheets float over it and it stays in sight around them, whatever their
+      // height (its centre falls under a sheet or not as the sheet grows).
       const covered = (el, b) => {
+        if (el.dataset.piece === 'map') return false;
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
         const over = hit?.closest(LAYER);
         return !!over && over !== el.closest(LAYER) && !el.contains(over);
@@ -241,10 +244,17 @@ export function readScreen(page) {
         for (let at = up(e); at && at !== until; at = up(at)) if (scrolls(at)) list.push(at);
         return list;
       };
-      // A rectangle cut by the lists that scroll it inside a piece: what is scrolled away is not drawn.
+      // A rectangle cut by the lists that scroll it inside a piece, and by the piece itself when it clips what it holds
+      // (a sheet that scrolls its own rows): what is scrolled away is not drawn.
+      const clips = (e) => {
+        const s = getComputedStyle(e);
+        return s.overflowX !== 'visible' || s.overflowY !== 'visible';
+      };
       const cutByScroll = (q, e, el) => {
         let r = { left: q.left, top: q.top, right: q.right, bottom: q.bottom };
-        for (const s of scrollersOf(e, el)) {
+        const cutters = scrollersOf(e, el);
+        if (e !== el && clips(el)) cutters.push(el);
+        for (const s of cutters) {
           const v = s.getBoundingClientRect();
           r = {
             left: Math.max(r.left, v.left),
@@ -273,7 +283,12 @@ export function readScreen(page) {
         const parts = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)];
         for (const e of parts) {
           if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-          if (e.matches('svg, img, canvas, video') || painted(e)) {
+          // A tick box or a choice dot the browser draws itself is drawn like a picture (its box is what it draws; a
+          // slider's box is not: its track is thinner).
+          if (
+            e.matches('svg, img, canvas, video, input[type=checkbox], input[type=radio]') ||
+            painted(e)
+          ) {
             const q = cutByScroll(e.getBoundingClientRect(), e, el);
             add(q);
             if (
@@ -303,6 +318,260 @@ export function readScreen(page) {
         b = Math.min(b, c.b);
         return r > l && b > t ? { x: l, y: t, w: r - l, h: b - t, fills } : null;
       };
+
+      // How it looks, as the browser draws it, read the same way on both sides whatever the markup (an Ionic part, a
+      // board's plain element): colours as `rgba(r,g,b,a)`.
+      const probe = document.createElement('i');
+      const colour = (c) => {
+        if (!c || c === 'transparent') return null;
+        let m = /^rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?\)$/.exec(c);
+        if (m) {
+          const a = m[4] === undefined ? 1 : +m[4];
+          return a === 0 ? null : `rgba(${+m[1]},${+m[2]},${+m[3]},${Math.round(a * 100) / 100})`;
+        }
+        m = /^color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)$/.exec(c);
+        if (m) {
+          const a = m[4] === undefined ? 1 : +m[4];
+          const v = (x) => Math.round(+x * 255);
+          return a === 0
+            ? null
+            : `rgba(${v(m[1])},${v(m[2])},${v(m[3])},${Math.round(a * 100) / 100})`;
+        }
+        // Another notation (oklch…): the browser's own conversion, through an element.
+        probe.style.color = c;
+        document.body.append(probe);
+        const out = getComputedStyle(probe).color;
+        probe.remove();
+        return out === c ? c : colour(out);
+      };
+      // The opacity it is drawn with: its own and that of every box around it.
+      const opacityOf = (e) => {
+        let o = 1;
+        for (let at = e; at; at = up(at)) if (at.nodeType === 1) o *= +getComputedStyle(at).opacity;
+        return Math.round(o * 100) / 100;
+      };
+      const fontOf = (st) =>
+        [
+          st.fontFamily.split(',')[0].replace(/["']/g, '').trim(),
+          st.fontWeight,
+          `${Math.round(parseFloat(st.fontSize) * 2) / 2}px`,
+          st.fontStyle === 'normal' ? '' : st.fontStyle,
+          st.textTransform === 'none' ? '' : st.textTransform,
+          st.letterSpacing === 'normal' || parseFloat(st.letterSpacing) === 0
+            ? ''
+            : `espacement ${Math.round(parseFloat(st.letterSpacing) * 10) / 10}px`,
+          st.textDecorationLine === 'none' ? '' : st.textDecorationLine,
+        ]
+          .filter(Boolean)
+          .join(' ');
+      const textStyle = (p) => {
+        const st = getComputedStyle(p);
+        return { color: colour(st.color), font: fontOf(st), opacity: opacityOf(p) };
+      };
+      // The piece an element belongs to, through Ionic's own parts (a part of a component inside a piece).
+      const pieceOf = (e) => {
+        for (let n = e; n; n = n.getRootNode()?.host) {
+          const p = n.closest?.(PIECE);
+          if (p) return p;
+        }
+        return null;
+      };
+      // An icon by its shapes (the same drawing whatever its markup's order of attributes), as the icon files write them.
+      const SHAPES = 'path, circle, rect, line, polyline, polygon, ellipse';
+      const GEOMETRY = [
+        'd',
+        'cx',
+        'cy',
+        'r',
+        'rx',
+        'ry',
+        'x',
+        'y',
+        'width',
+        'height',
+        'x1',
+        'y1',
+        'x2',
+        'y2',
+        'points',
+      ];
+      const shapeOf = (svg) =>
+        [
+          `viewBox=${(svg.getAttribute('viewBox') ?? '').replace(/\s+/g, ' ').trim()}`,
+          // In any order: the order of its shapes does not change the drawing (one colour).
+          ...[...svg.querySelectorAll(SHAPES)]
+            .map(
+              (sh) =>
+                sh.tagName.toLowerCase() +
+                GEOMETRY.filter((g) => sh.hasAttribute(g))
+                  .map((g) => ` ${g}=${sh.getAttribute(g).replace(/\s+/g, ' ').trim()}`)
+                  .join(''),
+            )
+            .sort(),
+        ].join(';');
+      // The design's colours by name (the custom properties of :root that hold a colour): colour → first name.
+      const paletteOf = () => {
+        const names = new Set();
+        const walk = (rules) => {
+          for (const r of rules) {
+            if (r.cssRules) walk(r.cssRules);
+            if (r.style && /:root/.test(r.selectorText ?? ''))
+              for (const k of r.style) if (k.startsWith('--')) names.add(k);
+          }
+        };
+        for (const sheet of document.styleSheets) {
+          try {
+            walk(sheet.cssRules);
+          } catch {
+            // a sheet of another origin: not readable
+          }
+        }
+        const root = getComputedStyle(document.documentElement);
+        const out = {};
+        for (const k of names) {
+          const v = root.getPropertyValue(k).trim();
+          if (!v || !CSS.supports('color', v)) continue;
+          const c = colour(v);
+          if (c && !(c in out)) out[c] = k;
+        }
+        return out;
+      };
+      // Its own paint: the colours of its fills (its own parts, Ionic's parts and drawn ::before/::after included), its
+      // borders, the rounding of its largest fill, whether it casts a shadow, its icons (shape, colour, size).
+      const paintOf = (el) => {
+        const fills = new Set();
+        // A swatch paints the colour of a record (a filter's, a window's, a region's): data, not the design.
+        const swatches = [];
+        const borders = new Set();
+        let shadow = false;
+        let radius = 0;
+        let largest = 0;
+        // A slider, a tick box or a radio button is drawn by the browser on a board (`accent-color`; what it draws
+        // cannot be read) and by Ionic's parts in the app: of each, its colour only (the board's `accent-color`, the
+        // app's active colour).
+        const NATIVE = 'input[type=range], input[type=checkbox], input[type=radio]';
+        const ACTIVE = {
+          'ION-RANGE': '--bar-background-active',
+          'ION-RADIO': '--color-checked',
+          'ION-CHECKBOX': '--checkbox-background-checked',
+        };
+        const controlOf = (e) => {
+          for (let n = e; n; n = n.getRootNode()?.host) {
+            const r = n.closest?.('ion-range');
+            if (r) return r;
+            const host = n.getRootNode()?.host;
+            if (host?.matches('ion-radio, ion-checkbox') && n.closest('.native-wrapper'))
+              return host;
+            const native = n.closest?.(NATIVE);
+            if (native && getComputedStyle(native).appearance !== 'none') return native;
+          }
+          return null;
+        };
+        const all = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)].filter(
+          (e) =>
+            pieceOf(e) === el &&
+            e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+            !e.closest('svg'),
+        );
+        const controls = [...new Set(all.map(controlOf).filter(Boolean))].map((r) => ({
+          kind: /range/i.test(r.tagName + r.type)
+            ? 'du curseur'
+            : /radio/i.test(r.tagName + r.type)
+              ? 'du bouton radio'
+              : 'de la case',
+          color: colour(
+            r.matches('input')
+              ? getComputedStyle(r).accentColor
+              : getComputedStyle(r).getPropertyValue(ACTIVE[r.tagName]).trim(),
+          ),
+        }));
+        // A part with no size paints nothing (a field's focus bar, scaled to nothing until it is focused).
+        const parts = all.filter((e) => {
+          const q = e.getBoundingClientRect();
+          return !controlOf(e) && q.width > 0 && q.height > 0;
+        });
+        const read = (st, e, pseudo) => {
+          if (pseudo && (st.content === 'none' || st.content === 'normal' || st.display === 'none'))
+            return;
+          const bg = colour(st.backgroundColor);
+          if (bg && !pseudo && e.classList?.contains('mob-swatch')) swatches.push(bg);
+          else if (bg) fills.add(bg);
+          for (const k of ['Top', 'Right', 'Bottom', 'Left']) {
+            const w = parseFloat(st[`border${k}Width`]);
+            const c = colour(st[`border${k}Color`]);
+            if (w > 0 && st[`border${k}Style`] !== 'none' && c)
+              borders.add(`${Math.round(w * 2) / 2}px ${c}`);
+          }
+          if (st.boxShadow !== 'none') shadow = true;
+          if (!pseudo && (bg || st.boxShadow !== 'none')) {
+            const q = e.getBoundingClientRect();
+            if (q.width * q.height > largest) {
+              largest = q.width * q.height;
+              radius = Math.round(
+                Math.max(
+                  ...['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((k) =>
+                    Math.min(parseFloat(st[`border${k}Radius`]) || 0, q.height / 2),
+                  ),
+                ),
+              );
+            }
+          }
+        };
+        for (const e of parts) {
+          read(getComputedStyle(e), e, false);
+          read(getComputedStyle(e, '::before'), e, true);
+          read(getComputedStyle(e, '::after'), e, true);
+        }
+        // A board's stand-in for the scrollbar the browser draws (in the scrollbar's colour) is not an icon.
+        const thumb = colour(
+          getComputedStyle(document.documentElement).getPropertyValue('--scrollbar-thumb').trim(),
+        );
+        // Its icons, those an Ionic component draws in its own parts included (a calendar's month arrows), but for a
+        // tick box's own tick; in the order they show (top to bottom, left to right), whatever the markup.
+        const box = el.getBoundingClientRect();
+        const icons = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)]
+          .filter((svg) => svg.tagName.toLowerCase() === 'svg')
+          .filter((svg) => {
+            const q = svg.getBoundingClientRect();
+            const cx = q.left + q.width / 2;
+            const cy = q.top + q.height / 2;
+            return (
+              pieceOf(svg) === el &&
+              !controlOf(svg) &&
+              !(thumb && colour(getComputedStyle(svg).color) === thumb) &&
+              !svg.parentElement?.closest('svg') &&
+              svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
+              q.width > 0 &&
+              cx > box.left &&
+              cx < box.right &&
+              cy > box.top &&
+              cy < box.bottom
+            );
+          })
+          .map((svg) => {
+            const q = svg.getBoundingClientRect();
+            return {
+              shape: shapeOf(svg),
+              color: colour(getComputedStyle(svg).color),
+              x: q.left,
+              y: q.top,
+              w: Math.round(q.width * 2) / 2,
+              h: Math.round(q.height * 2) / 2,
+            };
+          })
+          .sort((u, v) => (Math.abs(u.y - v.y) > 4 ? u.y - v.y : u.x - v.x))
+          .map(({ x, y, ...icon }) => icon);
+        return {
+          fills: [...fills].sort(),
+          swatches,
+          borders: [...borders].sort(),
+          radius,
+          shadow,
+          controls,
+          opacity: opacityOf(el),
+          icons,
+        };
+      };
       const own = (el, inner) => inner.closest(PIECE) === el;
       // The elements of a piece that are its own: not inside a piece it holds.
       const ownElements = (el) => [el, ...[...el.querySelectorAll('*')].filter((e) => own(el, e))];
@@ -310,6 +579,7 @@ export function readScreen(page) {
       let tops;
       let leaves;
       let looks;
+      let styles;
       // How a text looks, from the design system's classes on the elements between it and its piece (both sides
       // draw with them): the monospace face, the colour of a state.
       const LOOKS = ['m-mono', 'mob-status--success', 'mob-status--warn', 'mob-status--danger'];
@@ -348,6 +618,7 @@ export function readScreen(page) {
         tops = new Set();
         leaves = [];
         looks = [];
+        styles = [];
         for (const [n, host] of textNodes(el)) {
           const p = n.parentElement;
           if (!p || !own(el, host) || !n.textContent.trim()) continue;
@@ -364,6 +635,7 @@ export function readScreen(page) {
           parts.push(n.textContent);
           leaves.push(n.textContent.trim());
           looks.push(lookOf(el, host));
+          styles.push(textStyle(p));
           const range = document.createRange();
           range.selectNodeContents(n);
           for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
@@ -374,7 +646,15 @@ export function readScreen(page) {
         return parts.join(' ').replace(/\s+/g, ' ').trim();
       };
       const ON_ATTR = ['aria-pressed', 'aria-checked', 'aria-selected'];
-      const isOn = (el) =>
+      // A box ticked for part of what it stands for ("Tous" with some of its rows ticked) is a third state: `mixed`.
+      const isMixed = (el) =>
+        ownElements(el).some(
+          (e) =>
+            e.getAttribute('aria-checked') === 'mixed' ||
+            (e.matches('input[type=checkbox], ion-checkbox') && e.indeterminate === true),
+        );
+      const isOn = (el) => (isMixed(el) ? 'mixed' : isOnOrOff(el));
+      const isOnOrOff = (el) =>
         ownElements(el).some(
           (e) =>
             ON_ATTR.some((a) => e.getAttribute(a) === 'true') ||
@@ -452,6 +732,11 @@ export function readScreen(page) {
           lines: tops.size,
           leaves,
           looks,
+          // How each of its texts is drawn (colour, font, opacity), in the order of `leaves`; how the piece is painted.
+          styles,
+          paint: paintOf(el),
+          // Whether it draws a picture (the map's sky, a board's photo outlines), not only words on a fill.
+          pictures: !!el.querySelector('svg:not([aria-hidden="true"]), canvas, img, video'),
           // What is typed in its own fields (a search).
           typed: ownElements(el)
             .filter((e) => e.matches('input, textarea'))
@@ -474,7 +759,8 @@ export function readScreen(page) {
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const p = n.parentElement;
         if (!p || !n.textContent.trim() || p.closest(PIECE)) continue;
-        if (p.closest('style, script, template, .ion-page-hidden')) continue;
+        // A board's keyboard is the place the phone's own keyboard takes: the system draws it, never the app.
+        if (p.closest('style, script, template, .ion-page-hidden, .mob-keyboard')) continue;
         const hidden = p.closest('[aria-hidden="true"]');
         if (hidden && !hidden.tagName.startsWith('ION-') && !hidden.classList.contains('ion-page'))
           continue;
@@ -503,6 +789,7 @@ export function readScreen(page) {
         on: false,
         off: false,
         inner: '',
+        palette: paletteOf(),
       });
       return out;
     },
