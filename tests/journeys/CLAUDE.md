@@ -11,11 +11,14 @@ compares each state with its board in `.boards/<canvas>/` (git-ignored copy; ref
 
 - **Compared** (`lib/boards.mjs`, `compareScreens`; screens read by `lib/pieces.mjs`, `readScreen`): pieces matched by
   their marks (`data-piece`, `data-key`, `data-record`, `data-value`), never by texts or classes; of each pair its
-  words, on/greyed out, drawn size and place (1 px allowed). Lists and sheets are compared whole, however scrolled; a
-  sheet is placed by its bottom. A chart: its box only. The map's drawing goes to review.
+  words, on/half/off, greyed out, drawn size and place (1 px allowed), and its look as the browser draws it: each
+  text's colour, font and opacity, its fills, borders, rounding, shadow, icons (by their shapes, named from the icon
+  files) and, for a slider, tick box or radio button the board draws natively, its colour only. Colours are named by
+  the board's tokens. Lists and sheets are compared whole, however scrolled; a sheet is placed by its bottom, and alone compared when the page under it is another. A chart:
+  its box only. The map's drawing goes to review.
 - **Lines:** `[écart]` the look differs; `[marque manquante]` the same words, marked on one side only; `[données]` the
-  board shows other data than the scenario (another object, or differing words all numbers or words no text of the
-  app uses, `lib/ui-texts.mjs`); `[à revoir]` a script cannot tell. A state matches its board's look with no
+  board shows other data than the scenario (another object, differing words all numbers or words no text of the
+  app uses, `lib/ui-texts.mjs`, a swatch's colour, another number chosen, a badge on another record's row); `[à revoir]` a script cannot tell. A state matches its board's look with no
   `[écart]` and no `[marque manquante]`.
 - **One cause, one line:** what follows from a difference is printed under it with `↳` and not counted.
 - **Review:** each `[à revoir]` is pictured once in `.playwright-mcp/journeys/review/<map>/` (`N.png`: app left,
