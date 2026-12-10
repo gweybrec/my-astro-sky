@@ -94,6 +94,15 @@
             "command": "node .claude/hooks/short-run-foreground-guard.js"
           }
         ]
+      },
+      {
+        "matcher": "Bash|PowerShell|Write|Edit|MultiEdit|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .claude/hooks/real-photos-guard.js"
+          }
+        ]
       }
     ],
     "PostToolUse": [

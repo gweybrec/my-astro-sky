@@ -33,6 +33,10 @@ Never send a file to astrometry.net (nova.astrometry.net or its API) — not fro
 
 **Approving a plan, a task or a test run is NOT consent to upload.** Prefer local solvers (ASTAP, solve-field), the "Reuse online solution" path (existing job ID, no upload) and the fixtures in `tests/fixtures/astrometry/`. Unit tests always mock the astrometry.net API.
 
+## HARD RULE: THE USER'S REAL PHOTOS NEVER LEAVE THIS MACHINE
+
+`test-photos/` holds the user's real photos, for local debugging only: never use them in test data (journeys, scenarios, fixtures, boards) and never upload them anywhere (any website, service, artifact or board); `.claude/hooks/real-photos-guard.js` refuses it.
+
 ## Nested guides
 
 | File                           | Covers                                                                                                                             |
