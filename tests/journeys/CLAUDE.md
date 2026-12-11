@@ -6,19 +6,21 @@ Journeys, scenarios and the journey maps: `tests/CLAUDE.md`, Journeys. This file
 
 `npm run journeys -- phone --only targets* --portrait --no-coverage --reuse-build --boards phone` (PowerShell, `C:\`)
 compares each state with its board in `.boards/<canvas>/` (git-ignored copy; refresh it and check its version with
-`scripts/boards-copy.mjs`). No model judges: the same build and boards print the same lines, byte for byte
+`scripts/boards-copy.mjs`). `--boards` also checks the app's marks (`--pieces`: `≠ marques`). No model judges: the same build and boards print the same lines, byte for byte
 (`Math.random` is seeded, `lib/browser.mjs`). A path through other data (`<id>@1`) is not compared.
 
 - **Compared** (`lib/boards.mjs`, `compareScreens`; screens read by `lib/pieces.mjs`, `readScreen`): pieces matched by
-  their marks (`data-piece`, `data-key`, `data-record`, `data-value`), never by texts or classes; of each pair its
+  their marks (`data-piece`, `data-key`, `data-record`, `data-value`; a record by its place among its kind's records, never by its data, which no board mark names), never by texts or classes; of each pair its
   words, on/half/off, greyed out, drawn size and place (1 px allowed), and its look as the browser draws it: each
   text's colour, font and opacity, its fills, borders, rounding, shadow, icons (by their shapes, named from the icon
-  files) and, for a slider, tick box or radio button the board draws natively, its colour only. Colours are named by
-  the board's tokens. Lists and sheets are compared whole, however scrolled; a sheet is placed by its bottom, and alone compared when the page under it is another. A chart:
-  its box only. The map's drawing goes to review.
+  files) and, for a slider, tick box or radio button the board draws natively, its colour (and a tick box's or radio
+  button's size). A word written more times on one side keeps its look compared when all its copies look alike. Colours are named by
+  the board's tokens; two tokens are told apart down to 1 per channel (a mixed colour: 2). Lists and sheets are compared whole, however scrolled; a sheet is placed by its bottom, and alone compared when the page under it is another. A chart:
+  its box only. The map's drawing and a photo's (with its markers) go to review. A repeated line of controls (`line`)
+  is named by its look and place (`mob-integration-2`).
 - **Lines:** `[écart]` the look differs; `[marque manquante]` the same words, marked on one side only; `[données]` the
   board shows other data than the scenario (another object, differing words all numbers or words no text of the
-  app uses, `lib/ui-texts.mjs`, a swatch's colour, another number chosen, a badge on another record's row); `[à revoir]` a script cannot tell. A state matches its board's look with no
+  app uses, `lib/ui-texts.mjs`, a swatch's colour, another number or row chosen, a badge on another record's row); `[à revoir]` a script cannot tell. A state matches its board's look with no
   `[écart]` and no `[marque manquante]`.
 - **One cause, one line:** what follows from a difference is printed under it with `↳` and not counted.
 - **Review:** each `[à revoir]` is pictured once in `.playwright-mcp/journeys/review/<map>/` (`N.png`: app left,
