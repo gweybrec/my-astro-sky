@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import type { QuarterTurns } from '@myastrosky/core/types';
 import { fittedSize, usePhotoZoom, type Size } from '../composables/usePhotoZoom';
+import { vPiece } from '../piece';
 
 /** A point of the photo, in its pixels from its top left. */
 export interface PhotoPoint {
@@ -99,7 +100,7 @@ defineExpose({ onScreen, onPicture, pixelScale, area, box, zoom });
 </script>
 
 <template>
-  <main class="mob-stage mob-photo-stage" v-on="handlers">
+  <main v-piece="'photo'" class="mob-stage mob-photo-stage" v-on="handlers">
     <div ref="area" class="mob-photo-area">
       <img
         v-if="src"

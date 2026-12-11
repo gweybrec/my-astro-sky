@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { compareScreens, createComponentSizes, shapeOfSvg } from '../journeys/lib/boards.mjs';
+import {
+  compareScreens,
+  createComponentSizes,
+  sameColour,
+  shapeOfSvg,
+} from '../journeys/lib/boards.mjs';
 
 // A piece as readScreen gives it (lib/pieces.mjs).
 const piece = (path: string, box: [number, number, number, number], more = {}) => {
@@ -50,6 +55,129 @@ describe('compareScreens', () => {
     board[3] = { ...board[3], y: 174 };
     expect(compareScreens(screen(), board)).toEqual([
       "row:M31 « Galaxie d'Andromède » : 412×72 dans l'app, 412×74 sur la planche",
+    ]);
+  });
+
+  it('never places a bar in a photo the board draws under it', () => {
+    const app = [
+      piece('topbar-button:back', [8, 24, 48, 48]),
+      piece('photo:photo', [0, 72, 412, 843], { pictures: false }),
+    ];
+    const board = [
+      piece('topbar-button:back', [8, 24, 48, 48]),
+      piece('photo:photo', [0, 0, 412, 915], { pictures: false }),
+    ];
+    expect(compareScreens(app, board)).toEqual([
+      "photo:photo : 412×843 dans l'app, 412×915 sur la planche",
+    ]);
+  });
+
+  it('takes a record under another heading on each side for data, with the gaps that follow from it', () => {
+    const row = (rec: string, y: number) =>
+      piece(`row:${rec}`, [0, y, 412, 40], { record: rec, text: rec });
+    const head = (y: number) => piece('section-header:all', [16, y, 380, 20], { text: 'Tous' });
+    // The app: Ha among the recent ones, then the heading, L, R. The board: Ha and L recent, then the heading, R.
+    const app = [row('Ha', 100), head(160), row('L', 200), row('R', 240)];
+    const board = [row('Ha', 100), row('L', 140), head(200), row('R', 240)];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((x: { kind: string; text: string }) => [x.kind, x.text])).toEqual([
+      [
+        'data',
+        "row:L « L » : sous section-header:all dans l'app, sous aucun en-tête sur la planche",
+      ],
+      ['data', "section-header:all « Tous » : -80 px sous row:L dans l'app, 20 sur la planche"],
+      ['data', "row:R « R » : 60 px sous section-header:all dans l'app, 20 sur la planche"],
+    ]);
+  });
+
+  it('takes swipe dots the app adds for objects the board does not show for data, what moves with them under it', () => {
+    const sheet = piece('sheet:NGC6888', [0, 300, 412, 615], { text: 'NGC6888' });
+    const chip = (rec: string, x: number, out = false) =>
+      piece(`sheet:NGC6888 / chip:${rec}`, [x, 400, 80, 32], { record: rec, text: rec, out });
+    const facts = (y: number) => [
+      piece('sheet:NGC6888 / fact:name', [16, y, 120, 40], { text: 'Nom' }),
+      piece('sheet:NGC6888 / fact:date', [228, y, 100, 40], { text: 'Date' }),
+    ];
+    // The app: two chips in sight, a third on the next page, so swipe dots under them. The board: two chips, no dots.
+    const app = [
+      sheet,
+      chip('NGC6888', 16),
+      chip('IC5070', 104),
+      chip('LBN270', 420, true),
+      // Dots drawn in the middle of a whole-width row: the fact on their right moves with them too.
+      piece('sheet:NGC6888 / pager-dots:pager-dots', [180, 444, 24, 8], {
+        box: { x: 0, y: 440, w: 404, h: 24 },
+      }),
+      ...facts(472),
+    ];
+    const board = [sheet, chip('NGC6888', 16), chip('IC5070', 104), ...facts(440)];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((x: { kind: string }) => x.kind)).toEqual(['data']);
+    expect(lines[0].follows).toHaveLength(2);
+    expect(lines[0].text).toBe(
+      "sheet:NGC6888 / pager-dots:pager-dots : dans l'app, pas sur la planche (3 éléments dans l'app, 2 sur la planche)",
+    );
+  });
+
+  it('measures no distance across a piece cut by its list on one side', () => {
+    const L = { layer: 'sheet:X', inList: true };
+    const sheet = (y: number) => piece('sheet:X', [0, y, 412, 915 - y], { layer: 'sheet:X' });
+    const wcs = (y: number, cut: boolean) =>
+      piece('sheet:X / button:gallery.loadFromWcs', [16, y, 380, 48], { ...L, text: 'WCS', cut });
+    const edit = (y: number) =>
+      piece('sheet:X / button:mobile.photo.edit', [16, y, 186, 48], { ...L, text: 'Modifier' });
+    // The board draws the sheet scrolled further: the button above Modifier is cut by its edge, Modifier lies below the
+    // sheet's box once the list is read whole. Its place is not measured from the sheet's edge.
+    const app = [sheet(528), wcs(1037, false), edit(1101)];
+    const board = [sheet(642), wcs(943, true), edit(1005)];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((x: { text: string }) => x.text)).toEqual([
+      "sheet:X : 412×387 dans l'app, 412×273 sur la planche",
+    ]);
+  });
+
+  it('places a centred dialog by its middle: its top follows its size', () => {
+    const dialog = (y: number, h: number, text: string) =>
+      piece('dialog:modal.wcsWarningsTitle', [16, y, 380, h], { text });
+    const lines = compareScreens([dialog(183.5, 548, 'Long')], [dialog(247.5, 420, 'Court')], {
+      detail: true,
+    });
+    expect(lines).toHaveLength(1);
+    expect(lines[0].info.what).toBe('text');
+    expect(lines[0].follows.map((x: { info: { what: string } }) => x.info.what)).toEqual([
+      'size',
+      'place',
+    ]);
+  });
+
+  it('takes a piece inside a record the other side does not show for data', () => {
+    const row = piece('check-row:SN 2026aaiv', [0, 300, 412, 56], {
+      record: 'SN 2026aaiv',
+      text: 'SN 2026aaiv',
+      out: true,
+    });
+    const tns = piece('check-row:SN 2026aaiv / button:supernova.viewOnTns', [300, 308, 96, 40], {
+      text: 'Voir sur TNS',
+    });
+    const lines = compareScreens([], [row, tns], { detail: true });
+    expect(lines.map((x: { kind: string }) => x.kind)).toEqual(['data']);
+  });
+
+  it('places a row of a list among its rows, and a footer by the bottom of the screen', () => {
+    const screen = (rowY: number, inList: boolean) => [
+      piece('topbar-button:back', [8, 24, 48, 48]),
+      piece('section-header:poi', [16, rowY - 60, 380, 20], { text: 'POI', inList }),
+      piece('row:add', [0, rowY, 412, 56], { text: 'Ajouter', inList }),
+    ];
+    // The list starts lower in the app: its heading's gap says so; its row, near the bottom of the screen on the
+    // board only, is placed under its heading, where nothing differs.
+    expect(compareScreens(screen(1400, true), screen(800, true))).toEqual([
+      "section-header:poi « POI » : 1268 px sous topbar-button:back dans l'app, 668 sur la planche",
+    ]);
+    // Fixed at the bottom: placed by the bottom.
+    expect(compareScreens(screen(840, false), screen(800, false))).toEqual([
+      "section-header:poi « POI » : 708 px sous topbar-button:back dans l'app, 668 sur la planche",
+      "row:add « Ajouter » : à 19 px du bas dans l'app, 59 sur la planche",
     ]);
   });
 
@@ -478,6 +606,30 @@ describe('compareScreens', () => {
     ]);
   });
 
+  it('compares the size of a tick box, within a pixel, and never of a slider', () => {
+    const blue = 'rgba(80,120,200,1)';
+    const row = (box: number[] | null, slider: number[] | null) => [
+      piece('check-row:M', [0, 100, 412, 56], {
+        paint: {
+          fills: [],
+          borders: [],
+          radius: 0,
+          shadow: false,
+          opacity: 1,
+          icons: [],
+          controls: [
+            { kind: 'de la case', color: blue, size: box },
+            { kind: 'du curseur', color: blue, size: slider },
+          ],
+        },
+      }),
+    ];
+    expect(compareScreens(row([22, 22], null), row([23, 21], null))).toEqual([]);
+    expect(compareScreens(row([22, 22], null), row([13, 13], null))).toEqual([
+      "check-row:M : taille de la case 22 × 22 px dans l'app, 13 × 13 px sur la planche",
+    ]);
+  });
+
   it('prints the icons of a piece drawn otherwise as one line, their colours and sizes left out', () => {
     const icons = (shapes: string[], w: number) => [
       piece('sheet:night', [0, 400, 412, 400], {
@@ -497,6 +649,38 @@ describe('compareScreens', () => {
     expect(lines[0]).toMatch(
       /^sheet:night : icônes inconnue #\w+, inconnue #\w+, inconnue #\w+ dans l'app, /,
     );
+  });
+
+  it('takes the same icon on another row of a list of records for another item chosen: data', () => {
+    const row = (rec: string, y: number, shapes: string[]) =>
+      piece(`sheet:pick / row:${rec}`, [0, y, 412, 56], {
+        layer: 'sheet:pick',
+        record: rec,
+        text: rec,
+        paint: {
+          fills: [],
+          borders: [],
+          radius: 0,
+          shadow: false,
+          opacity: 1,
+          controls: [],
+          icons: shapes.map((shape) => ({ shape, color: 'rgba(1,1,1,1)', w: 20, h: 20 })),
+        },
+      });
+    const sheet = piece('sheet:pick', [0, 400, 412, 515], { layer: 'sheet:pick' });
+    const lines = compareScreens(
+      [sheet, row('Ha', 450, ['tick']), row('Antlia', 506, [])],
+      [sheet, row('Ha', 450, []), row('Antlia', 506, ['tick'])],
+      { detail: true },
+    );
+    expect(lines.map((x: { kind: string }) => x.kind)).toEqual(['data', 'data']);
+    // One row only: a look difference.
+    const one = compareScreens(
+      [sheet, row('Ha', 450, ['tick']), row('Antlia', 506, [])],
+      [sheet, row('Ha', 450, []), row('Antlia', 506, [])],
+      { detail: true },
+    );
+    expect(one.map((x: { kind: string }) => x.kind)).toEqual(['gap']);
   });
 
   it('compares only the sheet when the board draws it over another page than the app', () => {
@@ -549,6 +733,62 @@ describe('compareScreens', () => {
     expect(compareScreens(app, board)).toEqual([
       "stepper-row:minutes / button:fewer : marquée dans l'app, sans nom sur la planche (stepper-row:minutes / button:?)",
       "stepper-row:minutes / button:more : marquée dans l'app, sans nom sur la planche (stepper-row:minutes / button:?)",
+    ]);
+  });
+
+  it("takes another record's words and colour on an unnamed board piece named by its place for data, not a missing mark", () => {
+    const badges = (list: [string, string, string | null][]) => [
+      piece('fact:exposures', [0, 100, 412, 60], { text: 'Intégration' }),
+      ...list.map(([id, text, record], i) =>
+        piece(`fact:exposures / badge:${id}`, [16 + 120 * i, 130, 100, 20], {
+          text,
+          record,
+          paint: {
+            fills: [],
+            swatches: [],
+            borders: [i ? '1px rgba(30,100,200,1)' : '1px rgba(200,60,60,1)'],
+            radius: 4,
+            shadow: false,
+            icons: [],
+          },
+        }),
+      ),
+    ];
+    const app = badges([
+      ['Ha', 'Ha', 'Ha'],
+      ['OIII', 'OIII', 'OIII'],
+    ]);
+    const board = badges([
+      ['?', 'Antlia Ha Pro', null],
+      ['?', 'Antlia OIII Pro', null],
+    ]).map((p, i) =>
+      i === 2 ? { ...p, paint: { ...p.paint, borders: ['1px rgba(120,120,120,1)'] } } : p,
+    );
+    const lines = compareScreens(app, board, { detail: true }).map((d) => `${d.kind} ${d.text}`);
+    expect(lines.filter((l) => l.startsWith('mark '))).toEqual([]);
+    expect(lines.filter((l) => l.startsWith('data '))).toEqual([
+      "data fact:exposures / badge:Ha « Ha » : texte « Ha » dans l'app, « Antlia Ha Pro » sur la planche",
+      "data fact:exposures / badge:OIII « OIII » : texte « OIII » dans l'app, « Antlia OIII Pro » sur la planche",
+      "data fact:exposures / badge:OIII « OIII » : bordure 1px rgba(30,100,200,1) dans l'app, 1px rgba(120,120,120,1) sur la planche",
+    ]);
+    expect(lines.filter((l) => l.startsWith('gap '))).toEqual([]);
+  });
+
+  it('names the unnamed rows of a board list after the app rows with the same words: one missing mark', () => {
+    const sheet = piece('sheet:filter', [0, 400, 412, 515], { layer: 'sheet:filter' });
+    const rows = (names: string[], named: boolean) =>
+      names.map((n, i) =>
+        piece(`sheet:filter / row:${named ? n : '?'}`, [0, 450 + 57 * i, 404, 57], {
+          layer: 'sheet:filter',
+          text: n,
+          record: named ? n : null,
+        }),
+      );
+    const app = [sheet, ...rows(['L', 'R', 'G', 'SII'], true)];
+    const board = [sheet, ...rows(['L', 'R', 'G'], false)];
+    expect(compareScreens(app, board)).toEqual([
+      "sheet:filter / row (3 pièces) : marquées dans l'app, sans nom sur la planche (sheet:filter / row:?)",
+      "sheet:filter / row:SII « SII » : dans l'app, pas sur la planche",
     ]);
   });
 
@@ -729,6 +969,27 @@ describe('compareScreens', () => {
     expect(compareScreens(app, board).filter((l) => l.includes('police'))).toEqual([]);
   });
 
+  it('compares the look of a word written more times on one side when its copies all look alike', () => {
+    const style = (font: string) => ({ color: 'rgba(1,1,1,1)', font, opacity: 1 });
+    const app = [
+      piece('sheet:w', [0, 400, 412, 400], {
+        text: 'Pose s',
+        leaves: ['Pose', 's'],
+        styles: [style('Outfit 400 16px'), style('Outfit 400 16px')],
+      }),
+    ];
+    const board = [
+      piece('sheet:w', [0, 400, 412, 400], {
+        text: 'Pose s s',
+        leaves: ['Pose', 's', 's'],
+        styles: [style('Outfit 400 16px'), style('DM Mono 400 14px'), style('DM Mono 400 14px')],
+      }),
+    ];
+    expect(compareScreens(app, board).filter((l) => l.includes('police'))).toEqual([
+      "sheet:w « Pose s » : police de « s » Outfit 400 16px dans l'app, DM Mono 400 14px sur la planche",
+    ]);
+  });
+
   it('prints a piece marked otherwise on each side as one missing mark', () => {
     const row = (badge: string) => [
       piece('row:p7', [0, 100, 412, 61], { text: 'Nuit d’hiver' }),
@@ -745,6 +1006,28 @@ describe('compareScreens', () => {
     expect(compareScreens(app, screen())).toEqual([
       "row:M31 « Galaxie d'Andromède » : à moitié actif dans l'app, inactif sur la planche",
     ]);
+  });
+});
+
+describe('sameColour', () => {
+  const palette = {
+    'rgba(10,14,20,1)': '--bg-app',
+    'rgba(12,15,22,1)': '--bg-modal',
+    'rgba(255,255,255,0.07)': '--border-panel',
+    'rgba(255,255,255,0.09)': '--border-input',
+    'rgba(245,176,176,1)': '--a',
+    'rgba(244,176,176,1)': '--b',
+  };
+
+  it('tells two design colours apart down to what the eye cannot see', () => {
+    expect(sameColour('rgba(10,14,20,1)', 'rgba(12,15,22,1)', palette)).toBe(false);
+    expect(sameColour('rgba(255,255,255,0.07)', 'rgba(255,255,255,0.09)', palette)).toBe(false);
+    expect(sameColour('rgba(245,176,176,1)', 'rgba(244,176,176,1)', palette)).toBe(true);
+  });
+
+  it('keeps a margin for a colour the browser mixes', () => {
+    expect(sameColour('rgba(10,14,20,1)', 'rgba(12,15,21,1)', palette)).toBe(true);
+    expect(sameColour('rgba(10,14,20,1)', 'rgba(13,15,21,1)', palette)).toBe(false);
   });
 });
 

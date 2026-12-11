@@ -32,7 +32,11 @@ function onReorder(event: CustomEvent<ItemReorderEventDetail>) {
       lines="none"
     >
       <div class="mob-entry-line">
-        <IonReorder class="mob-drag" :aria-label="item.handleLabel"
+        <IonReorder
+          v-piece="'drag-handle'"
+          :data-record="item.id"
+          class="mob-drag"
+          :aria-label="item.handleLabel"
           ><AppIcon :svg="gripIcon"
         /></IonReorder>
         <IonItem

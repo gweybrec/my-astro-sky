@@ -114,7 +114,7 @@ async function save() {
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-poi-types">
         <PhoneHelper v-if="draft.length === 0">{{ t('poi.noTypes') }}</PhoneHelper>
-        <div v-for="(type, index) in draft" :key="type.id" class="mob-type-row">
+        <div v-for="(type, index) in draft" :key="type.id" v-piece="'line'" class="mob-type-row">
           <PhoneColorButton
             v-model="type.color"
             :label="t('mobile.identify.typeColor', { name: type.name })"
@@ -134,7 +134,7 @@ async function save() {
         </div>
 
         <PhoneSectionHeader>{{ withoutPlus(t('poi.addType')) }}</PhoneSectionHeader>
-        <div class="mob-type-row">
+        <div v-piece="'line'" class="mob-type-row">
           <PhoneColorButton v-model="newColor" :label="t('mobile.identify.newTypeColor')" />
           <PhoneField
             v-model="newName"

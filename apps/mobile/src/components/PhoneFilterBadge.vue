@@ -4,6 +4,7 @@ import { IonBadge } from '@ionic/vue';
 import { filterBadgeColors } from '@myastrosky/core/color-utils';
 import { catalogFilterColor } from '@myastrosky/core/gear-catalog';
 import { filterCssKey } from '@myastrosky/core/filter-keys';
+import { vPiece } from '../piece';
 
 // A filter as its coloured badge (`.mob-badge--filter`), as the desktop draws an exposure row's filter: a filter of the
 // catalogue in its own colour, a generic band (L, R, G, B, Ha, OIII, SII, RGB, dual band) in the design system's colours
@@ -30,5 +31,12 @@ const colours = computed(() => {
 </script>
 
 <template>
-  <IonBadge class="mob-badge mob-badge--filter m-caption" :style="colours">{{ filter }}</IonBadge>
+  <!-- A badge named by its filter: the filter is the record it shows. -->
+  <IonBadge
+    v-piece="'badge'"
+    :data-record="filter"
+    class="mob-badge mob-badge--filter m-caption"
+    :style="colours"
+    >{{ filter }}</IonBadge
+  >
 </template>

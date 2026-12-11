@@ -42,7 +42,7 @@ const size = computed(() => {
           <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
             {{ title }}
           </h1>
-          <PhoneInfoButton :title="title" :message="info" />
+          <PhoneInfoButton :title="title" :message="info" :data-title-key="$attrs['data-key']" />
         </header>
         <PhonePhotoStage
           :src="photo ? photoFileUrl(photo.filename) : ''"

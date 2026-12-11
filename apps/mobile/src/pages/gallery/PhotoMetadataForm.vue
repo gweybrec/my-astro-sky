@@ -17,6 +17,7 @@ import type { GearSetupData } from '@myastrosky/app-state/api';
 import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { useErrorToast } from '../../composables/useErrorToast';
+import { vPiece } from '../../piece';
 import { poiTypeIcon } from '../../poi-icons';
 import AppIcon from '../../components/AppIcon.vue';
 import PhoneAddRow from '../../components/PhoneAddRow.vue';
@@ -123,6 +124,7 @@ function addLabel(text: string) {
 const poiChips = computed(() =>
   draft.value.pointsOfInterest.map((poi) => ({
     label: poi.name,
+    record: poi.name,
     icon: poiTypeIcon(poi.categoryId),
     color: resolveCategory(poi.categoryId, categoriesStore.categories).color,
   })),
@@ -270,7 +272,7 @@ function addCapture() {
 
   <PhoneSectionHeader>{{ t('modal.metadataDsos') }}</PhoneSectionHeader>
   <PhoneRemoveChips
-    :items="sortedDsoIds.map((id) => ({ label: id }))"
+    :items="sortedDsoIds.map((id) => ({ label: id, record: id }))"
     @remove="draft.dsoIds.splice(draft.dsoIds.indexOf(sortedDsoIds[$event]), 1)"
   />
   <PhoneAddRow
@@ -340,7 +342,12 @@ function addCapture() {
   <PhoneHelper v-if="draft.integrations.length === 0">{{
     t('gallery.sheet.noIntegration')
   }}</PhoneHelper>
-  <div v-for="(row, index) in draft.integrations" :key="index" class="mob-integration">
+  <div
+    v-for="(row, index) in draft.integrations"
+    :key="index"
+    v-piece="'line'"
+    class="mob-integration"
+  >
     <PhoneField
       bare
       inputmode="numeric"
@@ -426,7 +433,7 @@ function addCapture() {
 
   <PhoneSectionHeader>{{ t('modal.metadataLabels') }}</PhoneSectionHeader>
   <PhoneRemoveChips
-    :items="draft.labels.map((label) => ({ label }))"
+    :items="draft.labels.map((label) => ({ label, record: label }))"
     @remove="draft.labels.splice($event, 1)"
   />
   <PhoneAddRow
@@ -446,7 +453,7 @@ function addCapture() {
   </IonList>
 
   <PhoneSectionHeader>{{ t('modal.metadataCapture') }}</PhoneSectionHeader>
-  <div v-for="f in presentFields" :key="f.id" class="mob-field-row">
+  <div v-for="f in presentFields" :key="f.id" v-piece="'line'" class="mob-field-row">
     <label class="m-secondary">{{ t(f.labelKey) }}</label>
     <PhoneField
       bare
@@ -459,6 +466,7 @@ function addCapture() {
     <PhoneIconButton
       danger
       :label="`${t('modal.metadataCaptureRemove')} ${t(f.labelKey)}`"
+      data-key="modal.metadataCaptureRemove"
       @click="removeCapture(f.id)"
     >
       <AppIcon :svg="trashIcon" />
@@ -485,7 +493,12 @@ function addCapture() {
   />
 
   <div class="mob-form-row mob-section-gap">
-    <PhoneButton block :disabled="wcsLoading" @click="emit('load-wcs')">
+    <PhoneButton
+      block
+      :disabled="wcsLoading"
+      :data-key="wcsLoading ? 'gallery.loadFromWcsLoading' : 'gallery.loadFromWcs'"
+      @click="emit('load-wcs')"
+    >
       {{ wcsLoading ? t('gallery.loadFromWcsLoading') : t('gallery.loadFromWcs') }}
     </PhoneButton>
   </div>

@@ -23,6 +23,7 @@ import { toggled, useIdentifyPage } from './identify-page';
 import { useGrowingList } from '../../composables/useGrowingList';
 import searchIcon from '../../icons/search.svg?raw';
 import pinIcon from '@icons/supernova-pin.svg?raw';
+import { vPiece } from '../../piece';
 
 // The board "Identifier des supernovae", as the desktop's SupernovaIdentifyModal: the Transient Name Server is asked for
 // the transients discovered in the photo's field up to a year before its observation date (UTC), each one found is
@@ -139,16 +140,25 @@ function addSelected() {
       <PhoneCheckRow
         v-for="c in shownResults"
         :key="c.name"
+        :data-record="c.name"
         :model-value="selected.has(c.name)"
         :title="c.name"
         :subs="[subLine(c)]"
         @update:model-value="selected = toggled(selected, c.name, $event)"
       >
         <template v-if="c.type || !c.classified" #badges>
-          <span v-if="c.type" class="mob-badge mob-badge--type m-caption">{{ c.type }}</span>
-          <span v-if="!c.classified" class="mob-badge mob-badge--warn m-caption">{{
-            t('supernova.unconfirmed')
-          }}</span>
+          <span
+            v-if="c.type"
+            v-piece="{ kind: 'badge', value: 'type' }"
+            class="mob-badge mob-badge--type m-caption"
+            >{{ c.type }}</span
+          >
+          <span
+            v-if="!c.classified"
+            v-piece="{ kind: 'badge', value: 'warn' }"
+            class="mob-badge mob-badge--warn m-caption"
+            >{{ t('supernova.unconfirmed') }}</span
+          >
         </template>
         <template #actions>
           <PhoneButton :href="c.tnsUrl" target="_blank" rel="noopener noreferrer">{{
@@ -159,7 +169,7 @@ function addSelected() {
     </div>
 
     <template #footer>
-      <div class="mob-sheet-footer mob-sheet-footer--primary-wide">
+      <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
         <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
         <PhoneButton
           variant="confirm"

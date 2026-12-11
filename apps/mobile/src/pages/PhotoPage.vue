@@ -309,7 +309,11 @@ async function loadWcs() {
             @touchstart.stop
           >
             <PhoneBackButton float fallback="/tabs/gallery" />
-            <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+            <h1
+              v-piece="'topbar-title'"
+              :data-record="photo?.id"
+              class="mob-topbar-title mob-topbar-title--grow m-title"
+            >
               {{ title }}
             </h1>
             <PhoneIconButton
@@ -321,7 +325,7 @@ async function loadWcs() {
               <AppIcon :svg="moreIcon" />
             </PhoneIconButton>
           </header>
-          <div ref="area" class="mob-photo-area">
+          <div ref="area" v-piece="'photo'" class="mob-photo-area">
             <div
               class="mob-photo-track"
               :class="{ 'mob-photo-track--settling': settling }"

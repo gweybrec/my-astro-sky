@@ -58,6 +58,7 @@ const object = computed(() => {
   const dso = id ? getDSOById(id) : undefined;
   if (!dso) return null;
   return {
+    id: dso.id,
     title: dso.displayName || dso.catalogs[0] || dso.id,
     // Under a name the designation; without one the title is the designation.
     designation: dso.displayName ? dso.catalogs[0] || dso.id : undefined,
@@ -103,6 +104,7 @@ async function remove() {
     tall
     third
     :title="object?.title ?? photo.originalName"
+    :data-record="object?.id ?? photo.id"
     @update:open="emit('update:open', $event)"
   >
     <template v-if="object" #header-extra>
@@ -146,7 +148,11 @@ async function remove() {
       data-sheet-stop="before"
     >
       <div class="mob-form-row mob-wcs-row">
-        <PhoneButton :disabled="wcsLoading" @click="emit('wcs')">
+        <PhoneButton
+          :disabled="wcsLoading"
+          :data-key="wcsLoading ? 'gallery.loadFromWcsLoading' : 'gallery.loadFromWcs'"
+          @click="emit('wcs')"
+        >
           {{ wcsLoading ? t('gallery.loadFromWcsLoading') : t('gallery.loadFromWcs') }}
         </PhoneButton>
         <PhoneButton :unavailable="!!headersMissing" @click="openHeaders">{{

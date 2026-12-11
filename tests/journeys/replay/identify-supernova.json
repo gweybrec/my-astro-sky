@@ -1,0 +1,18 @@
+{
+  "description": "The TNS answer for a photo of NGC 7331 taken on 2026-09-04 (scenario supernova): the rows of tests/fixtures/tns/ngc7331-search.csv the cone search returns for its window, 2025-09-04 to 2026-11-03. Read before identify.json.",
+  "rules": [
+    {
+      "name": "TNS search, NGC 7331 on 2026-09-04",
+      "method": "GET",
+      "urlRegex": "^https://www\\.wis-tns\\.org/search\\?.*date_start%5Bdate%5D=2025-09-04&date_end%5Bdate%5D=2026-11-03",
+      "responses": [
+        {
+          "text": "\"ID\",\"Name\",\"RA\",\"DEC\",\"Obj. Type\",\"Redshift\",\"Host Name\",\"Host Redshift\",\"Reporting Group/s\",\"Discovery Data Source/s\",\"Classifying Group/s\",\"Associated Group/s\",\"Disc. Internal Name\",\"Disc. Instrument/s\",\"Class. Instrument/s\",\"TNS AT\",\"Public\",\"End Prop. Period\",\"Discovery Mag/Flux\",\"Discovery Filter\",\"Discovery Date (UT)\",\"Sender\",\"Remarks\",\"Unreal\",\"Discovery Bibcode\",\"Classification Bibcodes\",\"Ext. catalog/s\",\"Auto classification\"\n\"220970\",\"AT 2026acui\",\"22:39:45.628\",\"+34:22:48.61\",\"\",\"\",\"PGC069434\",\"\",\"ATLAS\",\"ATLAS\",\"\",\"ATLAS\",\"ATLAS26luj\",\"ATLAS-MLO - ATLAS-01, ATLAS-TDO - ATLAS-05\",\"\",\"1\",\"1\",\"\",\"18.228\",\"orange-ATLAS\",\"2026-09-05 10:10:50.016\",\"ATLAS_Bot1\",\" [Object cross-matched with PGC069434]\",\"\",\"2026TNSTR3845....1T\",\"\",\"\",\"\"\n\"219217\",\"SN 2026aaiv\",\"22:37:05.628\",\"+34:24:35.19\",\"SN Ia\",\"0.002722\",\"NGC7331\",\"\",\"ATLAS, GOTO, Pan-STARRS\",\"ATLAS, GOTO, Pan-STARRS\",\"None, Supernova Alliance, ZTF\",\"ATLAS, GOTO, Pan-STARRS\",\"ATLAS26krw\",\"ATLAS-CHL - ATLAS-04, ATLAS-HKO - ATLAS-02, Gaia - Gaia-photometric, GOTO-N - GOTO-1, GOTO-N - GOTO-2, Other - Other, PS1 - GPC1\",\"ANU-2.3m - WiFeS, BL41 - FOSC-E5535, Other - Other, P60 - SEDM\",\"1\",\"1\",\"\",\"17.325\",\"orange-ATLAS\",\"2026-09-01 11:23:32.352\",\"ATLAS_Bot1\",\" [Object cross-matched with NGC7331]\",\"\",\"2026TNSTR3537....1T\",\"2026TNSCR3548....1B, 2026TNSCR3581....1S, 2026TNSCR3579....1V, 2026TNSCR3579....1V, 2026TNSCR3843....1F\",\"\",\"\"\n\"196090\",\"SN 2025aikz\",\"22:39:53.395\",\"+34:53:49.59\",\"SN Ia\",\"0.046\",\"\",\"\",\"ATLAS, YSE, ZTF, GOTO\",\"ATLAS, Pan-STARRS, ZTF, GOTO\",\"LiONS\",\"ATLAS, GOTO, Pan-STARRS, ZTF\",\"ATLAS25qjj\",\"ATLAS-MLO - ATLAS-01, ATLAS-TDO - ATLAS-05, GOTO-N - GOTO-2, P48 - ZTF-Cam, PS1 - GPC1\",\"Lijiang-2.4m - YFOSC\",\"1\",\"1\",\"\",\"18.761\",\"orange-ATLAS\",\"2025-12-27 05:47:38.688\",\"ATLAS_Bot1\",\"\",\"\",\"2025TNSTR5181....1T\",\"2026TNSCR..11....1L\",\"\",\"\"\n",
+          "headers": {
+            "content-type": "text/csv"
+          }
+        }
+      ]
+    }
+  ]
+}

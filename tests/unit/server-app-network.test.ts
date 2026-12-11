@@ -409,7 +409,7 @@ describe('GET /api/comets/elements', () => {
     upstream = { status: 200, body: COMET_FIXTURE };
     const first = await call('GET', '/api/comets/elements');
     expect(first.status).toBe(200);
-    expect(first.body.comets).toHaveLength(7);
+    expect(first.body.comets).toHaveLength(8);
     expect(Object.keys(first.body)).toEqual(['comets']);
     expect(Object.keys(first.body.comets[0]).sort()).toEqual(
       ['designation', 'e', 'h', 'incl', 'k', 'name', 'node', 'peri', 'q', 'tpJd'].sort(),

@@ -16,6 +16,7 @@ import IdentifyFrame from './IdentifyFrame.vue';
 import { useIdentifyPage } from './identify-page';
 import caretIcon from '../../icons/chevron-down.svg?raw';
 import penIcon from '@icons/pen.svg?raw';
+import { vPiece } from '../../piece';
 
 // The board "Ajouter un point d'intérêt", as the desktop's PoiAddModal: the point is named, given a type, and placed
 // by a tap on the photo; its marker takes the type's colour. The pen beside the type opens the types' page ("Gérer les
@@ -93,7 +94,7 @@ function addPoi() {
       :aria-label="t('poi.nameLabel')"
       :placeholder="t('modal.metadataPoiNamePlaceholder')"
     />
-    <div class="mob-add-row mob-identify-type">
+    <div v-piece="'line'" class="mob-add-row mob-identify-type">
       <PhoneButton
         variant="field"
         text-style="body"
@@ -117,7 +118,7 @@ function addPoi() {
     </div>
 
     <template #footer>
-      <div class="mob-sheet-footer mob-sheet-footer--primary-wide">
+      <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
         <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
         <PhoneButton variant="confirm" size="lg" :disabled="!canAdd || adding" @click="addPoi">{{
           t('poi.addConfirm')

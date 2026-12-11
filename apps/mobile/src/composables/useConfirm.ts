@@ -139,12 +139,19 @@ export async function confirmWcsWarnings(filename: string, warnings: string[]): 
     ].join('\n'),
     cssClass: 'mob-dialog-alert',
     backdropDismiss: true,
+    htmlAttributes: pieceMark('dialog', 'modal.wcsWarningsTitle'),
     buttons: [
-      { text: t('modal.cancel'), role: 'cancel', cssClass: 'mob-btn mob-btn--lg m-body' },
+      {
+        text: t('modal.cancel'),
+        role: 'cancel',
+        cssClass: 'mob-btn mob-btn--lg m-body',
+        htmlAttributes: pieceMark('button', 'modal.cancel'),
+      },
       {
         text: t('modal.wcsContinueAnyway'),
         role: 'confirm',
         cssClass: 'mob-btn mob-btn--lg m-body-strong mob-btn--confirm',
+        htmlAttributes: pieceMark('button', 'modal.wcsContinueAnyway'),
       },
     ],
   });

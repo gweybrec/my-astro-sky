@@ -77,6 +77,7 @@ watch(open, (isOpen) => {
       <PhoneCheckRow
         v-for="(row, i) in rows"
         :key="row.key"
+        :data-value="row.key"
         :title="row.label"
         :subs="[row.text]"
         :model-value="ticked.has(i)"

@@ -176,8 +176,19 @@ export const states = [
     title: 'Ciel, contours de champ',
     page: 'ciel',
     from: 'main',
+    // Two free frames of the first setup, as its boards draw them (packages/app-state/src/stores/fov-frames.ts).
+    storage: (ids) => ({
+      'fov-frames-v1': JSON.stringify(
+        [0.35, 0.65].map((nx, i) => ({
+          id: `journey-frame-${i + 1}`,
+          setupId: ids.setup,
+          anchor: { kind: 'screen', nx, ny: 0.45 },
+          rotationDeg: 0,
+        })),
+      ),
+    }),
     steps: [{ click: 'Contours de champ' }],
-    expect: { text: 'Contours de champ' },
+    expect: { text: 'Tout sélectionner' },
     code: 'apps/mobile/src/pages/sky/SkyFramesSheet.vue',
     also: [
       {
@@ -953,31 +964,52 @@ export const states = [
     id: 'photo.supernova',
     title: 'Identifier des supernovae',
     page: 'photo',
-    from: 'photo.edit',
-    steps: [{ click: { text: 'Identifier des supernovae' } }],
+    // On the photo of NGC 7331 taken three days after SN 2026aaiv was found: it and AT 2026acui are in its field.
+    scenario: 'supernova',
+    from: 'gallery',
+    steps: [
+      { click: 'NGC7331_2026-09-04' },
+      { click: 'Affichage' },
+      { click: 'Informations sur la photo' },
+      { click: 'Modifier' },
+      { click: { text: 'Identifier des supernovae' } },
+    ],
     expect: { url: /\/identify\/supernova$/ },
     code: 'apps/mobile/src/pages/identify/',
+    also: [{ from: 'photo.edit', steps: [{ click: { text: 'Identifier des supernovae' } }] }],
   },
   {
     id: 'photo.comet',
     title: 'Identifier des comètes',
     page: 'photo',
-    from: 'photo.edit',
-    steps: [{ click: { text: 'Identifier des comètes' } }],
+    // On the photo of comet C/2025 R2 (SWAN) of 2025-09-19: R2 in its field, C/2025 K1 (ATLAS) just outside it. Its
+    // pin put by a tap on the nucleus seen a little off the prediction ("Ajusté"), as the board draws it.
+    scenario: 'comet',
+    from: 'gallery',
+    steps: [
+      { click: 'Comet_C2025R2_2025-09-19' },
+      { click: 'Affichage' },
+      { click: 'Informations sur la photo' },
+      { click: 'Modifier' },
+      { click: { text: 'Identifier des comètes' } },
+      { click: { selector: '.mob-photo-stage' }, at: [0.55, 0.5] },
+    ],
     expect: { url: /\/identify\/comet$/ },
     code: 'apps/mobile/src/pages/identify/',
+    also: [{ from: 'photo.edit', steps: [{ click: { text: 'Identifier des comètes' } }] }],
   },
   {
     id: 'photo.identify-info',
     title: 'Identification, explication ouverte',
     page: 'photo',
-    from: 'photo.asteroid',
-    steps: [{ click: 'Informations : Identifier un astéroïde' }],
+    // From the supernova page, as its board draws it.
+    from: 'photo.supernova',
+    steps: [{ click: 'Informations : Identifier des supernovae' }],
     expect: { role: 'button', name: 'Fermer' },
     code: 'apps/mobile/src/pages/identify/IdentifyFrame.vue',
     also: [
+      ['photo.asteroid', 'Informations : Identifier un astéroïde'],
       ['photo.comet', 'Informations : Identifier des comètes'],
-      ['photo.supernova', 'Informations : Identifier des supernovae'],
     ].map(([from, click]) => ({ from, steps: [{ click }] })),
   },
   {

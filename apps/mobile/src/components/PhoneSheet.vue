@@ -107,6 +107,7 @@ function dismissed() {
     <section
       ref="sheet"
       v-piece="'sheet'"
+      :data-record="$attrs['data-record']"
       class="mob-sheet"
       :class="[
         tall ? 'mob-sheet--auto-lg' : 'mob-sheet--auto',

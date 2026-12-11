@@ -42,6 +42,7 @@ function open() {
   <button
     v-else
     v-piece="'swatch-button'"
+    :data-key="$attrs['data-key']"
     type="button"
     class="mob-swatch-btn"
     :aria-label="label"

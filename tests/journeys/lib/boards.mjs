@@ -106,6 +106,8 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   // A piece is missing from a side whose page does not hold it at all (in sight, scrolled away or under a sheet).
   const allA = new Set(app.map((p) => p.path));
   const allB = new Set(board.map((p) => p.path));
+  const wholeApp = app;
+  const wholeBoard = board;
   // What is out of sight on either side is not compared (lib/pieces.mjs, readScreen), but for what lies out of sight by
   // its place (its list scrolled away, below the screen's edge): a list is compared whole, however far it is scrolled.
   app = app.filter((p) => !p.out || p.scrolled);
@@ -122,7 +124,16 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   board = named.board;
   for (const [was, is] of named.renamed) {
     const a = app.find((p) => p.path === is);
+    // Another record on the board (other words where the app names its piece by a record): not the same piece with
+    // its name missing; its words and look are other data (fromData).
+    const b = board.find((p) => p.path === is);
+    if (a?.record && b?.byPlace && a.text !== b.text) continue;
     add('mark', `${name(a)} : marquée dans l'app, sans nom sur la planche (${was})`, a, null);
+  }
+  // Pieces of a list named by their words: one missing mark for all, the board's list marked before the app's.
+  for (const [was, n] of named.byWords) {
+    const at = was.slice(0, -2);
+    add('mark', `${at} (${n} pièces) : marquées dans l'app, sans nom sur la planche (${was})`);
   }
   // A piece titled by data in the app, named by its title's key on the board: other data; its own words are not
   // compared again, what it holds is.
@@ -282,9 +293,12 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
         `${p.a.w}×${p.a.h} dans l'app, ${p.b.w}×${p.b.h} sur la planche`,
         rendering(p) ? 'review' : 'gap',
       );
-  comparePlaces(measured, report, height, rendering);
+  comparePlaces(measured, report, height, rendering, pairs);
   const merged = mergeCauses(problems, app, board);
   for (const x of merged) if (x.kind === 'gap' && fromData(x)) x.kind = 'data';
+  chosenElsewhere(merged);
+  morePages(merged, wholeApp, wholeBoard);
+  inOtherRecord(merged, wholeApp, wholeBoard);
   for (const x of merged)
     if (x.info?.moved) {
       const p = x.a ?? x.b;
@@ -361,17 +375,26 @@ function iconName(shape) {
   return `inconnue #${h.toString(36)}`;
 }
 
-/** Two colours (`rgba(r,g,b,a)`) the eye takes for one: each channel within 2, the opacity within 0.02. */
-function sameColour(u, v) {
+/**
+ * Two colours (`rgba(r,g,b,a)`) the eye takes for one. Two colours of the design (`palette`: colour → token) under
+ * different names are told apart down to what the eye cannot see (each channel within 1, the opacity within 0.005):
+ * the page's and a sheet's backgrounds differ by 2. A colour the browser mixes (in no token) keeps a wider margin for
+ * its rounding: each channel within 2, the opacity within 0.02.
+ */
+export function sameColour(u, v, palette = {}) {
   if (u === v) return true;
   if (!u || !v) return false;
   const p = (c) => c.match(/[\d.]+/g)?.map(Number) ?? [];
   const [x, y] = [p(u), p(v)];
   if (x.length !== 4 || y.length !== 4) return false;
-  return x.slice(0, 3).every((n, i) => Math.abs(n - y[i]) <= 2) && Math.abs(x[3] - y[3]) <= 0.02;
+  const tokens = palette[u] && palette[v];
+  const [channel, alpha] = tokens ? [1, 0.005] : [2, 0.02];
+  return (
+    x.slice(0, 3).every((n, i) => Math.abs(n - y[i]) <= channel) && Math.abs(x[3] - y[3]) <= alpha
+  );
 }
-const sameColours = (u, v) =>
-  u.length === v.length && u.every((c) => v.some((d) => sameColour(c, d)));
+const sameColours = (u, v, palette) =>
+  u.length === v.length && u.every((c) => v.some((d) => sameColour(c, d, palette)));
 
 /**
  * How a pair of pieces looks, as the browser draws it on each side: the colour, font and opacity of each of its texts,
@@ -414,16 +437,28 @@ function compareLook(a, b, add, palette) {
     if (j < 0) continue;
     used.add(j);
     // Words written more times on one side than the other (a unit « s » the board writes twice): which of them is this
-    // one cannot be told, so their look is not compared.
-    if (al.filter((t) => t === leaf).length !== bl.filter((t) => t === leaf).length) continue;
-    const u = a.styles?.[i];
-    const v = b.styles?.[j];
+    // one cannot be told. When every copy looks alike on each side, that one look is compared (once); else none.
+    let u = a.styles?.[i];
+    let v = b.styles?.[j];
+    if (al.filter((t) => t === leaf).length !== bl.filter((t) => t === leaf).length) {
+      const looksOf = (leaves, styles) =>
+        new Set(
+          leaves
+            .map((t, k) => (t === leaf ? JSON.stringify(styles?.[k] ?? null) : null))
+            .filter((x) => x !== null),
+        );
+      const lookA = looksOf(al, a.styles);
+      const lookB = looksOf(bl, b.styles);
+      if (lookA.size !== 1 || lookB.size !== 1 || al.indexOf(leaf) !== i) continue;
+      u = JSON.parse([...lookA][0]);
+      v = JSON.parse([...lookB][0]);
+    }
     if (!u || !v) continue;
     const colourTraded = traded(leaf, u, v, 'color');
     const fontTraded = traded(leaf, u, v, 'font');
     if ((colourTraded || fontTraded) && !chosen.includes(`« ${leaf} »`)) chosen.push(`« ${leaf} »`);
     const w = `« ${leaf.slice(0, 30)} »`;
-    if (!colourTraded && !sameColour(u.color, v.color))
+    if (!colourTraded && !sameColour(u.color, v.color, palette))
       style(
         'color',
         `couleur de ${w} ${named(u.color)} dans l'app, ${named(v.color)} sur la planche`,
@@ -459,15 +494,28 @@ function compareLook(a, b, add, palette) {
   // Its slider, tick box or radio button, by its colour (lib/pieces.mjs, paintOf).
   for (const [i, c] of (pa.controls ?? []).entries()) {
     const d = pb.controls?.[i];
-    if (d && c.kind === d.kind && !sameColour(c.color, d.color))
+    if (d && c.kind === d.kind && !sameColour(c.color, d.color, palette))
       style(
         'slider',
         `couleur ${c.kind} ${named(c.color)} dans l'app, ${named(d.color)} sur la planche`,
         named(c.color),
         named(d.color),
       );
+    if (
+      d &&
+      c.kind === d.kind &&
+      c.size &&
+      d.size &&
+      (Math.abs(c.size[0] - d.size[0]) > NEAR || Math.abs(c.size[1] - d.size[1]) > NEAR)
+    )
+      style(
+        'control-size',
+        `taille ${c.kind} ${c.size.join(' × ')} px dans l'app, ${d.size.join(' × ')} px sur la planche`,
+        c.size.join('×'),
+        d.size.join('×'),
+      );
   }
-  if (!sameColours(pa.fills, pb.fills))
+  if (!sameColours(pa.fills, pb.fills, palette))
     style(
       'fill',
       `fond ${nameAll(pa.fills)} dans l'app, ${nameAll(pb.fills)} sur la planche`,
@@ -477,7 +525,7 @@ function compareLook(a, b, add, palette) {
   // Its swatches paint the colours of records (a filter's, a window's): another colour is other data.
   const sa = pa.swatches ?? [];
   const sb = pb.swatches ?? [];
-  if (sa.length !== sb.length || sa.some((c, i) => !sameColour(c, sb[i])))
+  if (sa.length !== sb.length || sa.some((c, i) => !sameColour(c, sb[i], palette)))
     add(
       'data',
       `${name(a)} : ${sa.length + sb.length > 2 ? 'pastilles' : 'pastille'} ${nameAll(sa)} dans l'app, ${nameAll(sb)} sur la planche`,
@@ -492,7 +540,9 @@ function compareLook(a, b, add, palette) {
     pa.borders.length === pb.borders.length &&
     pa.borders.every((x) =>
       pb.borders.some(
-        (y) => x.split(' ')[0] === y.split(' ')[0] && sameColour(x.split(' ')[1], y.split(' ')[1]),
+        (y) =>
+          x.split(' ')[0] === y.split(' ')[0] &&
+          sameColour(x.split(' ')[1], y.split(' ')[1], palette),
       ),
     );
   if (!sameBorders)
@@ -542,7 +592,7 @@ function compareLook(a, b, add, palette) {
     const y = ib[i];
     if (x.shape !== y.shape) continue;
     const nx = iconName(x.shape);
-    if (!sameColour(x.color, y.color))
+    if (!sameColour(x.color, y.color, palette))
       style(
         'color',
         `couleur de l'icône ${nx} ${named(x.color)} dans l'app, ${named(y.color)} sur la planche`,
@@ -611,6 +661,9 @@ function nameUnnamed(app, board) {
   // Pieces named one by one (several with one path): piece → the app path it takes.
   const each = new Map();
   const taken = new Set();
+  // Unnamed paths whose pieces were named by their words: how many.
+  const byWords = new Map();
+  const wordNamed = new Set();
   for (const k of unnamed) {
     const parent = segs(k).slice(0, -1).join(' / ');
     const kind = segs(k).at(-1).slice(0, -2);
@@ -637,11 +690,28 @@ function nameUnnamed(app, board) {
       // takes the name of the app's piece in the same order along the line.
       const mine = board.filter((p) => p.path === k);
       const holds = board.some((p) => p.path.startsWith(`${k} / `));
+      const theirsAll = could.map((c) => app.find((p) => p.path === c)).filter(Boolean);
+      // Another count on each side (a list of records the board draws in part): an unnamed piece takes the name of
+      // the one app piece with the same words, when no other piece on either side has them. One missing mark for all.
+      if (mine.length !== could.length && !holds) {
+        const once = (list, text) => list.filter((p) => p.text === text).length === 1;
+        const found = [];
+        for (const p of mine) {
+          const match = theirsAll.find((q) => q.text === p.text);
+          if (!p.text || !match || taken.has(match.path)) continue;
+          if (!once(mine, p.text) || !once(theirsAll, p.text)) continue;
+          each.set(p, match.path);
+          taken.add(match.path);
+          wordNamed.add(p);
+          found.push(p);
+        }
+        if (found.length) byWords.set(k, found.length);
+      }
       if (mine.length === could.length && !holds && could.every((c) => !taken.has(c))) {
         const at = (p) => [p.y, p.x];
         const order = (u, v) =>
           at(u)[0] - at(v)[0] > 4 ? 1 : at(v)[0] - at(u)[0] > 4 ? -1 : u.x - v.x;
-        const theirs = could.map((c) => app.find((p) => p.path === c)).filter(Boolean);
+        const theirs = [...theirsAll];
         if (theirs.length === mine.length) {
           theirs.sort(order);
           [...mine].sort(order).forEach((p, i) => {
@@ -678,8 +748,13 @@ function nameUnnamed(app, board) {
     if (appUnnamed.filter(sameLevel).length === 1 && could.length === 1 && !inBoard.has(k))
       retitled.set(could[0], k);
   }
-  const reports = [...renamed, ...[...each].map(([p, is]) => [p.path, is])];
-  if (!reports.length && !retitled.size) return { board, renamed: reports, retitled };
+  const reports = [
+    ...renamed,
+    ...[...each].filter(([p]) => !wordNamed.has(p)).map(([p, is]) => [p.path, is]),
+  ];
+  const named = [...byWords];
+  if (!reports.length && !retitled.size && !named.length)
+    return { board, renamed: reports, retitled, byWords: named };
   const rename = (path) => {
     for (const [was, is] of [...renamed, ...retitled])
       if (path === was || path.startsWith(`${was} / `)) return is + path.slice(was.length);
@@ -688,12 +763,21 @@ function nameUnnamed(app, board) {
   return {
     board: board.map((p) => {
       const path = each.get(p) ?? rename(p.path);
+      // Named by its place alone (not by its words): what it shows may be another record than the app's.
+      const byPlace = (each.has(p) && !wordNamed.has(p)) || renamed.has(p.path);
       return path === p.path
         ? p
-        : { ...p, path, layer: p.layer && rename(p.layer), id: path.split(':').at(-1) };
+        : {
+            ...p,
+            path,
+            layer: p.layer && rename(p.layer),
+            id: path.split(':').at(-1),
+            ...(byPlace ? { byPlace: true } : {}),
+          };
     }),
     renamed: reports,
     retitled,
+    byWords: named,
   };
 }
 
@@ -781,6 +865,14 @@ function mergeCauses(problems, app, board) {
     const low = of(path, 'place');
     if (low?.info.ref === 'bottom' && near(low.info.dA - low.info.dB, -(s.a.h - s.b.h)))
       follow(s, low);
+    // A place from the top that moves by half its size: a piece centred on the screen (a dialog) keeps its middle.
+    if (
+      low?.info.ref === 'edge' &&
+      low.info.axis === 'y' &&
+      !low.info.holder &&
+      near(low.info.dA - low.info.dB, -(s.a.h - s.b.h) / 2)
+    )
+      follow(low, s);
   }
   // What it holds, its edges keeping the same distance to it.
   for (const s of sizes) {
@@ -849,8 +941,10 @@ function mergeCauses(problems, app, board) {
         );
       if (info.axis === 'y') {
         const ref = info.ref !== 'bottom' && info.ref !== 'edge' ? pieceOn(side, info.ref) : null;
+        // By the room it takes in its holder (swipe dots drawn in the middle of a whole-width row).
+        const room = box.box ?? box;
         return (
-          !!ref && overlapX(box, me) && box.y >= ref.y + ref.h - 2 && box.y + box.h <= me.y + 2
+          !!ref && overlapX(room, me) && room.y >= ref.y + ref.h - 2 && room.y + room.h <= me.y + 2
         );
       }
       // Along a line: a piece more or less on that line shares it otherwise.
@@ -969,12 +1063,112 @@ function marksAsText(A, B) {
 }
 
 /**
+ * The same icon on one row of a list of records in the app and on another row of that list on the board (the check of
+ * the chosen filter): another item chosen, which is data. Both lines become data.
+ */
+export function chosenElsewhere(lines) {
+  const icons = lines.filter(
+    (x) => x.kind === 'gap' && x.info?.what === 'style' && x.info.prop === 'icons' && x.a?.record,
+  );
+  const list = (x) => x.a.path.split(' / ').slice(0, -1).join(' / ');
+  const names = (s) => (s === 'aucune' ? [] : s.split(', '));
+  // The icon a line's app side has more (+) or less (−) than its board side, when that is its only difference.
+  const extra = (x) => {
+    const [, from, to] = x.info.key.split('|');
+    const a = names(from);
+    const b = names(to);
+    if (a.length === b.length + 1 && b.every((n) => a.includes(n)))
+      return [
+        '+',
+        a.find(
+          (n) =>
+            !b.includes(n) || a.filter((m) => m === n).length > b.filter((m) => m === n).length,
+        ),
+      ];
+    if (b.length === a.length + 1 && a.every((n) => b.includes(n)))
+      return [
+        '-',
+        b.find(
+          (n) =>
+            !a.includes(n) || b.filter((m) => m === n).length > a.filter((m) => m === n).length,
+        ),
+      ];
+    return null;
+  };
+  for (const x of icons) {
+    const ex = extra(x);
+    if (!ex) continue;
+    const y = icons.find((z) => {
+      const ez = extra(z);
+      return z !== x && ez && ez[0] !== ex[0] && ez[1] === ex[1] && list(z) === list(x);
+    });
+    if (y) {
+      x.kind = 'data';
+      y.kind = 'data';
+    }
+  }
+}
+
+/**
+ * A piece on one side only inside a record (a row of an object, a supernova) the other side does not show at all: the
+ * board shows other data.
+ */
+export function inOtherRecord(lines, app, board) {
+  for (const x of lines) {
+    if (x.kind !== 'gap' || x.info?.what !== 'missing') continue;
+    const [here, there] = x.a ? [app, board] : [board, app];
+    const steps = (x.a ?? x.b).path.split(' / ');
+    for (let i = 1; i < steps.length; i++) {
+      const path = steps.slice(0, i).join(' / ');
+      if (here.find((p) => p.path === path)?.record && !there.some((p) => p.path === path)) {
+        x.kind = 'data';
+        break;
+      }
+    }
+  }
+}
+
+/**
+ * Swipe dots on one side only, where the two sides show another number of records in that place (in sight or on
+ * another page): the board shows other data, so one page where the app has more. What follows from it follows it.
+ */
+export function morePages(lines, app, board) {
+  const records = (side, holder) =>
+    side.filter(
+      (p) =>
+        p.record &&
+        p.path.startsWith(`${holder} / `) &&
+        !p.path.slice(holder.length + 3).includes(' / '),
+    ).length;
+  for (const x of lines) {
+    const p = x.a ?? x.b;
+    if (x.kind !== 'gap' || x.info?.what !== 'missing' || p?.kind !== 'pager-dots') continue;
+    const holder = p.path.split(' / ').slice(0, -1).join(' / ');
+    const n = records(app, holder);
+    const m = records(board, holder);
+    if (n !== m) {
+      x.kind = 'data';
+      x.text += ` (${n} éléments dans l'app, ${m} sur la planche)`;
+    }
+  }
+}
+
+/**
  * Whether a difference comes from the data the board shows, not from its look: a piece of a record (an object, a
  * photo) on one side only, or a text whose differing words are all data (numbers, or words no text of the app uses:
  * a month, a name). What follows from it follows it.
  */
 function fromData(x) {
   if (x.info?.what === 'missing') return !!(x.a ?? x.b).record;
+  // A record of the app (a filter's badge) where the board has an unnamed piece, named by its place: other words on
+  // the board are another record, and so is the look that comes with it (the filter's colour).
+  if (
+    ['text', 'style'].includes(x.info?.what) &&
+    x.a?.record &&
+    x.b?.byPlace &&
+    x.a.text !== x.b.text
+  )
+    return true;
   if (x.info?.what !== 'text') return false;
   const count = (t) => {
     const m = new Map();
@@ -989,8 +1183,8 @@ function fromData(x) {
   return differ.length > 0 && differ.every(isDataWord);
 }
 
-/** Pieces that are drawings: their content is compared side by side, not by the script. */
-const DRAWN = new Set(['map']);
+/** Pieces that are drawings (the sky map, a photo and its markers): their content is compared side by side. */
+const DRAWN = new Set(['map', 'photo']);
 /** Pieces that draw data through a library (a chart): their box only; what they draw is checked against the data. */
 const DATA_DRAWN = new Set(['chart']);
 
@@ -1036,15 +1230,50 @@ function compareLoose(a, b, app, board, add) {
  * the same along the line: the gap to the nearest piece on its left, else to the left of its holder, else the edge.
  * A group moved by data above it keeps its gaps: only the gap where the data sits differs.
  */
-function comparePlaces(pairs, report, height, rendering) {
+function comparePlaces(pairs, report, height, rendering, all = pairs) {
   const overlapX = (u, v) => u.x < v.x + v.w && v.x < u.x + u.w;
+  // Pieces paired but not measured (cut by their list's edge, drawing nothing): no distance is measured across one,
+  // on either side; it would be measured from a piece far above, past rows out of sight.
+  const measuredPaths = new Set(pairs.map((q) => q.a.path));
+  const unmeasured = all.filter((q) => !measuredPaths.has(q.a.path));
+  const across = (p, from, side) =>
+    unmeasured.some(
+      (q) =>
+        q.b.layer === p.b.layer &&
+        !p.a.path.startsWith(`${q.a.path} / `) &&
+        !q.a.path.startsWith(`${p.a.path} / `) &&
+        overlapX(q[side], p[side]) &&
+        q[side].y >= from[side] - 2 &&
+        q[side].y + q[side].h <= p[side].y + 2,
+    );
   const overlapY = (u, v) => u.y < v.y + v.h && v.y < u.y + u.h;
+  // The heading a piece is under on one side: the nearest section header above it in its layer.
+  const headingOf = (side, p) =>
+    pairs
+      .filter(
+        (q) =>
+          q.a.kind === 'section-header' &&
+          q.b.layer === p.b.layer &&
+          q[side].y + q[side].h <= p[side].y + 2,
+      )
+      .sort((u, v) => v[side].y - u[side].y)[0] ?? null;
+  // A record under another heading on each side (a filter among the recent ones on the board, among all in the app):
+  // where data falls is data. The gaps that follow from it are data too.
+  const regrouped = new Set(
+    pairs.filter((p) => p.a.record && headingOf('a', p) !== headingOf('b', p)),
+  );
+  const between = (r, u, p, side) =>
+    r[side].y >= u[side].y + u[side].h - 2 && r[side].y + r[side].h <= p[side].y + 2;
+  const afterRegrouped = (u, p) =>
+    regrouped.has(u) ||
+    [...regrouped].some((r) => r !== p && (between(r, u, p, 'a') || between(r, u, p, 'b')));
   for (const p of pairs) {
     const { a, b } = p;
     const layer = pairs.filter((q) => q !== p && q.b.layer === b.layer);
-    // What holds it: the smallest piece around it.
+    // What holds it: the smallest piece around it. A drawing (the map, a photo) holds none: a board that draws the
+    // photo under its bars does not place the bars in the photo.
     const holder = layer
-      .filter((q) => within(b, q.b))
+      .filter((q) => within(b, q.b) && !DRAWN.has(q.a.kind))
       .sort((u, v) => u.b.w * u.b.h - v.b.w * v.b.h)[0];
     // Its neighbours: inside the same holder, neither around it nor inside it.
     const others = layer.filter(
@@ -1063,6 +1292,16 @@ function comparePlaces(pairs, report, height, rendering) {
       dA,
       dB,
     });
+    if (regrouped.has(p)) {
+      const title = (q) => (q ? q.a.path : 'aucun en-tête');
+      report(
+        p,
+        `sous ${title(headingOf('a', p))} dans l'app, sous ${title(headingOf('b', p))} sur la planche`,
+        'data',
+        place('y', 'heading', 0, 0),
+      );
+      continue;
+    }
     const atBottom = place('y', 'bottom', bottomGap(a), bottomGap(b));
     if (b.kind === 'sheet' && !holder) {
       if (Math.abs(bottomGap(a) - bottomGap(b)) > NEAR)
@@ -1072,7 +1311,9 @@ function comparePlaces(pairs, report, height, rendering) {
           'gap',
           atBottom,
         );
-    } else if (!b.layer && !holder && bottomGap(b) < 120) {
+      // Near the bottom of the screen and not in a list that scrolls (a footer): a row of a list is placed among its
+      // rows, measured as if the list were at its top.
+    } else if (!b.layer && !holder && bottomGap(b) < 120 && !a.inList && !b.inList) {
       if (Math.abs(bottomGap(a) - bottomGap(b)) > NEAR)
         report(
           p,
@@ -1088,14 +1329,18 @@ function comparePlaces(pairs, report, height, rendering) {
             v.b.y + v.b.h - (u.b.y + u.b.h) || Math.abs(u.b.x - b.x) - Math.abs(v.b.x - b.x),
         )[0];
       const upper = nearest(above.filter((q) => overlapX(q.b, b))) ?? nearest(above);
-      if (upper) {
+      const fromA = upper ? upper.a.y + upper.a.h : holder ? holder.a.y : 0;
+      const fromB = upper ? upper.b.y + upper.b.h : holder ? holder.b.y : 0;
+      if (across(p, { a: fromA, b: fromB }, 'a') || across(p, { a: fromA, b: fromB }, 'b')) {
+        // Nothing measured just above it: its place is not compared.
+      } else if (upper) {
         const gapA = a.y - (upper.a.y + upper.a.h);
         const gapB = b.y - (upper.b.y + upper.b.h);
         if (Math.abs(gapA - gapB) > NEAR)
           report(
             p,
             `${gapA} px sous ${upper.a.path} dans l'app, ${gapB} sur la planche`,
-            shifted(gapA, gapB, upper),
+            afterRegrouped(upper, p) ? 'data' : shifted(gapA, gapB, upper),
             place('y', upper.a.path, gapA, gapB),
           );
       } else {

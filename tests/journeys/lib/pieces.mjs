@@ -7,8 +7,9 @@ import { PIECE_KINDS, pieceIdOf } from '../../../packages/core/src/piece-kinds.t
 import { pieceTexts } from './piece-label.mjs';
 
 // Kinds that hold other pieces: a control inside one of them still needs its own mark. A control inside any other
-// piece (the tick box of a row, the field of a search) is part of that piece.
-const HOLDERS = ['tab-bar', 'context-bar', 'sheet', 'sheet-footer', 'dialog', 'facts'];
+// piece (the tick box of a row, the field of a search) is part of that piece; one drawn on the photo (a marker) is part
+// of the drawing.
+const HOLDERS = ['tab-bar', 'context-bar', 'sheet', 'sheet-footer', 'dialog', 'facts', 'line'];
 
 // What a user can press or type in, in the page's own markup (Ionic's inner shadow parts are left out: the
 // component's host carries the mark).
@@ -125,13 +126,21 @@ export function readPieces(page) {
           at;
           at = at.parentElement?.closest('[data-piece]')
         )
-          if (at.dataset.piece !== 'map') kinds.unshift(at.dataset.piece);
+          if (!['map', 'photo'].includes(at.dataset.piece)) kinds.unshift(at.dataset.piece);
         return kinds.join('/');
+      };
+      // The piece that holds it (a drawing, the map or a photo, holds none), and its id: which line a field is in.
+      const holderOf = (el) => {
+        let at = el.parentElement?.closest('[data-piece]');
+        while (at && ['map', 'photo'].includes(at.dataset.piece))
+          at = at.parentElement?.closest('[data-piece]');
+        return at ?? null;
       };
       return [...document.querySelectorAll('[data-piece]')].filter(shown).map((el) => ({
         kind: el.dataset.piece,
         id: idOf(el, kinds),
         holder: piecePath(el).split('/').at(-1) || null,
+        holderId: holderOf(el) ? idOf(holderOf(el), kinds) : null,
         path: piecePath(el),
         value: el.getAttribute('data-value'),
         record: el.getAttribute('data-record'),
@@ -166,7 +175,9 @@ function inPage(page, fn, arg) {
 export function readScreen(page) {
   return inPage(
     page,
-    ({ kinds }, idOf) => {
+    ({ kinds }, pieceIdOf) => {
+      // A record is named by its place, never by its data (the test data the boards copy): see pieceIdOf.
+      const idOf = (el, k) => pieceIdOf(el, k, { records: 'position' });
       const PIECE = '[data-piece]';
       // Drawn: the page under an open sheet counts (Ionic hides it from screen readers only; a board draws it), a
       // page left behind by a pushed one does not.
@@ -177,10 +188,10 @@ export function readScreen(page) {
         !el.closest('.ion-page-hidden');
       const LAYER = '[data-piece=sheet], [data-piece=dialog]';
       // Covered: the point at its centre belongs to another sheet or dialog than its own (a sheet opened over another).
-      // The map is never covered: the map's sheets float over it and it stays in sight around them, whatever their
+      // The map (and a photo) is never covered: sheets float over it and it stays in sight around them, whatever their
       // height (its centre falls under a sheet or not as the sheet grows).
       const covered = (el, b) => {
-        if (el.dataset.piece === 'map') return false;
+        if (['map', 'photo'].includes(el.dataset.piece)) return false;
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
         const over = hit?.closest(LAYER);
         return !!over && over !== el.closest(LAYER) && !el.contains(over);
@@ -484,6 +495,14 @@ export function readScreen(page) {
               ? getComputedStyle(r).accentColor
               : getComputedStyle(r).getPropertyValue(ACTIVE[r.tagName]).trim(),
           ),
+          // A tick box's or a radio button's own box (the browser's, or Ionic's drawn one): its size. A slider is drawn
+          // of other parts on each side (a track and a knob in Ionic): its colour only.
+          size: (() => {
+            if (/range/i.test(r.tagName + r.type)) return null;
+            const box = r.matches('input') ? r : r.shadowRoot?.querySelector('[part~=container]');
+            const q = box?.getBoundingClientRect();
+            return q ? [Math.round(q.width), Math.round(q.height)] : null;
+          })(),
         }));
         // A part with no size paints nothing (a field's focus bar, scaled to nothing until it is focused).
         const parts = all.filter((e) => {
@@ -622,16 +641,16 @@ export function readScreen(page) {
         for (const [n, host] of textNodes(el)) {
           const p = n.parentElement;
           if (!p || !own(el, host) || !n.textContent.trim()) continue;
+          // A text area's words are its value, read with the fields below.
+          if (p.tagName === 'TEXTAREA') continue;
           if (host !== p && !inside(n, el)) continue;
           if (!p.checkVisibility({ visibilityProperty: true }) || !p.getClientRects().length)
             continue;
           // Inside an Ionic component's own parts, hidden from screen readers is not hidden (the calendar's weekdays).
-          if (
-            host === p &&
-            p.closest('[aria-hidden="true"]') &&
-            !el.closest('[aria-hidden="true"]')
-          )
-            continue;
+          // Hidden by the piece itself (an exposure line's "×") it is a decoration, also on a page Ionic hides behind
+          // a sheet (that hiding is around the piece, not in it).
+          const hiddenBy = host === p ? p.closest('[aria-hidden="true"]') : null;
+          if (hiddenBy && el.contains(hiddenBy)) continue;
           parts.push(n.textContent);
           leaves.push(n.textContent.trim());
           looks.push(lookOf(el, host));
@@ -640,9 +659,28 @@ export function readScreen(page) {
           range.selectNodeContents(n);
           for (const r of range.getClientRects()) if (r.width > 0) tops.add(Math.round(r.top));
         }
+        // A field drawn on screen only: the phone's own date, time or colour picker opens from an input that takes no
+        // room (its value is shown elsewhere, or as a swatch).
+        const drawn = (f) => {
+          const q = f.getBoundingClientRect();
+          return (
+            q.width >= 1 &&
+            q.height >= 1 &&
+            f.checkVisibility({ visibilityProperty: true, opacityProperty: true })
+          );
+        };
         for (const f of ownElements(el).filter((e) => e.matches('input, textarea')))
-          if (!['checkbox', 'radio', 'range', 'hidden'].includes(f.type))
+          if (!['checkbox', 'radio', 'range', 'hidden'].includes(f.type) && drawn(f))
             parts.push(f.value || f.getAttribute('placeholder') || '');
+        // A drop-down list shows its chosen option (a board's "Ajouter un champ…").
+        for (const s of ownElements(el).filter((e) => e.matches('select') && drawn(e))) {
+          const text = s.selectedOptions[0]?.textContent.trim() ?? '';
+          if (!text) continue;
+          parts.push(text);
+          leaves.push(text);
+          looks.push(lookOf(el, s));
+          styles.push(textStyle(s));
+        }
         return parts.join(' ').replace(/\s+/g, ' ').trim();
       };
       const ON_ATTR = ['aria-pressed', 'aria-checked', 'aria-selected'];
@@ -688,8 +726,8 @@ export function readScreen(page) {
         const around = [];
         let layer = '';
         for (let at = el.parentElement?.closest(PIECE); at; at = at.parentElement?.closest(PIECE)) {
-          // The map is drawn under what floats over it (a sheet, a button): it holds no piece.
-          if (at.dataset.piece === 'map') continue;
+          // A drawing (the map, a photo) is drawn under what floats over it (a sheet, a button): it holds no piece.
+          if (['map', 'photo'].includes(at.dataset.piece)) continue;
           around.unshift(step(at));
           if (!layer && ['sheet', 'dialog'].includes(at.dataset.piece)) layer = step(at);
         }
@@ -700,7 +738,18 @@ export function readScreen(page) {
         // Measured as if every list it scrolls in were at its top: how far a list is scrolled is not compared.
         const lists = scrollersOf(el);
         const dx = lists.reduce((n, s) => n + s.scrollLeft, 0);
-        const dy = lists.reduce((n, s) => n + s.scrollTop, 0);
+        // A board draws a list scrolled by moving it up: a negative top margin (which the app never uses) on the piece,
+        // on an element around it, or on one before it in the same flow (the list's first heading). Taken back the same
+        // way.
+        let raised = 0;
+        if (!document.querySelector('ion-app'))
+          for (let at = el; at && at !== document.body; at = at.parentElement)
+            for (let e = at; e; e = e.previousElementSibling) {
+              // Several rows' worth: a slight overlap a few pixels high is the board's design, not a scroll.
+              const m = parseFloat(getComputedStyle(e).marginTop);
+              if (m <= -100) raised -= m;
+            }
+        const dy = lists.reduce((n, s) => n + s.scrollTop, 0) + raised;
         // Out of sight only by where it lies (its list scrolled away from it, or below the screen's edge), not under
         // another sheet: still compared for its text and states.
         const scrolled = unseen && !covered(el, b);
@@ -726,6 +775,8 @@ export function readScreen(page) {
           },
           out: unseen,
           scrolled,
+          // In a list that scrolls (or that a board draws scrolled): placed among its rows, never by the screen's edge.
+          inList: lists.length > 0 || raised > 0,
           cut:
             b.left < c.l - 0.5 || b.top < c.t - 0.5 || b.right > c.r + 0.5 || b.bottom > c.b + 0.5,
           text: textOf(el),
@@ -741,6 +792,11 @@ export function readScreen(page) {
           typed: ownElements(el)
             .filter((e) => e.matches('input, textarea'))
             .filter((f) => !['checkbox', 'radio', 'range', 'hidden'].includes(f.type))
+            // Drawn on screen only (not the phone's own pickers' inputs, which take no room).
+            .filter((f) => {
+              const q = f.getBoundingClientRect();
+              return q.width >= 1 && q.height >= 1;
+            })
             .map((f) => f.value),
           on: isOn(el),
           off: isOff(el),

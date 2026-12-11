@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
 import { PIECE_KINDS, pieceIdOf } from '../packages/core/src/piece-kinds.ts';
+import { filterCssKey } from '../packages/core/src/filter-keys.ts';
 import { BOARDS_DIR, CANVASES } from './boards-copy.mjs';
 import { frenchTexts } from './mark-boards.mjs';
 
@@ -34,6 +35,8 @@ const DATA_KINDS = new Set([
   'badge',
   'rating',
   'topbar-title',
+  // A line of controls repeated per item (an exposure row): as many as the app shows.
+  'line',
 ]);
 
 /** Buttons inside a data piece: they follow the app's piece, one by one (a delete button on the user's own gear). */
@@ -49,15 +52,47 @@ const ONE_OF = new Set(['topbar-title']);
 const VALUE_DRAWN = new Set(['badge']);
 
 const PIECE = '[data-piece]';
-const step = (el) => `${el.getAttribute('data-piece')}:${pieceIdOf(el, PIECE_KINDS) || '?'}`;
+// Records named by their place, as the app's screens are read (lib/pieces.mjs, readScreen): never by their data.
+const BY_PLACE = { records: 'position' };
+const step = (el) =>
+  `${el.getAttribute('data-piece')}:${pieceIdOf(el, PIECE_KINDS, BY_PLACE) || '?'}`;
 const parentPath = (p) => p.path.split(' / ').slice(0, -1).join(' / ');
 const ownStep = (p) => p.path.split(' / ').at(-1);
+
+/**
+ * The app's data written the board's way: its minus sign ("−10 °C" where the app writes "-10 °C") and the quotes it
+ * puts around a value ('M31'). How data is written is the design's, not the data's: it stays for the comparison to see.
+ */
+export function inBoardWriting(was, now) {
+  if (was === now) return now;
+  // The same words written otherwise (an apostrophe, quotes, a space, an ellipsis): the board's writing, whole.
+  const plain = (t) =>
+    t
+      .replace(/[\u2018\u2019\u02bc]/g, "'")
+      .replace(/[\u201c\u201d\u00ab\u00bb]/g, '"')
+      .replace(/\u2026/g, '...')
+      .replace(/[\s\u00a0\u202f]+/g, ' ')
+      .replace(/" | "/g, '"')
+      .trim();
+  if (plain(was) === plain(now)) return was;
+  let out = now;
+  const quoted = was.match(/^(['"«“‘])(.*)(['"»”’])$/su);
+  if (quoted && !/^['"«“‘]/u.test(out)) out = `${quoted[1]}${out}${quoted[3]}`;
+  // A sign starts a number: the hyphens of a date ("2025-08-23") are not signs.
+  if (/(?<![\p{L}\p{N}])\u2212(?=\d)/u.test(was))
+    out = out.replace(/(?<![\p{L}\p{N}])-(?=\d)/gu, '\u2212');
+  else if (/(?<![\p{L}\p{N}])-(?=\d)/u.test(was))
+    out = out.replace(/(?<![\p{L}\p{N}])\u2212(?=\d)/gu, '-');
+  return out;
+}
 
 /** The piece around an element, or null. */
 const holderOf = (el) => {
   let at = el.parentElement?.closest(PIECE) ?? null;
-  // The map is drawn under what floats over it (a sheet): it holds no piece (tests/journeys/lib/pieces.mjs).
-  while (at?.getAttribute('data-piece') === 'map') at = at.parentElement?.closest(PIECE) ?? null;
+  // A drawing (the map, a photo) is drawn under what floats over it (a sheet, a bar): it holds no piece
+  // (tests/journeys/lib/pieces.mjs).
+  while (['map', 'photo'].includes(at?.getAttribute('data-piece')))
+    at = at.parentElement?.closest(PIECE) ?? null;
   return at;
 };
 
@@ -116,6 +151,54 @@ const isOff = (el) =>
  * Aligns one board with the app's screen of its state. `app`: the pieces of that screen (readScreen). Returns the new
  * source, the changes in words and what could not be carried over.
  */
+/**
+ * Objects on more pages in the app than on the board (PhoneChipPager: the app's swipe dots, the board without them):
+ * the board's pager gets the app's other pages, each object copied from the board's first chip, and the dots row as
+ * the component draws it. A page is told by the object's place across the pager.
+ */
+function alignPager(doc, app, shown, changes) {
+  const dots = app.filter((p) => p.kind === 'pager-dots');
+  const pagers = [...doc.querySelectorAll('.mob-pager')].filter(
+    (el) => shown(el) && !el.querySelector('.mob-pager-dots'),
+  );
+  if (dots.length !== 1 || pagers.length !== 1) return;
+  const holder = parentPath(dots[0]);
+  const width = dots[0].box?.w ?? dots[0].w;
+  const chips = app.filter((p) => p.kind === 'chip' && parentPath(p) === holder);
+  const pageOf = (c) => Math.floor(c.x / width);
+  const count = Math.max(0, ...chips.map(pageOf)) + 1;
+  const track = pagers[0].querySelector('.mob-pager-track');
+  const pages = [...(track?.querySelectorAll('.mob-pager-page') ?? [])];
+  const chip = pages[0]?.querySelector('[data-piece="chip"]');
+  if (!chip || count <= pages.length) return;
+  for (let k = pages.length; k < count; k++) {
+    const page = pages[0].cloneNode(false);
+    for (const c of chips.filter((x) => pageOf(x) === k)) {
+      const copy = chip.cloneNode(true);
+      copy.setAttribute('data-record', c.record);
+      copy.textContent = c.leaves?.[0] ?? c.text;
+      page.append(copy);
+    }
+    track.append(page);
+  }
+  const label = (text, n) => (text ?? '').replace(/\d+ sur \d+/, `${n} sur ${count}`);
+  [...track.querySelectorAll('.mob-pager-page')].forEach((p, i) =>
+    p.setAttribute('aria-label', label(p.getAttribute('aria-label'), i + 1)),
+  );
+  const row = doc.createElement('div');
+  row.className = 'mob-pager-dots';
+  row.setAttribute('data-piece', 'pager-dots');
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', label(pages[0].getAttribute('aria-label'), 1));
+  for (let k = 0; k < count; k++) {
+    const dot = doc.createElement('span');
+    dot.className = k === 0 ? 'mob-pager-dot mob-pager-dot--on' : 'mob-pager-dot';
+    row.append(dot);
+  }
+  track.after(row);
+  changes.push(`objets sur ${count} pages, comme dans l'app, avec les points de page`);
+}
+
 export function alignBoard(source, app) {
   const window = new Window();
   const doc = new window.DOMParser().parseFromString(source, 'text/html');
@@ -150,6 +233,8 @@ export function alignBoard(source, app) {
 
   const setPiece = (b, a) => {
     const where = step(b);
+    // Named otherwise than the app's piece (another page's title, a dialog the marking could not name): another piece.
+    const otherPiece = pieceIdOf(b, PIECE_KINDS, BY_PLACE) !== a.id;
     for (const [attr, v] of [
       ['data-record', a.record],
       ['data-value', a.value],
@@ -158,8 +243,27 @@ export function alignBoard(source, app) {
         if (v === null) b.removeAttribute(attr);
         else b.setAttribute(attr, v);
       }
+    // A filter's badge is drawn in its band's colours (PhoneFilterBadge): it takes the class of the app's band. A filter
+    // of the catalogue, coloured by its own colour, has no class: left as drawn, and said.
+    const band = [...b.classList].find((c) => c.startsWith('filter-'));
+    if (a.kind === 'badge' && a.record && band) {
+      const key = filterCssKey(a.record);
+      if (key === 'custom')
+        problems.push(`${where} : couleur du filtre « ${a.record} » laissée telle quelle`);
+      else if (band !== `filter-${key}`) {
+        b.classList.replace(band, `filter-${key}`);
+        changes.push(`${where} : couleur ${band} → filter-${key}`);
+      }
+    }
     // A piece named by its text's key takes the app's key (a fact paired with another of the app's).
-    if (pieceIdOf(b, PIECE_KINDS) !== a.id && PIECE_KINDS[a.kind]?.id.includes('key')) {
+    // Only a fact (an item of a photo's list of facts, the photo's data): another piece named by a key is part of the
+    // interface, and a board drawing another page's title ("Identifier des supernovae") keeps it for the comparison.
+    const ownKey = b.getAttribute('data-key');
+    if (
+      pieceIdOf(b, PIECE_KINDS, BY_PLACE) !== a.id &&
+      PIECE_KINDS[a.kind]?.id.includes('key') &&
+      (a.kind === 'fact' || !ownKey)
+    ) {
       const key =
         a.value !== null && a.id.endsWith(`=${a.value}`)
           ? a.id.slice(0, -(a.value.length + 1))
@@ -171,23 +275,43 @@ export function alignBoard(source, app) {
     // from the board's last. A chart's texts follow its drawing (an hour at its place on the axis): it stays as it is.
     // So does a piece drawn another way (the board's stars a rating where the app writes them): only the texts both
     // have in the same place change.
-    // The map is a drawing too, compared side by side: never aligned.
-    if (a.kind === 'chart' || a.kind === 'map') return true;
+    // The map and a photo are drawings too, compared side by side: never aligned.
+    if (['chart', 'map', 'photo'].includes(a.kind)) return true;
     const kindsInside = (list) => [...new Set(list)].sort().join(',');
     const sameInside =
       kindsInside(boardKids(b).map((k) => k.getAttribute('data-piece'))) ===
       kindsInside(appKids(a).map((k) => k.kind));
-    const leaves = ownLeaves(b);
-    const appLeaves = a.leaves ?? [];
+    let leaves = ownLeaves(b);
+    let appLeaves = a.leaves ?? [];
+    // Lines the app writes after bullets in one text ("• La photo…"), where the board draws a list: one item a line,
+    // the bullets themselves left for the comparison.
+    const items = [...b.querySelectorAll('li')].filter((li) => li.closest('[data-piece]') === b);
+    const lines = appLeaves.flatMap((t) => t.split(/\n•\s*/));
+    if (items.length && lines.length > appLeaves.length) {
+      const fixed = leaves.length - items.length;
+      for (const li of items.slice(Math.max(1, lines.length - fixed))) li.remove();
+      for (let k = items.length; k < lines.length - fixed; k++)
+        items[0].parentElement.append(items[0].cloneNode(true));
+      leaves = ownLeaves(b);
+      if (leaves.length === lines.length) {
+        appLeaves = lines;
+        changes.push(
+          `${where} : ${lines.length - fixed} ligne(s) de liste, comme les puces de l'app`,
+        );
+      }
+    }
     // Only a data piece loses or gains texts; an interface piece (a sheet holding a calendar the app draws out of
     // reach) keeps those the app does not give.
     const keepOwn = !sameInside || !DATA_KINDS.has(a.kind);
-    // A data piece drawn another way with another number of texts (an exposure per line with its filter where the
-    // app writes one line): which board text stands for which app text cannot be told. All stay as drawn, so the
-    // comparison shows the difference whole.
-    const reshaped = keepOwn && appLeaves.length !== leaves.length;
+    // A data piece drawn another way (an exposure line with its filter as a field where the app shows a badge), or
+    // with another number of texts: which board text stands for which app text cannot be told, even when there are as
+    // many. All stay as drawn, so the comparison shows the difference whole.
+    const reshaped =
+      keepOwn && (appLeaves.length !== leaves.length || (DATA_KINDS.has(a.kind) && !sameInside));
+    // Any piece with another number of texts keeps them all: a dialog listing other warnings (another file's) must not
+    // mix the app's first lines with the board's last ones.
     const want =
-      reshaped && DATA_KINDS.has(a.kind)
+      reshaped && (DATA_KINDS.has(a.kind) || appLeaves.length !== leaves.length)
         ? leaves.map((n) => n.textContent.trim())
         : keepOwn
           ? leaves.map((n, k) => (k < appLeaves.length ? appLeaves[k] : n.textContent.trim()))
@@ -199,9 +323,26 @@ export function alignBoard(source, app) {
       const old = leaves[i].textContent;
       const lead = old.match(/^\s*/)[0];
       const trail = old.match(/\s*$/)[0];
-      if (old.trim() !== want[i]) {
-        leaves[i].textContent = `${lead}${want[i]}${trail}`;
-        replaceInAttributes(b, old.trim(), want[i]);
+      let now = inBoardWriting(old.trim(), want[i]);
+      // One interface text never takes the place of another in a piece named otherwise (the supernova page's
+      // explanation is not the asteroid page's): that is design, left for the comparison. The same piece's chosen
+      // value ("Type Satellite" where the app shows "Comète") is data. Not in a data piece: a fact's label follows its fact, a row's
+      // status ("✓ Déjà résolue") its photo.
+      if (
+        (!DATA_KINDS.has(a.kind) || a.kind === 'topbar-title') &&
+        otherPiece &&
+        old.trim() !== now &&
+        isInterface(old.trim()) &&
+        isInterface(now)
+      ) {
+        problems.push(
+          `${where} : texte « ${old.trim()} » sur la planche, « ${now} » dans l'app, laissé tel quel`,
+        );
+        now = old.trim();
+      }
+      if (old.trim() !== now) {
+        leaves[i].textContent = `${lead}${now}${trail}`;
+        replaceInAttributes(b, old.trim(), now);
       }
     }
     for (const n of leaves.slice(want.length)) {
@@ -258,6 +399,13 @@ export function alignBoard(source, app) {
     );
     (a.typed ?? []).forEach((v, i) => {
       const f = fields[i];
+      // A text area shows its content, not a value attribute.
+      if (f?.tagName === 'TEXTAREA') {
+        if (f.textContent === v) return;
+        f.textContent = v;
+        changes.push(`${where} : champ « ${v} »`);
+        return;
+      }
       if (!f || (f.getAttribute('value') ?? '') === v) return;
       if (v) f.setAttribute('value', v);
       else f.removeAttribute('value');
@@ -312,7 +460,14 @@ export function alignBoard(source, app) {
       }
       changes.push(`${where} : ${a.off ? 'grisé' : 'disponible'}`);
     }
-    return sameInside;
+    // Drawn another way, so that no data piece inside comes or goes: only when its data pieces differ (stars where the
+    // app writes a figure). A search bar where the app has a field is a difference of look the comparison shows; the
+    // rows under it still follow the app.
+    const dataInside = (list) => list.filter((k) => DATA_KINDS.has(k));
+    return (
+      kindsInside(dataInside(boardKids(b).map((k) => k.getAttribute('data-piece')))) ===
+      kindsInside(dataInside(appKids(a).map((k) => k.kind)))
+    );
   };
 
   // What a data piece takes with it when it goes or is copied. Its slot: itself, or the entry around it holding it
@@ -338,15 +493,21 @@ export function alignBoard(source, app) {
     const kind = b.getAttribute('data-piece');
     const slot = slotOf(b);
     const sibs = [...slot.parentElement.children];
+    // Entries drawn alike only (a chip copied under a heading is not one of the boxes of chips beside it).
     const holds = (e) =>
-      e.getAttribute('data-piece') === kind || !!e.querySelector(`[data-piece="${kind}"]`);
+      sig(e) === sig(slot) &&
+      (e.getAttribute('data-piece') === kind || !!e.querySelector(`[data-piece="${kind}"]`));
     const starts = sibs.flatMap((e, i) => (holds(e) ? [i] : []));
     const marked = (e) => e.hasAttribute('data-piece') || !!e.querySelector(PIECE);
     const trailers = starts
       .slice(0, -1)
       .map((st, k) => sibs.slice(st + 1, starts[k + 1]).filter(marked));
     const shapes = new Set(trailers.map((t) => t.map(sig).join('|')));
-    if (shapes.size !== 1 || !trailers[0].length) return [slot];
+    // A heading ends an entry: what follows it is another section's.
+    const heading = (e) =>
+      e.getAttribute('data-piece') === 'section-header' ||
+      !!e.querySelector('[data-piece="section-header"]');
+    if (shapes.size !== 1 || !trailers[0].length || trailers[0].some(heading)) return [slot];
     const at = sibs.indexOf(slot);
     const k = starts.indexOf(at);
     if (k < starts.length - 1) return [slot, ...trailers[k]];
@@ -360,8 +521,18 @@ export function alignBoard(source, app) {
   // A row of the interface ("Ajouter un télescope", "Trier par"): its text is one of the app's own, word for word. It
   // never stands for a row of data, nor the reverse; a row whose text a pattern makes ("Nuit du 2026-10-03") is data.
   // (A fact or a title named by its key does take another's data.)
+  // An item of a list of records or values (a label chip "Galaxies" beside "LRGB", a value the file would change
+  // beside "observationDate"): data, whatever words it shows.
+  const amongData = (x) =>
+    [...(x.parentElement?.children ?? [])].some(
+      (y) =>
+        y !== x &&
+        y.getAttribute('data-piece') === x.getAttribute('data-piece') &&
+        (y.hasAttribute('data-record') || y.hasAttribute('data-value')),
+    );
   const boardInterfaceRow = (x) =>
     ROWS.has(x.getAttribute('data-piece')) &&
+    !amongData(x) &&
     !x.hasAttribute('data-record') &&
     !x.hasAttribute('data-value') &&
     isInterface(ownLeaves(x)[0]?.textContent.trim() ?? '');
@@ -386,7 +557,7 @@ export function alignBoard(source, app) {
           !el.hasAttribute('data-record') &&
           !el.hasAttribute('data-value'),
       )
-      .map((el) => pieceIdOf(el, PIECE_KINDS)),
+      .map((el) => pieceIdOf(el, PIECE_KINDS, BY_PLACE)),
   );
   const pageKeysA = new Set(
     pieces
@@ -409,6 +580,18 @@ export function alignBoard(source, app) {
       `page sous la feuille : une autre que dans l'app (${shared} pièce(s) d'interface en commun sur ${pageKeysB.size}), laissée telle quelle`,
     );
 
+  // The heading each piece is under (the last section header before it), '' above the first.
+  const sectionsOf = (list, stepOf) => {
+    const at = new Map();
+    let key = '';
+    for (const x of list) {
+      const st = stepOf(x);
+      if (st.startsWith('section-header:')) key = st;
+      at.set(x, key);
+    }
+    return at;
+  };
+
   const align = (holder, appHolder, redrawn = false) => {
     // On another page than the app's, only the sheet or dialog over it is aligned.
     const bs = boardKids(holder).filter(
@@ -416,18 +599,55 @@ export function alignBoard(source, app) {
     );
     // A list the app shows scrolled (a picker opened on the chosen row): the board draws what is in sight, so the
     // data pieces scrolled out above it are left out.
-    const as = appKids(appHolder).filter((p, i, list) => {
+    // Within its heading only: a form scrolled to its exposures still shows the objects of its first heading.
+    // One the board draws too (the same key or record: a row under a dialog, a fact scrolled under the sheet's head)
+    // stays, paired with it.
+    const kidsA = appKids(appHolder);
+    const headingA = sectionsOf(kidsA, ownStep);
+    const as = kidsA.filter((p, i, list) => {
       if (!appHolder && otherPage && !LAYERS.has(p.kind)) return false;
       if (!p.out || !DATA_KINDS.has(p.kind)) return true;
-      return (
-        !list.slice(i + 1).some((q) => q.kind === p.kind && !q.out) ||
-        list.slice(0, i).some((q) => q.kind === p.kind && !q.out)
-      );
+      if (!ownStep(p).endsWith(':?') && bs.some((x) => step(x) === ownStep(p))) return true;
+      const alike = (q) => q.kind === p.kind && !q.out && headingA.get(q) === headingA.get(p);
+      return !list.slice(i + 1).some(alike) || list.slice(0, i).some(alike);
     });
     const pairs = [];
     const freeB = new Set(bs);
     const freeA = new Set(as);
+    // A line is named by its place: one whose pieces are named otherwise than its neighbours' (the capture field
+    // "Gain", "Offset") is first paired with the line of the same look holding the same pieces, so a line the app does
+    // not show goes whole. Lines alike (exposures) keep their order.
+    const look = (id) => id.replace(/-\d+$/, '');
+    // Its fields only: its buttons follow the app's (followInside), its badges are data.
+    const holds = (kind) => !INSIDE_BUTTONS.has(kind) && !DATA_KINDS.has(kind);
+    const insideB = (x) =>
+      boardKids(x)
+        .filter((k) => holds(k.getAttribute('data-piece')))
+        .map(step)
+        .sort()
+        .join('|');
+    const insideA = (a) =>
+      appKids(a)
+        .filter((k) => holds(k.kind))
+        .map(ownStep)
+        .sort()
+        .join('|');
+    for (const a of as.filter((p) => p.kind === 'line')) {
+      const b = bs.find(
+        (x) =>
+          freeB.has(x) &&
+          x.getAttribute('data-piece') === 'line' &&
+          look(pieceIdOf(x, PIECE_KINDS, BY_PLACE)) === look(a.id) &&
+          insideB(x) === insideA(a),
+      );
+      if (b) {
+        pairs.push([b, a]);
+        freeB.delete(b);
+        freeA.delete(a);
+      }
+    }
     for (const a of as) {
+      if (!freeA.has(a)) continue;
       const b = bs.find((x) => freeB.has(x) && step(x) === ownStep(a));
       if (b) {
         pairs.push([b, a]);
@@ -440,12 +660,14 @@ export function alignBoard(source, app) {
     const fits = (b, x) => {
       const kind = b.getAttribute('data-piece');
       if (!VALUE_DRAWN.has(kind)) return true;
+      // A badge showing a record (a filter): its words are data; one the board draws without a value is it.
+      if (x.record && !b.hasAttribute('data-value')) return true;
       return b.hasAttribute('data-value')
         ? b.getAttribute('data-value') === x.value
         : b.textContent.trim() === x.leaves.join(' ');
     };
-    // A piece the board names by nothing (a sheet titled with an object's name), alone of its kind on both sides:
-    // the same piece.
+    // A piece the board names by nothing or by data (a sheet titled with an object's name, its record another
+    // object), alone of its kind on both sides: the same piece.
     const kindsLeft = new Set([...freeB].map((x) => x.getAttribute('data-piece')));
     for (const kind of kindsLeft) {
       const lb = [...freeB].filter((x) => x.getAttribute('data-piece') === kind);
@@ -453,7 +675,8 @@ export function alignBoard(source, app) {
       if (
         lb.length === 1 &&
         la.length === 1 &&
-        !pieceIdOf(lb[0], PIECE_KINDS) &&
+        (!pieceIdOf(lb[0], PIECE_KINDS, BY_PLACE) ||
+          (lb[0].hasAttribute('data-record') && !DATA_KINDS.has(kind))) &&
         fits(lb[0], la[0])
       ) {
         pairs.push([lb[0], la[0]]);
@@ -461,17 +684,6 @@ export function alignBoard(source, app) {
         freeA.delete(la[0]);
       }
     }
-    // The heading each piece is under (the last section header before it), '' above the first.
-    const sectionsOf = (list, stepOf) => {
-      const at = new Map();
-      let key = '';
-      for (const x of list) {
-        const st = stepOf(x);
-        if (st.startsWith('section-header:')) key = st;
-        at.set(x, key);
-      }
-      return at;
-    };
     const bSection = sectionsOf(bs, step);
     const aSection = sectionsOf(as, ownStep);
     // The board piece a new one is copied from: of the same kind, under the same heading if there is one, of the same
@@ -481,6 +693,10 @@ export function alignBoard(source, app) {
         (x) => x.isConnected && x.getAttribute('data-piece') === kind && !boardInterfaceRow(x),
       );
       const here = all.filter((x) => bSection.get(x) === key);
+      // Under a heading the board draws with none of its kind (no point of interest chip): none, for a chip of
+      // another heading (a label) would give it a look the board never drew. The comparison shows it missing.
+      if (!here.length && key !== '' && bs.some((x) => x.isConnected && step(x) === key))
+        return null;
       const pool = here.length ? here : all;
       // Only a badge is drawn by its value; another piece's value is its own (a setup's id), no model has it.
       if (a.value === null || !VALUE_DRAWN.has(kind)) return pool.at(-1);
@@ -528,7 +744,10 @@ export function alignBoard(source, app) {
           .map((e) => e.textContent.trim())
           .filter(Boolean);
       const isData = (x) =>
-        (!pieceIdOf(x, PIECE_KINDS) && !ownTexts(x).some(isInterface)) ||
+        // A line is one item's (an exposure): named by its place, data all the same.
+        x.getAttribute('data-piece') === 'line' ||
+        amongData(x) ||
+        (!pieceIdOf(x, PIECE_KINDS, BY_PLACE) && !ownTexts(x).some(isInterface)) ||
         x.hasAttribute('data-record') ||
         x.hasAttribute('data-value') ||
         !!x.parentElement?.closest('[data-record], [data-value]');
@@ -557,7 +776,8 @@ export function alignBoard(source, app) {
         // data. The board's stay, and the comparison shows them.
         const appHasKind = as.some((x) => x.kind === kind);
         for (const b of restB) {
-          if (redrawn || !isData(b) || ONE_OF.has(kind) || !appHasKind) continue;
+          // Taken away already with what held it (a badge of a line that went).
+          if (!b.isConnected || redrawn || !isData(b) || ONE_OF.has(kind) || !appHasKind) continue;
           changes.push(`${step(b)} : retiré`);
           // With what belongs to it: the entry around it, the pieces that follow each of its kind alike.
           for (const e of groupOf(b)) e.remove();
@@ -565,8 +785,13 @@ export function alignBoard(source, app) {
         }
         for (const a of restA) {
           freeA.delete(a);
-          // What the app has out of sight (further down its list) is not drawn on the board.
-          if (redrawn || a.out || ONE_OF.has(kind)) continue;
+          // What the app has out of sight (further down its list) is not drawn on the board; but a heading the app
+          // shows wholly out of sight (a form scrolled to its exposures) and the board draws keeps all its data.
+          const wholeOut =
+            key !== '' &&
+            bs.some((x) => step(x) === key) &&
+            !as.some((x) => x.kind === kind && !x.out && aSection.get(x) === key);
+          if (redrawn || (a.out && !wholeOut) || ONE_OF.has(kind)) continue;
           const model = modelFor(kind, key, a);
           if (!model) {
             problems.push(
@@ -619,7 +844,8 @@ export function alignBoard(source, app) {
     // Each moves with what belongs to it (groupOf), all measured before anything moves.
     const byParent = new Map();
     for (const [b, a] of pairs) {
-      if (!DATA_KINDS.has(a.kind)) continue;
+      // A piece taken away with what held it (a chip of a line the app shows fewer of) has no place to keep.
+      if (!DATA_KINDS.has(a.kind) || !b.isConnected) continue;
       const group = groupOf(b);
       const parent = group[0].parentElement;
       if (!byParent.has(parent)) byParent.set(parent, []);
@@ -690,6 +916,7 @@ export function alignBoard(source, app) {
     }
   };
   align(null, null);
+  alignPager(doc, app, shown, changes);
 
   // The texts outside every piece (an object's catalogue line): the app's, in order, when both have as many.
   const screen = app.find((p) => p.kind === 'screen');

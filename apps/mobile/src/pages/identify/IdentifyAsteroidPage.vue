@@ -30,6 +30,7 @@ import { toggled, useIdentifyPage } from './identify-page';
 import { useGrowingList } from '../../composables/useGrowingList';
 import searchIcon from '../../icons/search.svg?raw';
 import pinIcon from '@icons/supernova-pin.svg?raw';
+import { vPiece } from '../../piece';
 
 // The boards "Identifier un astéroïde" and "Astéroïdes trouvés", as the desktop's AsteroidIdentifyModal: the start and
 // the end of the trail are marked on the photo (a tap places the marker chosen by Départ or Arrivée, Départ first),
@@ -248,7 +249,7 @@ function addSelected() {
     </template>
 
     <template v-if="!showResults">
-      <div class="mob-when-row">
+      <div v-piece="'line'" class="mob-when-row">
         <PhoneButton
           :pressed="active === 'start'"
           :aria-label="t('mobile.identify.markStartAria')"
@@ -258,7 +259,7 @@ function addSelected() {
         <PhoneUtcDateTime v-model="startIso" :label="t('asteroid.markStart')" />
         <span class="mob-unit m-body">{{ t('mobile.format.utc') }}</span>
       </div>
-      <div class="mob-when-row">
+      <div v-piece="'line'" class="mob-when-row">
         <PhoneButton
           :pressed="active === 'end'"
           :aria-label="t('mobile.identify.markEndAria')"
@@ -268,7 +269,7 @@ function addSelected() {
         <PhoneUtcDateTime v-model="endIso" :label="t('asteroid.markEnd')" />
         <span class="mob-unit m-body">{{ t('mobile.format.utc') }}</span>
       </div>
-      <div class="mob-when-row mob-when-row--radius">
+      <div v-piece="'line'" class="mob-when-row mob-when-row--radius">
         <span class="mob-unit m-body">{{ t('mobile.identify.radius') }}</span>
         <PhoneField
           v-model="radiusText"
@@ -301,6 +302,7 @@ function addSelected() {
         <PhoneCheckLeadRow
           v-for="c in shownAsteroids"
           :key="key(c)"
+          :data-record="formatCandidateName(c)"
           :model-value="selected.has(key(c))"
           :title="formatCandidateName(c)"
           :subs="[subLine(c)]"
@@ -336,7 +338,7 @@ function addSelected() {
     </template>
 
     <template #footer>
-      <div class="mob-sheet-footer mob-sheet-footer--primary-wide">
+      <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
         <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
         <PhoneButton
           variant="confirm"

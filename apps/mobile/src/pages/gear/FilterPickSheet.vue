@@ -98,21 +98,28 @@ function choose(filter: string | null) {
     </PhoneRow>
     <template
       v-for="group in [
-        { key: 'recent', title: t('mobile.gear.recentFilters'), items: recentCandidates },
+        {
+          key: 'recent',
+          titleKey: 'mobile.gear.recentFilters',
+          title: t('mobile.gear.recentFilters'),
+          items: recentCandidates,
+        },
         {
           key: 'all',
+          titleKey: 'mobile.gear.allFilters',
           title: recentCandidates.length ? t('mobile.gear.allFilters') : '',
           items: otherCandidates,
         },
       ]"
       :key="group.key"
     >
-      <PhoneSectionHeader v-if="group.title && group.items.length">{{
+      <PhoneSectionHeader v-if="group.title && group.items.length" :data-key="group.titleKey">{{
         group.title
       }}</PhoneSectionHeader>
       <PhoneRow
         v-for="c in group.items"
         :key="c.label"
+        :data-record="c.label"
         :title="c.label"
         :subs="c.detail ? [c.detail] : []"
         :swatch="c.color ?? filterColor(c.label)"

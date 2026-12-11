@@ -204,6 +204,7 @@ const cancel = () => router.back();
             v-for="({ result, row: r }, index) in skyRows"
             :key="`${result.type}-${index}-${result.label}`"
             v-bind="r"
+            :data-record="`${result.type}-${result.label}`"
             @click="choose(result)"
           />
         </template>
@@ -212,6 +213,7 @@ const cancel = () => router.back();
             v-for="r in photoResults"
             :key="r.photo.id"
             :title="r.photo.originalName"
+            :data-record="r.photo.id"
             roomy
             button
             @click="choosePhoto(r.photo)"

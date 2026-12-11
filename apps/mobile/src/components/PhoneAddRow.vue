@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { IonInput } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
+import { vPiece } from '../piece';
 import AppIcon from './AppIcon.vue';
 import PhoneButton from './PhoneButton.vue';
 import plusIcon from '@icons/plus.svg?raw';
@@ -13,10 +14,13 @@ const model = defineModel<string>({ default: '' });
 </script>
 
 <template>
-  <div class="mob-add-row">
+  <!-- A line of its own: the "Ajouter" buttons of a form's add rows are told apart by the line that holds each. -->
+  <div v-piece="'line'" class="mob-add-row">
     <slot>
       <IonInput
         v-model="model"
+        v-piece="'field'"
+        :data-key="$attrs['data-key']"
         class="mob-field m-body"
         type="text"
         enterkeyhint="done"

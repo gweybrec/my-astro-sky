@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignBoard } from '../../scripts/align-boards.mjs';
+import { alignBoard, inBoardWriting } from '../../scripts/align-boards.mjs';
 
 const board = (body: string) =>
   `<!doctype html><html lang="fr"><head><title>B</title><style>.a>b{}</style></head><body><div id="root">${body}</div></body></html>`;
@@ -115,6 +115,40 @@ describe('alignBoard', () => {
     // No title in the app: the board keeps its own.
     const untitled = alignBoard(source, [piece('screen', ['NGC7000'])]);
     expect(untitled.source).toContain('>Andromède</h1>');
+  });
+
+  it('pairs a lone sheet named by another record, and gives a line as many as the app shows', () => {
+    const line = (n: string) =>
+      `<div class="mob-integration" data-piece="line"><span class="mob-badge" data-piece="badge" data-record="f${n}">F${n}</span></div>`;
+    const source = board(
+      `<div class="mob-sheet" data-piece="sheet" data-record="M31"><h2>Andromède</h2>` +
+        `<div class="mob-fact" data-piece="fact" data-key="name"><span>Nom</span><span>M31.jpg</span></div></div>` +
+        line('1') +
+        line('2') +
+        line('3'),
+    );
+    const app = [
+      piece('sheet:NGC6888', ['Croissant'], { record: 'NGC6888' }),
+      piece('sheet:NGC6888 / fact:name', ['Nom', 'Cygnus.jpg']),
+      piece('line:mob-integration-1', []),
+      piece('line:mob-integration-1 / badge:Ha', ['Ha'], { record: 'Ha' }),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain('data-record="NGC6888"><h2>Croissant</h2>');
+    expect(out).toContain('<span>Cygnus.jpg</span>');
+    expect(out.match(/data-piece="line"/g)).toHaveLength(1);
+  });
+
+  it('takes away an item of a list of records though its words are an interface text', () => {
+    const chip = (label: string, record = '') =>
+      `<span class="mob-chip" data-piece="chip"${record ? ` data-record="${record}"` : ''}>${label}</span>`;
+    const source = board(
+      `<div class="mob-chip-row">${chip('LRGB', 'LRGB')}${chip('Galaxies')}${chip('2025', '2025')}</div>`,
+    );
+    const { source: out } = alignBoard(source, [piece('chip:LRGB', ['LRGB'], { record: 'LRGB' })]);
+    expect(out).toContain('>LRGB</span>');
+    expect(out).not.toContain('Galaxies');
+    expect(out).not.toContain('2025');
   });
 
   it('keeps the rows of a list the app shows no row of: drawn another way, never emptied', () => {
@@ -264,6 +298,26 @@ describe('alignBoard', () => {
     );
   });
 
+  it("gives the unmarked filter badges of a board the app's filters, in order, named by their place", () => {
+    const pair = (time: string, filter: string) =>
+      `<span>${time}</span><span class="mob-badge filter-ha" data-piece="badge">${filter}</span>`;
+    const source = board(
+      `<div class="mob-fact" data-piece="fact" data-key="integ"><span>Intégration</span><span>` +
+        pair('40 × 300 s', 'Antlia 3nm H-Alpha Pro') +
+        pair('32 × 300 s', 'Antlia 3nm OIII Pro') +
+        `</span></div>`,
+    );
+    const { source: out } = alignBoard(source, [
+      piece('fact:integ', ['Intégration', '60 × 180 s', '20 × 180 s']),
+      piece('fact:integ / badge:1', ['Ha'], { record: 'Ha' }),
+      piece('fact:integ / badge:2', ['OIII'], { record: 'OIII' }),
+    ]);
+    expect(out).not.toContain('Antlia');
+    expect(out).toMatch(/data-piece="badge"[^>]*>Ha</);
+    expect(out).toMatch(/data-piece="badge"[^>]*>OIII</);
+    expect(out.indexOf('>Ha<')).toBeLessThan(out.indexOf('>OIII<'));
+  });
+
   it('pairs a badge only with one of its value, or of its text when the board leaves it unmarked', () => {
     const source = board(
       `<div data-piece="row" data-record="M31"><span class="mosaic" data-piece="badge">Mosaïque</span></div>` +
@@ -327,9 +381,9 @@ describe('alignBoard', () => {
     const add = `<div class="mob-row" data-piece="row" data-key="add"><span class="mob-row-title">Ajouter</span></div>`;
     const source = board(add + item('Celestron C6') + item('Celestron C8'));
     const app = [
-      piece('row:add', ['Ajouter'], { out: true }),
-      piece('row:?', ['Askar 130PHQ'], { id: '', out: true }),
-      piece('row:?', ['Askar ACL200'], { id: '', out: true }),
+      piece('row:add', ['Ajouter'], { out: true, scrolled: true }),
+      piece('row:?', ['Askar 130PHQ'], { id: '', out: true, scrolled: true }),
+      piece('row:?', ['Askar ACL200'], { id: '', out: true, scrolled: true }),
       piece('row:?', ['Celestron C8'], { id: '' }),
       piece('row:?', ['Celestron C9.25'], { id: '' }),
     ];
@@ -338,6 +392,37 @@ describe('alignBoard', () => {
     // The row of the interface stays as it is: no data is written into it.
     expect(out).toContain(add);
     expect(out.indexOf('Celestron C8')).toBeLessThan(out.indexOf('Celestron C9.25'));
+  });
+
+  it('keeps a row the app shows under a dialog: it is not scrolled away', () => {
+    const item = (rec: string) =>
+      `<div class="mob-row" data-piece="check-row" data-record="${rec}"><span class="mob-row-title">${rec}</span></div>`;
+    const source = board(item('SN 2026aaiv') + item('AT 2026acui'));
+    const app = [
+      piece('check-row:1', ['SN 2026aaiv'], { record: 'SN 2026aaiv', out: true }),
+      piece('check-row:2', ['AT 2026acui'], { record: 'AT 2026acui' }),
+    ];
+    const { source: out, changes } = alignBoard(source, app);
+    expect(out).toContain(item('SN 2026aaiv'));
+    expect(changes).toEqual([]);
+  });
+
+  it("keeps a fact the board draws scrolled under the head of its sheet, with the app's value", () => {
+    const fact = (key: string, label: string, value: string) =>
+      `<div class="mob-fact" data-piece="fact" data-key="${key}"><span>${label}</span><span>${value}</span></div>`;
+    const source = board(
+      fact('gear', 'Équipement', 'Équipement 1') + fact('notes', 'Notes', 'Nuit claire'),
+    );
+    const app = [
+      piece('fact:gear', ['Équipement', 'Newton 200'], { out: true, scrolled: true }),
+      // Under a dialog, not drawn on the board: left out.
+      piece('fact:binning', ['Binning', '1x1'], { out: true }),
+      piece('fact:notes', ['Notes', 'Seeing moyen']),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain(
+      fact('gear', 'Équipement', 'Newton 200') + fact('notes', 'Notes', 'Seeing moyen'),
+    );
   });
 
   it("gives each row the buttons of the app's row, copied from another row of the board", () => {
@@ -382,5 +467,227 @@ describe('alignBoard', () => {
     // The third row's look holds both texts: left as drawn, and said.
     expect(out).toContain('<b>3</b>');
     expect(problems).toContain('row:? : aspect de « 3 » laissé tel quel');
+  });
+  it('keeps each chip under its heading, with the app scrolled further down the form', () => {
+    const head = (key: string) =>
+      `<h3 class="mob-section-header" data-piece="section-header" data-key="${key}">${key}</h3>`;
+    const chip = (name: string) =>
+      `<span class="mob-chip" data-piece="chip" data-record="${name}">${name}</span>`;
+    const rows = `<div><button class="mob-row" data-piece="row" data-key="addPoi"><span>Ajouter</span></button></div>`;
+    const source = board(
+      head('objects') +
+        `<div class="mob-chip-row">${chip('M31')}${chip('M32')}</div>` +
+        head('poi') +
+        rows +
+        head('labels') +
+        `<div class="mob-chip-row">${chip('LRGB')}${chip('Galaxies')}</div>` +
+        head('notes'),
+    );
+    const app = [
+      piece('section-header:objects', ['objects'], { out: true }),
+      piece('chip:NGC7000', ['NGC7000'], { record: 'NGC7000', out: true }),
+      piece('chip:IC5070', ['IC5070'], { record: 'IC5070', out: true }),
+      piece('chip:LBN270', ['LBN270'], { record: 'LBN270', out: true }),
+      piece('section-header:poi', ['poi']),
+      piece('chip:C/2023 A3', ['C/2023 A3'], { record: 'C/2023 A3' }),
+      piece('row:addPoi', ['Ajouter']),
+      piece('section-header:labels', ['labels'], { out: true }),
+      piece('chip:LRGB', ['LRGB'], { record: 'LRGB', out: true }),
+      piece('section-header:notes', ['notes'], { out: true }),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    // The objects scrolled out of sight are still the objects of the first heading, all of them; the board draws no
+    // chip under the second heading, so none is made up from a label's; every heading and row stays, in order.
+    expect(out).toContain(
+      `${head('objects')}<div class="mob-chip-row">${chip('NGC7000')}${chip('IC5070')}${chip('LBN270')}</div>${head('poi')}` +
+        `${rows}${head('labels')}<div class="mob-chip-row">${chip('LRGB')}</div>${head('notes')}`,
+    );
+    expect(problems).toContain(
+      "chip:C/2023 A3 : dans l'app, aucune pièce « chip » à copier sur la planche",
+    );
+  });
+  it("writes the app's data the board's way: its minus sign and its quotes", () => {
+    expect(inBoardWriting('\u221210 °C', '-12 °C')).toBe('\u221212 °C');
+    expect(inBoardWriting('-10 °C', '\u221212 °C')).toBe('-12 °C');
+    expect(inBoardWriting("'M31'", 'NGC 7000')).toBe("'NGC 7000'");
+    // The hyphens of a date are no sign; a value the app quotes itself is left as it is.
+    expect(inBoardWriting('\u221210 °C', '2025-08-23')).toBe('2025-08-23');
+    expect(inBoardWriting("'M31'", "'NGC 7000'")).toBe("'NGC 7000'");
+    expect(inBoardWriting('M31', 'NGC 7000')).toBe('NGC 7000');
+    // The same words written otherwise keep the board's writing whole: the comparison sees the apostrophe.
+    expect(
+      inBoardWriting("jusqu'à sa date d'observation", 'jusqu\u2019à sa date d\u2019observation'),
+    ).toBe("jusqu'à sa date d'observation");
+  });
+  it('gives a sheet the rows of the app though it draws a search bar where the app has a field', () => {
+    const card = (k: string, v: string) =>
+      `<div class="mob-row" data-piece="row" data-record="${k}"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+    const source = board(
+      `<section class="mob-sheet" data-piece="sheet" data-key="headers"><input class="mob-search" data-piece="search" data-key="filter">` +
+        card('SIMPLE', 'T') +
+        card('OBJECT', "'M31'") +
+        card('BITPIX', '16') +
+        `</section>`,
+    );
+    const app = [
+      piece('sheet:headers', ['En-têtes']),
+      piece('sheet:headers / field:filter', []),
+      piece('sheet:headers / row:1', ['SIMPLE', 'T'], { record: 'SIMPLE' }),
+      piece('sheet:headers / row:2', ['OBJECT', 'NGC 7000'], { record: 'OBJECT' }),
+    ];
+    const { source: out } = alignBoard(source, app);
+    // The row the app does not show goes; the board's quotes stay around the app's value; the search bar stays.
+    expect(out).not.toContain('BITPIX');
+    expect(out).toContain(`<span class="v">'NGC 7000'</span>`);
+    expect(out).toContain('data-piece="search"');
+  });
+  it("keeps another page's title and texts of the interface, while a fact's label follows its fact", () => {
+    const source = board(
+      `<h1 class="mob-topbar-title" data-piece="topbar-title" data-key="sn">Paramètres</h1>` +
+        `<button class="mob-btn" data-piece="button" data-key="type"><span>Paramètres</span></button>` +
+        `<div class="mob-fact" data-piece="fact" data-key="obs"><span>Paramètres</span><span>Jardin</span></div>`,
+    );
+    const app = [
+      piece('topbar-title:ast', ['Réinitialiser']),
+      piece('button:type', ['Réinitialiser']),
+      piece('fact:bin', ['Réinitialiser', '1x1']),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(out).toContain('data-key="sn">Paramètres</h1>');
+    // The same button with another chosen value: data.
+    expect(out).toContain('data-key="type"><span>Réinitialiser</span>');
+    expect(out).toContain('data-key="bin"><span>Réinitialiser</span><span>1x1</span>');
+    expect(problems.some((p: string) => p.includes('laissé tel quel'))).toBe(true);
+  });
+  it('takes away an item of a list of values the app does not show, though it is named by its words', () => {
+    const change = (attr: string, text: string) =>
+      `<label class="mob-row" data-piece="check-row" ${attr}><span>${text}</span><input type="checkbox" checked></label>`;
+    const source = board(
+      change('data-value="observationDate"', 'Date') + change('data-key="integ"', 'Intégration'),
+    );
+    const app = [
+      piece('check-row:observationDate', ['Date'], {
+        id: 'observationDate',
+        value: 'observationDate',
+        on: true,
+      }),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).not.toContain('Intégration');
+    expect(out).toContain('data-value="observationDate"');
+  });
+  it('pairs a line with the line of the app holding the same fields, so a line the app does not show goes whole', () => {
+    const line = (label: string, key: string) =>
+      `<div class="mob-field-row" data-piece="line"><span>${label}</span><input class="mob-field" data-piece="field" data-key="${key}"></div>`;
+    const source = board(
+      line('Gain', 'gain') +
+        line('Offset', 'offset') +
+        line('Temp', 'temp') +
+        line('Binning', 'bin'),
+    );
+    const app = [
+      piece('line:mob-field-row-1', ['Gain']),
+      piece('line:mob-field-row-1 / field:gain', []),
+      piece('line:mob-field-row-2', ['Temp']),
+      piece('line:mob-field-row-2 / field:temp', []),
+      piece('line:mob-field-row-3', ['Binning']),
+      piece('line:mob-field-row-3 / field:bin', []),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(problems).toEqual([]);
+    expect(out).not.toContain('Offset');
+    expect(out).toContain(line('Gain', 'gain') + line('Temp', 'temp') + line('Binning', 'bin'));
+  });
+  it('keeps every text of a line drawn another way, though it has as many as the app', () => {
+    const drawn =
+      `<div class="mob-integration" data-piece="line"><label>Filtre</label><input data-piece="field" data-key="filter">` +
+      `<span>s</span><span>= 2h00</span></div>`;
+    const app = [
+      piece('line:mob-integration-1', ['s', '= 3h00', 'Filtres']),
+      piece('line:mob-integration-1 / badge:Ha', ['Ha'], { record: 'Ha' }),
+    ];
+    const { source: out } = alignBoard(board(drawn), app);
+    expect(out).toContain('<label>Filtre</label>');
+    expect(out).toContain('<span>s</span><span>= 2h00</span>');
+  });
+  it('never mixes the texts of a dialog listing other lines than the app', () => {
+    const source = board(
+      `<div data-piece="dialog" data-key="warn"><h2>Attention</h2><p>M42.fit</p><p>Centre hors photo</p></div>`,
+    );
+    const app = [
+      piece('dialog:warn', ['Attention', 'M13.fits', 'Proportions', 'Échantillonnage', 'Centre']),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain('<h2>Attention</h2><p>M42.fit</p><p>Centre hors photo</p>');
+  });
+  it("gives a board's pager the app's other pages of objects and the swipe dots", () => {
+    const chip = (rec: string) =>
+      `<button class="mob-chip" data-piece="chip" data-record="${rec}">${rec}</button>`;
+    const source = board(
+      `<div data-piece="sheet" data-record="NGC6888"><div class="mob-pager"><div class="mob-pager-track">` +
+        `<div class="mob-pager-page" aria-label="Page 1 sur 1">${chip('NGC6888')}${chip('IC5070')}</div>` +
+        `</div></div></div>`,
+    );
+    const at = (x: number) => ({ x, w: 80 });
+    const app = [
+      piece('sheet:NGC6888', ['NGC6888'], { record: 'NGC6888' }),
+      piece('sheet:NGC6888 / chip:NGC6888', ['NGC6888'], { record: 'NGC6888', ...at(16) }),
+      piece('sheet:NGC6888 / chip:IC5070', ['IC5070'], { record: 'IC5070', ...at(104) }),
+      // On the second page, out of sight.
+      piece('sheet:NGC6888 / chip:LBN270', ['LBN270'], {
+        record: 'LBN270',
+        out: true,
+        scrolled: true,
+        ...at(420),
+      }),
+      piece('sheet:NGC6888 / pager-dots:pager-dots', [], {
+        x: 190,
+        w: 24,
+        box: { x: 0, y: 0, w: 404, h: 24 },
+      }),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain(
+      `<div class="mob-pager-page" aria-label="Page 1 sur 2">${chip('NGC6888')}${chip('IC5070')}</div>` +
+        `<div class="mob-pager-page" aria-label="Page 2 sur 2">${chip('LBN270')}</div></div>` +
+        `<div class="mob-pager-dots" data-piece="pager-dots" role="img" aria-label="Page 1 sur 2">` +
+        `<span class="mob-pager-dot mob-pager-dot--on"></span><span class="mob-pager-dot"></span></div>`,
+    );
+  });
+  it("gives a board's list one item for each line the app writes after a bullet", () => {
+    const source = board(
+      `<div data-piece="dialog" data-key="warn"><h2>Attention</h2><p>M42.fit ne correspond pas :</p><ul><li>Centre hors photo</li><li>Objet M42</li><li>Télescope</li></ul></div>`,
+    );
+    const app = [
+      piece('dialog:warn', [
+        'Attention',
+        'M13.fits ne correspond pas :\n• Proportions\n• Objet principal\n• Messier de la photo\n• Messier du fichier\n• Échantillonnage',
+      ]),
+    ];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain(
+      '<h2>Attention</h2><p>M13.fits ne correspond pas :</p><ul><li>Proportions</li><li>Objet principal</li><li>Messier de la photo</li><li>Messier du fichier</li><li>Échantillonnage</li></ul>',
+    );
+  });
+  it("gives a filter's badge the colours of the app's band", () => {
+    // Named by the marking after the app's badge of the same line (scripts/mark-boards.mjs), drawn with the board's.
+    const badge = (cls: string, rec: string, text: string) =>
+      `<div class="mob-integration" data-piece="line"><span class="mob-badge ${cls}" data-piece="badge" data-record="${rec}">${text}</span></div>`;
+    const source = board(
+      badge('filter-l', 'Ha', 'L') + badge('filter-ha', 'Optolong L-eXtreme', 'Antlia'),
+    );
+    const app = [
+      piece('line:mob-integration-1', []),
+      piece('line:mob-integration-1 / badge:1', ['Ha'], { record: 'Ha' }),
+      piece('line:mob-integration-2', []),
+      piece('line:mob-integration-2 / badge:1', ['Optolong L-eXtreme'], {
+        record: 'Optolong L-eXtreme',
+      }),
+    ];
+    const { source: out, problems } = alignBoard(source, app);
+    expect(out).toContain('class="mob-badge filter-ha" data-piece="badge" data-record="Ha">Ha<');
+    expect(problems).toContain(
+      'badge:1 : couleur du filtre « Optolong L-eXtreme » laissée telle quelle',
+    );
   });
 });

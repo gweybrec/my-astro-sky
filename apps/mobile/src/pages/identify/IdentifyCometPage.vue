@@ -24,6 +24,7 @@ import IdentifySearching from './IdentifySearching.vue';
 import { toggled, useIdentifyPage } from './identify-page';
 import searchIcon from '../../icons/search.svg?raw';
 import pinIcon from '@icons/supernova-pin.svg?raw';
+import { vPiece } from '../../piece';
 
 // The board "Identifier des comètes", as the desktop's CometIdentifyModal: the Minor Planet Center's comet orbits are
 // carried to the photo's observation time (UTC); the comets inside the photo are pinned and ticked, the ones just
@@ -151,6 +152,7 @@ function addSelected() {
         <PhoneCheckLeadRow
           v-for="c in results.inFrame"
           :key="c.name"
+          :data-record="c.name"
           :model-value="selected.has(c.name)"
           :title="c.name"
           :subs="[subLine(c)]"
@@ -165,6 +167,7 @@ function addSelected() {
                is there from the start, disabled until the pin is moved. -->
           <template #badges>
             <span
+              v-piece="{ kind: 'badge', value: 'type' }"
               class="mob-badge mob-badge--type m-caption"
               :class="{ 'mob-invisible': !moved.has(c.name) }"
               >{{ t('comet.adjusted') }}</span
@@ -191,6 +194,7 @@ function addSelected() {
           <PhoneRow
             v-for="c in results.nearby"
             :key="c.name"
+            :data-record="c.name"
             :title="c.name"
             :subs="[nearLine(c)]"
           />
@@ -199,7 +203,7 @@ function addSelected() {
     </div>
 
     <template #footer>
-      <div class="mob-sheet-footer mob-sheet-footer--primary-wide">
+      <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
         <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
         <PhoneButton
           variant="confirm"

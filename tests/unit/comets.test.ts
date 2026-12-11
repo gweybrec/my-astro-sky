@@ -59,6 +59,7 @@ describe('parseCometEls()', () => {
       'C/2014 R3',
       '51P-A',
       '2P',
+      'C/2025 K1',
     ]);
   });
 
@@ -96,7 +97,7 @@ describe('getCometElements()', () => {
     fetchMock.mockResolvedValue(resp(FIXTURE));
     const first = await identify.getCometElements();
     const second = await identify.getCometElements();
-    expect(first).toHaveLength(7);
+    expect(first).toHaveLength(8);
     expect(second).toBe(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.mock.calls[0][0].url).toBe(

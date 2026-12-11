@@ -76,7 +76,8 @@ const boardsAdvisory = args.includes('--boards-advisory');
 // --board-shots <folder>: for each state that differs from its board, the app and the board side by side.
 const boardShots = option('--board-shots');
 // --pieces: each state's design-system marks are checked (lib/pieces.mjs): unmarked controls, unknown kinds, ids.
-const pieces = args.includes('--pieces');
+// Always with --boards: the comparison pairs pieces by their marks, so a piece the app leaves unmarked is never compared.
+const pieces = args.includes('--pieces') || !!canvas;
 // --pieces-dump <file>: each state's marked pieces written to a JSON file (lib/pieces.mjs, readPieces), which
 // scripts/mark-boards.mjs reads to mark the boards with the same values and records.
 const piecesDump = option('--pieces-dump');
@@ -666,4 +667,8 @@ if (canvas) {
 if (canvas && boardsAdvisory && (offBoard.length || uneven.length))
   console.log('Board differences are reported only (--boards-advisory): they do not fail the run.');
 const boardsFail = !boardsAdvisory && (offBoard.length || uneven.length);
-if (failed.length || unmarked.length || boardsFail) process.exitCode = 1;
+// Marks checked only because the boards are compared, in advice only (the commit hook): reported, as the boards are.
+const marksAdvisory = boardsAdvisory && !args.includes('--pieces');
+if (marksAdvisory && unmarked.length)
+  console.log('Missing marks are reported only (--boards-advisory): they do not fail the run.');
+if (failed.length || (unmarked.length && !marksAdvisory) || boardsFail) process.exitCode = 1;

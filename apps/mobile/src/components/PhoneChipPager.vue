@@ -87,6 +87,7 @@ const pageLabel = (n: number) => t('mobile.sky.pageOf', { n, total: pages.value.
     <div
       v-if="pages.length > 1"
       class="mob-pager-dots"
+      data-piece="pager-dots"
       role="img"
       :aria-label="pageLabel(page + 1)"
     >
