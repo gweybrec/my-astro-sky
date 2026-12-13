@@ -92,7 +92,7 @@ async function restore() {
     <IonContent :scroll-y="false">
       <div v-if="r.preview.value" class="mob-scroll mob-page-fill">
         <IonList v-if="step === 'photos' && r.file.value" class="mob-list" lines="none">
-          <PhoneRow :title="r.file.value.name" />
+          <PhoneRow data-record="backup" :title="r.file.value.name" />
         </IonList>
         <template v-if="step === 'other'">
           <div class="mob-form-row mob-form-row--title">
@@ -122,7 +122,7 @@ async function restore() {
           </IonList>
         </template>
         <template v-if="section">
-          <PhoneSectionHeader>{{ section.title }}</PhoneSectionHeader>
+          <PhoneSectionHeader :data-key="section.titleKey">{{ section.title }}</PhoneSectionHeader>
           <IonList class="mob-list" lines="none">
             <PhoneCheckRow
               :model-value="r.allTicked(section.list, r.selectableIds(section))"
@@ -131,6 +131,7 @@ async function restore() {
             />
             <template v-for="row in section.rows" :key="row.id">
               <PhoneCheckRow
+                :data-record="row.id"
                 :model-value="r.ticked(section, row.id)"
                 :title="row.title"
                 :subs="row.subs"

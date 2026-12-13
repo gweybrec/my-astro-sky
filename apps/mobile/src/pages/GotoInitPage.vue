@@ -90,7 +90,7 @@ const facts = computed(() => {
     { key: 'jd', label: t('goto.jd'), value: nf(i.julianDate, 5) },
     {
       key: 'ha',
-      label: i.poleStar === 'polaris' ? t('goto.haPolaris') : t('goto.haSigma'),
+      label: t(i.poleStar === 'polaris' ? 'goto.haPolaris' : 'goto.haSigma'),
       value: i.poleStarHa,
     },
   ];

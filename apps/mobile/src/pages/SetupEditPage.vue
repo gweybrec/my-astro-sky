@@ -170,7 +170,11 @@ const facts = computed(() =>
     ? [
         { label: t('targets.gear.effectiveFocalLength'), value: `${summary.value.focalMm} mm` },
         { label: t('targets.gear.info.resolution'), value: summary.value.resolution },
-        { label: 'FOV', value: `${summary.value.fov} · ${summary.value.scale}` },
+        {
+          label: 'FOV',
+          labelKey: 'batch.hintFov',
+          value: `${summary.value.fov} · ${summary.value.scale}`,
+        },
       ]
     : [],
 );
@@ -314,7 +318,7 @@ async function remove() {
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/setups" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
-        {{ setupId ? t('fovOverlay.editModalTitle') : t('fovOverlay.modalTitle') }}
+        {{ t(setupId ? 'fovOverlay.editModalTitle' : 'fovOverlay.modalTitle') }}
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
@@ -420,7 +424,12 @@ async function remove() {
         <template v-if="usedBy.length">
           <PhoneSectionHeader>{{ t('fovOverlay.usedByPlans') }}</PhoneSectionHeader>
           <IonList class="mob-list" lines="none">
-            <PhoneRow v-for="plan in usedBy" :key="plan.id" :title="plan.name" />
+            <PhoneRow
+              v-for="plan in usedBy"
+              :key="plan.id"
+              :data-record="plan.id"
+              :title="plan.name"
+            />
           </IonList>
         </template>
 
@@ -482,6 +491,7 @@ async function remove() {
       <PhoneRow
         v-for="item in items"
         :key="item.id"
+        :data-record="item.id"
         :title="item.title"
         :subs="item.subs"
         button

@@ -21,6 +21,7 @@ import { useErrorToast } from '../../composables/useErrorToast';
 import { useLandscape } from '../../composables/useLandscape';
 import { useSheetDrag, useSheetExpand } from '../../composables/useSheetDrag';
 import { holdPendingPlacement, pendingPhotoFile } from '../../pending-photos';
+import { vPiece } from '../../piece';
 import PhoneButton from '../../components/PhoneButton.vue';
 import PhoneSearch from '../../components/PhoneSearch.vue';
 import PhoneSheetGrab from '../../components/PhoneSheetGrab.vue';
@@ -439,9 +440,15 @@ async function reposition(photo: Photo) {
         <PhoneToggleRow v-model="mirror" :title="t('manual.mirrorX')" />
       </div>
     </div>
-    <div class="mob-sheet-footer">
+    <div v-piece="'sheet-footer'" class="mob-sheet-footer">
       <PhoneButton size="lg" @click="emit('cancel')">{{ t('manual.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!size || saving" @click="validate">
+      <PhoneButton
+        data-key="manual.validate"
+        variant="confirm"
+        size="lg"
+        :disabled="!size || saving"
+        @click="validate"
+      >
         {{ saving ? t('manual.processing') : t('manual.validate') }}
       </PhoneButton>
     </div>

@@ -58,7 +58,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
 
 <template>
   <IonItem
-    v-piece="'row'"
+    v-piece="expanded === undefined ? 'row' : 'group-row'"
     class="mob-row"
     :class="{
       'mob-row--danger': danger,

@@ -375,8 +375,16 @@ const modeBar = computed(
     if (picking.value) return { title: t('modal.mapPickTooltip'), back: () => endPick(null) };
     if (regionDrawing.value)
       return { title: t('mobile.targets.regionDrawTitle'), back: endRegionMode };
-    if (regionShown.value) return { title: regionShown.value.region.name, back: endRegionMode };
-    if (targetShown.value) return { title: targetTitle.value, back: endTargetView };
+    if (regionShown.value) {
+      const { id, name } = regionShown.value.region;
+      return { title: name, record: id, back: endRegionMode };
+    }
+    if (targetShown.value)
+      return {
+        title: targetTitle.value,
+        record: targetId.value ?? targetShown.value.dsoId,
+        back: endTargetView,
+      };
     if (planShown.value)
       return { title: planShown.value.name, record: planShown.value.planId, back: endPlanView };
     return null;

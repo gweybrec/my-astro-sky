@@ -44,6 +44,8 @@ const choosing = ref<CustomGearField | null>(null);
 const choiceOpen = ref(false);
 
 const label = (f: CustomGearField) => t(`targets.gear.fields.${f.name}`);
+/** The label's translation key: it marks the field, its button and its sheet (src/piece.ts). */
+const labelKey = (f: CustomGearField) => `targets.gear.fields.${f.name}`;
 const help = (f: CustomGearField) => t(`targets.gear.fields.help.${f.name}`);
 const optionLabel = (f: CustomGearField) =>
   t(f.options?.find((o) => o.value === values.value[f.key])?.labelKey ?? '');
@@ -97,7 +99,12 @@ async function save() {
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-pad mob-page-safe">
         <template v-for="f in fields" :key="f.key">
           <div v-if="f.type === 'color'" class="mob-add-row">
-            <PhoneColorButton v-model="values[f.key]" :field="label(f)" :label="label(f)" />
+            <PhoneColorButton
+              v-model="values[f.key]"
+              :data-key="labelKey(f)"
+              :field="label(f)"
+              :label="label(f)"
+            />
             <PhoneInfoButton v-if="f.phoneInfo" :title="label(f)" :message="help(f)" />
           </div>
           <div v-else-if="f.type === 'select'" class="mob-add-row">
@@ -105,6 +112,7 @@ async function save() {
               variant="field"
               text-style="body"
               block
+              :data-key="labelKey(f)"
               :aria-label="
                 t('mobile.format.labelValue', { label: label(f), value: optionLabel(f) })
               "
@@ -129,6 +137,7 @@ async function save() {
             </div>
             <PhoneField
               v-model="values[f.key]"
+              :data-key="labelKey(f)"
               :aria-label="label(f)"
               :inputmode="f.type === 'number' ? 'decimal' : undefined"
             />
@@ -136,6 +145,7 @@ async function save() {
           <PhoneField
             v-else
             v-model="values[f.key]"
+            :data-key="labelKey(f)"
             :label="label(f)"
             :required="f.required"
             :inputmode="f.type === 'number' ? 'decimal' : undefined"
@@ -153,6 +163,7 @@ async function save() {
     <PhoneRadioSheet
       v-model:open="choiceOpen"
       v-model:value="choiceValue"
+      :data-key="choosing ? labelKey(choosing) : undefined"
       :title="choosing ? label(choosing) : ''"
       :options="choiceOptions"
     />

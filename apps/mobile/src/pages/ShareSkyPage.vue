@@ -128,7 +128,9 @@ async function share() {
             <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
           </PhoneButton>
         </div>
-        <PhoneHelper v-if="sizeLabel">{{ sizeLabel }}</PhoneHelper>
+        <PhoneHelper v-if="sizeLabel" data-key="settings.exportEstimatedSize">{{
+          sizeLabel
+        }}</PhoneHelper>
         <PhoneHelper>{{ t('sharedSky.shareAnyone') }}</PhoneHelper>
         <div class="mob-form-row">
           <PhoneButton
@@ -154,6 +156,7 @@ async function share() {
         <PhoneCheckRow
           v-for="photo in sortedPhotos"
           :key="photo.id"
+          :data-record="photo.id"
           :model-value="selected.has(photo.id)"
           :title="photo.originalName"
           :subs="[photo.fileSize ? formatBytes(photo.fileSize) : '—']"

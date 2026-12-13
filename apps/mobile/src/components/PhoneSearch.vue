@@ -43,6 +43,7 @@ function clear() {
     />
     <IonButton
       v-if="model"
+      v-piece="'icon-button'"
       fill="clear"
       class="mob-search-clear"
       :aria-label="t('mobile.sky.searchClear')"

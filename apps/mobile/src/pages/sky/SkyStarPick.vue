@@ -4,6 +4,7 @@ import { t } from '@myastrosky/core/i18n/index';
 import { starDisplayLabel } from '@myastrosky/core/star-identify';
 import type { Star } from '@myastrosky/core/types';
 import type { SkyMap } from '@myastrosky/render/sky-map';
+import { vPiece } from '../../piece';
 import PhoneButton from '../../components/PhoneButton.vue';
 
 // The board "Identifier les étoiles, choisir sur la carte", as the desktop's "Carte" button of a point does it
@@ -32,7 +33,7 @@ function validate() {
 
 <template>
   <section class="mob-panel" :aria-label="t('modal.mapPickTooltip')">
-    <div v-if="star" class="mob-row">
+    <div v-if="star" v-piece="'row'" class="mob-row" :data-record="point">
       <span class="mob-row-lead m-body-strong">{{ point }}</span>
       <span class="mob-row-body">
         <span class="mob-row-title m-body">{{ starDisplayLabel(star) }}</span>
@@ -41,7 +42,7 @@ function validate() {
         t('mobile.format.mag', { n: star.mag.toFixed(1) })
       }}</span>
     </div>
-    <div class="mob-sheet-footer">
+    <div v-piece="'sheet-footer'" class="mob-sheet-footer">
       <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!star" @click="validate">
         {{ t('modal.validate') }}

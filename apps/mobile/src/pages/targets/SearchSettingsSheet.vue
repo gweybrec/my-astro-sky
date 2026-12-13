@@ -364,7 +364,7 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
         @click="toggleRating(n)"
       >
         <span>{{ n }}</span>
-        <span class="mob-rating">★</span>
+        <span data-piece="rating" class="mob-rating">★</span>
       </PhoneButton>
     </div>
     <div class="mob-form-row mob-form-row--title">

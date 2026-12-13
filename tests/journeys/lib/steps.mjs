@@ -5,6 +5,7 @@
 // A step is one of:
 //   { click: 'Paramètres' }                 a button (or tab, link, menu item…) by its name or tooltip; exact unless `/…/`
 //   { click: { role: 'checkbox', name: 'Afficher les photos' } }
+//   { click: { role: 'radio', name: 'Remplacer', group: 'EdgeHD 8' } }   the choice of that group of radio buttons
 //   { click: { text: 'M42' } }              the first visible element with that text
 //   { click: { title: 'Recentrer sur cet objet' } }   a clickable element that is not a button, by its tooltip
 //   { click: { near: 'Jardin, Strasbourg', name: 'Modifier' } }   a control inside the row holding that text
@@ -13,7 +14,9 @@
 //   { hoverMap: [0.5, 0.45] }               the mouse over a point of the sky map (its tooltips)
 //   { dragMap: [[0.3, 0.3], [0.6, 0.3], [0.5, 0.6]] }   a stroke on the map, mouse held down (drawing a region)
 //   { hover: … }                            as click, without clicking
-//   { scrollTo: { text: 'Effacer les filtres' } }    scrolls a control into view (even a greyed-out one)
+//   { scrollTo: { text: 'Effacer les filtres' } }    scrolls a control into view (even a greyed-out one);
+//                                           with `center: true`, to the middle of its list
+//   { scrollTop: true }                     the shown page scrolled back to its top
 //   { dblclick: { selector: '.mob-photo-stage' } }   a double tap (the phone's photo zoom)
 //   { drag: { selector: '.mob-photo-stage' }, by: [-150, 0] }   pressed at the middle of a control (or `at`) and
 //                                           moved by [dx, dy] px; `hold: true` keeps it pressed (a swipe caught half-way)
@@ -30,6 +33,7 @@
 //   { files: 'Ajouter des photos', generate: [{ name: 'm13.jpg', width: 800, height: 600 }] }
 //                                           clicks the control and gives the files to the page's file chooser
 //   { files: 'Restaurer une sauvegarde', prepared: 'backup' }   a file the scenario wrote when seeding (`files`)
+//                                           (or named in `generate`, among the pictures, when their order counts)
 //   { files: 'Choisir un fichier…', fixture: 'tests/fixtures/solve-field/LDN1235.wcs' }   a committed fixture
 //   { wait: 'Résolu' }                      waits until a text is shown (up to `timeout` ms, default 20 s)
 //   { check: { records: ['M31'] } }        an expectation on the way (what a choice gives, before a sheet opens again)
@@ -48,6 +52,7 @@
 //   { stored: { key: 'display-settings', value: /"mapRotationDeg":5\b/ } }   what the app saved in the browser
 //                                           (a change only the drawing shows: the sky's rotation)
 //   { selector: '#tooltip' }               last resort: an element with no text or name of its own
+import fs from 'node:fs';
 import path from 'node:path';
 import { plainJpeg } from './seed.mjs';
 import { repo } from './start.mjs';
@@ -162,7 +167,10 @@ export function locate(page, target) {
   if (target.role) {
     const name = nameMatcher(target.name);
     const exact = typeof name === 'string';
-    let found = page.getByRole(target.role, { name, exact });
+    const holder = target.group
+      ? page.getByRole('radiogroup', { name: target.group, exact: true })
+      : page;
+    let found = holder.getByRole(target.role, { name, exact });
     // An icon button is known by its tooltip (see the name branch above).
     if (target.role === 'button' && name !== undefined)
       found = found.or(page.locator('button, [role=button]').and(page.getByTitle(name, { exact })));
@@ -216,8 +224,18 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
     }
     if (step.hover !== undefined)
       return await (await used(locate(page, step.hover))).hover({ timeout });
-    if (step.scrollTo !== undefined)
-      return await (await used(locate(page, step.scrollTo))).scrollIntoViewIfNeeded({ timeout });
+    if (step.scrollTo !== undefined) {
+      const target = await used(locate(page, step.scrollTo));
+      if (!step.center) return await target.scrollIntoViewIfNeeded({ timeout });
+      return await target.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    }
+    if (step.scrollTop) {
+      await settle(page);
+      return await page.evaluate(() => {
+        for (const el of document.querySelectorAll('.ion-page:not(.ion-page-hidden) *'))
+          if (el.scrollTop > 0) el.scrollTop = 0;
+      });
+    }
     if (step.dblclick !== undefined)
       return await (await used(locate(page, step.dblclick))).dblclick({ timeout });
     if (step.sheetStop !== undefined) {
@@ -337,19 +355,31 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
     // Last resort, for an animation with no sign on the page when it ends (the map turning to an object).
     if (step.pause) return await page.waitForTimeout(step.pause);
     if (step.files) {
-      const files = await Promise.all(
-        (step.generate ?? []).map(async (f) => ({
-          name: f.name,
-          mimeType: 'image/jpeg',
-          buffer: await plainJpeg({ width: f.width ?? 800, height: f.height ?? 600 }),
-        })),
-      );
-      // A file the scenario wrote when seeding (its `files`), or a committed fixture (path from the repository).
-      for (const key of [step.prepared].flat().filter(Boolean)) {
+      // A file the scenario wrote when seeding (its `files`), or a committed fixture (path from the repository), then
+      // the pictures made here. Given by path when alone: the page takes paths or contents, never both at once.
+      const written = (key) => {
         if (!prepared[key]) throw new Error(`the scenario prepared no file "${key}"`);
-        files.push(prepared[key]);
-      }
-      for (const rel of [step.fixture].flat().filter(Boolean)) files.push(path.join(repo, rel));
+        return prepared[key];
+      };
+      const read = (file) => ({
+        name: path.basename(file),
+        mimeType: 'application/octet-stream',
+        buffer: fs.readFileSync(file),
+      });
+      const paths = [step.prepared].flat().filter(Boolean).map(written);
+      for (const rel of [step.fixture].flat().filter(Boolean)) paths.push(path.join(repo, rel));
+      const made = await Promise.all(
+        (step.generate ?? []).map(async (f) =>
+          typeof f === 'string'
+            ? read(written(f))
+            : {
+                name: f.name,
+                mimeType: 'image/jpeg',
+                buffer: await plainJpeg({ width: f.width ?? 800, height: f.height ?? 600 }),
+              },
+        ),
+      );
+      const files = made.length ? [...paths.map(read), ...made] : paths;
       // Waiting and clicking together: a failed click must not leave the wait to fail later, unhandled.
       const [chooser] = await Promise.all([
         page.waitForEvent('filechooser', { timeout }),
@@ -467,7 +497,7 @@ export async function checkExpect(page, expect, { timeout = 10_000 } = {}) {
         .first()
         .waitFor({ timeout });
     if (expect.role) {
-      const el = locate(page, { role: expect.role, name: expect.name });
+      const el = locate(page, { role: expect.role, name: expect.name, group: expect.group });
       await el.waitFor({ timeout });
       if (expect.selected !== undefined) {
         const selected =

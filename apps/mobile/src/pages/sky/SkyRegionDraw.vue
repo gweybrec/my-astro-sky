@@ -6,6 +6,7 @@ import type { AltAzPoint } from '@myastrosky/core/sky-map-types';
 import type { SkyMap } from '@myastrosky/render/sky-map';
 import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
 import { useErrorToast } from '../../composables/useErrorToast';
+import { vPiece } from '../../piece';
 import PhoneButton from '../../components/PhoneButton.vue';
 import PhoneColorButton from '../../components/PhoneColorButton.vue';
 import PhoneField from '../../components/PhoneField.vue';
@@ -112,7 +113,7 @@ onBeforeUnmount(() => {
         {{ t('mobile.targets.regionClear') }}
       </PhoneButton>
     </div>
-    <div class="mob-sheet-footer">
+    <div v-piece="'sheet-footer'" class="mob-sheet-footer">
       <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="finish">
         {{ t('mobile.targets.regionFinish') }}

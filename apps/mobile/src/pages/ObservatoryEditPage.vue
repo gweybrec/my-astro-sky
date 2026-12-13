@@ -74,7 +74,8 @@ const lat = ref('');
 const lon = ref('');
 const latDms = reactive<DmsFields>({ degrees: '', minutes: '', seconds: '' });
 const lonDms = reactive<DmsFields>({ degrees: '', minutes: '', seconds: '' });
-const dmsRows = [
+/** `labelKey`: the label's translation key, added by the build (scripts/vue-piece-keys.mjs). */
+const dmsRows: { label: string; labelKey?: string; fields: DmsFields }[] = [
   { label: t('observatory.latitude'), fields: latDms },
   { label: t('observatory.longitude'), fields: lonDms },
 ];
@@ -363,7 +364,7 @@ watch(skyMode, (mode) => {
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/observatories" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
-        {{ savedId ? t('observatory.edit') : t('observatory.new') }}
+        {{ t(savedId ? 'observatory.edit' : 'observatory.new') }}
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
@@ -402,6 +403,7 @@ watch(skyMode, (mode) => {
                 v-model="row.fields.degrees"
                 bare
                 type="number"
+                :data-key="row.labelKey"
                 :aria-label="`${row.label} °`"
                 @commit="onPositionCommit"
               />
@@ -410,6 +412,7 @@ watch(skyMode, (mode) => {
                 v-model="row.fields.minutes"
                 bare
                 inputmode="decimal"
+                :data-key="row.labelKey"
                 :aria-label="`${row.label} ′`"
                 @commit="onPositionCommit"
               />
@@ -418,6 +421,7 @@ watch(skyMode, (mode) => {
                 v-model="row.fields.seconds"
                 bare
                 inputmode="decimal"
+                :data-key="row.labelKey"
                 :aria-label="`${row.label} ″`"
                 @commit="onPositionCommit"
               />
@@ -433,7 +437,7 @@ watch(skyMode, (mode) => {
             @click="useMyPosition"
           >
             <AppIcon :svg="mapPinIcon" />{{
-              locateFailed ? t('observatory.locateError') : t('observatory.useMyPosition')
+              t(locateFailed ? 'observatory.locateError' : 'observatory.useMyPosition')
             }}
           </PhoneButton>
         </div>
@@ -444,6 +448,7 @@ watch(skyMode, (mode) => {
           <IonInput
             id="obs-elevation"
             v-model="elevation"
+            v-piece="'field'"
             :aria-label="t('observatory.elevation')"
             class="mob-field m-body"
             type="text"
@@ -484,6 +489,7 @@ watch(skyMode, (mode) => {
           <IonInput
             id="obs-eye"
             v-model="eyeHeight"
+            v-piece="'field'"
             :aria-label="t('observatory.eyeHeightLong')"
             class="mob-field m-body"
             type="text"
@@ -496,7 +502,7 @@ watch(skyMode, (mode) => {
         </div>
         <div class="mob-btn-row">
           <PhoneButton :disabled="!savedId" :busy="horizon.loading" @click="computeHorizon">
-            {{ hasHorizon ? t('observatory.recompute') : t('observatory.compute') }}
+            {{ t(hasHorizon ? 'observatory.recompute' : 'observatory.compute') }}
           </PhoneButton>
           <PhoneButton :disabled="!savedId" @click="importHorizon">
             {{ t('observatory.importHorizon') }}
@@ -540,7 +546,12 @@ watch(skyMode, (mode) => {
         <template v-if="usedBy.length">
           <PhoneSectionHeader>{{ t('observatory.usedBy') }}</PhoneSectionHeader>
           <IonList class="mob-list" lines="none">
-            <PhoneRow v-for="plan in usedBy" :key="plan.id" :title="plan.name" />
+            <PhoneRow
+              v-for="plan in usedBy"
+              :key="plan.id"
+              :data-record="plan.id"
+              :title="plan.name"
+            />
           </IonList>
         </template>
 
@@ -585,6 +596,7 @@ watch(skyMode, (mode) => {
       <PhoneRow
         v-for="z in zoneRows"
         :key="z.value"
+        :data-record="z.value || 'device'"
         :title="z.label"
         button
         @click="pickZone(z.value)"

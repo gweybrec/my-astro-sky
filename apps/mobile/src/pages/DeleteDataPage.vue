@@ -257,6 +257,7 @@ async function remove() {
         <PhoneCheckRow
           v-for="photo in sortedPhotos"
           :key="photo.id"
+          :data-record="photo.id"
           :model-value="selected.has(photo.id)"
           :title="photo.originalName"
           :subs="[photo.fileSize ? formatBytes(photo.fileSize) : '—']"

@@ -29,6 +29,8 @@ const CONTROLS = [
   'ion-chip',
   'ion-tab-button',
   'ion-fab-button',
+  // No control, but a piece a page opens by code: a message without its mark would be read nowhere.
+  'ion-toast',
   '[role=button]',
   '[role=radio]',
   '[role=switch]',
@@ -69,7 +71,16 @@ export async function checkPieces(page) {
       const holderIndex = new Map();
       const seen = new Set();
       const twice = [];
+      // A dialog under another one at its place (each page of a run of steps holding its own): only the one on top is
+      // seen, and readScreen leaves the others out (`covered`).
+      const under = (el) => {
+        const r = el.getBoundingClientRect();
+        const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        const top = at?.closest('[data-piece="dialog"]');
+        return !!top && top !== el;
+      };
       for (const p of pieces) {
+        if (p.kind === 'dialog' && under(p.el)) continue;
         if (!holderIndex.has(p.holder)) holderIndex.set(p.holder, holderIndex.size);
         const key = `${holderIndex.get(p.holder)}|${p.kind}|${p.id}`;
         if (seen.has(key))
@@ -104,11 +115,13 @@ export function readPieces(page) {
   return inPage(
     page,
     ({ kinds }, idOf, textsOf) => {
+      // The page under an open sheet counts, as in readScreen: Ionic hides it from screen readers only, and a board
+      // draws it.
       const shown = (el) =>
         el.getBoundingClientRect().width > 0 &&
         el.getBoundingClientRect().height > 0 &&
         el.checkVisibility({ visibilityProperty: true, opacityProperty: false }) &&
-        !el.closest('[aria-hidden="true"], .ion-page-hidden, [inert]');
+        !el.closest('.ion-page-hidden');
       const ownKey = (el) => {
         for (const inner of el.querySelectorAll('[data-key]'))
           if (
@@ -191,7 +204,8 @@ export function readScreen(page) {
       // The map (and a photo) is never covered: sheets float over it and it stays in sight around them, whatever their
       // height (its centre falls under a sheet or not as the sheet grows).
       const covered = (el, b) => {
-        if (['map', 'photo'].includes(el.dataset.piece)) return false;
+        // Nor is a message, shown over everything.
+        if (['map', 'photo', 'toast'].includes(el.dataset.piece)) return false;
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
         const over = hit?.closest(LAYER);
         return !!over && over !== el.closest(LAYER) && !el.contains(over);
@@ -276,6 +290,18 @@ export function readScreen(page) {
         }
         return { ...r, width: r.right - r.left, height: r.bottom - r.top };
       };
+      // The card of a dialog held in an Ionic modal is drawn by the modal's own wrapper, around the marked piece.
+      const cardOf = (el) =>
+        el.dataset.piece === 'dialog'
+          ? (el.closest('ion-modal')?.shadowRoot?.querySelector('.modal-wrapper') ?? null)
+          : null;
+      // The box of a piece: a message's is its drawn part, for Ionic lays its host over the whole screen.
+      const boxOf = (el) =>
+        (
+          cardOf(el) ||
+          (el.tagName === 'ION-TOAST' && el.shadowRoot?.querySelector('.toast-wrapper')) ||
+          el
+        ).getBoundingClientRect();
       const drawnBox = (el, c) => {
         let l = Infinity;
         let t = Infinity;
@@ -289,9 +315,15 @@ export function readScreen(page) {
           b = Math.max(b, q.bottom);
         };
         // Whether one painted part covers the piece's whole box (a row's fill or its separator line).
-        const box = el.getBoundingClientRect();
+        const box = boxOf(el);
         let fills = false;
-        const parts = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)];
+        const card = cardOf(el);
+        const parts = [
+          ...(card ? [card] : []),
+          el,
+          ...(el.shadowRoot ? allIn(el.shadowRoot) : []),
+          ...allIn(el),
+        ];
         for (const e of parts) {
           if (!e.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
           // A tick box or a choice dot the browser draws itself is drawn like a picture (its box is what it draws; a
@@ -478,11 +510,22 @@ export function readScreen(page) {
           }
           return null;
         };
+        // A spinner is Ionic's drawing in the app, a turning ring of borders on a board: one sign on both sides, of its
+        // colour and its laid-out size (its box on the screen changes as it turns).
+        const SPINNER = 'ion-spinner, .auto-solve-spinner, .loading-spinner, .targets-spinner';
+        const spinnerOf = (e) => {
+          for (let n = e; n; n = n.getRootNode()?.host) {
+            const s = n.closest?.(SPINNER);
+            if (s) return s;
+          }
+          return null;
+        };
         const all = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)].filter(
           (e) =>
             pieceOf(e) === el &&
             e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
-            !e.closest('svg'),
+            !e.closest('svg') &&
+            !spinnerOf(e),
         );
         const controls = [...new Set(all.map(controlOf).filter(Boolean))].map((r) => ({
           kind: /range/i.test(r.tagName + r.type)
@@ -504,10 +547,12 @@ export function readScreen(page) {
             return q ? [Math.round(q.width), Math.round(q.height)] : null;
           })(),
         }));
-        // A part with no size paints nothing (a field's focus bar, scaled to nothing until it is focused).
+        // A part with no size paints nothing (a field's focus bar, scaled to nothing until it is focused), but for the
+        // bar of a work under way, empty at its start.
         const parts = all.filter((e) => {
           const q = e.getBoundingClientRect();
-          return !controlOf(e) && q.width > 0 && q.height > 0;
+          const bar = el.dataset.piece === 'progress-row';
+          return !controlOf(e) && (q.width > 0 || bar) && q.height > 0;
         });
         const read = (st, e, pseudo) => {
           if (pseudo && (st.content === 'none' || st.content === 'normal' || st.display === 'none'))
@@ -536,6 +581,8 @@ export function readScreen(page) {
             }
           }
         };
+        const card = cardOf(el);
+        if (card) read(getComputedStyle(card), card, false);
         for (const e of parts) {
           read(getComputedStyle(e), e, false);
           read(getComputedStyle(e, '::before'), e, true);
@@ -549,7 +596,7 @@ export function readScreen(page) {
         // tick box's own tick; in the order they show (top to bottom, left to right), whatever the markup.
         const box = el.getBoundingClientRect();
         const icons = [el, ...(el.shadowRoot ? allIn(el.shadowRoot) : []), ...allIn(el)]
-          .filter((svg) => svg.tagName.toLowerCase() === 'svg')
+          .filter((e) => e.matches(`svg, ${SPINNER}`))
           .filter((svg) => {
             const q = svg.getBoundingClientRect();
             const cx = q.left + q.width / 2;
@@ -557,6 +604,7 @@ export function readScreen(page) {
             return (
               pieceOf(svg) === el &&
               !controlOf(svg) &&
+              (svg.matches(SPINNER) || !spinnerOf(svg)) &&
               !(thumb && colour(getComputedStyle(svg).color) === thumb) &&
               !svg.parentElement?.closest('svg') &&
               svg.checkVisibility({ visibilityProperty: true, opacityProperty: true }) &&
@@ -569,8 +617,23 @@ export function readScreen(page) {
           })
           .map((svg) => {
             const q = svg.getBoundingClientRect();
+            if (svg.matches(SPINNER)) {
+              const st = getComputedStyle(svg);
+              return {
+                shape: 'spinner',
+                color: colour(svg.matches('ion-spinner') ? st.color : st.borderTopColor),
+                x: q.left,
+                y: q.top,
+                w: svg.offsetWidth,
+                h: svg.offsetHeight,
+              };
+            }
             return {
               shape: shapeOf(svg),
+              // The icon a photo's card shows while it has no picture.
+              ...(svg.closest('.mob-photo-card, .mob-photo-tile') && !svg.closest('.mob-tag')
+                ? { standIn: true }
+                : {}),
               color: colour(getComputedStyle(svg).color),
               x: q.left,
               y: q.top,
@@ -589,6 +652,10 @@ export function readScreen(page) {
           controls,
           opacity: opacityOf(el),
           icons,
+          // A photo's card showing its picture.
+          picture: [...el.querySelectorAll('.mob-photo-picture')].some(
+            (i) => i.getBoundingClientRect().width > 0,
+          ),
         };
       };
       const own = (el, inner) => inner.closest(PIECE) === el;
@@ -602,6 +669,10 @@ export function readScreen(page) {
       // How a text looks, from the design system's classes on the elements between it and its piece (both sides
       // draw with them): the monospace face, the colour of a state.
       const LOOKS = ['m-mono', 'mob-status--success', 'mob-status--warn', 'mob-status--danger'];
+      // What a text of a photo's card is (PhotoTile, PhoneTags): its state, its name, a chip of one kind or the count
+      // of the others. scripts/align-boards.mjs puts each in its place on the board's card.
+      LOOKS.push('mob-photo-state', 'mob-photo-state--busy', 'mob-photo-card-name');
+      LOOKS.push(...['setup', 'poi', 'label', 'dso', 'more'].map((k) => `mob-tag--${k}`));
       const lookOf = (el, p) => {
         const found = new Set();
         for (let e = p; e && e !== el; e = e.parentElement)
@@ -611,6 +682,9 @@ export function readScreen(page) {
       // The texts of a piece in the order they come, those an Ionic component draws in its shadow root included (the
       // calendar's month and days), with the element of the page that holds each (`host`).
       const textNodes = function* (root, host) {
+        // A message is drawn whole in its own shadow root.
+        if (root.tagName === 'ION-TOAST' && root.shadowRoot)
+          yield* textNodes(root.shadowRoot, root);
         const walker = document.createTreeWalker(
           root,
           NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
@@ -634,6 +708,7 @@ export function readScreen(page) {
       };
       const textOf = (el) => {
         const parts = [];
+        let marker = null;
         tops = new Set();
         leaves = [];
         looks = [];
@@ -651,6 +726,18 @@ export function readScreen(page) {
           // a sheet (that hiding is around the piece, not in it).
           const hiddenBy = host === p ? p.closest('[aria-hidden="true"]') : null;
           if (hiddenBy && el.contains(hiddenBy)) continue;
+          // The round mark a list draws before each item is on screen like a typed "•": read as one.
+          const item = p.closest('li');
+          const marked =
+            item &&
+            el.contains(item) &&
+            item !== marker &&
+            getComputedStyle(item).display === 'list-item' &&
+            getComputedStyle(item).listStyleType === 'disc';
+          if (marked) {
+            marker = item;
+            parts.push('•');
+          }
           parts.push(n.textContent);
           leaves.push(n.textContent.trim());
           looks.push(lookOf(el, host));
@@ -713,7 +800,7 @@ export function readScreen(page) {
       const out = [];
       for (const el of document.querySelectorAll(PIECE)) {
         if (!shown(el)) continue;
-        const b = el.getBoundingClientRect();
+        const b = boxOf(el);
         const c = clipOf(el);
         // Out of sight: off the screen, scrolled out of its list, or under another sheet. Kept (its data is read),
         // but not compared.
@@ -811,6 +898,7 @@ export function readScreen(page) {
       // board hides from screen readers is a decoration (its status bar's clock); the page Ionic hides behind a sheet is
       // not.
       const loose = [];
+      const below = [];
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
         const p = n.parentElement;
@@ -823,6 +911,8 @@ export function readScreen(page) {
         if (!p.checkVisibility({ visibilityProperty: true }) || !p.getClientRects().length)
           continue;
         const r = p.getBoundingClientRect();
+        if (r.top >= innerHeight && r.right > 0 && r.left < innerWidth)
+          below.push(n.textContent.trim());
         if (r.bottom <= 0 || r.top >= innerHeight || r.right <= 0 || r.left >= innerWidth) continue;
         loose.push(n.textContent.trim());
       }
@@ -842,6 +932,7 @@ export function readScreen(page) {
         text: loose.join(' ').replace(/\s+/g, ' '),
         lines: 0,
         leaves: loose,
+        below,
         on: false,
         off: false,
         inner: '',

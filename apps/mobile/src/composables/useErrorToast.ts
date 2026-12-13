@@ -83,7 +83,8 @@ export function useErrorToast(options: { above?: string } = {}) {
         ...(ticket ? ['mob-toast--ref'] : []),
         ...(options.above ? ['mob-toast--above'] : []),
       ],
-      htmlAttributes: { role: kind === 'error' ? 'alert' : 'status' },
+      // Marked as a piece of the design system (piece.ts) for the comparison with the boards.
+      htmlAttributes: { role: kind === 'error' ? 'alert' : 'status', 'data-piece': 'toast' },
     });
     await toast.present();
   }

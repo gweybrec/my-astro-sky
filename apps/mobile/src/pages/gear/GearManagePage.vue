@@ -114,9 +114,12 @@ async function remove(item: GearItem) {
           :aria-label="t(texts.searchLabel)"
         />
         <div class="mob-scroll mob-page-safe">
-          <PhoneHelper class="mob-helper--flush" :class="{ 'mob-status--danger': noneLeft }">{{
-            count
-          }}</PhoneHelper>
+          <PhoneHelper
+            class="mob-helper--flush"
+            :data-key="texts.count"
+            :class="{ 'mob-status--danger': noneLeft }"
+            >{{ count }}</PhoneHelper
+          >
           <IonList class="mob-list" lines="none">
             <PhoneRow
               :title="t(texts.add)"
@@ -127,6 +130,7 @@ async function remove(item: GearItem) {
             <PhoneCheckRow
               v-for="item in listed"
               :key="item.id"
+              :data-record="item.id"
               :model-value="!hidden.has(item.id)"
               :title="item.title"
               :subs="item.subs"

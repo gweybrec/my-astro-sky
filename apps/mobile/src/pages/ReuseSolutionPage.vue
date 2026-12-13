@@ -135,11 +135,15 @@ onMounted(() => void load(0, true));
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
         <template v-if="submissions.length > 0">
-          <PhoneHelper>{{ helper }}</PhoneHelper>
+          <PhoneHelper
+            :data-key="total === 1 ? 'mobile.reuse.helperOne' : 'mobile.reuse.helperMany'"
+            >{{ helper }}</PhoneHelper
+          >
           <IonList class="mob-list" lines="none">
             <PhoneRow
               v-for="s in submissions"
               :key="s.jobId"
+              :data-record="String(s.jobId)"
               :title="s.filename || `Job ${s.jobId}`"
               :subs="[subOf(s)]"
               :button="solved(s)"
@@ -152,9 +156,15 @@ onMounted(() => void load(0, true));
             </PhoneRow>
           </IonList>
           <div v-if="remaining > 0" class="mob-form-row mob-section-gap">
-            <PhoneButton variant="action" size="lg" block :busy="loading" @click="more">{{
-              moreLabel
-            }}</PhoneButton>
+            <PhoneButton
+              :data-key="remaining === 1 ? 'mobile.reuse.moreOne' : 'mobile.reuse.moreMany'"
+              variant="action"
+              size="lg"
+              block
+              :busy="loading"
+              @click="more"
+              >{{ moreLabel }}</PhoneButton
+            >
           </div>
         </template>
         <div v-else-if="loading" class="mob-empty"><PhoneBusy page /></div>

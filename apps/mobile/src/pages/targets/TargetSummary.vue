@@ -162,6 +162,7 @@ const suggestedFilters = computed(() =>
       <PhoneRow
         v-for="f in suggestedFilters"
         :key="f.name"
+        :data-record="f.name"
         :title="f.name"
         :value="f.value"
         :swatch="f.color"

@@ -166,7 +166,11 @@ async function showOnMap(e: CatalogEntry) {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/settings/statistics" />
-      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1
+        v-piece="'topbar-title'"
+        :data-key="`dso.catalogLabels.${catalog}`"
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+      >
         {{ catalogLabel }}
       </h1>
       <span class="stats-catalog-count m-mono">{{ photographedCount }} / {{ all.length }}</span>
@@ -218,6 +222,7 @@ async function showOnMap(e: CatalogEntry) {
         }}</PhoneHelper>
         <template v-for="g in groups" :key="g.constellation ?? ''">
           <PhoneRow
+            :data-value="g.constellation ?? 'none'"
             :title="groupName(g)"
             :value="`${g.photographed} / ${g.total}`"
             mono
@@ -230,6 +235,7 @@ async function showOnMap(e: CatalogEntry) {
             <PhoneObjectRow
               v-for="e in g.entries"
               :key="e.dso.id"
+              :data-record="e.dso.id"
               :designation="formatCatalogId(e.designation, e.dso)"
               :name="properName(e)"
               :photographed="e.photographed"

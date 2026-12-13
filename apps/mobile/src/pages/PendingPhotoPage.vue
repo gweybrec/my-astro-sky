@@ -365,6 +365,7 @@ async function deletePhoto() {
       <div v-if="photo" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
         <IonList class="mob-list" lines="none">
           <PhoneRow
+            :data-record="photo.id"
             :thumb="imageIcon"
             :title="photo.name"
             :subs="[pendingStateText(photo)]"

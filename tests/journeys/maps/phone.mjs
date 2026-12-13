@@ -5,6 +5,7 @@
 // Shape and fields: lib/map.mjs. Steps and expectations: lib/steps.mjs. Play it: npm run journeys -- phone.
 // The telescopes of the catalog, as the app lists them (for a state where none is ticked).
 import TELESCOPES from '../../../resources/telescopes.json' with { type: 'json' };
+import FILTERS from '../../../resources/filters.json' with { type: 'json' };
 
 export const app = 'phone';
 
@@ -18,6 +19,78 @@ export const ready = { role: 'tab', name: 'Ciel' };
 const FROM_GARDEN = (ids) => ({
   'sky-time-settings': JSON.stringify({ observatoryId: ids.observatory, lat: 48.58, lon: 7.75 }),
 });
+
+// The import list as its board shows it: a solved file, one being solved, one placed by hand, one to solve. Each state picks its own
+// files.
+const JPEG = (name) => ({ name, width: 1200, height: 800 });
+const M13 = JPEG('M13_2026-11-28.jpg');
+const NGC7000 = JPEG('NGC7000_HaOIII_2025-08-23.jpg');
+const M45 = JPEG('M45_2024-11-02_RGB.jpg');
+const PICK = (generate, prepared) => ({
+  files: { text: 'Choisir des fichiers' },
+  generate,
+  ...(prepared ? { prepared } : {}),
+});
+const SOLVE_NGC7000 = [
+  { click: { text: NGC7000.name } },
+  { click: { text: 'Résoudre en ligne' } },
+  { wait: 'Résolution' },
+  { click: 'Retour' },
+  { settle: true },
+];
+// A star named for a point of the identification, put at that place of the photo.
+const NAME_POINT = (n, at, typed, star) => [
+  { click: { selector: '.mob-photo-stage' }, at },
+  { click: { label: `Nom de l'étoile ${n}` } },
+  { type: typed },
+  { click: { role: 'option', name: star } },
+  { settle: true },
+];
+const DENEB = NAME_POINT(1, [0.25, 0.3], 'Deneb', /^Deneb \(α Cyg\)/);
+const SADR = NAME_POINT(2, [0.75, 0.45], 'Sadr', /^Sadr/);
+const PLACE = (name) => [
+  { click: { text: name } },
+  { click: { text: 'Placer à la main' } },
+  { settle: true },
+  { click: 'Valider' },
+  { settle: true },
+  { click: 'Enregistrer' },
+  { settle: true },
+];
+
+// A capture field chosen, not added yet, as the boards of the photo's form show; the form back at its top.
+const ISO_CHOSEN = [
+  { click: 'Ajouter un champ…' },
+  { click: { role: 'radio', name: 'ISO' } },
+  { settle: true },
+  { scrollTop: true },
+];
+
+// The forms of the user's own gear, filled in as their boards show.
+const FILL = (fields) => Object.entries(fields).map(([label, text]) => ({ fill: { label, text } }));
+const FILTER_FORM = [
+  ...FILL({ Marque: 'Baader', Modèle: 'Ha 7nm' }),
+  { click: /^Type de filtre : / },
+  { click: { role: 'radio', name: 'Bande étroite' } },
+  { settle: true },
+  ...FILL({ Bande: 'Ha', 'Longueur d’onde centrale (nm)': '656.3', 'FWHM (nm)': '7' }),
+];
+const CAMERA_FORM = FILL({
+  Marque: 'Canon',
+  Modèle: 'EOS 6D défiltré',
+  'Largeur capteur (mm)': '35.8',
+  'Hauteur capteur (mm)': '23.9',
+  'Taille pixel (µm)': '6.54',
+});
+// The filters ticked on the board "gérer les filtres", with the user's own one.
+const TICKED_FILTERS = [
+  'altair-lrgb-b',
+  'altair-lrgb-g',
+  'altair-lrgb-l',
+  'altair-lrgb-r',
+  'antlia-dark-lrgb-b',
+  'antlia-dark-lrgb-g',
+];
 
 export const states = [
   // ── Ciel ──────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -54,8 +127,10 @@ export const states = [
     when: 'aucun observatoire choisi (premier démarrage, ou observatoire supprimé)',
   },
   {
+    // The live map, no date: no best time nor score (the board "ciel du jour coupé"); with one, sky.search.day.
     id: 'sky.search',
-    title: 'Ciel, recherche',
+    title: 'Ciel, recherche, ciel du jour coupé',
+    landscape: false,
     page: 'ciel',
     from: 'main',
     steps: [{ click: { role: 'searchbox', name: 'Rechercher étoile ou DSO…' } }, { type: 'M13' }],
@@ -164,7 +239,11 @@ export const states = [
       { settle: true },
       { click: 'Fermer' },
       { settle: true },
-      { clickMap: [0.5, 0.5] },
+      // The photo with its details, as its board draws it: found by its name.
+      { click: { role: 'searchbox', name: 'Rechercher étoile ou DSO…' } },
+      { type: 'Cygnus_wide' },
+      { click: { role: 'radio', name: 'Photos' } },
+      { click: { text: 'Cygnus_wide_2025-08-23' } },
       { wait: 'Opacité' },
     ],
     expect: { hidden: { text: 'Repositionner' } },
@@ -358,7 +437,7 @@ export const states = [
         from: 'sky.search.day',
         steps: [{ click: { text: /Grand Amas d.Hercule/ } }],
         expect: { role: 'button', name: 'Fermer la fiche' },
-        when: 'trouvé avec le ciel du jour coupé',
+        when: 'trouvé avec le ciel du jour allumé',
       },
     ],
   },
@@ -366,12 +445,18 @@ export const states = [
     id: 'sky.photo',
     title: 'Ciel, photo sélectionnée',
     page: 'ciel',
-    from: 'main',
-    steps: [{ clickMap: [0.5, 0.5] }],
+    // The photo with its details (exposures, notes), as its board draws it; the one on top of the map has none.
+    from: 'sky.search.photos',
+    steps: [{ click: { text: 'Cygnus_wide_2025-08-23' } }],
     expect: { text: 'Opacité' },
     code: 'apps/mobile/src/pages/sky/SkyPhotoSheet.vue',
     when: 'toucher une photo visible sur la carte',
     also: [
+      {
+        from: 'main',
+        steps: [{ clickMap: [0.5, 0.5] }],
+        when: 'une photo touchée sur la carte',
+      },
       {
         from: 'sky.search.photos',
         steps: [{ click: { text: 'Cygnus_close_2025-08-24' } }],
@@ -564,13 +649,12 @@ export const states = [
   },
   {
     id: 'sky.search.day',
-    title: 'Ciel, recherche, ciel du jour coupé',
+    title: 'Ciel, recherche',
     page: 'ciel',
     from: 'sky.day.closed',
     steps: [{ click: { role: 'searchbox', name: 'Rechercher étoile ou DSO…' } }, { type: 'M13' }],
     expect: { text: /Grand Amas d.Hercule/ },
     code: 'apps/mobile/src/pages/SkySearchPage.vue',
-    landscape: false,
   },
   {
     id: 'sky.frames.plan',
@@ -766,7 +850,12 @@ export const states = [
     title: 'Photo',
     page: 'photo',
     from: 'gallery',
-    steps: [{ click: 'Cygnus_wide_2025-08-23' }],
+    // The gallery is proven by its address: its photos are waited for, then still, before one is tapped.
+    steps: [
+      { wait: 'Cygnus_wide_2025-08-23' },
+      { settle: true },
+      { click: 'Cygnus_wide_2025-08-23' },
+    ],
     expect: { url: /^\/gallery\/photo\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PhotoPage.vue',
     also: [
@@ -888,7 +977,7 @@ export const states = [
     title: 'Photo, modifier les infos',
     page: 'photo',
     from: 'photo.info',
-    steps: [{ click: 'Modifier' }],
+    steps: [{ click: 'Modifier' }, { settle: true }, ...ISO_CHOSEN],
     expect: { url: /^\/gallery\/photo\/[^/]+\/edit$/ },
     code: 'apps/mobile/src/pages/PhotoEditPage.vue',
     also: [
@@ -912,9 +1001,9 @@ export const states = [
     id: 'photo.edit.add-field',
     title: 'Photo, modifier les infos, ajouter un champ',
     page: 'photo',
-    from: 'photo.edit',
+    from: 'photo.info',
     // Lists the capture fields the photo does not have yet; pointing at the button scrolls the page down to it.
-    steps: [{ click: 'Ajouter un champ…' }],
+    steps: [{ click: 'Modifier' }, { settle: true }, { click: 'Ajouter un champ…' }],
     expect: { role: 'radio', name: 'Offset' },
     code: 'apps/mobile/src/pages/gallery/PhotoMetadataForm.vue',
     when: 'au moins un champ de capture que la photo n’a pas encore ; sinon le bouton est grisé',
@@ -1190,6 +1279,8 @@ export const states = [
       { click: 'Affichage' },
       { click: 'Informations sur la photo' },
       { click: 'Modifier' },
+      { settle: true },
+      ...ISO_CHOSEN,
     ],
     expect: { text: /Aucune information d.intégration/ },
     code: 'apps/mobile/src/pages/PhotoEditPage.vue',
@@ -1200,14 +1291,11 @@ export const states = [
     id: 'import',
     title: 'Importer des photos',
     page: 'importer',
+    // With an astrometry.net key: one of the photos is being solved online.
+    scenario: 'solve-running',
     from: 'gallery.add',
-    steps: [
-      {
-        files: { text: 'Choisir des fichiers' },
-        generate: [{ name: 'M13_2026-11-28.jpg', width: 1200, height: 800 }],
-      },
-    ],
-    expect: { url: '/gallery/import' },
+    steps: [PICK([NGC7000, M45, M13], 'fitsSolved'), ...SOLVE_NGC7000, ...PLACE(M45.name)],
+    expect: [{ url: '/gallery/import' }, { text: 'Placée à la main' }],
     code: 'apps/mobile/src/pages/ImportPhotosPage.vue',
     when: 'sur le téléphone aussi depuis sa galerie et « Ouvrir avec »',
   },
@@ -1215,11 +1303,23 @@ export const states = [
     id: 'import.photo',
     title: 'Photo à ajouter',
     page: 'importer',
-    from: 'import',
-    steps: [{ click: { text: 'M13_2026-11-28.jpg' } }],
+    // With an astrometry.net key: solving online and reusing a solution are offered. A photo whose information is filled in.
+    scenario: 'photo-to-add',
+    from: 'gallery',
+    steps: [{ click: 'Orion_a_placer_2026-01-12 : À résoudre' }, { settle: true }, ...ISO_CHOSEN],
     expect: { text: 'Sur le téléphone' },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue',
     also: [
+      {
+        from: 'gallery.add',
+        steps: [PICK([M13]), { click: { text: M13.name } }],
+        when: 'un fichier choisi à l’instant, sans infos',
+      },
+      {
+        from: 'import',
+        steps: [{ click: { text: M13.name } }],
+        when: 'une photo parmi d’autres de la liste',
+      },
       {
         from: 'import.photo',
         steps: [
@@ -1243,8 +1343,8 @@ export const states = [
     title: 'Importer, hors connexion',
     page: 'importer',
     offline: true,
-    from: 'import',
-    steps: [{ click: { text: 'M13_2026-11-28.jpg' } }],
+    from: 'gallery.add',
+    steps: [PICK([M13]), { click: { text: M13.name } }],
     expect: { text: 'Aucune connexion internet' },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:113',
     when: 'pas de connexion : « Résoudre en ligne » et « Réutiliser une solution » grisés avec la raison',
@@ -1254,8 +1354,9 @@ export const states = [
     title: 'Importer, fichier non résolu',
     page: 'importer',
     from: 'gallery.add',
+    scenario: 'solve-running',
     // A FITS file with shooting data but no solution: the row says so.
-    steps: [{ files: { text: 'Choisir des fichiers' }, prepared: 'fitsOtherValues' }],
+    steps: [PICK(['fitsSolved', NGC7000, 'fitsOtherValues', M13]), ...SOLVE_NGC7000],
     expect: { text: /^Non résolu astrométriquement/ },
     code: 'apps/mobile/src/pages/ImportPhotosPage.vue:158',
     when: 'un fichier FITS/TIFF/XISF sans solution : ses données de prise de vue sont chargées, la photo reste à placer',
@@ -1264,6 +1365,7 @@ export const states = [
     id: 'import.placed',
     title: 'Photo à ajouter, placée',
     page: 'importer',
+    scenario: 'photo-to-add',
     from: 'gallery',
     // From a photo stored "À résoudre".
     steps: [
@@ -1272,6 +1374,8 @@ export const states = [
       { click: { text: 'Placer à la main' } },
       { settle: true },
       { click: 'Valider' },
+      { settle: true },
+      ...ISO_CHOSEN,
     ],
     expect: { text: /Placée à la main/ },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:205, apps/mobile/src/pages/sky/SkyPlacement.vue',
@@ -1333,11 +1437,10 @@ export const states = [
     title: 'Importer, résolution échouée',
     page: 'importer',
     scenario: 'solve-failure',
-    from: 'import.photo',
+    from: 'gallery.add',
     steps: [
-      { click: { text: 'Résoudre en ligne' } },
-      { wait: 'Résolution' },
-      { click: 'Retour' },
+      PICK([NGC7000, M13], 'fitsSolved'),
+      ...SOLVE_NGC7000.slice(0, -1),
       { wait: 'Échec de la résolution', timeout: 40_000 },
     ],
     expect: { text: 'Échec de la résolution' },
@@ -1349,11 +1452,10 @@ export const states = [
     title: 'Importer, résolution non terminée',
     page: 'importer',
     scenario: 'solve-unfinished',
-    from: 'import.photo',
+    from: 'gallery.add',
     steps: [
-      { click: { text: 'Résoudre en ligne' } },
-      { wait: 'Résolution' },
-      { click: 'Retour' },
+      PICK([NGC7000, M13], 'fitsSolved'),
+      ...SOLVE_NGC7000.slice(0, -1),
       { wait: /n'a pas encore fini/, timeout: 40_000 },
     ],
     expect: { text: 'Résolution en cours' },
@@ -1365,7 +1467,7 @@ export const states = [
     id: 'import.photo.unfinished',
     title: 'Photo à ajouter, résolution non terminée',
     page: 'importer',
-    scenario: 'solve-unfinished',
+    scenario: 'photo-to-add-unfinished',
     from: 'import.photo',
     steps: [
       { click: { text: 'Résoudre en ligne' } },
@@ -1402,7 +1504,7 @@ export const states = [
     from: 'import.photo',
     steps: [
       { click: { text: 'Réutiliser une solution' } },
-      { wait: /10796000/ },
+      { wait: /17323748/ },
       { click: 'Rafraîchir la liste' },
     ],
     expect: { text: /La liste affichée est la dernière chargée/ },
@@ -1426,7 +1528,14 @@ export const states = [
     title: 'Identifier les étoiles',
     page: 'importer',
     from: 'import.photo',
-    steps: [{ click: { text: 'Identifier 3 étoiles' } }],
+    // As on the board: two stars named, the third point put.
+    steps: [
+      { click: { text: 'Identifier 3 étoiles' } },
+      { settle: true },
+      ...DENEB,
+      ...SADR,
+      { click: { selector: '.mob-photo-stage' }, at: [0.5, 0.75] },
+    ],
     expect: { url: /^\/gallery\/identify\// },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue',
     also: [
@@ -1437,9 +1546,9 @@ export const states = [
       },
       {
         from: 'import.stars.search',
-        steps: [{ click: { role: 'option', name: /^Deneb \(α Cyg\)/ } }],
+        steps: [{ click: { role: 'option', name: /^Denebola/ } }],
         expect: { role: 'button', name: 'Valider' },
-        when: 'une étoile choisie pour le point 1',
+        when: 'une étoile choisie pour le point 3',
       },
     ],
   },
@@ -1448,12 +1557,8 @@ export const states = [
     title: 'Identifier les étoiles, choisir une étoile',
     page: 'importer',
     from: 'import.stars',
-    // A tap on the photo puts point 1; its name typed lists the stars found above the field.
-    steps: [
-      { click: { selector: '.mob-photo-stage' } },
-      { click: { label: "Nom de l'étoile 1" } },
-      { type: 'Deneb' },
-    ],
+    // The name typed for point 3 lists the stars found above the field.
+    steps: [{ click: { label: "Nom de l'étoile 3" } }, { type: 'den' }],
     expect: { text: 'Deneb (α Cyg)' },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:155',
   },
@@ -1461,14 +1566,31 @@ export const states = [
     id: 'import.stars.radec',
     title: 'Identifier les étoiles, RA/Déc',
     page: 'importer',
-    from: 'import.stars',
-    steps: [{ click: { selector: '.mob-photo-stage' } }, { click: 'RA/Déc' }],
+    from: 'import.photo',
+    // One star named, the second given by its coordinates.
+    steps: [
+      { click: { text: 'Identifier 3 étoiles' } },
+      { settle: true },
+      ...DENEB,
+      { click: { selector: '.mob-photo-stage' }, at: [0.75, 0.45] },
+      { click: 'RA/Déc' },
+      ...[
+        ['h (0-23)', '20'],
+        ['m (0-59)', '22'],
+        ['s (0-59)', '13.7'],
+        ['° (±0-89)', '40'],
+        ["' (0-59)", '15'],
+        ['" (0-59)', '24'],
+      ].map(([label, text]) => ({ fill: { label, text } })),
+      // Out of the last field: its focus is not the screen's.
+      { click: { text: 'Ascension droite (J2000)' } },
+    ],
     expect: { text: 'Ascension droite (J2000)' },
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:377',
     also: [
       {
-        from: 'import.stars.radec',
-        steps: [{ click: 'OK' }],
+        from: 'import.stars',
+        steps: [{ click: 'RA/Déc' }, { click: 'OK' }],
         expect: { text: 'Coordonnées invalides' },
         when: '« OK » sans coordonnées : un message',
       },
@@ -1480,21 +1602,22 @@ export const states = [
     page: 'importer',
     from: 'import.stars',
     // The map replaces the page, in its mode of choosing a star (no tab bar).
-    steps: [{ click: { selector: '.mob-photo-stage' } }, { click: 'Choisir sur la carte' }],
-    expect: { role: 'region', name: 'Choisir sur la carte' },
+    // A tap on the map takes the closest star (Deneb).
+    steps: [{ click: 'Choisir sur la carte' }, { settle: true }, { clickMap: [0.357, 0.433] }],
+    expect: [{ role: 'region', name: 'Choisir sur la carte' }, { text: 'Deneb (α Cyg)' }],
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:206, apps/mobile/src/pages/SkyPage.vue',
   },
   {
     id: 'import.same-name',
     title: 'Importer, nom déjà utilisé',
     page: 'importer',
+    scenario: 'solve-running',
     from: 'gallery.add',
     // A file named like a photo of the gallery: only a note, it may be another photo of the same object.
     steps: [
-      {
-        files: { text: 'Choisir des fichiers' },
-        generate: [{ name: 'Cygnus_wide_2025-08-23.jpg', width: 1200, height: 800 }],
-      },
+      PICK([NGC7000, JPEG('Cygnus_wide_2025-08-23.jpg'), M13], 'fitsSolved'),
+      ...SOLVE_NGC7000,
+      ...PLACE('Cygnus_wide_2025-08-23.jpg'),
     ],
     expect: { text: 'Nom déjà utilisé' },
     code: 'apps/mobile/src/pages/ImportPhotosPage.vue:40',
@@ -2331,7 +2454,8 @@ export const states = [
     title: 'Plan, ajouter une cible, détail',
     page: 'plans',
     from: 'plans.add-target',
-    steps: [{ click: { text: 'Albireo' } }],
+    // An object with a size and a field, as the board draws (the first of the list is a double star).
+    steps: [{ click: { text: 'Galaxie du Tourbillon' } }],
     expect: { url: /^\/plans\/[^/]+\/targets\/[^/]+$/ },
     code: 'apps/mobile/src/pages/TargetDetailPage.vue',
   },
@@ -2627,7 +2751,7 @@ export const states = [
         {
           from: 'shared-skies.open',
           steps: [{ click: 'Mettre à jour' }],
-          expect: { text: 'Le ciel de Paul Martin est ouvert.' },
+          expect: { text: 'Le ciel de Marie Dupont est ouvert.' },
           when: 'le ciel mis à jour : la liste et un message',
           changesData: true,
         },
@@ -2713,6 +2837,9 @@ export const states = [
     title,
     page,
     also,
+    ...(id === 'settings.stats' && { scenario: 'stats-full' }),
+    // The build's date is another on every build.
+    ...(id === 'settings.about' && { live: true }),
     from: 'settings',
     // The row as a button (its section header can carry the same words): its name starts with its title.
     steps: [
@@ -2730,6 +2857,8 @@ export const states = [
     id: 'settings.shared-skies-entry',
     title: 'Réglages, entrée des ciels partagés',
     page: 'ciels-partages',
+    // With an astrometry.net key: its row says « Configurée ».
+    scenario: 'solve-running',
     from: 'settings',
     steps: [{ hover: { role: 'button', name: /^Ciels partagés/ } }],
     expect: { role: 'button', name: /^Ciels partagés/ },
@@ -2749,8 +2878,10 @@ export const states = [
     id: 'gear.setup',
     title: 'Équipement, modifier le setup',
     page: 'equipement',
+    // A setup with a focal reducer, used by two plans.
+    scenario: 'gear-full',
     from: 'settings.setups',
-    steps: [{ click: { role: 'button', name: /^Newton 200 \+ ASI 183/ } }],
+    steps: [{ click: { role: 'button', name: /^EdgeHD 8 réduit/ } }],
     expect: { url: /^\/settings\/setups\/[^/]+$/ },
     code: 'apps/mobile/src/pages/SetupEditPage.vue',
     when: '« Supprimer » grisé quand des plans utilisent le setup (ils sont listés)',
@@ -2792,7 +2923,15 @@ export const states = [
     title: 'Équipement, choisir un télescope',
     page: 'equipement',
     from: 'gear.setup',
-    steps: [{ click: /^Télescope : / }],
+    // The list opens on the chosen one, but not on every run (the sheet is still rising when the app scrolls it).
+    steps: [
+      { click: /^Télescope : / },
+      { settle: true },
+      {
+        scrollTo: { selector: '.mob-sheet-modal .mob-sheet-body .mob-status--success' },
+        center: true,
+      },
+    ],
     expect: { selector: 'input[placeholder="Rechercher un télescope…"]' },
     code: 'apps/mobile/src/pages/SetupEditPage.vue',
   },
@@ -2807,6 +2946,13 @@ export const states = [
       title: `Équipement, gérer les ${plural}`,
       page: 'equipement',
       from: 'gear.setup',
+      ...(kind === 'filter' && {
+        storage: {
+          'myastrosky-hidden-filter-ids': JSON.stringify(
+            FILTERS.map((f) => f.id).filter((id) => !TICKED_FILTERS.includes(id)),
+          ),
+        },
+      }),
       steps: [{ click: manage }],
       expect: { url: `/settings/gear/${kind}` },
       code: 'apps/mobile/src/pages/gear/GearManagePage.vue',
@@ -2816,7 +2962,10 @@ export const states = [
       title: `Équipement, ajouter ${one}`,
       page: 'equipement',
       from: `gear.manage.${kind}`,
-      steps: [{ click: { text: `Ajouter ${one}` } }],
+      steps: [
+        { click: { text: `Ajouter ${one}` } },
+        ...(kind === 'filter' ? [{ settle: true }, ...FILTER_FORM] : []),
+      ],
       expect: { url: `/settings/gear/${kind}/new` },
       code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
       ...(kind === 'filter' && {
@@ -2836,7 +2985,7 @@ export const states = [
     title: 'Équipement, ajouter une caméra, type de couleur',
     page: 'equipement',
     from: 'gear.add.camera',
-    steps: [{ click: /^Type de couleur : / }],
+    steps: [...CAMERA_FORM, { click: /^Type de couleur : / }],
     expect: { role: 'radio', name: 'Mono' },
     code: 'apps/mobile/src/pages/gear/GearAddPage.vue',
   },
@@ -2880,6 +3029,7 @@ export const states = [
     id: 'settings.danger',
     title: 'Réglages, zone de danger',
     page: 'reglages',
+    scenario: 'solve-running',
     from: 'settings',
     // Pointing at the last row scrolls the page down to it.
     steps: [{ hover: { text: 'Supprimer toutes les données' } }],
@@ -2890,6 +3040,7 @@ export const states = [
     id: 'settings.theme',
     title: 'Réglages, thème',
     page: 'reglages',
+    scenario: 'solve-running',
     from: 'settings',
     steps: [{ click: { text: 'Thème' } }],
     expect: { role: 'radio', name: /^Froid moderne/ },
@@ -2912,8 +3063,10 @@ export const states = [
     id: 'obs.edit',
     title: 'Observatoire, modifier',
     page: 'observatoires',
+    // The observatory with everything filled in: its region, its computed horizon, its plans.
+    scenario: 'observatory-full',
     from: 'settings.observatories',
-    steps: [{ click: { text: 'Jardin, Strasbourg' } }],
+    steps: [{ click: { text: 'Col du Donon' } }],
     expect: { url: /^\/settings\/observatories\/[^/]+$/ },
     code: 'apps/mobile/src/pages/ObservatoryEditPage.vue',
     also: [
@@ -2930,9 +3083,14 @@ export const states = [
         when: 'un autre fuseau horaire choisi',
       },
       {
-        from: 'obs.edit',
+        from: 'settings.observatories',
         // The replay's elevation tiles give 688 m, where the seeded observatory says 142 m.
-        steps: [{ click: "Recalculer l'altitude" }, { settle: true }],
+        steps: [
+          { click: { text: 'Jardin, Strasbourg' } },
+          { settle: true },
+          { click: "Recalculer l'altitude" },
+          { settle: true },
+        ],
         expect: { field: { label: 'Altitude', value: '688' } },
         when: 'l’altitude recalculée',
       },
@@ -2983,8 +3141,13 @@ export const states = [
     id: 'obs.location-denied',
     title: 'Lieu, position refusée',
     page: 'reglages',
-    from: 'obs.edit',
-    steps: [{ click: 'Utiliser ma position' }],
+    // An observatory with no horizon, at the place its board shows.
+    from: 'settings.observatories',
+    steps: [
+      { click: { text: 'Jardin, Strasbourg' } },
+      { settle: true },
+      { click: 'Utiliser ma position' },
+    ],
     expect: { text: 'Position indisponible' },
     code: 'apps/mobile/src/pages/ObservatoryEditPage.vue',
     when: 'position refusée ou introuvable',
@@ -2995,8 +3158,9 @@ export const states = [
     page: 'reglages',
     // No network: the elevation tiles cannot be had.
     scenario: 'offline',
-    from: 'obs.edit',
-    steps: [{ click: 'Calculer' }],
+    // An observatory with no horizon, at the place its board shows.
+    from: 'settings.observatories',
+    steps: [{ click: { text: 'Jardin, Strasbourg' } }, { settle: true }, { click: 'Calculer' }],
     expect: { text: /^Impossible de calculer l'horizon/ },
     code: 'apps/mobile/src/pages/ObservatoryEditPage.vue',
     when: 'les tuiles d’altitude ne répondent pas (pas de réseau)',
@@ -3005,8 +3169,13 @@ export const states = [
     id: 'obs.dms',
     title: 'Lieu, saisie en degrés minutes secondes',
     page: 'reglages',
-    from: 'obs.edit',
-    steps: [{ click: { role: 'radio', name: 'DMS (° ′ ″)' } }],
+    // An observatory with no horizon, at the place its board shows.
+    from: 'settings.observatories',
+    steps: [
+      { click: { text: 'Jardin, Strasbourg' } },
+      { settle: true },
+      { click: { role: 'radio', name: 'DMS (° ′ ″)' } },
+    ],
     expect: { role: 'radio', name: 'DMS (° ′ ″)', checked: true },
     code: 'apps/mobile/src/pages/ObservatoryEditPage.vue',
   },
@@ -3023,6 +3192,8 @@ export const states = [
     id: 'obs.goto',
     title: 'Observatoire, info initialisation goto',
     page: 'observatoires',
+    live: true,
+    scenario: 'observatory-full',
     from: 'settings.observatories',
     steps: [{ click: 'Info initialisation goto' }],
     expect: { url: /^\/settings\/observatories\/[^/]+\/goto$/ },
@@ -3050,6 +3221,7 @@ export const states = [
     id: 'obs.goto.observatory',
     title: 'Observatoire, info initialisation goto, choisir l’observatoire',
     page: 'observatoires',
+    live: true,
     from: 'obs.goto',
     steps: [{ click: /^Observatoire : / }],
     expect: { role: 'radio', name: 'Col du Donon' },
@@ -3059,6 +3231,7 @@ export const states = [
     id: 'obs.goto.end',
     title: 'Observatoire, info initialisation goto, bas de la page',
     page: 'observatoires',
+    live: true,
     from: 'obs.goto',
     // Pointing at the last row scrolls the page down to it.
     steps: [{ hover: { text: 'Vue renversée, comme dans le viseur polaire' } }],
@@ -3069,6 +3242,7 @@ export const states = [
     id: 'obs.goto.rotated-info',
     title: 'Observatoire, info initialisation goto, vue renversée',
     page: 'observatoires',
+    live: true,
     from: 'obs.goto.end',
     steps: [{ click: 'Informations : Vue renversée, comme dans le viseur polaire' }],
     expect: { text: /^La plupart des viseurs polaires/ },
@@ -3080,9 +3254,14 @@ export const states = [
     id: 'stats.catalog',
     title: 'Réglages, statistiques, un catalogue',
     page: 'reglages',
+    scenario: 'stats-full',
     from: 'settings.stats',
     // The board draws "Manquants" chosen; the page opens on "Tous" (as the desktop's).
-    steps: [{ click: { text: 'Messier' } }, { click: { role: 'radio', name: /^Manquants/ } }],
+    steps: [
+      { click: { text: 'NGC' } },
+      { click: { role: 'radio', name: /^Manquants/ } },
+      { click: /^Andromède/ },
+    ],
     expect: { role: 'radio', name: /^Manquants/, checked: true },
     code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
     when: '« Manquants » : les objets pas encore photographiés',
@@ -3127,7 +3306,18 @@ export const states = [
     title: 'Réglages, confirmer la suppression',
     page: 'reglages',
     from: 'settings.delete',
-    steps: [{ click: { text: 'Supprimer les ciels visités' } }, { click: 'Supprimer' }],
+    // The setups and three photos.
+    steps: [
+      { click: { text: 'Supprimer les setups' } },
+      { click: /^Photos/ },
+      { settle: true },
+      ...['Andromeda_2025-08-30', 'Cassiopeia_2025-08-29', 'Cepheus_2025-08-27'].map((name) => ({
+        click: { text: name },
+      })),
+      { sheetStop: 0 },
+      { settle: true },
+      { click: 'Supprimer' },
+    ],
     expect: { text: 'Confirmer la suppression définitive' },
     code: 'apps/mobile/src/pages/DeleteDataPage.vue',
   },
@@ -3156,7 +3346,8 @@ export const states = [
     title,
     page: 'reglages',
     from: 'stats.catalog',
-    steps: [{ click: { role: 'radio', name } }],
+    // Their boards show the objects of Cygnus, not of Andromeda.
+    steps: [{ click: /^Andromède/ }, { click: { role: 'radio', name } }, { click: /^Cygne/ }],
     expect: { role: 'radio', name, checked: true },
     code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
   })),
@@ -3179,18 +3370,21 @@ export const states = [
     id: 'shared-skies.open',
     title: 'Ouvrir un ciel partagé, mise à jour',
     page: 'ciels-partages',
+    scenario: 'two-visits',
     from: 'settings.shared-skies',
     // The package comes from the same sky as the visited one (Marie Dupont): the app offers to update it.
     steps: [{ files: 'Ouvrir un ciel partagé…', prepared: 'sharedSky' }],
-    expect: { text: /^Mettre à jour le ciel de Paul Martin \?/ },
+    expect: { text: /^Mettre à jour le ciel de Marie Dupont \?/ },
     code: 'apps/mobile/src/pages/SharedSkiesPage.vue',
   },
   {
     id: 'backup.restore',
     title: 'Restaurer, photos',
     page: 'reglages',
+    // A backup of another phone: things not here yet, others here already, the same or changed.
+    scenario: 'restore-mixed',
     from: 'settings.backup',
-    steps: [{ files: 'Choisir un fichier', prepared: 'backup' }],
+    steps: [{ files: 'Choisir un fichier', prepared: 'mixedBackup' }],
     expect: { url: '/settings/backup/restore/photos' },
     code: 'apps/mobile/src/pages/RestorePage.vue',
   },
@@ -3203,7 +3397,13 @@ export const states = [
     title,
     page: 'reglages',
     from: i === 0 ? 'backup.restore' : `backup.restore.${all[i - 1][0]}`,
-    steps: [{ click: 'Suivant' }],
+    // The setup that changed needs its answer first.
+    steps: [
+      ...(step === 'plans'
+        ? [{ click: { role: 'radio', name: 'Remplacer', group: 'Newton 200 + ASI 183' } }]
+        : []),
+      { click: 'Suivant' },
+    ],
     expect: { url: `/settings/backup/restore/${step}` },
     code: 'apps/mobile/src/pages/RestorePage.vue',
   })),
@@ -3250,16 +3450,19 @@ export const states = [
     id: 'backup.restore.setups.chosen',
     title: 'Restaurer, setups, option choisie',
     page: 'reglages',
-    // "C6 + ASI 178" changed since the backup: what to do with it is asked.
+    // Two setups changed since the backup: one replaced, both of the other kept.
     scenario: 'restore-conflict',
     from: 'backup.restore.setups',
-    steps: [{ click: { role: 'radio', name: 'Garder les deux' } }],
-    expect: { role: 'radio', name: 'Garder les deux', checked: true },
+    steps: [
+      { click: { role: 'radio', name: 'Remplacer', group: 'Newton 200 + ASI 183' } },
+      { click: { role: 'radio', name: 'Garder les deux', group: 'EdgeHD 8 réduit' } },
+    ],
+    expect: { role: 'radio', name: 'Garder les deux', group: 'EdgeHD 8 réduit', checked: true },
     also: [
       {
         from: 'backup.restore.setups.chosen',
-        steps: [{ click: { role: 'radio', name: 'Remplacer' } }],
-        expect: { role: 'radio', name: 'Remplacer', checked: true },
+        steps: [{ click: { role: 'radio', name: 'Remplacer', group: 'EdgeHD 8 réduit' } }],
+        expect: { role: 'radio', name: 'Remplacer', group: 'EdgeHD 8 réduit', checked: true },
         when: 'l’autre option',
       },
     ],
@@ -3270,6 +3473,7 @@ export const states = [
     id: 'shared-skies.open-new',
     title: 'Ouvrir un ciel partagé',
     page: 'ciels-partages',
+    scenario: 'two-visits',
     from: 'settings.shared-skies',
     // A sky never visited (Lucie Martin's): the app offers to open it.
     steps: [{ files: 'Ouvrir un ciel partagé…', prepared: 'otherSky' }],
@@ -3281,10 +3485,10 @@ export const states = [
     title: 'Ouvrir un ciel partagé, import en cours',
     page: 'ciels-partages',
     from: 'shared-skies.open-new',
-    steps: [{ click: 'Ouvrir' }],
+    steps: [{ slow: '**/api/shared-skies/open/**', ms: 6000 }, { click: 'Ouvrir' }],
     expect: { text: /^Import des photos…/ },
     code: 'apps/mobile/src/pages/SharedSkiesPage.vue',
-    when: 'pendant l’import, avec « Annuler » ; ici dix petites photos : l’état ne dure qu’un instant',
+    when: 'pendant l’import, avec « Annuler »',
     changesData: true,
   },
 ];

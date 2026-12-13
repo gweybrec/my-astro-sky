@@ -143,7 +143,13 @@ async function run() {
   <IonPage>
     <PhoneTopBar>
       <PhoneBackButton fallback="/tabs/gallery" :before="mayLeave" />
-      <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+      <h1
+        v-piece="'topbar-title'"
+        :data-key="
+          importRows.length === 1 ? 'mobile.gallery.importOne' : 'mobile.gallery.importMany'
+        "
+        class="mob-topbar-title mob-topbar-title--grow m-title"
+      >
         {{ title }}
       </h1>
     </PhoneTopBar>
@@ -153,6 +159,7 @@ async function run() {
           <PhoneRow
             v-for="row in importRows"
             :key="row.key"
+            :data-record="row.key"
             :thumb="imageIcon"
             :title="row.kind === 'pending' ? row.photo.name : row.file.name"
             :subs="[subOf(row)]"

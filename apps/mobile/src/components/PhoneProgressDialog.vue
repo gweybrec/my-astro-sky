@@ -45,12 +45,22 @@ const mayClose = () => !props.open;
       :aria-label="title"
     >
       <h2 class="phone-progress-dialog-title">{{ title }}</h2>
-      <PhoneProgressRow :title="label" :value="value" :percent="percent" />
+      <PhoneProgressRow
+        :data-key="$attrs['data-key']"
+        :title="label"
+        :value="value"
+        :percent="percent"
+      />
       <p v-if="note" class="phone-progress-dialog-note m-secondary" data-test="progress-note">
         {{ note }}
       </p>
       <div class="mob-dialog-buttons">
-        <PhoneButton variant="dangerFill" size="lg" @click="emit('stop')">
+        <PhoneButton
+          variant="dangerFill"
+          size="lg"
+          :data-key="$attrs['data-stop-label-key']"
+          @click="emit('stop')"
+        >
           {{ stopLabel }}
         </PhoneButton>
       </div>

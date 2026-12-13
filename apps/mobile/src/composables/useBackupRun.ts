@@ -39,6 +39,7 @@ export function useBackupRun() {
         await showInfo(
           t('settings.exportBtn'),
           t('settings.exportDone', { n: String(ids.length), path: saved.path ?? saved.name }),
+          'settings.exportBtn',
         );
       }
     } catch (error) {

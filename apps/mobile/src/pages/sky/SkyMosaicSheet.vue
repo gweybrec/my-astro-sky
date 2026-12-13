@@ -291,7 +291,9 @@ async function save() {
       :more-label="t('mobile.sky.rowsMore')"
       :min="1"
     />
-    <PhoneHelper v-if="summary" v-show="!listing">{{ summary }}</PhoneHelper>
+    <PhoneHelper v-if="summary" v-show="!listing" data-key="fovOverlay.mosaicPanels">{{
+      summary
+    }}</PhoneHelper>
     <template #footer>
       <PhoneButton size="lg" @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="save">{{

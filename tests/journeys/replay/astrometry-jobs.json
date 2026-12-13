@@ -1,0 +1,237 @@
+{
+  "description": "The user's list of submissions on astrometry.net, as the mockup boards show it: 12 jobs, the five most recent solved, running and failed. Read before astrometry-success.json, whose job 10796000 is the oldest.",
+  "rules": [
+    {
+      "name": "astrometry.net my jobs (12)",
+      "method": "POST",
+      "url": "https://nova.astrometry.net/api/myjobs/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "jobs": [
+              17323748, 17320561, 17318840, 17301277, 17299102, 17288410, 17280935, 17264002,
+              17251877, 17240316, 17238205, 10796000
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17323748",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17323748/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "M35_linear_test1.fit",
+            "image_width": 1354,
+            "image_height": 1018
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17320561",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17320561/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "NGC7000_HaOIII_crop.tif",
+            "image_width": 4144,
+            "image_height": 2822
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17318840",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17318840/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "solving",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "M45_2024-11-02_RGB.jpg"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net no WCS file 17318840",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/wcs_file/17318840/",
+      "responses": [
+        {
+          "status": 404,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17301277",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17301277/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "IC1805_Ha.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17299102",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17299102/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "failure",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "M31_2025-09-14_stack.fits"
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net no WCS file 17299102",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/wcs_file/17299102/",
+      "responses": [
+        {
+          "status": 404,
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17288410",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17288410/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_1.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17280935",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17280935/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_2.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17264002",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17264002/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_3.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17251877",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17251877/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_4.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17240316",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17240316/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_5.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    },
+    {
+      "name": "astrometry.net job info 17238205",
+      "method": "GET",
+      "url": "https://nova.astrometry.net/api/jobs/17238205/info/",
+      "responses": [
+        {
+          "json": {
+            "status": "success",
+            "objects_in_field": [],
+            "machine_tags": [],
+            "tags": [],
+            "original_filename": "stack_6.fit",
+            "image_width": 3008,
+            "image_height": 3008
+          }
+        }
+      ]
+    }
+  ]
+}

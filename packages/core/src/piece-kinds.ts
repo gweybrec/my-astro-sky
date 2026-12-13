@@ -37,9 +37,14 @@ export const PIECE_KINDS = {
   'sheet-handle': { what: "a sheet's grab handle", id: ['kind'] },
   'sheet-footer': { what: "a sheet's bar of bottom buttons", id: ['kind'] },
   dialog: { what: 'a dialog', id: ['key'] },
-  toast: { what: 'a short message', id: ['key'] },
+  // One at a time: its text is compared, whatever it says.
+  toast: { what: 'a short message', id: ['kind'] },
   'section-header': { what: 'a section header', id: ['key'] },
   row: { what: 'a row (title, line under it, value or chevron)', id: ['key', 'record'] },
+  'group-row': {
+    what: "a row that opens its group of a list (a constellation of a catalogue's objects), named by the group",
+    id: ['value'],
+  },
   'live-card': {
     what: "a started plan's card (the object imaged now, until when, its buttons)",
     id: ['kind'],
@@ -51,6 +56,7 @@ export const PIECE_KINDS = {
   'choice-row': { what: 'a row of a single-choice list', id: ['value'] },
   'check-row': { what: 'a row with a tick box', id: ['value', 'record', 'key'] },
   'switch-row': { what: 'a row with a switch', id: ['key'] },
+  'progress-row': { what: 'a count with its bar (a catalogue, a backup being made)', id: ['key'] },
   'slider-row': { what: 'a row with a slider', id: ['key'] },
   'stepper-row': { what: 'a row with minus and plus buttons', id: ['key'] },
   button: {
@@ -83,6 +89,8 @@ export const PIECE_KINDS = {
     what: 'a line of controls repeated per item (an exposure, a capture detail, a point-of-interest type)',
     id: ['position'],
   },
+  credit: { what: 'a credit of the data the app uses', id: ['value'] },
+  link: { what: "a credit's link (its source, its licence)", id: ['position'] },
   'photo-tile': { what: 'a photo of a grid', id: ['record'] },
   'time-bar': { what: 'the time bar', id: ['kind'] },
   'pager-dots': { what: 'the swipe dots', id: ['kind'] },
@@ -176,7 +184,15 @@ export function pieceIdOf(
     // Two groups of one holder may share their values (the 1 to 5 of a rating and of a difficulty): the key that
     // names a choice, when it has one, tells them apart.
     const key = sources.includes('key') ? keyOf() : undefined;
-    return key ? `${key}=${value}` : value;
+    if (key) return `${key}=${value}`;
+    // One choice asked for each item of a list ("Remplacer" under each setup): the second by its place.
+    const n =
+      kind === 'choice-row'
+        ? alongside()
+            .filter((x) => x.getAttribute('data-value') === value)
+            .indexOf(el) + 1
+        : 1;
+    return n > 1 ? `${value}#${n}` : value;
   }
   const key = sources.includes('key') ? keyOf() : undefined;
   if (!key) return '';

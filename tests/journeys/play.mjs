@@ -41,6 +41,7 @@ import {
 import { checkPieces, readPieces, readScreen } from './lib/pieces.mjs';
 import { changedFiles, keysOfDiff, sourceGraph, statesToReplay } from './lib/affected.mjs';
 import { execFileSync } from 'node:child_process';
+import { withBoardTimes } from './lib/live.mjs';
 import { BOARDS_DIR, CANVASES, readCopy } from '../../scripts/boards-copy.mjs';
 
 const args = process.argv.slice(2);
@@ -387,7 +388,11 @@ try {
             }
             if (screensDump && !state.of) {
               await settle(page);
-              screens[state.id] = { title: state.title, pieces: await readScreen(page) };
+              screens[state.id] = {
+                title: state.title,
+                ...(state.live ? { live: true } : {}),
+                pieces: await readScreen(page),
+              };
             }
             // The state against its board: the board its title names, less what the state declares it changes. Another
             // path to a state (`also`) reaches the same state with other data (another setup, other filters): its
@@ -403,13 +408,14 @@ try {
                   { kind: 'gap', text: `aucune planche « ${state.title} » dans ${canvas.dir}` },
                 ];
               else {
-                const shown = await readPage(page);
+                const read = await readPage(page);
                 const opened = await openBoard(browser, canvas, board).catch((err) => err);
                 if (opened instanceof Error)
                   boardProblems = [{ kind: 'gap', text: opened.message }];
                 else
                   try {
                     const drawn = await readPage(opened.page);
+                    const shown = withBoardTimes(read, drawn, !!state.live);
                     boardProblems = compareScreens(shown, drawn, {
                       height: board.h,
                       detail: true,

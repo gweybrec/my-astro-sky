@@ -48,6 +48,7 @@ defineProps<{
       ></span>
       <span
         v-else
+        :data-piece="fact.rating ? 'rating' : undefined"
         class="mob-fact-value m-body"
         :class="[
           fact.tone ? `mob-status--${fact.tone}` : '',

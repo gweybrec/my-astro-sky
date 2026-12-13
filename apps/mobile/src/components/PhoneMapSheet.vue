@@ -143,6 +143,7 @@ function dismissed(event: CustomEvent<{ role?: string }>) {
       <section
         ref="sheet"
         v-piece="'sheet'"
+        :data-key="$attrs['data-key']"
         class="mob-sheet mob-map-sheet"
         :class="{ 'mob-sheet--fixed': stops?.height }"
         :style="sheetStyle"

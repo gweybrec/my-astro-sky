@@ -230,7 +230,7 @@ export async function seed({ base, dir }, visitOptions = {}) {
     '# Horizon du jardin\n0 6\n45 4\n90 12\n135 18\n180 22\n225 15\n270 9\n315 5\n',
   );
   // FITS files for "Charger un fichier WCS" on the photos (400 × 300 px, around the pole, 0.15° a pixel):
-  // one never solved, one solved but of another shape, one never solved whose values differ from the photo's.
+  // one never solved, one solved but of another shape, one solved, one never solved whose values differ from the photo's.
   const capture = [
     "DATE-OBS= '2025-08-24T01:12:00'",
     'EXPTIME =                300.0',
@@ -239,6 +239,8 @@ export async function seed({ base, dir }, visitOptions = {}) {
   Object.assign(files, {
     fitsUnsolved: writeFits(path.join(dir, 'Cygnus_brut.fits'), 400, 300, []),
     fitsOtherSize: writeFits(path.join(dir, 'Cygnus_recadre.fits'), 600, 300, poleWcs(600, 300)),
+    // One solved, for the import list (« Déjà résolue »).
+    fitsSolved: writeFits(path.join(dir, 'M31_2025-09-14_stack.fits'), 400, 300, poleWcs(400, 300)),
     fitsOtherValues: writeFits(path.join(dir, 'Cygnus_nuit2.fits'), 400, 300, capture),
   });
 

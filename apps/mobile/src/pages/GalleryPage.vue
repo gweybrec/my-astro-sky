@@ -303,6 +303,7 @@ async function addPicked(pick: () => Promise<File[]>) {
           <PhotoTile
             v-for="tile in waiting"
             :key="tile.id"
+            :data-record="tile.id"
             :name="tile.name"
             :state="tile.state"
             :busy="tile.busy"
@@ -311,6 +312,7 @@ async function addPicked(pick: () => Promise<File[]>) {
           <PhotoTile
             v-for="tile in tiles"
             :key="tile.id"
+            :data-record="tile.id"
             :name="tile.name"
             :picture="tile.picture"
             :turns="tile.turns"

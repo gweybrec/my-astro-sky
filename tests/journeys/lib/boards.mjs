@@ -86,6 +86,105 @@ const name = (p) => `${p.path}${p.text ? ` « ${p.text.slice(0, 40)} »` : ''}`;
 const within = (u, v) =>
   u !== v && v.x <= u.x && v.y <= u.y && v.x + v.w >= u.x + u.w && v.y + v.h >= u.y + u.h;
 
+/** The heading each piece is under (the last section header before it in its holder), '' above the first; a heading
+ *  `counts` refuses is passed over. */
+function headingsOf(side, counts = () => true) {
+  const last = new Map();
+  const out = new Map();
+  for (const p of side) {
+    const steps = p.path.split(' / ');
+    const holder = steps.slice(0, -1).join(' / ');
+    if (p.kind === 'section-header' && counts(p)) last.set(holder, steps.at(-1));
+    out.set(p, last.get(holder) ?? '');
+  }
+  return out;
+}
+
+/**
+ * Records are named by their place among their kind in their holder, whatever heading they are under: one more chip
+ * under "Points d'intérêt" would shift the label chip of the next heading. Where both sides have the headings, the
+ * board's records take the places of the app's under the same heading, in order; one the app has not comes after all.
+ * A heading the board never draws is passed over: its records follow those above it, as the board lists them.
+ */
+export function placedByHeading(app, board) {
+  const drawn = new Set(board.filter((p) => p.kind === 'section-header').map((p) => p.path));
+  const listsOf = (side) => {
+    const headings = headingsOf(side, (p) => drawn.has(p.path));
+    const lists = new Map();
+    for (const p of side) {
+      const steps = p.path.split(' / ');
+      if (!p.record || !/^[\w-]+:\d+$/.test(steps.at(-1))) continue;
+      const at = `${steps.slice(0, -1).join(' / ')}|${p.kind}`;
+      lists.set(at, [...(lists.get(at) ?? []), [p, headings.get(p)]]);
+    }
+    return lists;
+  };
+  const headers = new Set(app.filter((p) => p.kind === 'section-header').map((p) => p.path));
+  const lists = listsOf(app);
+  const renamed = new Map();
+  for (const [at, rows] of listsOf(board)) {
+    const all = lists.get(at);
+    const holder = at.slice(0, at.lastIndexOf('|'));
+    const inHolder = (h) => (holder ? `${holder} / ${h}` : h);
+    if (!all || !rows.every(([, h]) => h === '' || headers.has(inHolder(h)))) continue;
+    const count = new Map();
+    let extra = all.length;
+    for (const [p, h] of rows) {
+      const i = count.get(h) ?? 0;
+      count.set(h, i + 1);
+      const to = all.filter(([, x]) => x === h)[i]?.[0];
+      const step = to ? to.path.split(' / ').at(-1) : `${p.kind}:${++extra}`;
+      const path = inHolder(step);
+      if (path !== p.path) renamed.set(p.path, { path, id: step.slice(p.kind.length + 1) });
+    }
+  }
+  return rename(board, renamed);
+}
+
+/** The pieces, those of `renamed` (path → `{ path, id }`) and what they hold under their new path. */
+function rename(side, renamed) {
+  if (!renamed.size) return side;
+  return side.map((p) => {
+    for (const [was, to] of renamed) {
+      if (p.path === was) return { ...p, path: to.path, id: to.id };
+      if (p.path.startsWith(`${was} / `)) return { ...p, path: to.path + p.path.slice(was.length) };
+    }
+    return p;
+  });
+}
+
+/**
+ * A list the app shows scrolled, drawn on the board from its first row in sight: the board's first row is the app's
+ * fourth. Records are named by their place, so the board's rows take the places of the app's rows they are: from the
+ * first app row with the same words, when all those above it are scrolled out of sight and every row after it matches.
+ * `above`: the paths of the app's rows above, which the board does not draw.
+ */
+export function placedAsScrolled(app, board) {
+  const listsOf = (side) => {
+    const lists = new Map();
+    for (const p of side) {
+      const steps = p.path.split(' / ');
+      const own = steps.at(-1).match(/^([\w-]+):(\d+)$/);
+      if (!own || !p.record) continue;
+      const at = `${steps.slice(0, -1).join(' / ')}|${own[1]}`;
+      lists.set(at, [...(lists.get(at) ?? []), p]);
+    }
+    return lists;
+  };
+  const lists = listsOf(app);
+  const renamed = new Map();
+  const above = new Set();
+  for (const [at, rows] of listsOf(board)) {
+    const all = lists.get(at) ?? [];
+    const k = all.findIndex((p) => p.text && p.text === rows[0].text);
+    if (k <= 0 || !all.slice(0, k).every((p) => p.out)) continue;
+    if (!rows.every((r, i) => all[k + i]?.text === r.text)) continue;
+    rows.forEach((r, i) => renamed.set(r.path, all[k + i]));
+    for (const p of all.slice(0, k)) above.add(p.path);
+  }
+  return { board: rename(board, renamed), above };
+}
+
 /**
  * The differences between the app's screen and its board's, in words. Pieces are matched by their place among the
  * pieces (`path`: kinds and ids, never texts or classes); a piece on one side only is a difference. Of a matched pair:
@@ -103,6 +202,8 @@ const within = (u, v) =>
  * `{ kind, text, a, b }` (`a`, `b`: the pieces of the app and the board, when there are); else as their texts.
  */
 export function compareScreens(app, board, { height = 915, detail = false } = {}) {
+  const scrolled = placedAsScrolled(app, placedByHeading(app, board));
+  board = sameKeyByNeighbour(app, scrolled.board);
   // A piece is missing from a side whose page does not hold it at all (in sight, scrolled away or under a sheet).
   const allA = new Set(app.map((p) => p.path));
   const allB = new Set(board.map((p) => p.path));
@@ -227,6 +328,7 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
       !inside(k, onlyA) &&
       !allB.has(a.path) &&
       !unmarked.has(a.path) &&
+      !scrolled.above.has(a.path) &&
       (!a.scrolled || wholeB(a.layer))
     )
       add('gap', `${name(a)} : dans l'app, pas sur la planche`, a, null, { what: 'missing' });
@@ -250,6 +352,8 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
     if (!resized.some((r) => p.a.path.startsWith(`${r.path} / `)))
       add(kind, `${name(p.a)} : ${words}`, p.a, p.b, info);
   };
+  const endsA = lastOfKind(wholeApp);
+  const endsB = lastOfKind(wholeBoard);
   for (const p of pairs) {
     const { a, b } = p;
     // A drawing (the map): its box is compared like any piece's, its content side by side.
@@ -269,7 +373,7 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
         { what: 'text' },
       );
     if (!DRAWN.has(a.kind) && !DATA_DRAWN.has(a.kind) && a.kind !== 'screen')
-      compareLook(a, b, add, palette);
+      compareLook(a, b, add, palette, endsB.has(b.path) && !endsA.has(a.path));
     if (a.on !== b.on)
       add('gap', `${name(a)} : ${onWord(a.on)} dans l'app, ${onWord(b.on)} sur la planche`, a, b);
     if (a.off !== b.off)
@@ -295,7 +399,22 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
       );
   comparePlaces(measured, report, height, rendering, pairs);
   const merged = mergeCauses(problems, app, board);
-  for (const x of merged) if (x.kind === 'gap' && fromData(x)) x.kind = 'data';
+  // A record the app shows under a heading the board draws with none of its kind (no point of interest in the edit
+  // form): how the board would draw it is not known, a difference of look and not of data.
+  const headA = headingsOf(wholeApp);
+  const headB = headingsOf(wholeBoard);
+  const neverDrawn = (x) => {
+    if (x.info?.what !== 'missing' || !x.a?.record) return false;
+    const heading = headA.get(x.a);
+    const holder = x.a.path.split(' / ').slice(0, -1).join(' / ');
+    const sameHolder = (p) => p.path.split(' / ').slice(0, -1).join(' / ') === holder;
+    return (
+      !!heading &&
+      wholeBoard.some((p) => sameHolder(p) && p.path.split(' / ').at(-1) === heading) &&
+      !wholeBoard.some((p) => sameHolder(p) && p.kind === x.a.kind && headB.get(p) === heading)
+    );
+  };
+  for (const x of merged) if (x.kind === 'gap' && fromData(x) && !neverDrawn(x)) x.kind = 'data';
   chosenElsewhere(merged);
   morePages(merged, wholeApp, wholeBoard);
   inOtherRecord(merged, wholeApp, wholeBoard);
@@ -358,6 +477,7 @@ export function shapeOfSvg(svg) {
   );
 }
 function iconName(shape) {
+  if (shape === 'spinner') return "roue d'attente";
   if (!iconNames) {
     iconNames = new Map();
     for (const dir of ['apps/mobile/src/icons', 'src/icons']) {
@@ -396,13 +516,106 @@ export function sameColour(u, v, palette = {}) {
 const sameColours = (u, v, palette) =>
   u.length === v.length && u.every((c) => v.some((d) => sameColour(c, d, palette)));
 
+const holderOfPath = (path) => path.split(' / ').slice(0, -1).join(' / ');
+
+/** The lowest piece of each kind in each holder (the last row of a list), by its path. */
+function lastOfKind(side) {
+  const last = new Map();
+  for (const p of side) {
+    const at = `${p.layer}|${holderOfPath(p.path)}|${p.kind}`;
+    if (!last.has(at) || p.y > last.get(at).y) last.set(at, p);
+  }
+  return new Set([...last.values()].map((p) => p.path));
+}
+
+/**
+ * The board, its pieces that bear one key several times in a holder (the "i" beside each field) named as the app's
+ * beside the same neighbours. Their number is their place: with one more or one less on a side, the others would be
+ * compared with the button of another field.
+ */
+export function sameKeyByNeighbour(app, board) {
+  const groupsOf = (side) => {
+    const groups = new Map();
+    for (const p of side) {
+      if (p.record || p.kind === 'screen') continue;
+      const base = p.path.replace(/#\d+$/, '');
+      groups.set(base, [...(groups.get(base) ?? []), p]);
+    }
+    return groups;
+  };
+  const groupsA = groupsOf(app);
+  const groupsB = groupsOf(board);
+  const shared = new Set(board.map((p) => p.path));
+  const both = new Set(app.filter((p) => shared.has(p.path)).map((p) => p.path));
+  const renamed = new Map();
+  for (const [base, mine] of groupsB) {
+    const theirs = groupsA.get(base) ?? [];
+    if (mine.length === theirs.length || Math.max(mine.length, theirs.length) < 2) continue;
+    if (!theirs.length) continue;
+    // The nearest pieces above and below it that both sides hold, with their distance.
+    const neighbours = (p, side) => {
+      const near = side.filter(
+        (q) =>
+          q !== p &&
+          q.kind !== 'screen' &&
+          q.layer === p.layer &&
+          both.has(q.path) &&
+          q.path.replace(/#\d+$/, '') !== base &&
+          !p.path.startsWith(`${q.path} / `),
+      );
+      const mid = p.y + p.h / 2;
+      const up = near.filter((q) => q.y + q.h <= mid).sort((u, v) => v.y + v.h - u.y - u.h)[0];
+      const down = near.filter((q) => q.y >= mid).sort((u, v) => u.y - v.y)[0];
+      return { up, down, dUp: up ? mid - up.y - up.h : 0, dDown: down ? down.y - mid : 0 };
+    };
+    const links = [];
+    for (const b of mine) {
+      const nb = neighbours(b, board);
+      for (const a of theirs) {
+        const na = neighbours(a, app);
+        const up = !!nb.up && nb.up.path === na.up?.path;
+        const down = !!nb.down && nb.down.path === na.down?.path;
+        if (!up && !down) continue;
+        const off = Math.min(
+          up ? Math.abs(na.dUp - nb.dUp) : Infinity,
+          down ? Math.abs(na.dDown - nb.dDown) : Infinity,
+        );
+        links.push({ a, b, score: Number(up) + Number(down), off });
+      }
+    }
+    links.sort((u, v) => v.score - u.score || u.off - v.off);
+    const takenA = new Set();
+    const found = new Map();
+    for (const { a, b } of links) {
+      if (takenA.has(a) || found.has(b)) continue;
+      takenA.add(a);
+      found.set(b, a.path);
+    }
+    // One that stands beside nothing both sides hold keeps its order among those left.
+    const free = theirs.filter((a) => !takenA.has(a));
+    let extra = theirs.length;
+    for (const b of mine)
+      if (!found.has(b)) found.set(b, free.shift()?.path ?? `${base}#${(extra += 1)}`);
+    for (const [b, path] of found) if (b.path !== path) renamed.set(b.path, path);
+  }
+  if (!renamed.size) return board;
+  return board.map((p) => {
+    for (const [was, is] of renamed) {
+      if (p.path === was) return { ...p, path: is };
+      if (p.path.startsWith(`${was} / `)) return { ...p, path: is + p.path.slice(was.length) };
+    }
+    return p;
+  });
+}
+
 /**
  * How a pair of pieces looks, as the browser draws it on each side: the colour, font and opacity of each of its texts,
  * the colours of its fills and borders, the rounding of its fill, its shadow, its opacity, and its icons (which one,
  * its colour, its size). Each difference is a `gap` of `what: 'style'`, keyed by what changed and from what to what:
- * the same change on many pieces is one cause (mergeCauses).
+ * the same change on many pieces is one cause (mergeCauses). `boardEnds`: the board's list stops at this row and the
+ * app's goes on.
  */
-function compareLook(a, b, add, palette) {
+function compareLook(a, b, add, palette, boardEnds = false) {
   const named = (c) => (c ? (palette[c] ?? c) : 'aucune');
   const nameAll = (list) => (list.length ? list.map((c) => palette[c] ?? c).join(', ') : 'aucun');
   // The same change twice in one piece (two red stars) is one line.
@@ -545,7 +758,13 @@ function compareLook(a, b, add, palette) {
           sameColour(x.split(' ')[1], y.split(' ')[1], palette),
       ),
     );
-  if (!sameBorders)
+  // The last row of a list has no line under it: a board that draws fewer rows ends on a row the app draws with one.
+  const lineOnly =
+    boardEnds &&
+    pa.borders.length === pb.borders.length + 1 &&
+    pb.borders.every((x) => pa.borders.includes(x)) &&
+    pa.borders.some((x) => !pb.borders.includes(x) && x.startsWith('1px '));
+  if (!sameBorders && !lineOnly)
     style(
       'border',
       `bordure ${border(pa.borders)} dans l'app, ${border(pb.borders)} sur la planche`,
@@ -575,8 +794,11 @@ function compareLook(a, b, add, palette) {
     );
   // Its icons, in the order they show: which ones (one line for all of them), then the colour and size of each that
   // is the same drawing on both sides.
-  const ia = pa.icons;
-  const ib = pb.icons;
+  // A photo's card with its picture on one side, the icon of a card without one on the other: another picture, data.
+  const drawnIcons = (p, q) =>
+    q.picture && !p.picture ? p.icons.filter((x) => !x.standIn) : p.icons;
+  const ia = drawnIcons(pa, pb);
+  const ib = drawnIcons(pb, pa);
   const names = (list) => (list.length ? list.map((x) => iconName(x.shape)).join(', ') : 'aucune');
   if (ia.length !== ib.length || ia.some((x, i) => x.shape !== ib[i].shape)) {
     const one = ia.length === 1 && ib.length === 1;
@@ -793,7 +1015,9 @@ const RENDERING = 3;
  * - a place follows the size of the piece it is measured from, or of the piece that holds it, by the same pixels;
  * - pieces at the same distance from the bottom on both sides: one cause (the app stops above the system bar);
  * - two pieces on one line trade width (one wider by what the other lost);
- * - a place or a width follows a piece on one side only between it and its neighbour, or on its line.
+ * - a place or a width follows a piece on one side only between it and its neighbour, or on its line;
+ * - a page's title on one line more makes its bar taller: the bar's buttons, and the piece under it, follow;
+ * - pieces of one kind in one list, each as wide as the others on both sides: one cause.
  */
 function mergeCauses(problems, app, board) {
   const gaps = problems.filter((x) => x.kind === 'gap' && x.info);
@@ -907,6 +1131,62 @@ function mergeCauses(problems, app, board) {
     if (from && near(dA - dB, -extent(from))) follow(pl, from);
     const around = holder ? of(holder, 'size') : null;
     if (around && near(dA - dB, extent(around))) follow(pl, around);
+  }
+  // A title on one line more: what is centred in its bar moves, and the page under the bar loses what the bar takes.
+  const title = sizes.find((x) => x.a.kind === 'topbar-title' && !near(x.a.h, x.b.h));
+  if (title) {
+    const taller = Math.abs(title.a.h - title.b.h);
+    const inBar = (path) => /^topbar-/.test(path.split(' / ').at(-1));
+    for (const pl of places)
+      if (
+        pl.info.axis === 'y' &&
+        (inBar(pathOf(pl)) || inBar(pl.info.ref)) &&
+        Math.abs(pl.info.dA - pl.info.dB) <= taller
+      )
+        follow(pl, title);
+    for (const s of sizes)
+      if (
+        s !== title &&
+        near(s.a.w, s.b.w) &&
+        near(s.a.y - s.b.y, s.b.h - s.a.h) &&
+        Math.abs(s.a.h - s.b.h) <= taller
+      )
+        follow(s, title);
+  }
+  // A list narrower as a whole (the room of its scroll bar): each of its rows.
+  for (const [i, s] of sizes.entries())
+    follow(
+      s,
+      sizes
+        .slice(0, i)
+        .find(
+          (o) =>
+            o.a.kind === s.a.kind &&
+            parentOf(pathOf(o)) === parentOf(pathOf(s)) &&
+            near(o.a.w, s.a.w) &&
+            near(o.b.w, s.b.w) &&
+            near(o.a.h, o.b.h) &&
+            near(s.a.h, s.b.h) &&
+            near(o.a.x, s.a.x),
+        ),
+    );
+  // The same difference on each item of a list (the filter of every exposure line drawn otherwise, a chevron at the end
+  // of every row): the first one's. Same place in the item, same words but for the item's own figures.
+  const perItem = (x) => {
+    const at = pathOf(x)
+      .split(' / ')
+      .map((step) => step.replace(/^((?:line|row|check-row|photo-tile):(?:[\w-]*-)?)\d+$/, '$1n'))
+      .join(' / ');
+    if (at === pathOf(x)) return null;
+    const said = x.text.slice(x.text.indexOf(' : ')).replace(/\d+(?:h\d*|min)?/g, '#');
+    return `${at}|${x.info.what}|${x.a ? 'a' : ''}${x.b ? 'b' : ''}|${said}`;
+  };
+  const firstOf = new Map();
+  for (const x of gaps) {
+    const key = ['size', 'place'].includes(x.info.what) ? null : perItem(x);
+    if (!key) continue;
+    if (firstOf.has(key)) follow(x, firstOf.get(key));
+    else firstOf.set(key, x);
   }
   // The same distance from the bottom on both sides.
   const lows = places.filter((x) => x.info.ref === 'bottom');
@@ -1159,7 +1439,13 @@ export function morePages(lines, app, board) {
  * a month, a name). What follows from it follows it.
  */
 function fromData(x) {
-  if (x.info?.what === 'missing') return !!(x.a ?? x.b).record;
+  // A handle is a control of the row it moves, named by it: without its handle the row is drawn another way.
+  // A group of a list (a constellation) is as many as the data holds, like the records under it.
+  if (x.info?.what === 'missing')
+    return (
+      (x.a ?? x.b).kind === 'group-row' ||
+      (!!(x.a ?? x.b).record && (x.a ?? x.b).kind !== 'drag-handle')
+    );
   // A record of the app (a filter's badge) where the board has an unnamed piece, named by its place: other words on
   // the board are another record, and so is the look that comes with it (the filter's colour).
   if (
@@ -1170,6 +1456,9 @@ function fromData(x) {
   )
     return true;
   if (x.info?.what !== 'text') return false;
+  // A photo's card the board draws without any of the app's chips: an older card, drawn another way.
+  const chips = (p) => (p.looks ?? []).some((l) => l.includes('mob-tag--'));
+  if (x.a.kind === 'photo-tile' && chips(x.a) && !chips(x.b)) return false;
   const count = (t) => {
     const m = new Map();
     for (const w of wordsOf(t)) m.set(w, (m.get(w) ?? 0) + 1);
@@ -1215,6 +1504,8 @@ function compareLoose(a, b, app, board, add) {
     [aLeaves, bLeaves, 'app', board],
   ])
     for (const t of left(mine, theirs)) {
+      // Below the other side's screen, which shows less of the page: there, out of sight.
+      if ((side === 'planche' ? a : b).below?.includes(t)) continue;
       const held = holderOf(t, pieces);
       const other = side === 'planche' ? "dans l'app" : 'sur la planche';
       const here = side === 'planche' ? 'sur la planche' : "dans l'app";

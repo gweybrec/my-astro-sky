@@ -35,6 +35,7 @@ onIonViewWillEnter(() => void load());
           <PhoneRow
             v-for="line in lines"
             :key="line.setup.id"
+            :data-record="line.setup.id"
             :title="line.setup.name"
             :subs="line.subs"
             roomy

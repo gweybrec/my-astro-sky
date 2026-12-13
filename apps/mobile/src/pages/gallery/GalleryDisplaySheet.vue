@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, ref, shallowRef, watch, type Ref } from 'vue';
 import { t } from '@myastrosky/core/i18n/index';
 import type { Photo } from '@myastrosky/core/types';
 import { DSO_TYPES_ALL } from '@myastrosky/core/display-settings';
@@ -168,7 +168,15 @@ const countAria = (label: string, n: number, total: number) =>
   t('mobile.targets.countAria', { label, n, total });
 const countOf = (n: number, total: number) => t('mobile.targets.countOf', { n, total });
 /** The filter fields, in the board's order: name, values shown out of all, and the sheet each opens. */
-const fields = computed(() => [
+interface FilterField {
+  label: string;
+  /** The label's translation key, added by the build (scripts/vue-piece-keys.mjs). */
+  labelKey?: string;
+  n: number;
+  total: number;
+  open: Ref<boolean>;
+}
+const fields = computed((): FilterField[] => [
   {
     label: t('gallery.filterSetups'),
     n: setupsShown.value.length,
@@ -224,6 +232,7 @@ function setFrom(day: string | null) {
         variant="field"
         block
         text-style="body"
+        :data-key="field.labelKey"
         :aria-label="countAria(field.label, field.n, field.total)"
         @click="field.open.value = true"
       >

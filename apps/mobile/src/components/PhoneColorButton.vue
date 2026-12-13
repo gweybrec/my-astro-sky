@@ -27,6 +27,7 @@ function open() {
 <template>
   <PhoneButton
     v-if="field"
+    :data-key="$attrs['data-key']"
     variant="field"
     text-style="body"
     block

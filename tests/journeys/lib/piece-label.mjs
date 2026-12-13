@@ -38,6 +38,17 @@ export function pieceTexts(el) {
       if (label.getAttribute('for') === el.id) add(label.textContent);
   for (const label of el.querySelectorAll(LABELS)) if (mine(label)) add(label.textContent);
   if (el.matches(LABELS)) add(el.textContent);
+  // A count with its bar: its first words name it (a catalogue), the figures follow.
+  if (el.getAttribute('data-piece') === 'progress-row')
+    add(
+      [...el.querySelectorAll('*')].find((x) => !x.children.length && clean(x.textContent))
+        ?.textContent,
+    );
+  // A field named by a sign alone ("°"): the group it is in says of what ("Latitude (°N) °").
+  const sign = clean(el.getAttribute('aria-label'));
+  const group = el.parentElement?.closest('[role="group"][aria-label]');
+  if (el.getAttribute('data-piece') === 'field' && sign && group && !/[\p{L}\d]/u.test(sign))
+    add(`${group.getAttribute('aria-label')} ${sign}`);
   add(el.getAttribute('aria-label'));
   // Ionic's button moves its accessible name onto the native button inside its shadow root.
   add(el.shadowRoot?.querySelector('[aria-label]')?.getAttribute('aria-label'));

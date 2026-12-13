@@ -60,6 +60,7 @@ function summary(o: ObservatoryData): string {
           <PhoneRow
             v-for="o in shown"
             :key="o.id"
+            :data-record="o.id"
             :title="o.name"
             :subs="[summary(o)]"
             roomy

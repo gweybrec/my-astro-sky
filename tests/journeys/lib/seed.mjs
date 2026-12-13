@@ -144,9 +144,10 @@ export async function writeSharedSky(base, senderName, file) {
 
 /**
  * This sky as another person would send theirs: the same package with another sky id in its `share.json`, so that
- * opening it offers a new visit, not an update of one already kept.
+ * opening it offers a new visit, not an update of one already kept. `changes`: what else its `share.json` says (the day
+ * it was shared, `sharedAt`; the same sky again with `skyId: undefined`).
  */
-export async function writeOtherSharedSky(base, senderName, file) {
+export async function writeOtherSharedSky(base, senderName, file, changes = {}) {
   const { token } = await api(base, 'POST', '/api/shared-skies/export', { senderName });
   const res = await fetch(`${base}/api/shared-skies/export/${token}`);
   if (!res.ok) throw new Error(`GET /api/shared-skies/export answered ${res.status}`);
@@ -163,7 +164,9 @@ export async function writeOtherSharedSky(base, senderName, file) {
     let data = await entry.buffer();
     if (entry.path === 'share.json') {
       const manifest = JSON.parse(data.toString('utf8'));
-      manifest.skyId = randomUUID();
+      const told = { skyId: randomUUID(), ...changes };
+      for (const [key, value] of Object.entries(told))
+        if (value !== undefined) manifest[key] = value;
       data = Buffer.from(JSON.stringify(manifest));
     }
     zip.append(data, { name: entry.path });
@@ -177,8 +180,13 @@ export async function visitSharedSky(base, senderName) {
   const { token } = await api(base, 'POST', '/api/shared-skies/export', { senderName });
   const pkg = await fetch(`${base}/api/shared-skies/export/${token}`);
   if (!pkg.ok) throw new Error(`GET /api/shared-skies/export answered ${pkg.status}`);
+  return openSharedSky(base, await pkg.arrayBuffer());
+}
+
+/** Opens a shared-sky package (its bytes): its sky is then one more visited sky. */
+export async function openSharedSky(base, bytes) {
   const form = new FormData();
-  form.append('bundle', new Blob([await pkg.arrayBuffer()]), 'sky.myastrosky');
+  form.append('bundle', new Blob([bytes]), 'sky.myastrosky');
   const inspected = await fetch(`${base}/api/shared-skies/inspect`, { method: 'POST', body: form });
   if (!inspected.ok) throw new Error(`POST /api/shared-skies/inspect answered ${inspected.status}`);
   const { ticket } = await inspected.json();

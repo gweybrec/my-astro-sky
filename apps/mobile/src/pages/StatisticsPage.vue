@@ -95,6 +95,7 @@ function pct(cat: DSOCatalog): number {
           <PhoneProgressRow
             v-for="cat in DSO_CATALOGS_ALL"
             :key="cat"
+            :data-key="`dso.catalogLabels.${cat}`"
             :title="t(`dso.catalogLabels.${cat}`)"
             :value="`${catalogStats[cat].photographed} / ${catalogStats[cat].total}`"
             :percent="pct(cat)"

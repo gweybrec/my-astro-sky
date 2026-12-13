@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { vPiece } from '../piece';
 import AppIcon from './AppIcon.vue';
 import chevronIcon from '../icons/chevron-right.svg?raw';
 
@@ -22,6 +23,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
 <template>
   <component
     :is="button ? 'button' : 'div'"
+    v-piece="'progress-row'"
     class="mob-progress-row"
     :class="{ 'phone-progress-button': button }"
     :type="button ? 'button' : undefined"

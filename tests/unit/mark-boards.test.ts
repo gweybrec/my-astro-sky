@@ -9,6 +9,7 @@ import {
 
 const texts = frenchTexts({
   targets: { formTitle: 'Paramètres de recherche', typeFilter: "Types d'objets" },
+  settings: { exportRunning: 'Création de la sauvegarde…' },
   mobile: {
     gear: 'Équipement',
     fieldAria: '{name} : {value}',
@@ -24,6 +25,85 @@ const board = (body: string) =>
   `<!doctype html><html lang="fr"><head><title>B</title><style>.a>b{}</style></head><body><div id="root">${body}</div></body></html>`;
 
 describe('mark-boards', () => {
+  it('names a row that opens a group by the group, apart from the rows it opens', () => {
+    const { source } = markBoard(
+      board(
+        '<button class="mob-row" aria-expanded="true"><span class="mob-row-title">Cygne</span><span>4 / 104</span></button>' +
+          '<div class="mob-row"><span class="mob-row-title">NGC 7000</span></div>',
+      ),
+      {
+        appPieces: [
+          [
+            {
+              kind: 'group-row',
+              id: 'Cyg',
+              key: null,
+              value: 'Cyg',
+              record: null,
+              path: '',
+              texts: ['Cygne', '29 / 67'],
+            },
+          ],
+        ],
+        texts,
+        objects: new Set(['NGC 7000']),
+      },
+    );
+    expect(source).toContain('data-piece="group-row" data-value="Cyg"');
+    expect(source).toContain('data-piece="row" data-record="1"');
+  });
+
+  it('names the pieces of a list by their place, even unknown to the app', () => {
+    const p = (kind: string, id: string, texts: string[], record: string | null = null) => ({
+      kind,
+      id,
+      key: record ? null : id,
+      value: null,
+      record,
+      path: '',
+      texts,
+    });
+    const { source, problems } = markBoard(
+      board(
+        '<h3 class="mob-section-header">Mon lieu</h3><h3 class="mob-section-header">Paramètres de recherche</h3>' +
+          '<button class="mob-row"><span class="mob-row-title">Deneb</span></button>' +
+          '<div class="cat-obj"><span class="mob-row-title">NGC 7000</span></div>' +
+          '<div role="group" aria-label="Latitude"><input class="mob-field" aria-label="°"></div>',
+      ),
+      {
+        appPieces: [
+          [
+            p('section-header', 'observatory.position', ['Position']),
+            p('section-header', 'targets.formTitle', ['Paramètres de recherche']),
+            p('section-header', 'observatory.sky', ['Ciel']),
+            p('row', '2', ['En attente'], '2'),
+            p('field', 'observatory.latitude', ['Latitude °']),
+          ],
+        ],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(problems).toEqual([]);
+    // Between the same neighbours as in the app: its "Position" header, not its "Ciel" one.
+    expect(source).toContain('data-key="observatory.position">Mon lieu');
+    expect(source).toMatch(/data-record="1"><span class="mob-row-title">Deneb/);
+    expect(source).toMatch(/data-record="2"><span class="mob-row-title">NGC 7000/);
+    expect(source).toContain('data-key="observatory.latitude"');
+  });
+
+  it('marks the older photo card with the object written under it', () => {
+    const { source: html } = markBoard(
+      board(
+        '<div class="mob-photo"><button class="mob-photo-tile"><span class="mob-photo-name">a</span></button>' +
+          '<span class="mob-photo-id">M31</span></div>',
+      ),
+      { appPieces: [], texts, objects: new Set() },
+    );
+    expect(html).toContain('<div class="mob-photo" data-piece="photo-tile"');
+    expect(html.match(/data-piece="photo-tile"/g)).toHaveLength(1);
+  });
+
   it('finds the start tags of a source, past styles and comments', () => {
     const source = '<div a="x>y"><!-- <p> --><style>p>b{}</style><br/></div>';
     expect(startTags(source).map((t) => t.name)).toEqual(['div', 'style', 'br']);
@@ -39,6 +119,66 @@ describe('mark-boards', () => {
     // A text followed by an item's number is that text's, not a looser pattern's.
     expect(keysOfText("Supprimer la ligne d'intégration 2", texts)).toEqual(['mobile.removeRow']);
     expect(keysOfText('Supprimer le champ Gain', texts)).toEqual(['mobile.removeAny']);
+  });
+
+  it('marks a catalogue count, and a credit with its links, the licence drawn as a badge', () => {
+    const marked = markBoard(
+      board(
+        '<button class="stat-cat"><span class="m-body">Types d\'objets</span><span>0 / 3</span></button>' +
+          '<div class="mob-credit"><span class="mob-row-title">OpenNGC</span><span class="mob-credit-links">' +
+          '<a class="mob-link">example.org</a><a class="mob-badge mob-link">CC BY</a></span></div>',
+      ),
+      {
+        appPieces: [
+          [
+            {
+              kind: 'progress-row',
+              id: 'targets.typeFilter',
+              key: 'targets.typeFilter',
+              value: null,
+              record: null,
+              path: '',
+              texts: ["Types d'objets", '0 / 3'],
+            },
+          ],
+        ],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(marked.source).toContain(
+      '<button class="stat-cat" data-piece="progress-row" data-key="targets.typeFilter">',
+    );
+    expect(marked.source).toContain('<div class="mob-credit" data-piece="credit"');
+    expect(marked.source).toContain('<a class="mob-link" data-piece="link">');
+    expect(marked.source).toContain('<a class="mob-badge mob-link" data-piece="link">');
+  });
+
+  it("marks a progress dialog's bar, whatever how far the work is", () => {
+    const marked = markBoard(
+      board(
+        '<div class="mob-dialog" role="alertdialog"><h2>Créer une sauvegarde</h2>' +
+          '<div role="progressbar" aria-valuenow="42"><span>Création de la sauvegarde…</span><span>42 %</span></div></div>',
+      ),
+      {
+        appPieces: [
+          [
+            {
+              kind: 'progress-row',
+              id: 'settings.exportRunning',
+              key: 'settings.exportRunning',
+              value: null,
+              record: null,
+              path: '',
+              texts: ['Création de la sauvegarde…', '0 %'],
+            },
+          ],
+        ],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(marked.source).toContain('data-piece="progress-row" data-key="settings.exportRunning"');
   });
 
   it('marks the pieces, names them and writes the marks into the source only', () => {
@@ -153,7 +293,7 @@ describe('mark-boards', () => {
     expect(marked.source).toContain('data-piece="button" data-key="targets.typeFilter"');
   });
 
-  it('names a lone search box after the lone one of the app, and its clear button as part of it', () => {
+  it('names a lone search box after the lone one of the app, and its clear button by its label', () => {
     const appPieces = [
       [
         {
@@ -165,6 +305,15 @@ describe('mark-boards', () => {
           record: null,
           texts: ['Rechercher étoile ou DSO…'],
         },
+        {
+          kind: 'icon-button',
+          id: 'mobile.sky.searchClear',
+          path: '',
+          key: 'mobile.sky.searchClear',
+          value: null,
+          record: null,
+          texts: ['Effacer la recherche'],
+        },
       ],
     ];
     const search =
@@ -173,8 +322,135 @@ describe('mark-boards', () => {
     const one = markBoard(board(search), { appPieces, texts, objects: new Set() });
     expect(one.problems).toEqual([]);
     expect(one.source).toContain('data-piece="search" data-key="search.placeholder"');
+    expect(one.source).toContain('data-piece="icon-button" data-key="mobile.sky.searchClear"');
     const two = markBoard(board(search + search), { appPieces, texts, objects: new Set() });
     expect(two.source).not.toContain('data-key="search.placeholder"');
+  });
+
+  it("names a button its words cannot name after the app's only one left at its place", () => {
+    const app = (id: string, text: string) => ({
+      kind: 'icon-button',
+      id,
+      path: '',
+      key: id,
+      value: null,
+      record: null,
+      texts: [text],
+    });
+    const source = board(
+      '<button class="mob-icon-btn" aria-label="Affichage"></button>' +
+        '<button class="mob-icon-btn" aria-label="Un ancien nom"></button>',
+    );
+    const first = app('display.section', 'Affichage');
+    const layers = app('mobile.sky.layers', 'Circonstances locales');
+    const one = markBoard(source, { appPieces: [[first, layers]], texts, objects: new Set() });
+    expect(one.problems).toEqual([]);
+    expect(one.source).toContain('data-key="mobile.sky.layers"');
+    // Two left in the app: which one it is cannot be told.
+    const two = markBoard(source, {
+      appPieces: [[first, layers, app('skyTime.play', 'Reprendre')]],
+      texts,
+      objects: new Set(),
+    });
+    expect(two.problems).toEqual(['icon-button « Un ancien nom » : sans id']);
+  });
+
+  it('marks a short message', () => {
+    const { source, problems } = markBoard(
+      board('<div class="mob-toast-host"><div class="toast" role="status">Fait</div></div>'),
+      { appPieces: [[]], texts, objects: new Set() },
+    );
+    expect(problems).toEqual([]);
+    expect(source).toContain('role="status" data-piece="toast"');
+  });
+
+  it("names a sheet titled with the app's record, though a translation makes the board's title", () => {
+    const sheet = (title: string) =>
+      `<section class="mob-sheet"><div class="mob-sheet-header"><h2>${title}</h2></div></section>`;
+    const app = {
+      kind: 'sheet',
+      id: 'plan-7',
+      path: '',
+      key: null,
+      value: null,
+      record: 'plan-7',
+      texts: ['Nuit d’hiver'],
+    };
+    const { source, problems } = markBoard(board(sheet('3 types')), {
+      appPieces: [[app]],
+      texts,
+      objects: new Set(),
+    });
+    expect(problems).toEqual([]);
+    expect(source).toContain('data-piece="sheet" data-record="1"');
+  });
+
+  it('keeps the places of the records of a board marked before, whatever words they share', () => {
+    const row = (mark: string, text: string) =>
+      `<button class="mob-row"${mark}><span>${text}</span></button>`;
+    const app = (record: string | null, key: string | null) => ({
+      kind: 'row',
+      id: record ?? key!,
+      path: '',
+      key,
+      value: null,
+      record,
+      texts: ['Fenêtre'],
+    });
+    const marked = markBoard(
+      board(
+        row(' data-record="1"', 'Fenêtre') +
+          row(' data-record="2"', 'Fenêtre') +
+          row('', 'Fenêtre'),
+      ),
+      {
+        appPieces: [[app('w1', null), app('w2', null), app(null, 'window.add')]],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(marked.problems).toEqual([]);
+    expect(marked.source.match(/data-record="\d"/g)).toEqual([
+      'data-record="1"',
+      'data-record="2"',
+    ]);
+    expect(marked.source).toContain('data-key="window.add"');
+  });
+
+  it("names a stepper's buttons after the app's, in order, and a badge by the key the app's badges use", () => {
+    const at = (kind: string, id: string, more = {}) => ({
+      kind,
+      id,
+      path: '',
+      holder: null,
+      holderId: null,
+      key: id,
+      value: null,
+      record: null,
+      texts: [] as string[],
+      ...more,
+    });
+    const inside = { path: 'stepper-row', holder: 'stepper-row', holderId: 'live.minutes' };
+    const { source, problems } = markBoard(
+      board(
+        '<div class="mob-stepper-row"><span>Minutes</span><button class="mob-btn" aria-label="Moins"></button>' +
+          '<button class="mob-btn" aria-label="Plus"></button></div>',
+      ),
+      {
+        appPieces: [
+          [
+            at('stepper-row', 'live.minutes', { texts: ['Minutes'] }),
+            at('button', 'live.fewer', inside),
+            at('button', 'live.more', inside),
+          ],
+        ],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(problems).toEqual([]);
+    expect(source).toMatch(/aria-label="Moins" data-piece="button" data-key="live.fewer"/);
+    expect(source).toMatch(/aria-label="Plus" data-piece="button" data-key="live.more"/);
   });
 
   it("writes the text's key on the second piece of one text in its holder, not its place", () => {
@@ -413,6 +689,60 @@ describe('mark-boards', () => {
     expect(marked.source).toContain(
       '<span class="mob-badge filter-ha" data-piece="badge" data-record="1">',
     );
+  });
+
+  it('settles one name of several app pieces by this screen, and a badge by the key its kind uses', () => {
+    const button = (id: string, path: string) => ({
+      kind: 'button',
+      id,
+      path,
+      key: id,
+      value: null,
+      record: null,
+      texts: ['Fait'],
+    });
+    const source = board(
+      '<button class="mob-btn"><span class="mob-btn-label">Fait</span></button>',
+    );
+    const others = [button('b.done', ''), button('c.done', '')];
+    const here = markBoard(source, {
+      appPieces: [[button('a.done', 'dialog')], others],
+      texts,
+      objects: new Set(),
+    });
+    expect(here.problems).toEqual([]);
+    expect(here.source).toContain('data-key="a.done"');
+    const nowhere = markBoard(source, { appPieces: [[], others], texts, objects: new Set() });
+    expect(nowhere.problems).toContain(
+      "button « Fait » : plusieurs pièces de l'appli portent ce nom",
+    );
+    // The badge's words are two keys' texts; the app's badges of its kind use one of them.
+    const badge = { kind: 'badge', id: 'other.reset=type', path: '', value: 'type', record: null };
+    const marked = markBoard(
+      board('<span class="mob-badge mob-badge--type">Réinitialiser</span>'),
+      {
+        appPieces: [[{ ...badge, key: 'other.reset', texts: ['x'] }]],
+        texts,
+        objects: new Set(),
+      },
+    );
+    expect(marked.problems).toEqual([]);
+    expect(marked.source).toContain('data-key="other.reset"');
+  });
+
+  it("names a row the app does not show by its place, beside rows showing the app's records", () => {
+    const row = (text: string) => `<div class="mob-row"><span>${text}</span></div>`;
+    const app = { kind: 'row', id: 'M1', path: '', key: null, value: null, record: 'M1' };
+    const marked = markBoard(board(row('Crabe') + row('Tournesol')), {
+      appPieces: [[{ ...app, texts: ['Crabe'] }]],
+      texts,
+      objects: new Set(),
+    });
+    expect(marked.problems).toEqual([]);
+    expect(marked.source.match(/data-record="\d"/g)).toEqual([
+      'data-record="1"',
+      'data-record="2"',
+    ]);
   });
 
   it('guesses no key when the app uses more than one of the keys a text shows', () => {

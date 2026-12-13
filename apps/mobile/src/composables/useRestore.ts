@@ -45,6 +45,8 @@ export interface RestoreRow {
 export interface RestoreSection {
   list: ListKey;
   title: string;
+  /** The title's translation key, added by the build (scripts/vue-piece-keys.mjs). */
+  titleKey?: string;
   rows: RestoreRow[];
 }
 

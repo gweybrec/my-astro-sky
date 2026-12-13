@@ -383,7 +383,10 @@ async function remove() {
           </PhoneButton>
         </div>
         <IonList v-if="overdue" class="mob-list" lines="none" style="margin-bottom: var(--space-4)">
-          <PhoneRow :subs="[t('targets.plan.datePassedHint')]">
+          <PhoneRow
+            data-key="targets.plan.datePassedHint"
+            :subs="[t('targets.plan.datePassedHint')]"
+          >
             <template #badges>
               <PhoneBadge kind="warn">{{ t('targets.plan.datePassed') }}</PhoneBadge>
             </template>
@@ -440,6 +443,7 @@ async function remove() {
     <PlanActionsSheet
       v-if="plan"
       v-model:open="actionsOpen"
+      :data-record="plan.id"
       :name="plan.name"
       :archived="plan.archived"
       @show-on-map="showOnMap"

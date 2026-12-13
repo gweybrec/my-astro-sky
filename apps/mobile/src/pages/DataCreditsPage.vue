@@ -25,8 +25,10 @@ const sections = dataCreditSections();
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
         <template v-for="section in sections" :key="section.label">
-          <PhoneSectionHeader>{{ section.label }}</PhoneSectionHeader>
-          <PhoneHelper v-if="section.intro">{{ section.intro }}</PhoneHelper>
+          <PhoneSectionHeader :data-key="section.labelKey">{{ section.label }}</PhoneSectionHeader>
+          <PhoneHelper v-if="section.intro" :data-key="section.introKey">{{
+            section.intro
+          }}</PhoneHelper>
           <IonList class="mob-list" lines="none">
             <PhoneCredit v-for="credit in section.credits" :key="credit.name" :credit="credit" />
           </IonList>

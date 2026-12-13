@@ -16,6 +16,7 @@ import PhoneMapSheet from '../src/components/PhoneMapSheet.vue';
 import PhoneMapSheetHost from '../src/components/PhoneMapSheetHost.vue';
 import PhoneSearch from '../src/components/PhoneSearch.vue';
 import PhoneField from '../src/components/PhoneField.vue';
+import PhoneColorButton from '../src/components/PhoneColorButton.vue';
 import PhoneBusy from '../src/components/PhoneBusy.vue';
 import PhoneNativePicker from '../src/components/PhoneNativePicker.vue';
 import PhoneBackButton from '../src/components/PhoneBackButton.vue';
@@ -29,6 +30,7 @@ import {
 import PhoneFacts from '../src/components/PhoneFacts.vue';
 import PhoneToggleRow from '../src/components/PhoneToggleRow.vue';
 import PhoneProgressRow from '../src/components/PhoneProgressRow.vue';
+import PhoneCredit from '../src/components/PhoneCredit.vue';
 import { showInfo } from '../src/composables/useConfirm';
 
 vi.mock('../src/composables/useConfirm', async (original) => ({
@@ -394,6 +396,46 @@ describe('the shared phone components', () => {
     expect(f.find('input').attributes('aria-label')).toBe('Hauteur');
     const named = mount(PhoneField, { props: { label: 'Nom', ariaLabel: 'Nom du site' }, global });
     expect(named.find('input').attributes('aria-label')).toBe('Nom du site');
+  });
+
+  it("PhoneSearch marks its clear button, and PhoneColorButton's field button carries its key", () => {
+    const s = mount(PhoneSearch, {
+      props: { placeholder: 'Rechercher', label: 'Recherche', clearable: true, modelValue: 'M13' },
+      global,
+    });
+    expect(s.find('.mob-search-clear').attributes('data-piece')).toBe('icon-button');
+    const c = mount(PhoneColorButton, {
+      props: { label: 'Couleur', field: 'Couleur', modelValue: '#ff0000' },
+      attrs: { 'data-key': 'targets.plan.obsWindowColor' },
+      global,
+    });
+    expect(c.find('.mob-btn').attributes('data-key')).toBe('targets.plan.obsWindowColor');
+  });
+
+  it('a progress row, the progress dialog and a credit with its links are marked pieces', () => {
+    const row = mount(PhoneProgressRow, {
+      props: { title: 'Messier', value: '0 / 110', percent: 0, button: true, label: 'Ouvrir' },
+      attrs: { 'data-key': 'dso.catalogLabels.M' },
+      global,
+    });
+    expect(row.attributes('data-piece')).toBe('progress-row');
+    expect(row.attributes('data-key')).toBe('dso.catalogLabels.M');
+    const credit = mount(PhoneCredit, {
+      props: {
+        credit: {
+          name: 'OpenNGC',
+          detail: 'Mattia Verga',
+          url: 'https://example.org',
+          linkText: 'example.org',
+          license: 'CC BY-SA 4.0',
+          licenseUrl: 'https://example.org/l',
+        },
+      },
+      global,
+    });
+    expect(credit.attributes('data-piece')).toBe('credit');
+    expect(credit.attributes('data-value')).toBe('OpenNGC');
+    expect(credit.findAll('a').map((a) => a.attributes('data-piece'))).toEqual(['link', 'link']);
   });
 
   it('PhoneBusy shows the spinner and its label', () => {

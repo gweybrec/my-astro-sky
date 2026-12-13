@@ -1,12 +1,20 @@
 {
-  "description": "astrometry.net lists the user's submissions once (job 10796000), then refuses every later call (too many requests: HTTP 429 and an HTML page). Read before astrometry-success.json, whose other answers stay.",
+  "description": "astrometry.net lists the user's submissions once (12 jobs), then refuses every later call (too many requests: HTTP 429 and an HTML page). Read before astrometry-jobs.json and astrometry-success.json, whose other answers stay.",
   "rules": [
     {
       "name": "astrometry.net my jobs, then refused",
       "method": "POST",
       "url": "https://nova.astrometry.net/api/myjobs/",
       "responses": [
-        { "json": { "status": "success", "jobs": [10796000] } },
+        {
+          "json": {
+            "status": "success",
+            "jobs": [
+              17323748, 17320561, 17318840, 17301277, 17299102, 17288410, 17280935, 17264002,
+              17251877, 17240316, 17238205, 10796000
+            ]
+          }
+        },
         {
           "status": 429,
           "headers": { "content-type": "text/html" },

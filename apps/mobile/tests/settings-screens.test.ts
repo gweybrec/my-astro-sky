@@ -1165,6 +1165,7 @@ describe('the backup page', () => {
     expect(showInfo).toHaveBeenCalledWith(
       'Créer une sauvegarde',
       'Sauvegarde créée : 1 photo(s) dans Documents/MyAstroSky/sky-export-1.zip',
+      'settings.exportBtn',
     );
     expect(w.find('[data-test="progress-dialog"]').attributes('is-open')).toBe('false');
   });

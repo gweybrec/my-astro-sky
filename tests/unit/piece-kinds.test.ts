@@ -105,6 +105,17 @@ describe('pieceIdOf', () => {
     );
   });
 
+  it('names the same choice asked for a second item by its place', () => {
+    document.body.innerHTML = `<div data-piece="choice-row" data-value="replace"></div>
+      <div data-piece="choice-row" data-value="keepBoth"></div>
+      <div data-piece="choice-row" data-value="replace"></div>`;
+    expect(
+      [...document.querySelectorAll('[data-piece]')].map((el) =>
+        pieceIdOf(el as HTMLElement, PIECE_KINDS),
+      ),
+    ).toEqual(['replace', 'keepBoth', 'replace#2']);
+  });
+
   it('names a repeated line by its place among the lines beside it', () => {
     const html =
       '<form><div class="mob-integration" data-piece="line"></div><h3 data-piece="section-header"></h3>' +

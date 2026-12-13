@@ -6,6 +6,7 @@ import {
   sameColour,
   shapeOfSvg,
 } from '../journeys/lib/boards.mjs';
+import { sameButTime, withBoardCodes, withBoardTimes } from '../journeys/lib/live.mjs';
 
 // A piece as readScreen gives it (lib/pieces.mjs).
 const piece = (path: string, box: [number, number, number, number], more = {}) => {
@@ -40,6 +41,137 @@ const screen = () => [
 describe('compareScreens', () => {
   it('finds nothing between a screen and the same board', () => {
     expect(compareScreens(screen(), screen())).toEqual([]);
+  });
+
+  it("gives a board drawn from the app's first row in sight the places of the rows it draws", () => {
+    const line = (n: number, text: string, more = {}) =>
+      piece(`row:${n}`, [0, n * 60, 412, 60], { text, record: `r${n}`, ...more });
+    const away = { out: true, scrolled: true };
+    const app = [line(1, 'Orion', away), line(2, 'Pléiades', { y: 0 }), line(3, 'Lyre', { y: 60 })];
+    const board = [line(1, 'Pléiades', { y: 0 }), line(2, 'Lyre', { y: 60 })];
+    expect(compareScreens(app, board)).toEqual([]);
+    // The row above in sight in the app: the board shows other data.
+    const seen = [line(1, 'Orion', { y: -60 }), app[1], app[2]];
+    expect(compareScreens(seen, board)).not.toEqual([]);
+  });
+
+  it('pairs buttons of one key by the field they stand beside, not by their number', () => {
+    const at = (y: number, id: string) => piece(`field:${id}`, [0, y, 400, 48]);
+    const info = (y: number, n: number) =>
+      piece(`icon-button:info${n > 1 ? `#${n}` : ''}`, [300, y, 24, 24]);
+    const app = [info(0, 1), at(30, 'brand'), info(90, 2), at(120, 'pixel')];
+    const board = [at(30, 'brand'), info(90, 1), at(120, 'pixel')];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((l) => l.text)).toEqual(["icon-button:info : dans l'app, pas sur la planche"]);
+  });
+
+  it('leaves out the line under the last row a board draws of a longer list, and a text below the screen', () => {
+    const paint = (borders: string[]) => ({
+      paint: { fills: [], borders, radius: 0, shadow: false, opacity: 1, icons: [] },
+    });
+    const row = (n: number, borders: string[]) =>
+      piece(`row:${n}`, [0, n * 60, 412, 60], {
+        text: `r${n}`,
+        record: `r${n}`,
+        ...paint(borders),
+      });
+    const line = ['1px rgba(1,2,3,1)'];
+    const away = { scrolled: true, out: true };
+    const long = [row(1, line), row(2, line), { ...row(3, []), ...away }];
+    const board = [row(1, line), { ...row(2, []), cut: true }];
+    const borders = (lines: string[]) => lines.filter((l) => l.includes('bordure'));
+    expect(borders(compareScreens(long, board))).toEqual([]);
+    // The same last row on both sides: the line is a difference.
+    expect(borders(compareScreens(long.slice(0, 2), board))).toHaveLength(1);
+    const texts = (leaves: string[], below: string[]) => [
+      piece('screen', [0, 0, 412, 915], { leaves, below }),
+    ];
+    expect(compareScreens(texts(['12'], ['6']), texts(['12', '6'], []))).toEqual([]);
+    expect(compareScreens(texts(['12'], []), texts(['12', '6'], []))).toHaveLength(1);
+  });
+
+  it('gives a group of a list the board draws shorter as other data', () => {
+    const group = (n: number, id: string) => piece(`group-row:${id}`, [0, n * 60, 412, 60]);
+    const lines = compareScreens([group(0, 'Cas'), group(1, 'Col')], [group(0, 'Cas')], {
+      detail: true,
+    });
+    expect(lines.map((l) => l.kind)).toEqual(['data']);
+  });
+
+  it("puts what a taller title moves under it, and a list's narrower rows on one line", () => {
+    const page = (more: number, width: number, text: string) => [
+      piece('topbar-button:back', [0, 40 + more / 10, 40, 40]),
+      piece('topbar-title:t', [50, 40 - more * 0.4, 200, 25 + more], { text }),
+      piece('photo:photo', [0, 95 + more / 5, 412, 400 - more / 5]),
+      piece('row:1', [0, 495, width, 57], { text: 'Deneb' }),
+      piece('row:2', [0, 552, width, 57], { text: 'Sadr' }),
+    ];
+    const lines = compareScreens(
+      page(25, 404, 'Identifier les étoiles, M13'),
+      page(0, 412, 'Identifier les étoiles'),
+      { detail: true },
+    );
+    expect(lines.filter((l) => l.kind !== 'review').map((l) => (l.a ?? l.b).path)).toEqual([
+      'topbar-title:t',
+      'row:1',
+    ]);
+  });
+
+  it('prints one difference repeated on every item of a list as one', () => {
+    const lines = (filter: boolean) =>
+      [1, 2, 3].flatMap((n) => [
+        piece(`line:mob-integration-${n}`, [0, n * 60, 412, 60]),
+        ...(filter
+          ? [
+              piece(`line:mob-integration-${n} / field:filter`, [0, n * 60, 60, 40], {
+                text: `F${n}`,
+              }),
+            ]
+          : []),
+      ]);
+    const found = compareScreens(lines(false), lines(true), { detail: true });
+    expect(found.map((l: { b: { path: string } }) => l.b.path)).toEqual([
+      'line:mob-integration-1 / field:filter',
+    ]);
+    // Another difference on another item stays its own.
+    const other = lines(true).filter((p) => !p.path.startsWith('line:mob-integration-3 /'));
+    expect(compareScreens(lines(true), other, { detail: true })).toHaveLength(1);
+  });
+
+  it('names records by their place under their heading, and one the board never draws is a difference of look', () => {
+    const chip = (n: number, y: number, text: string) =>
+      piece(`chip:${n}`, [16, y, 80, 32], { text, record: text });
+    const heading = (key: string, y: number) =>
+      piece(`section-header:${key}`, [0, y, 412, 40], { text: key });
+    const app = [
+      heading('poi', 0),
+      chip(1, 50, 'Comète'),
+      heading('labels', 100),
+      chip(2, 150, 'LRGB'),
+    ];
+    const board = [heading('poi', 0), heading('labels', 100), chip(1, 150, 'LRGB')];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((l: { kind: string; text: string }) => `${l.kind} ${l.text}`)).toEqual([
+      "gap chip:1 « Comète » : dans l'app, pas sur la planche",
+    ]);
+  });
+
+  it('keeps the places of records under a heading the board does not draw', () => {
+    const row = (n: number, y: number, text: string) =>
+      piece(`row:${n}`, [0, y, 412, 60], { text, record: text });
+    const heading = piece('section-header:outside', [0, 60, 412, 40], { text: 'outside' });
+    const app = [row(1, 0, 'Orion'), heading, row(2, 100, 'Lyre')];
+    const board = [row(1, 0, 'Orion'), row(2, 60, 'Lyre')];
+    const lines = compareScreens(app, board, { detail: true });
+    expect(lines.map((l: { kind: string; text: string }) => `${l.kind} ${l.text}`)).toEqual([
+      "gap section-header:outside « outside » : dans l'app, pas sur la planche",
+    ]);
+  });
+
+  it('counts a missing drag handle as a difference of look', () => {
+    const handle = piece('drag-handle:1', [0, 100, 40, 60], { record: 'r1' });
+    const lines = compareScreens([], [handle], { detail: true });
+    expect(lines.map((l: { kind: string }) => l.kind)).toEqual(['gap']);
   });
 
   it('matches pieces by their marks, not by their order', () => {
@@ -545,6 +677,47 @@ describe('compareScreens', () => {
     ]);
   });
 
+  it('leaves the picture of a photo card alone, but not a card drawn without its chips', () => {
+    const grey = 'rgba(1,1,1,1)';
+    const tile = (leaves: string[], looks: string[], paint = {}) => [
+      piece('photo-tile:1', [0, 100, 182, 275], {
+        record: '1',
+        text: leaves.join(' '),
+        leaves,
+        looks,
+        paint: {
+          fills: [],
+          borders: [],
+          radius: 0,
+          shadow: false,
+          opacity: 1,
+          icons: [],
+          ...paint,
+        },
+      }),
+    ];
+    const standIn = { shape: 'x', standIn: true, color: grey, w: 32, h: 32 };
+    const comet = { shape: 'y', color: grey, w: 12, h: 12 };
+    const name = ['mob-photo-card-name'];
+    expect(
+      compareScreens(
+        tile(['a'], name, { picture: true, icons: [comet] }),
+        tile(['a'], name, { icons: [standIn, comet] }),
+      ),
+    ).toEqual([]);
+    // Another icon missing is still told, the stand-in left out of the line.
+    const [line] = compareScreens(
+      tile(['a'], name, { picture: true, icons: [comet] }),
+      tile(['a'], name, { icons: [standIn] }),
+    );
+    expect(line).toContain('aucune sur la planche');
+    const chips = tile(['a', 'M31', 'M32'], [...name, 'mob-tag--dso', 'mob-tag--dso']);
+    const kinds = (b: string[], looks: string[]) =>
+      compareScreens(chips, tile(b, looks), { detail: true }).map((d) => d.kind);
+    expect(kinds(['a'], name)).toEqual(['gap']);
+    expect(kinds(['a', 'M31'], [...name, 'mob-tag--dso'])).toEqual(['data']);
+  });
+
   it('takes a colour drawn within 2 of each channel for the same colour', () => {
     const one = (color: string) => [
       piece('row:M31', [0, 100, 412, 72], {
@@ -1041,6 +1214,71 @@ describe('createComponentSizes', () => {
     sizes.add('d', 'planche', [piece('row:M2', [0, 0, 412, 75])]);
     expect(sizes.report()).toEqual([
       'row [sans pièce, 1 ligne] : 72 px (app: a ; planche: b) — 75 px (planche: d)',
+    ]);
+  });
+});
+
+describe('a screen with a running clock', () => {
+  it("keeps the board's backup file, and shows the app's count", () => {
+    const board =
+      'Sauvegarde créée : 12 photo(s) dans Documents/My/sky-export-2026-12-02-21-30-00.zip';
+    const app = 'Sauvegarde créée : 10 photo(s) dans sky-export-2026-11-28-20-32-28.zip';
+    expect(withBoardCodes(app, board)).toBe(board.replace('12 photo', '10 photo'));
+    expect(withBoardCodes('Échec', board)).toBe('Échec');
+    expect(sameButTime('Import des photos… 0 %', 'Import des photos… 45 %', false)).toBe(true);
+    expect(sameButTime('Recadrage 0 %', 'Recadrage 45 %', false)).toBe(false);
+  });
+
+  it("takes the board's times, and nothing else", () => {
+    const at = (path: string, ...leaves: string[]) => ({ path, leaves, text: leaves.join(' ') });
+    const [time, height, line] = withBoardTimes(
+      [
+        at('fact:goto.utc', 'Heure UTC', '20:43:41'),
+        at('fact:goto.elevation', 'Altitude', '142 m', '466 ft'),
+        at(
+          'screen',
+          '21:43:41',
+          '.0',
+          'Serveur de temps en ligne · le téléphone retarde de 826.6 s (± 18 ms)',
+          'UTC+01:00',
+        ),
+      ],
+      [
+        at('fact:goto.utc', 'Heure UTC', '20:34:07'),
+        at('fact:goto.elevation', 'Altitude', '142 m', '465 ft'),
+        at('screen', '21:34:07', '.4', 'GPS · le téléphone avance de 0.8 s (± 1 ms)', 'UTC+02:00'),
+      ],
+    );
+    // A text below the app's screen, drawn on the board: the times after it are still paired.
+    const [dial] = withBoardTimes(
+      [{ path: 'screen', text: '', leaves: ['3', '9', '12:47'], below: ['6'] }],
+      [{ path: 'screen', text: '', leaves: ['3', '6', '9', '12:42'] }],
+    );
+    expect(dial.leaves).toEqual(['3', '9', '12:42']);
+    // The machine's free space and the size of the test data's pictures.
+    expect(
+      sameButTime(
+        '10 photo(s), 15.0 KB Espace libre : 19.65 GB',
+        '10 photo(s), 351.0 MB Espace libre : 18.6 GB',
+        false,
+      ),
+    ).toBe(true);
+    const toast = (code: string, at: string) => [
+      { path: 'toast', text: `Échec à ${at} Réf. HORIZON_COMPUTE_FAILED · ${code}` },
+    ];
+    expect(withBoardTimes(toast('CB53', '21:00'), toast('7K3Q', '21:00'), false)[0].text).toContain(
+      '7K3Q',
+    );
+    expect(withBoardTimes(toast('CB53', '21:00'), toast('7K3Q', '22:00'), false)[0].text).toContain(
+      'CB53',
+    );
+    expect(time.text).toBe('Heure UTC 20:34:07');
+    expect(height.text).toBe('Altitude 142 m 466 ft');
+    expect(line.leaves).toEqual([
+      '21:34:07',
+      '.4',
+      'GPS · le téléphone avance de 0.8 s (± 1 ms)',
+      'UTC+01:00',
     ]);
   });
 });

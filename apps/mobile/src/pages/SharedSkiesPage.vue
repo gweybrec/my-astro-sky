@@ -90,7 +90,13 @@ async function remove(sky: SharedSky) {
           }}</PhoneButton>
         </div>
         <template v-if="opening.progressText.value">
-          <PhoneHelper role="status">{{ opening.progressText.value }}</PhoneHelper>
+          <PhoneHelper
+            role="status"
+            :data-key="
+              opening.step.value === 'reading' ? 'sharedSky.reading' : 'sharedSky.importing'
+            "
+            >{{ opening.progressText.value }}</PhoneHelper
+          >
           <div class="mob-form-row">
             <PhoneButton block @click="opening.cancel()">{{ t('modal.cancel') }}</PhoneButton>
           </div>
@@ -102,6 +108,7 @@ async function remove(sky: SharedSky) {
           <PhoneRow
             v-for="sky in store.skies"
             :key="sky.id"
+            :data-record="sky.id"
             :title="sky.senderName"
             :subs="skySubs(sky)"
           >

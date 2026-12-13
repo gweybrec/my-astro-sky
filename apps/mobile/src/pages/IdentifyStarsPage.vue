@@ -274,7 +274,11 @@ async function validate() {
       <div class="mob-page-fill mob-map-mode mob-identify-frame">
         <header class="mob-topbar">
           <PhoneBackButton :action="cancel" />
-          <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
+          <h1
+            v-piece="'topbar-title'"
+            data-key="modal.manualIdentifyTitle"
+            class="mob-topbar-title mob-topbar-title--grow m-title"
+          >
             {{ title }}
           </h1>
         </header>
@@ -342,6 +346,7 @@ async function validate() {
               <!-- Named: a tap names it again (the desktop's tap on a named point). -->
               <PhoneRow
                 v-if="p.star"
+                :data-record="i + 1"
                 :number="i + 1"
                 :title="p.star.starName"
                 button
@@ -352,7 +357,12 @@ async function validate() {
                     ><AppIcon :svg="checkIcon" /></span
                 ></template>
               </PhoneRow>
-              <div v-else-if="p.at && p.entry === 'star'" class="mob-row">
+              <div
+                v-else-if="p.at && p.entry === 'star'"
+                v-piece="'row'"
+                class="mob-row"
+                :data-record="i + 1"
+              >
                 <span class="mob-row-lead m-body-strong">{{ i + 1 }}</span>
                 <span class="mob-row-body">
                   <PhoneSearch
@@ -437,7 +447,7 @@ async function validate() {
                   }}</PhoneButton>
                 </div>
               </div>
-              <div v-else class="mob-row">
+              <div v-else v-piece="'row'" class="mob-row" :data-record="i + 1">
                 <span class="mob-row-lead m-body-strong">{{ i + 1 }}</span>
                 <span class="mob-row-body">
                   <span class="mob-row-title m-secondary">
@@ -450,9 +460,10 @@ async function validate() {
               t('mobile.gallery.identifyStarsSub')
             }}</PhoneHelper>
           </div>
-          <div v-show="suggesting === null" class="mob-sheet-footer">
+          <div v-show="suggesting === null" v-piece="'sheet-footer'" class="mob-sheet-footer">
             <PhoneButton size="lg" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
             <PhoneButton
+              data-key="modal.validate"
               variant="confirm"
               size="lg"
               :disabled="!enoughNamed || !size || saving"

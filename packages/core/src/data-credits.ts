@@ -18,8 +18,11 @@ export interface DataCredit {
 
 export interface DataCreditSection {
   label: string;
+  /** The label's translation key, added by the phone app's build (scripts/vue-piece-keys.mjs). */
+  labelKey?: string;
   /** A line under the section's label. */
   intro?: string;
+  introKey?: string;
   credits: DataCredit[];
 }
 
@@ -123,6 +126,7 @@ export function dataCreditSections(): DataCreditSection[] {
       // attribution wherever their data is shown (the peak names and the skyline of the horizon).
       label: t('settings.dataCreditsOnlineLabel'),
       intro: t('settings.dataCreditsOnlineIntro'),
+      introKey: 'settings.dataCreditsOnlineIntro',
       credits: [
         {
           name: 'Peak names — OpenStreetMap',

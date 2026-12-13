@@ -171,7 +171,11 @@ function addFilter() {
     </div>
     <PhoneNativePicker ref="startPicker" type="time" :value="clock(startFrac)" @pick="pickStart" />
     <PhoneNativePicker ref="endPicker" type="time" :value="clock(endFrac)" @pick="pickEnd" />
-    <PhoneHelper v-if="durationText">{{ durationText }}</PhoneHelper>
+    <PhoneHelper
+      v-if="durationText"
+      :data-key="frames !== null ? 'mobile.plans.durationFrames' : 'mobile.plans.durationLine'"
+      >{{ durationText }}</PhoneHelper
+    >
     <div class="mob-form-row" style="padding-bottom: var(--space-4)">
       <PhoneButton
         variant="field"
@@ -194,6 +198,7 @@ function addFilter() {
       <PhoneColorButton
         v-model="colorValue"
         :field="t('targets.plan.obsWindowColor')"
+        data-key="targets.plan.obsWindowColor"
         :label="colorAria"
       />
     </div>
