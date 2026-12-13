@@ -629,6 +629,17 @@ describe('compareScreens', () => {
     ]);
   });
 
+  it('compares the figures set over the map, not what is drawn on it', () => {
+    const map = (leaves: string[]) => [
+      piece('map:map', [0, 24, 412, 811], { pictures: false, text: leaves.join(' '), leaves }),
+    ];
+    expect(compareScreens(map(['2026', '11']), map(['Carte du ciel', '2026', '10']))).toEqual([
+      "map:map : « 2026 11 » dans l'app, « 2026 10 » sur la planche",
+    ]);
+    expect(compareScreens(map(['2026', '11']), map(['Carte du ciel', '2026', '11']))).toEqual([]);
+    expect(compareScreens(map([]), map(['Équipement 1']))).toEqual([]);
+  });
+
   it('says a piece went to another line rather than giving a distance along a line it left', () => {
     const chips = (wrapped: boolean) => [
       piece('sheet:s', [0, 500, 412, 300]),

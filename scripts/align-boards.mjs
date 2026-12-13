@@ -103,6 +103,19 @@ const holderOf = (el) => {
   return at;
 };
 
+const FIGURE = /^\d+$/;
+
+/** The texts of a drawing that are a figure alone, outside the pieces over it. */
+function figuresOver(el) {
+  const out = [];
+  for (const child of el.childNodes)
+    if (child.nodeType === 3) {
+      if (FIGURE.test(child.textContent.trim())) out.push(child);
+    } else if (child.nodeType === 1 && !child.hasAttribute('data-piece') && child.tagName !== 'svg')
+      out.push(...figuresOver(child));
+  return out;
+}
+
 /** The app's lines in the board's order when both say the same ones, figures aside, else null. */
 function sameLines(leaves, appLeaves) {
   const shape = (t) => t.trim().replace(/\d+/g, '#');
@@ -543,7 +556,19 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
     // from the board's last. A chart's texts follow its drawing (an hour at its place on the axis): it stays as it is.
     // So does a piece drawn another way (the board's stars a rating where the app writes them): only the texts both
     // have in the same place change.
-    // The map and a photo are drawings too, compared side by side: never aligned.
+    // The map and a photo are drawings too, compared side by side: never aligned, but for the figures set over it (the
+    // date and hour between their + and − buttons), when both have as many.
+    if (a.kind === 'map') {
+      const figures = figuresOver(b);
+      const theirs = (a.leaves ?? []).filter((l) => FIGURE.test(l));
+      if (figures.length === theirs.length)
+        figures.forEach((n, i) => {
+          const was = n.textContent.trim();
+          if (was === theirs[i]) return;
+          n.textContent = n.textContent.replace(was, () => theirs[i]);
+          changes.push(`${where} : « ${was} » → « ${theirs[i]} »`);
+        });
+    }
     if (['chart', 'map', 'photo'].includes(a.kind)) return true;
     // A dialog that says the same lines in another order (its warning last, the app's first) keeps its order and its
     // looks: each line takes the figures of the app's same one.
@@ -1557,10 +1582,16 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       }
     };
     walk(doc.body);
-    // The catalogue name of the page's object, read on the board only (a sheet covers it in the app): the object's.
-    const object = app.find((p) => p.kind === 'topbar-title')?.record ?? '';
+    // The catalogue name of the page's object, the only one on the board: the app's, or, when a sheet covers it there,
+    // its title's object.
+    const theirs = screen.leaves.filter((l) => DESIGNATION.test(l));
+    const object = screen.leaves.length
+      ? theirs.length === 1
+        ? theirs[0]
+        : ''
+      : (app.find((p) => p.kind === 'topbar-title')?.record ?? '');
     const named = loose.filter((n) => DESIGNATION.test(n.textContent.trim()));
-    if (!screen.leaves.length && DESIGNATION.test(object) && named.length === 1) {
+    if (DESIGNATION.test(object) && named.length === 1) {
       const was = named[0].textContent.trim();
       if (was !== object) {
         named[0].textContent = named[0].textContent.replace(was, () => object);

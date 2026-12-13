@@ -360,6 +360,16 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
     // A board that draws only a stand-in for it (its caption on a fill) has no drawing to compare.
     if (DRAWN.has(a.kind)) {
       if (b.pictures !== false) add('review', `${name(a)} : dessin, à comparer côte à côte`, a, b);
+      // The figures set over it (the date and hour between their + and − buttons) are texts.
+      const figures = (p) => (p.leaves ?? []).filter((l) => /^\d+$/.test(l));
+      const [fa, fb] = [figures(a), figures(b)];
+      if (fa.length === fb.length && fa.join(' ') !== fb.join(' '))
+        add(
+          'data',
+          `${name({ ...a, text: '' })} : « ${fa.join(' ')} » dans l'app, « ${fb.join(' ')} » sur la planche`,
+          a,
+          b,
+        );
     }
     // A chart draws data (a library draws it): its box is compared, its content is checked on the data.
     else if (DATA_DRAWN.has(a.kind)) continue;

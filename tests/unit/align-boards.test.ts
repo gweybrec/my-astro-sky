@@ -560,9 +560,25 @@ describe('alignBoard', () => {
       { ...piece('screen', []), leaves: [] },
     ];
     expect(alignBoard(source, app).source).toContain('<span>M51</span><span>Alt. max</span>');
+    // Shown in the app among other texts than the board's: that name.
+    const form = [
+      { ...app[0], record: null },
+      { ...app[1], leaves: ['M13', 'Nom', 'Type'] },
+    ];
+    expect(alignBoard(source, form).source).toContain('<span>M13</span><span>Alt. max</span>');
     // A name of its own, no catalogue's: the board's text stays.
     const region = [{ ...app[0], record: 'region-1' }, app[1]];
     expect(alignBoard(source, region).source).toContain('<span>NGC7000</span>');
+  });
+
+  it('gives the map the figures set over it (the date being set), not its drawing', () => {
+    const source = board(
+      `<div data-piece="map"><p>Carte du ciel</p><div><button class="mob-icon-btn" data-piece="icon-button" data-key="up">9</button><span>2026</span><span>-</span><span>10</span></div></div>`,
+    );
+    const app = [piece('map:map', ['2026', '11']), piece('icon-button:up', ['9'])];
+    const { source: out } = alignBoard(source, app);
+    expect(out).toContain('<span>2026</span><span>-</span><span>11</span>');
+    expect(out).toContain('Carte du ciel');
   });
 
   it('pairs a lone sheet named by another record, and gives a line as many as the app shows', () => {
