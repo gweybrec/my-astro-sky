@@ -4,6 +4,7 @@ import {
   importersOf,
   keysOfDiff,
   importsOf,
+  ownFilesOf,
   resolveImport,
   statesToReplay,
 } from '../journeys/lib/affected.mjs';
@@ -95,17 +96,23 @@ describe('the states a change can alter', () => {
     ).toEqual(['apps/mobile/src/composables/useConfirm.ts']);
   });
 
-  it('replays the screens that import a changed file, and the sheets over them', () => {
-    // The sheet's own file: the sheet only.
+  it('replays the screens that import a changed file, not the sheets over them', () => {
+    // The sheet's own file: the sheet, and the page that holds it.
     expect(pick(['apps/mobile/src/pages/targets/SortSheet.vue']).ids).toEqual([
       'targets',
       'targets.sort',
     ]);
-    // A shared component: every page that shows it.
-    expect(pick(['apps/mobile/src/components/PhoneRow.vue']).ids).toEqual([
-      'targets',
-      'targets.sort',
-      'plans',
+    // A shared component: every page that shows it, with what reached it.
+    const row = pick(['apps/mobile/src/components/PhoneRow.vue']);
+    expect(row.ids).toEqual(['targets', 'plans']);
+    expect(row.by.get('plans')).toEqual(['apps/mobile/src/components/PhoneRow.vue']);
+  });
+
+  it('follows a state drawn by no component of its own to the page it is reached from', () => {
+    const zoomed = { id: 'zoomed', from: 'targets.sort', code: 'useConfirm.ts' };
+    expect(ownFilesOf([states[0], states[1], zoomed], files, 'apps/mobile/src/')).toEqual([
+      'apps/mobile/src/composables/useConfirm.ts',
+      'apps/mobile/src/pages/targets/SortSheet.vue',
     ]);
   });
 
