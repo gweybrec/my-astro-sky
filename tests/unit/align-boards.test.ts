@@ -551,6 +551,20 @@ describe('alignBoard', () => {
     expect(untitled.source).toContain('>Andromède</h1>');
   });
 
+  it("gives the page's object its catalogue name when a sheet covers it in the app", () => {
+    const source = board(
+      `<h1 class="mob-topbar-title" data-piece="topbar-title">Amérique du Nord</h1><span>NGC7000</span><span>Alt. max</span>`,
+    );
+    const app = [
+      piece('topbar-title:1', ['Tourbillon'], { record: 'M51' }),
+      { ...piece('screen', []), leaves: [] },
+    ];
+    expect(alignBoard(source, app).source).toContain('<span>M51</span><span>Alt. max</span>');
+    // A name of its own, no catalogue's: the board's text stays.
+    const region = [{ ...app[0], record: 'region-1' }, app[1]];
+    expect(alignBoard(source, region).source).toContain('<span>NGC7000</span>');
+  });
+
   it('pairs a lone sheet named by another record, and gives a line as many as the app shows', () => {
     const line = (n: string) =>
       `<div class="mob-integration" data-piece="line"><span class="mob-badge" data-piece="badge" data-record="f${n}">F${n}</span></div>`;
@@ -862,6 +876,20 @@ describe('alignBoard', () => {
     const { source: out, changes } = alignBoard(source, app);
     expect(out).toContain(item('SN 2026aaiv'));
     expect(changes).toEqual([]);
+  });
+
+  it("counts the rows a sheet covers: the board's first row is the app's first", () => {
+    const item = (place: number, name: string) =>
+      `<div class="mob-row" data-piece="row" data-record="${place}"><span class="mob-row-title">${name}</span></div>`;
+    const app = [
+      piece('row:1', ['Albireo'], { record: 'star:95947', out: true, scrolled: false }),
+      piece('row:2', ['M106'], { record: 'M106' }),
+      piece('row:3', ['M51'], { record: 'M51', out: true, scrolled: false }),
+    ];
+    const { source: out } = alignBoard(board(item(1, 'M57') + item(2, 'M27')), app);
+    expect(out.indexOf('Albireo')).toBeGreaterThan(0);
+    expect(out.indexOf('Albireo')).toBeLessThan(out.indexOf('M106'));
+    expect(out).not.toContain('M51');
   });
 
   it("keeps a fact the board draws scrolled under the head of its sheet, with the app's value", () => {

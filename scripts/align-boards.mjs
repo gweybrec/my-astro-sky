@@ -55,6 +55,9 @@ const ONE_OF = new Set(['topbar-title']);
 /** Kinds a board draws by their value (a warning badge in orange, a mosaic badge in purple). */
 const VALUE_DRAWN = new Set(['badge']);
 
+/** A catalogue's name of an object (M51, NGC7000, Sh2-101). */
+const DESIGNATION = /^[A-Z][A-Za-z]*\d*[ -]?\d+[A-Za-z]?$/;
+
 const PIECE = '[data-piece]';
 // Records named by their place, as the app's screens are read (lib/pieces.mjs, readScreen): never by their data.
 const BY_PLACE = { records: 'position' };
@@ -1080,6 +1083,8 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       if (!appHolder && otherPage && !LAYERS.has(p.kind)) return false;
       if (!p.out || !DATA_KINDS.has(p.kind)) return true;
       if (bs.some((x) => standsFor(x, p))) return true;
+      // A list's first rows under a sheet (held sideways, it stands over the middle of the page): covered, not scrolled.
+      if (ROWS.has(p.kind) && p.record && !p.scrolled) return true;
       const alike = (q) => q.kind === p.kind && !q.out && headingA.get(q) === headingA.get(p);
       return !list.slice(i + 1).some(alike) || list.slice(0, i).some(alike);
     });
@@ -1552,6 +1557,16 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       }
     };
     walk(doc.body);
+    // The catalogue name of the page's object, read on the board only (a sheet covers it in the app): the object's.
+    const object = app.find((p) => p.kind === 'topbar-title')?.record ?? '';
+    const named = loose.filter((n) => DESIGNATION.test(n.textContent.trim()));
+    if (!screen.leaves.length && DESIGNATION.test(object) && named.length === 1) {
+      const was = named[0].textContent.trim();
+      if (was !== object) {
+        named[0].textContent = named[0].textContent.replace(was, () => object);
+        changes.push(`texte hors des pièces : « ${was} » → « ${object} »`);
+      }
+    }
     const before = loose.map((n) => n.textContent.trim());
     if (before.length !== screen.leaves.length)
       problems.push(

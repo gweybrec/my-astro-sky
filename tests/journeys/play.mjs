@@ -11,6 +11,7 @@
 //   --boards <canvas>  compares the screens with their boards. Opens only the ones that changed since they were last
 //                      read, 20 at most (lib/readings.mjs); the others are compared as last read. --dry names them
 //                      with why; --reopen reads them again all the same
+//   --boards-from <folder>  with --boards: that canvas's boards as prepared there, before they are published
 //   --changed [ref]    the states a change of the UI can alter, 20 at most; --staged: the next commit's
 //   --all              lifts the limit of 20
 //   --portrait         (phone) leaves out the states held sideways (`<id>~paysage`)
@@ -81,10 +82,13 @@ let reuseBuild = args.includes('--reuse-build') || args.includes('--boards');
 const boardsCopy = option('--boards');
 const boardsDir =
   boardsCopy && boardsCopy in CANVASES ? path.join(BOARDS_DIR, boardsCopy, 'project') : boardsCopy;
-const canvas = boardsDir ? loadCanvas(boardsDir) : null;
+// --boards-from <folder>: that canvas's boards as prepared there, before they are published.
+const prepared = option('--boards-from');
+const canvas = boardsDir ? loadCanvas(prepared ?? boardsDir) : null;
 // Which version of the canvas the comparison reads: printed before and after the run.
 const boardsVersion = (() => {
   if (!boardsCopy) return null;
+  if (prepared) return `${boardsCopy}, as prepared in ${prepared}`;
   const copy = boardsCopy in CANVASES ? readCopy(boardsCopy) : null;
   return copy
     ? `${boardsCopy} version ${copy.version}, copied ${copy.taken.slice(0, 16).replace('T', ' ')}`
