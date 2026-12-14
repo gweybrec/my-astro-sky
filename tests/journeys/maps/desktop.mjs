@@ -27,7 +27,8 @@ export const states = [
     title: 'Bureau, carte du ciel, panneau replié',
     page: 'fenetre-principale',
     from: 'main',
-    steps: [{ click: 'Afficher/Masquer le panneau' }],
+    // The panel gone, the mouse is over the map, on whatever object lies there: it goes to a tab, off the map.
+    steps: [{ click: 'Afficher/Masquer le panneau' }, { hover: 'Galerie' }],
     // The panel slides off the window (still "visible" for Playwright): the toggle's arrow shows it.
     expect: { role: 'button', name: '◀' },
     code: 'src/ui.ts:421',

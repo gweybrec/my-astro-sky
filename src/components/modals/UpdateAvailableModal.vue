@@ -5,16 +5,16 @@
     modal-class="!w-fit !max-w-[90vw]"
     @close="dismiss"
   >
-    <p class="text-para">{{ t('update.body') }}</p>
+    <p v-piece="'helper'" class="text-para">{{ t('update.body') }}</p>
     <div class="flex items-center justify-center gap-6 py-2">
-      <div class="flex flex-col items-center gap-1">
+      <div v-piece="'fact'" class="flex flex-col items-center gap-1">
         <span class="text-muted text-small uppercase tracking-wide">{{
           t('update.currentLabel')
         }}</span>
         <span class="text-secondary text-body">{{ current }}</span>
       </div>
       <span class="text-dim text-large" aria-hidden="true">→</span>
-      <div class="flex flex-col items-center gap-1">
+      <div v-piece="'fact'" class="flex flex-col items-center gap-1">
         <span class="text-muted text-small uppercase tracking-wide">{{
           t('update.latestLabel')
         }}</span>
@@ -22,8 +22,11 @@
       </div>
     </div>
     <template #footer>
-      <button class="btn-cancel" @click="dismiss">{{ t('update.later') }}</button>
+      <button v-piece="'button'" class="btn-cancel" @click="dismiss">
+        {{ t('update.later') }}
+      </button>
       <a
+        v-piece="'button'"
         :href="url"
         target="_blank"
         rel="noopener noreferrer"
@@ -41,6 +44,7 @@ import BaseModal from '../base/BaseModal.vue';
 import { useI18n } from '../../composables/useI18n';
 import { useUiStore } from '../../stores/ui';
 import { DISMISSED_UPDATE_KEY } from '@myastrosky/core/version-check';
+import { vPiece } from '../../piece';
 
 const emit = defineEmits<{ close: [] }>();
 

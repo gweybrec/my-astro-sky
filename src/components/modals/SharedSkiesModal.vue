@@ -6,10 +6,10 @@
     @close="onClose"
   >
     <div class="settings-io-btns">
-      <button class="btn-action" :disabled="busy" @click="emit('share')">
+      <button v-piece="'button'" class="btn-action" :disabled="busy" @click="emit('share')">
         {{ t('sharedSky.shareBtn') }}
       </button>
-      <button class="btn-action" :disabled="busy" @click="fileInput?.click()">
+      <button v-piece="'button'" class="btn-action" :disabled="busy" @click="fileInput?.click()">
         {{ t('sharedSky.openBtn') }}
       </button>
       <input
@@ -24,23 +24,27 @@
     <!-- A package being read, confirmed or imported -->
     <div v-if="step !== 'idle'" class="privacy-warning-block">
       <template v-if="step === 'reading' || step === 'importing'">
-        <p class="text-para">
+        <p v-piece="'helper'" class="text-para">
           {{
             t(step === 'reading' ? 'sharedSky.reading' : 'sharedSky.importing', {
               pct: String(Math.round(progress * 100)),
             })
           }}
         </p>
-        <div class="upload-progress">
+        <div v-piece="'progress'" class="upload-progress">
           <div class="upload-progress-fill" :style="{ width: `${progress * 100}%` }"></div>
         </div>
         <div class="settings-io-btns mt-3">
-          <button class="btn-cancel" @click="cancelOpen">{{ t('modal.cancel') }}</button>
+          <button v-piece="'button'" class="btn-cancel" @click="cancelOpen">
+            {{ t('modal.cancel') }}
+          </button>
         </div>
       </template>
       <template v-else-if="preview">
-        <p class="text-para">{{ previewMessage }}</p>
-        <p v-if="preview.status !== 'new'" class="text-para">
+        <p v-piece="{ kind: 'helper', key: previewKeys.message }" class="text-para">
+          {{ previewMessage }}
+        </p>
+        <p v-if="preview.status !== 'new'" v-piece="'helper'" class="text-para">
           {{
             t('sharedSky.previewContent', {
               count: String(preview.photoCount),
@@ -48,13 +52,22 @@
             })
           }}
         </p>
-        <p v-if="preview.freeBytes !== null" class="text-para">
+        <p v-if="preview.freeBytes !== null" v-piece="'helper'" class="text-para">
           {{ t('sharedSky.freeSpace', { size: formatBytes(preview.freeBytes) }) }}
         </p>
-        <p v-if="lacksRoom" class="status-error">{{ t('serverErrors.NOT_ENOUGH_SPACE') }}</p>
+        <p v-if="lacksRoom" v-piece="'helper'" class="status-error">
+          {{ t('serverErrors.NOT_ENOUGH_SPACE') }}
+        </p>
         <div class="settings-io-btns mt-3">
-          <button class="btn-cancel" @click="cancelOpen">{{ t('modal.cancel') }}</button>
-          <button class="btn-confirm" :disabled="lacksRoom" @click="confirmOpen">
+          <button v-piece="'button'" class="btn-cancel" @click="cancelOpen">
+            {{ t('modal.cancel') }}
+          </button>
+          <button
+            v-piece="{ kind: 'button', key: previewKeys.confirm }"
+            class="btn-confirm"
+            :disabled="lacksRoom"
+            @click="confirmOpen"
+          >
             {{ t(previewKeys.confirm) }}
           </button>
         </div>
@@ -63,15 +76,23 @@
 
     <hr class="settings-separator" />
 
-    <div class="settings-section-label">{{ t('sharedSky.visitedTitle') }}</div>
-    <div v-if="store.skies.length === 0" class="text-muted text-base">
+    <div v-piece="'section-header'" class="settings-section-label">
+      {{ t('sharedSky.visitedTitle') }}
+    </div>
+    <div v-if="store.skies.length === 0" v-piece="'empty'" class="text-muted text-base">
       {{ t('sharedSky.noVisits') }}
     </div>
-    <div v-for="sky in store.skies" :key="sky.id" class="flex items-center gap-2 mb-2">
+    <div
+      v-for="sky in store.skies"
+      :key="sky.id"
+      v-piece="{ kind: 'stored-row', record: sky.id }"
+      class="flex items-center gap-2 mb-2"
+    >
       <!-- The sender's name, as they shared it: never changed here. -->
       <span class="flex-1 min-w-0 text-ellipsis" :title="sky.senderName">{{ sky.senderName }}</span>
       <span class="text-dim-xs flex-none">{{ skyFacts(sky) }}</span>
       <button
+        v-piece="'icon-button'"
         type="button"
         class="integration-row-trash"
         :title="t('photos.delete')"
@@ -99,6 +120,7 @@ import { takeDroppedSharedSky } from '../../shared-sky-drop';
 import { formatBytes } from '@myastrosky/core/format-utils';
 import type { SharedSky, SharedSkyPreview } from '@myastrosky/core/domain/shared-sky';
 import { sharedSkyLacksRoom, sharedSkyPreviewKeys } from '@myastrosky/core/shared-sky-view';
+import { vPiece } from '../../piece';
 import trashSvg from '../../icons/trash.svg?raw';
 
 const emit = defineEmits<{ close: []; share: [] }>();

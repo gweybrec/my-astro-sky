@@ -6,6 +6,7 @@
          checked ⇒ show all, checking narrows). -->
     <button
       ref="btnRef"
+      v-piece="'button'"
       type="button"
       class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
       :disabled="disabled"
@@ -83,6 +84,7 @@ import { useDisplayStore } from '@myastrosky/app-state/stores/display';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { buildPoiFilterGroups, poiKey, type PoiFilterGroup } from '@myastrosky/core/poi';
 import { poiTypeIcon } from '../../poi-icons';
+import { vPiece } from '../../piece';
 
 /** Greyed out + inert while "Show points of interest" is off (like DSO Types/Catalogs). */
 defineProps<{ disabled?: boolean }>();

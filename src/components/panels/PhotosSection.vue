@@ -2,13 +2,16 @@
   <CollapsibleSection :title="t('photos.section')" :defaultOpen="true">
     <!-- Add photos button -->
     <div class="flex flex-col gap-2">
-      <button class="btn-action" @click="onAddPhoto">{{ t('photos.add') }}</button>
+      <button v-piece="'button'" class="btn-action" @click="onAddPhoto">
+        {{ t('photos.add') }}
+      </button>
     </div>
 
     <!-- Search wrapper -->
     <div class="photo-search-wrapper">
       <input
         ref="searchInputEl"
+        v-piece="{ kind: 'field', key: 'photos.searchPlaceholder' }"
         type="text"
         class="star-search-input photo-search-input"
         :placeholder="t('photos.searchPlaceholder')"
@@ -17,7 +20,12 @@
         @input="onSearchInput"
         @blur="scheduleHideDropdown"
       />
-      <button class="search-clear-btn" :class="{ '!hidden': !searchInput }" @click="clearSearch">
+      <button
+        v-piece="{ kind: 'icon-button', key: 'photos.searchPlaceholder' }"
+        class="search-clear-btn"
+        :class="{ '!hidden': !searchInput }"
+        @click="clearSearch"
+      >
         &times;
       </button>
       <!-- Search dropdown -->
@@ -105,6 +113,7 @@ import { isPlacedPhoto } from '@myastrosky/core/photo-placement';
 import { triggerSelectDSOForPhotoChip, triggerBatchModal } from '../../ui';
 import { showToast } from '../../toast';
 import { ANY_PHOTO_EXT_RE, PHOTO_PICKER_ACCEPT } from '@myastrosky/core/photo-formats';
+import { vPiece } from '../../piece';
 
 const canvasStore = useCanvasStore();
 const photosStore = usePhotosStore();

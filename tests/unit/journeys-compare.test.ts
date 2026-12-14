@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import {
+  FONTS,
   compareScreens,
   createComponentSizes,
   sameColour,
@@ -649,6 +650,31 @@ describe('compareScreens', () => {
     expect(compareScreens(chips(true), chips(false))).toContain(
       "sheet:s / chip:B « B » : sur une autre ligne que sheet:s / chip:A dans l'app, à 8 px à sa droite sur la planche",
     );
+  });
+
+  it('takes two pieces whose edges overlap by a pixel for two lines, not for neighbours', () => {
+    const side = (y: number) => [
+      piece('button:left', [16, 600, 100, 32], { text: 'A' }),
+      piece('button:right', [300, y, 100, 32], { text: 'B' }),
+    ];
+    expect(compareScreens(side(632), side(631))).toEqual([]);
+  });
+
+  it('gives the values of a colour whose design name is the same on both sides', () => {
+    const side = (colour: string) => [
+      piece('screen', [0, 0, 412, 915], {
+        kind: 'screen',
+        palette: { [colour]: '--accent-border' },
+      }),
+      piece('row:M31', [0, 100, 412, 72], {
+        text: 'Andromède',
+        leaves: ['Andromède'],
+        styles: [{ color: colour, font: 'Outfit 500 16px', opacity: 1 }],
+      }),
+    ];
+    expect(compareScreens(side('rgba(100,150,220,0.5)'), side('rgba(192,120,48,0.5)'))).toEqual([
+      "row:M31 « Andromède » : couleur de « Andromède » --accent-border rgba(100,150,220,0.5) dans l'app, --accent-border rgba(192,120,48,0.5) sur la planche",
+    ]);
   });
 
   it('compares how each piece is drawn: colours by their design name, fonts, fills, rounding, icons', () => {
@@ -1316,4 +1342,20 @@ describe('a screen with a running clock', () => {
       'UTC+01:00',
     ]);
   });
+});
+
+describe('the fonts the boards are drawn with', () => {
+  it.each(['src/styles/fonts.css', 'apps/mobile/src/theme/fonts.css'])(
+    'has every font of %s',
+    (file) => {
+      const given = FONTS.flatMap(([family, faces]: [string, string[]]) =>
+        faces.map((face) => `${family}/${face}`),
+      );
+      const bundled = [...fs.readFileSync(file, 'utf8').matchAll(/@fontsource\/([^']+)\.css/g)].map(
+        (m) => m[1],
+      );
+      expect(bundled.length).toBeGreaterThan(0);
+      expect(given).toEqual(expect.arrayContaining(bundled));
+    },
+  );
 });

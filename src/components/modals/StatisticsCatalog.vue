@@ -8,6 +8,7 @@
       <div class="flex items-center gap-6 flex-wrap">
         <input
           v-model="query"
+          v-piece="'field'"
           class="input-base w-64"
           type="search"
           :placeholder="t('stats.catalog.search', { catalog: catalogLabel })"
@@ -17,6 +18,7 @@
           <button
             v-for="s in SHOWS"
             :key="s"
+            v-piece="{ kind: 'segment', value: s }"
             type="button"
             role="radio"
             :aria-checked="show === s"
@@ -26,11 +28,19 @@
             {{ t(SHOW_LABELS[s]) }} <b>{{ counts[s] }}</b>
           </button>
         </span>
-        <span class="ml-auto flex items-center gap-4">
+        <span
+          v-piece="{ kind: 'form-row', key: 'targets.sort.label' }"
+          class="ml-auto flex items-center gap-4"
+        >
           <label for="stats-catalog-sort" class="targets-sort-label">{{
             t('targets.sort.label')
           }}</label>
-          <select id="stats-catalog-sort" v-model="sort" class="targets-sort-select">
+          <select
+            id="stats-catalog-sort"
+            v-piece="{ kind: 'select', key: 'targets.sort.label' }"
+            v-model="sort"
+            class="targets-sort-select"
+          >
             <option v-for="s in SORTS" :key="s" :value="s">{{ t(SORT_LABELS[s]) }}</option>
           </select>
         </span>
@@ -39,9 +49,12 @@
 
     <!-- One fold per constellation -->
     <div class="flex-1 min-h-0 overflow-y-auto flex flex-col px-7 pt-4 pb-7">
-      <p v-if="groups.length === 0" class="text-body text-dim">{{ t('stats.catalog.empty') }}</p>
+      <p v-if="groups.length === 0" v-piece="'empty'" class="text-body text-dim">
+        {{ t('stats.catalog.empty') }}
+      </p>
       <template v-for="g in groups" :key="g.constellation ?? ''">
         <button
+          v-piece="{ kind: 'count-row', value: g.constellation ?? 'none' }"
           type="button"
           class="flex items-center gap-4 w-full box-border px-4 py-3 rounded-md bg-transparent border-none text-left text-primary text-body cursor-pointer hover:bg-[var(--bg-hover)]"
           :aria-expanded="isOpen(g)"
@@ -136,6 +149,7 @@ import { getConstellationInfos } from '../../star-catalog';
 import { formatCatalogId } from '@myastrosky/core/dso-label';
 import { formatRating } from '@myastrosky/core/format-utils';
 import type { DSO } from '@myastrosky/core/types';
+import { vPiece } from '../../piece';
 import mapPinSvg from '../../icons/map-pin.svg?raw';
 
 const props = defineProps<{

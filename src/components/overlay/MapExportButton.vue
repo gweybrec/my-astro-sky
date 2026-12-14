@@ -2,6 +2,7 @@
   <div class="sky-export-control">
     <button
       ref="btnRef"
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn"
       :title="t('settings.exportView.button')"
@@ -63,6 +64,7 @@ import { downloadBlob } from '../../file-utils';
 import type { MapExportScope } from '../../export-render';
 import DropdownPanel from '../base/DropdownPanel.vue';
 import exportSvg from '../../icons/export.svg?raw';
+import { vPiece } from '../../piece';
 
 const uiStore = useUiStore();
 const canvasStore = useCanvasStore();

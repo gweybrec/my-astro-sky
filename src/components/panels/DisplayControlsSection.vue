@@ -21,6 +21,7 @@
     <div class="display-controls-mag-row" :class="{ 'opacity-40': !displayStore.showDSOs }">
       <button
         ref="typeBtnRef"
+        v-piece="'button'"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         :disabled="!displayStore.showDSOs"
@@ -58,6 +59,7 @@
     <div class="display-controls-mag-row mb-3" :class="{ 'opacity-40': !displayStore.showDSOs }">
       <button
         ref="catalogBtnRef"
+        v-piece="'button'"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         :disabled="!displayStore.showDSOs"
@@ -101,12 +103,14 @@
 
     <!-- Hemisphere picker (meaningless once centered on zenith instead of a pole) -->
     <div
+      v-piece="{ kind: 'form-row', key: 'display.hemisphere' }"
       class="display-controls-mag-row hemisphere-row"
       :class="{ 'opacity-40': skyTimeStore.localSkyMode }"
     >
       <span class="display-controls-mag-label flex-1">{{ t('display.hemisphere') }}</span>
       <div class="hemisphere-pill">
         <button
+          v-piece="{ kind: 'segment', value: 'north' }"
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': displayStore.hemisphere === 'north' }"
           :aria-pressed="displayStore.hemisphere === 'north'"
@@ -116,6 +120,7 @@
           {{ t('display.hemisphereNorth') }}
         </button>
         <button
+          v-piece="{ kind: 'segment', value: 'south' }"
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': displayStore.hemisphere === 'south' }"
           :aria-pressed="displayStore.hemisphere === 'south'"
@@ -128,10 +133,14 @@
     </div>
 
     <!-- Fisheye projection toggle -->
-    <div class="display-controls-mag-row hemisphere-row">
+    <div
+      v-piece="{ kind: 'form-row', key: 'display.fisheye' }"
+      class="display-controls-mag-row hemisphere-row"
+    >
       <span class="display-controls-mag-label flex-1">{{ t('display.fisheye') }}</span>
       <div class="hemisphere-pill">
         <button
+          v-piece="{ kind: 'segment', value: 'stereo' }"
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': !fisheyeStore.active }"
           :aria-pressed="!fisheyeStore.active"
@@ -140,6 +149,7 @@
           {{ t('display.projStereo') }}
         </button>
         <button
+          v-piece="{ kind: 'segment', value: 'fisheye' }"
           class="hemisphere-btn"
           :class="{ 'hemisphere-btn--active': fisheyeStore.active }"
           :aria-pressed="fisheyeStore.active"
@@ -153,6 +163,7 @@
     <!-- Border latitude slider (no effect once centered on zenith — the border is
          always the horizon there) -->
     <div
+      v-piece="{ kind: 'slider-row', key: 'display.borderLatDeg' }"
       class="display-controls-mag-row mt-6 mb-3"
       :class="{ 'opacity-40': skyTimeStore.localSkyMode }"
     >
@@ -199,9 +210,13 @@
     />
 
     <!-- Constellation style select -->
-    <div class="display-controls-mag-row mb-3 items-center gap-4">
+    <div
+      v-piece="{ kind: 'form-row', key: 'display.constellationStyle' }"
+      class="display-controls-mag-row mb-3 items-center gap-4"
+    >
       <span class="display-controls-mag-label">{{ t('display.constellationStyle') }}</span>
       <select
+        v-piece="{ kind: 'select', key: 'display.constellationStyle' }"
         class="display-controls-select"
         :value="displayStore.constellationStyle"
         @change="onStyleChange"
@@ -288,6 +303,7 @@ import { isIAUStyle } from '@myastrosky/core/types';
 import type { ConstellationStyle } from '@myastrosky/core/types';
 import { DSO_TYPES_ALL } from '@myastrosky/core/display-settings';
 import { DSO_CATALOGS_ALL } from '../../dso-catalog';
+import { vPiece } from '../../piece';
 
 const { t } = useI18n();
 const displayStore = useDisplayStore();

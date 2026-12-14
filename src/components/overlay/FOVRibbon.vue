@@ -2,6 +2,7 @@
   <div class="fov-ribbon">
     <!-- Telescope button (frame manager popup trigger) -->
     <button
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn fov-telescope-btn"
       :title="t('fovOverlay.btnTitle')"
@@ -16,6 +17,7 @@
 
     <!-- Master show/hide-frames toggle (hides all frames regardless of mode) -->
     <EyeToggleButton
+      v-piece="{ kind: 'icon-button', key: 'fovOverlay.showFrames' }"
       class="sky-rotation-btn fov-visibility-btn"
       :visible="fovStore.framesVisible"
       :title="fovStore.framesVisible ? t('fovOverlay.hideFrames') : t('fovOverlay.showFrames')"
@@ -39,6 +41,7 @@ import { positionPopup } from '../../ui';
 import { useUiStore } from '../../stores/ui';
 import EyeToggleButton from '../base/EyeToggleButton.vue';
 import telescopeSvg from '../../icons/telescope.svg?raw';
+import { vPiece } from '../../piece';
 
 const canvasStore = useCanvasStore();
 const fovStore = useFovFramesStore();

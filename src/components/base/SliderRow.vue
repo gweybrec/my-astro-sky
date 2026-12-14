@@ -1,5 +1,5 @@
 <template>
-  <div class="display-controls-mag-row" :class="{ 'opacity-40': disabled }">
+  <div v-piece="'slider-row'" class="display-controls-mag-row" :class="{ 'opacity-40': disabled }">
     <label class="display-controls-mag-label">{{ label }} </label>
     <input
       type="range"
@@ -17,6 +17,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { vPiece } from '../../piece';
 
 const props = withDefaults(
   defineProps<{

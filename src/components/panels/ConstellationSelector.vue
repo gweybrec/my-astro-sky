@@ -1,23 +1,29 @@
 <template>
-  <div class="targets-form-row">
+  <div v-piece="{ kind: 'form-row', key: 'targets.constellationFilter' }" class="targets-form-row">
     <div class="targets-label">{{ t('targets.constellationFilter') }}</div>
-    <button type="button" class="targets-loc-btn" @click="open = true">
+    <button v-piece="'button'" type="button" class="targets-loc-btn" @click="open = true">
       {{ t('targets.constellationSelect') }}
     </button>
-    <span class="targets-const-count">
+    <span
+      v-piece="{ kind: 'helper', key: 'targets.constellationCountLabel' }"
+      class="targets-const-count"
+    >
       {{ selectedCount }} / {{ allConstInfos.length }} {{ t('targets.constellationCountLabel') }}
     </span>
   </div>
 
   <Teleport to="body" v-if="open">
     <div class="modal-backdrop" @click.self="save">
-      <div class="modal targets-const-modal">
+      <div
+        v-piece="{ kind: 'dialog', key: 'targets.constellationModalTitle' }"
+        class="modal targets-const-modal"
+      >
         <div class="modal-header">
           <h2>{{ t('targets.constellationModalTitle') }}</h2>
-          <button class="modal-close" @click="save">×</button>
+          <button v-piece="'close-button'" class="modal-close" @click="save">×</button>
         </div>
         <div class="targets-const-modal-body">
-          <label class="fov-popup-select-all-row">
+          <label v-piece="'check-row'" class="fov-popup-select-all-row">
             <input
               ref="selectAllRef"
               type="checkbox"
@@ -27,7 +33,12 @@
             <span>{{ t('targets.constellationSelectAll') }}</span>
           </label>
           <div class="targets-const-grid">
-            <label v-for="c in allConstInfos" :key="c.id" class="targets-type-chip">
+            <label
+              v-for="c in allConstInfos"
+              :key="c.id"
+              v-piece="{ kind: 'check-chip', value: c.id }"
+              class="targets-type-chip"
+            >
               <input
                 type="checkbox"
                 :checked="draftSet.has(c.id)"
@@ -38,7 +49,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="targets-generate-btn" @click="save">
+          <button v-piece="'button'" type="button" class="targets-generate-btn" @click="save">
             {{ t('targets.constellationDone') }}
           </button>
         </div>
@@ -51,6 +62,7 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { getConstellationInfos } from '../../star-catalog';
 import { useI18n } from '../../composables/useI18n';
+import { vPiece } from '../../piece';
 
 // Vue port of the constellation-filter widget from targets-view.ts (button + count
 // label + nested modal with a select-all tristate checkbox and a chip grid), reusing

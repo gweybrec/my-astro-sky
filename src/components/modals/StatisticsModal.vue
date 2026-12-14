@@ -4,11 +4,13 @@
     :size="openCatalog ? 'default' : 'wide'"
     :body-class="openCatalog ? 'flex-col !overflow-hidden' : 'modal-form-body'"
     :modal-class="openCatalog ? 'h-[85vh]' : undefined"
+    data-key="stats.modalTitle"
     @close="emit('close')"
   >
     <template v-if="openCatalog" #title>
       <div class="flex items-center gap-4 min-w-0">
         <button
+          v-piece="'icon-button'"
           type="button"
           class="modal-close inline-flex items-center"
           :title="t('stats.catalog.back')"
@@ -42,6 +44,7 @@
         <button
           v-for="cat in DSO_CATALOGS_ALL"
           :key="cat"
+          v-piece="{ kind: 'count-row', value: cat }"
           type="button"
           class="flex items-center gap-4 w-full box-border px-4 py-2h rounded-md bg-transparent border-none text-left cursor-pointer hover:bg-[var(--bg-hover)]"
           :aria-label="t('stats.catalog.open', { catalog: t(`dso.catalogLabels.${cat}`) })"
@@ -81,6 +84,7 @@ import { getPhotos } from '../../api';
 import { useUiStore } from '../../stores/ui';
 import { selectDSOInSearch } from '../../ui';
 import type { DSO } from '@myastrosky/core/types';
+import { vPiece } from '../../piece';
 import arrowLeftSvg from '../../icons/arrow-left.svg?raw';
 
 const emit = defineEmits<{ close: [] }>();

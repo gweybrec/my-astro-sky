@@ -1,17 +1,22 @@
 <template>
   <div class="modal-backdrop">
-    <div class="modal settings-modal--flex" @click.stop>
+    <div
+      v-piece="{ kind: 'dialog', key: 'sharedSky.shareTitle' }"
+      class="modal settings-modal--flex"
+      @click.stop
+    >
       <div class="modal-header">
         <h2>{{ t('sharedSky.shareTitle') }}</h2>
-        <button class="modal-close" @click="onClose">&times;</button>
+        <button v-piece="'close-button'" class="modal-close" @click="onClose">&times;</button>
       </div>
       <div class="modal-body modal-form-body--scroll">
-        <div class="settings-field">
+        <div v-piece="{ kind: 'form-row', key: 'sharedSky.nameLabel' }" class="settings-field">
           <label class="settings-field-label" for="share-sky-name">{{
             t('sharedSky.nameLabel')
           }}</label>
           <input
             id="share-sky-name"
+            v-piece="{ kind: 'field', key: 'sharedSky.nameLabel' }"
             v-model="senderName"
             type="text"
             class="settings-field-input"
@@ -19,7 +24,7 @@
           />
         </div>
 
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeGear" />
           {{ t('sharedSky.includeGear') }}
         </label>
@@ -28,14 +33,21 @@
 
         <PhotoPickList :photos="photos" :selected="selected" />
 
-        <div v-if="sizeLabel" class="export-size-info">{{ sizeLabel }}</div>
-        <p class="text-para">{{ t('sharedSky.shareAnyone') }}</p>
+        <div
+          v-if="sizeLabel"
+          v-piece="{ kind: 'helper', key: 'settings.exportEstimatedSize' }"
+          class="export-size-info"
+        >
+          {{ sizeLabel }}
+        </div>
+        <p v-piece="'helper'" class="text-para">{{ t('sharedSky.shareAnyone') }}</p>
       </div>
       <div class="modal-footer">
-        <button class="btn-cancel" :disabled="busy" @click="onClose">
+        <button v-piece="'button'" class="btn-cancel" :disabled="busy" @click="onClose">
           {{ t('modal.cancel') }}
         </button>
         <button
+          v-piece="{ kind: 'button', key: 'sharedSky.shareConfirm' }"
           class="btn-confirm"
           :class="{ 'btn-busy': busy }"
           :aria-busy="busy || undefined"
@@ -54,6 +66,7 @@
 /** "Share my sky": the photos to share, the name to show and whether gear travels; then the package is downloaded. */
 import { computed, onMounted, reactive, ref } from 'vue';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import PhotoPickList from '../base/PhotoPickList.vue';
 import { usePhotosStore } from '../../stores/photos';
 import { getShareSenderName } from '../../api';

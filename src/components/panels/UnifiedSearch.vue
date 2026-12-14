@@ -3,6 +3,7 @@
     <div class="dso-search-wrapper">
       <input
         ref="searchInputEl"
+        v-piece="{ kind: 'field', key: 'search.placeholder' }"
         type="text"
         class="star-search-input"
         :placeholder="placeholder"
@@ -13,7 +14,12 @@
         @blur="scheduleHideDropdown"
         @focus="onFocus"
       />
-      <button class="search-clear-btn" :class="{ '!hidden': !query }" @click="onClear">
+      <button
+        v-piece="{ kind: 'icon-button', key: 'search.placeholder' }"
+        class="search-clear-btn"
+        :class="{ '!hidden': !query }"
+        @click="onClear"
+      >
         &times;
       </button>
       <div
@@ -97,6 +103,7 @@ import {
 } from '../../ui';
 import StarInfoPanel from './StarInfoPanel.vue';
 import DSOInfoPanel from './DSOInfoPanel.vue';
+import { vPiece } from '../../piece';
 
 const uiStore = useUiStore();
 const canvasStore = useCanvasStore();

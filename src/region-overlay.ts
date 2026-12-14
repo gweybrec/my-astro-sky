@@ -4,6 +4,7 @@ import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
 import { confirmSkyRegionDelete } from './photo-delete-confirm';
 import { showToast, showErrorToast } from './toast';
 import { DEFAULT_REGION_COLOR } from '@myastrosky/core/domain/regions';
+import { markPiece } from './piece';
 import trashSvg from './icons/trash.svg?raw';
 
 /** Name/color modal shown once a freehand region has been drawn, before saving it. */
@@ -110,6 +111,16 @@ function buildSaveRegionModal(
   footer.appendChild(cancelBtn);
   footer.appendChild(saveBtn);
 
+  markPiece(modal, { kind: 'dialog', key: 'targets.skyRegion.saveTitle' });
+  markPiece(closeBtn, { kind: 'close-button' });
+  markPiece(nameRow, { kind: 'form-row', key: 'targets.skyRegion.nameLabel' });
+  markPiece(nameInput, { kind: 'field', key: 'targets.skyRegion.nameLabel' });
+  markPiece(nameError, { kind: 'helper', key: 'targets.skyRegion.nameRequired' });
+  markPiece(colorRow, { kind: 'form-row', key: 'targets.skyRegion.colorLabel' });
+  markPiece(colorInput, { kind: 'field', key: 'targets.skyRegion.colorLabel' });
+  markPiece(cancelBtn, { kind: 'button', key: 'targets.gear.cancel' });
+  markPiece(saveBtn, { kind: 'button', key: 'targets.gear.save' });
+
   modal.appendChild(header);
   modal.appendChild(body);
   modal.appendChild(footer);
@@ -207,12 +218,14 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
       const empty = document.createElement('div');
       empty.className = 'text-muted text-base px-2 py-2';
       empty.textContent = t('targets.skyRegion.noneSaved');
+      markPiece(empty, { kind: 'empty', key: 'targets.skyRegion.noneSaved' });
       list.appendChild(empty);
       return;
     }
     for (const region of store.regions) {
       const row = document.createElement('div');
       row.className = 'flex items-center gap-2';
+      markPiece(row, { kind: 'stored-row', record: region.id });
 
       const swatch = document.createElement('span');
       swatch.className = 'w-4 h-4 rounded-full flex-none';
@@ -241,6 +254,7 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
         skyMap.setActiveRegionOverlay({ color: region.color, points: region.points });
         setPeek(true);
       });
+      markPiece(viewBtn, { kind: 'button', key: 'targets.skyRegion.view' });
       row.appendChild(viewBtn);
 
       const deleteBtn = document.createElement('button');
@@ -257,6 +271,7 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
           showErrorToast(err, 'targets.skyRegion.deleteError', { category: 'sky_region_delete' });
         }
       });
+      markPiece(deleteBtn, { kind: 'icon-button', key: 'targets.skyRegion.delete' });
       row.appendChild(deleteBtn);
 
       list.appendChild(row);
@@ -285,6 +300,11 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
   closeFooterBtn.textContent = t('modal.cancel');
   closeFooterBtn.addEventListener('click', close);
   footer.appendChild(closeFooterBtn);
+
+  markPiece(modal, { kind: 'dialog', key: 'targets.skyRegion.manageTitle' });
+  markPiece(closeBtn, { kind: 'close-button' });
+  markPiece(drawBtn, { kind: 'button', key: 'targets.skyRegion.drawNew' });
+  markPiece(closeFooterBtn, { kind: 'button', key: 'modal.cancel' });
 
   modal.appendChild(header);
   modal.appendChild(body);

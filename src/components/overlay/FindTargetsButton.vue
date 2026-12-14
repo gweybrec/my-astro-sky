@@ -1,6 +1,7 @@
 <template>
   <div class="find-targets-control">
     <button
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn"
       :title="t('targets.findTargets')"
@@ -19,6 +20,7 @@
 import { t } from '../../i18n';
 import { useUiStore } from '../../stores/ui';
 import targetSvg from '../../icons/target.svg?raw';
+import { vPiece } from '../../piece';
 
 const uiStore = useUiStore();
 

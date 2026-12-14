@@ -1,6 +1,7 @@
 <template>
   <div class="sky-rotation-controls">
     <button
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn"
       :title="t('display.rotateLeft')"
@@ -14,6 +15,7 @@
       ↺
     </button>
     <button
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn sky-rotation-btn-reset"
       :title="t('display.rotateReset')"
@@ -26,6 +28,7 @@
       v-html="rotationResetSvg"
     ></button>
     <button
+      v-piece="'icon-button'"
       type="button"
       class="sky-rotation-btn"
       :title="t('display.rotateRight')"
@@ -46,6 +49,7 @@ import { t } from '../../i18n';
 import { useDisplayStore } from '@myastrosky/app-state/stores/display';
 import { useUiStore } from '../../stores/ui';
 import rotationResetSvg from '../../icons/rotation-reset.svg?raw';
+import { vPiece } from '../../piece';
 
 const STEP = 5;
 const displayStore = useDisplayStore();

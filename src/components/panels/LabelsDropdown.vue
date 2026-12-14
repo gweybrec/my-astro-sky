@@ -2,6 +2,7 @@
   <div class="display-controls-mag-row mb-3">
     <button
       ref="btnRef"
+      v-piece="'button'"
       type="button"
       class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
       @click.stop="isOpen = !isOpen"
@@ -47,6 +48,7 @@ import { buildLabelFilterItems } from '@myastrosky/core/photo-placement';
 import { useCanvasStore } from '../../stores/canvas';
 import { useI18n } from '../../composables/useI18n';
 import DropdownPanel from '../base/DropdownPanel.vue';
+import { vPiece } from '../../piece';
 
 const { t } = useI18n();
 const displayStore = useDisplayStore();

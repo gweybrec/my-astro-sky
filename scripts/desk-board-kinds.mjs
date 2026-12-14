@@ -7,6 +7,30 @@ const RULES = [
   ['.modal, .dialog', 'dialog'],
   ['.toast', 'toast'],
   ['.sheet-pop, .targets-time-menu, .fov-popup, .plan-picker', 'popover'],
+  // The map: its tabs, the side panel, the buttons over the sky.
+  ['.view-tab', 'tab'],
+  ['.sidebar-section-header', 'fold'],
+  ['.panel-settings-btn, #toggle-panel, .sky-rotation-btn, .search-clear-btn', 'icon-button'],
+  ['.sky-time-readout', 'button'],
+  ['.star-search-input', 'field'],
+  ['.dso-toggle-label', 'check-row'],
+  ['.display-controls-mag-row:has(> input[type=range])', 'slider-row'],
+  ['.hemisphere-row, .display-controls-mag-row:has(> select)', 'form-row'],
+  ['.hemisphere-btn', 'segment'],
+  // The keyboard shortcuts: an action, its keys, its two buttons; a new version's two numbers.
+  [
+    '.modal-body section > h3, .modal-body section > .grid > span:has(> [aria-hidden])',
+    'section-header',
+  ],
+  ['.modal-body section > .grid > span.relative', 'badge'],
+  ['.modal-body section > .grid > span:has(> .btn-icon)', 'row-buttons'],
+  ['.modal-body > p.text-dim', 'helper'],
+  ['.modal-body .flex-col:has(> .uppercase)', 'fact'],
+  // The statistics: back to the catalogues; a catalogue or a constellation and its bar.
+  ['.modal-header > div .modal-close', 'icon-button'],
+  ['.modal-body button:has(> .progress-track)', 'count-row'],
+  ['.modal-body span:has(> #stats-catalog-sort)', 'form-row'],
+  ['.modal-body .input-base', 'field'],
   ['.modal-close', 'close-button'],
   [
     '.targets-outside-title, .settings-section-label, .export-options-label, .privacy-warning-title, .credits-section-label',
@@ -50,6 +74,10 @@ const RULES = [
   ['.targets-sort-bar', 'toolbar'],
   ['select', 'select'],
   ['.targets-dms-input, .dialog-input, input.targets-coord-input, input[type=color]', 'field'],
+  // A region or a visited sky; none of them; a new region's colour.
+  ['.modal-body .flex.items-center:has(> .integration-row-trash)', 'stored-row'],
+  ['.modal-body > .text-muted, .modal-body > .flex-col > .text-muted', 'empty'],
+  ['.modal-body > div:has(> input[type=color])', 'form-row'],
   // The observatories: a stored one, the form's two columns (labels, then controls), the goto info's cards.
   ['.observatory-row', 'observatory-row'],
   ['.modal .overflow-y-auto > p', 'empty'],

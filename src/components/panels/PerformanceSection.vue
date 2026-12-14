@@ -1,7 +1,10 @@
 <template>
   <CollapsibleSection :title="t('performance.section')" :default-open="true">
     <!-- Star density -->
-    <div class="display-controls-mag-row">
+    <div
+      v-piece="{ kind: 'slider-row', key: 'display.maxStarCount' }"
+      class="display-controls-mag-row"
+    >
       <label class="display-controls-mag-label">{{ t('display.maxStarCount') }} </label>
       <input
         type="range"
@@ -21,13 +24,17 @@
       />
     </div>
     <CheckRow
+      data-key="display.maxStarCount"
       :label="t('display.autoDensity')"
       :model-value="displayStore.autoStarDensity"
       @update:model-value="displayStore.setAutoStarDensity"
     />
 
     <!-- DSO density -->
-    <div class="display-controls-mag-row">
+    <div
+      v-piece="{ kind: 'slider-row', key: 'display.maxDSOCount' }"
+      class="display-controls-mag-row"
+    >
       <label class="display-controls-mag-label">{{ t('display.maxDSOCount') }} </label>
       <input
         type="range"
@@ -47,6 +54,7 @@
       />
     </div>
     <CheckRow
+      data-key="display.maxDSOCount"
       :label="t('display.autoDensity')"
       :model-value="displayStore.autoDSODensity"
       @update:model-value="displayStore.setAutoDSODensity"
@@ -74,6 +82,7 @@ import {
   DSO_DENSITY_MAX,
   SLIDER_STEPS,
 } from '../../density-slider';
+import { vPiece } from '../../piece';
 
 const { t } = useI18n();
 const displayStore = useDisplayStore();

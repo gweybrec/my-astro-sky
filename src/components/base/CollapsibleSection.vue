@@ -1,6 +1,6 @@
 <template>
   <div class="sidebar-section" :class="{ collapsed: !isOpen }">
-    <div class="sidebar-section-header" @click="toggle">
+    <div v-piece="'fold'" class="sidebar-section-header" @click="toggle">
       <span>{{ title }}</span>
       <span class="sidebar-section-chevron">▾</span>
     </div>
@@ -12,6 +12,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
+import { vPiece } from '../../piece';
 
 const props = withDefaults(
   defineProps<{

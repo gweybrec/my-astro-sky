@@ -7,16 +7,21 @@
   >
     <!-- w-0 + min-w-full lets the intro fill (and wrap to) the content width without
          widening the modal — the two columns alone drive the overall width. -->
-    <p class="w-0 min-w-full text-dim text-small mb-5">{{ t('shortcuts.intro') }}</p>
+    <p v-piece="'helper'" class="w-0 min-w-full text-dim text-small mb-5">
+      {{ t('shortcuts.intro') }}
+    </p>
 
     <!-- Two content-sized tables: columns are auto-sized so the keys sit right after the
          labels, and the modal shrink-wraps to them — no dead gap, no side margins. -->
     <div class="flex flex-wrap justify-center gap-x-10 gap-y-6">
       <section v-for="cat in categories" :key="cat">
-        <h3 class="text-label text-sub font-medium mb-2">{{ t('shortcuts.category.' + cat) }}</h3>
+        <h3 v-piece="'section-header'" class="text-label text-sub font-medium mb-2">
+          {{ t('shortcuts.category.' + cat) }}
+        </h3>
         <div class="grid grid-cols-[auto_auto_auto] items-center gap-x-3 gap-y-1">
           <template v-for="action in actionsByCategory[cat]" :key="action.id">
             <span
+              v-piece="{ kind: 'section-header', key: action.labelKey }"
               class="flex items-center gap-1 whitespace-nowrap pr-2 text-body"
               :class="conflicts.has(action.id) ? 'text-[var(--status-warn-text)]' : 'text-primary'"
               :title="conflicts.has(action.id) ? t('shortcuts.conflictTooltip') : undefined"
@@ -32,7 +37,10 @@
               {{ t(action.labelKey) }}
             </span>
 
-            <span class="relative flex items-center gap-1 justify-end">
+            <span
+              v-piece="{ kind: 'badge', value: action.id }"
+              class="relative flex items-center gap-1 justify-end"
+            >
               <!-- Key caps stay in the layout (just hidden) while capturing so the
                    column width — and thus the modal width — never changes. The prompt
                    is absolutely positioned and contributes nothing to layout. -->
@@ -60,8 +68,12 @@
               >
             </span>
 
-            <span class="flex items-center gap-1">
+            <span
+              v-piece="{ kind: 'row-buttons', value: action.id }"
+              class="flex items-center gap-1"
+            >
               <button
+                v-piece="'icon-button'"
                 class="btn-icon"
                 :class="{ 'btn-icon--active': capturingId === action.id }"
                 :title="t('shortcuts.rebind')"
@@ -70,6 +82,7 @@
                 ✎
               </button>
               <button
+                v-piece="'icon-button'"
                 class="btn-icon"
                 :title="t('shortcuts.resetOne')"
                 @click="resetOne(action.id)"
@@ -83,7 +96,9 @@
     </div>
 
     <template #footer>
-      <button class="btn-cancel" @click="resetAll">{{ t('shortcuts.resetAll') }}</button>
+      <button v-piece="'button'" class="btn-cancel" @click="resetAll">
+        {{ t('shortcuts.resetAll') }}
+      </button>
     </template>
   </BaseModal>
 </template>
@@ -101,6 +116,7 @@ import {
   type ShortcutActionId,
   type ShortcutCategory,
 } from '@myastrosky/core/keyboard-shortcuts';
+import { vPiece } from '../../piece';
 
 const emit = defineEmits<{ close: [] }>();
 

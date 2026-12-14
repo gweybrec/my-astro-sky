@@ -1,11 +1,28 @@
 <template>
   <div class="panel-header">
-    <button class="panel-settings-btn" :title="t('stats.title')" @click="openStats">🏆</button>
+    <button
+      v-piece="'icon-button'"
+      class="panel-settings-btn"
+      :title="t('stats.title')"
+      @click="openStats"
+    >
+      🏆
+    </button>
     <div class="flex gap-2">
-      <button class="panel-settings-btn" :title="t('shortcuts.title')" @click="openShortcuts">
+      <button
+        v-piece="'icon-button'"
+        class="panel-settings-btn"
+        :title="t('shortcuts.title')"
+        @click="openShortcuts"
+      >
         ⌨
       </button>
-      <button class="panel-settings-btn" :title="t('settings.modalTitle')" @click="openSettings">
+      <button
+        v-piece="'icon-button'"
+        class="panel-settings-btn"
+        :title="t('settings.modalTitle')"
+        @click="openSettings"
+      >
         ⚙
       </button>
     </div>
@@ -15,6 +32,7 @@
 <script setup lang="ts">
 import { useI18n } from '../../composables/useI18n';
 import { openVueModal } from '../../modal-host';
+import { vPiece } from '../../piece';
 
 const { t } = useI18n();
 

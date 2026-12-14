@@ -3,6 +3,7 @@
     <!-- The skies the map and the gallery show: tick boxes, like the Catalogs list. -->
     <button
       ref="buttonRef"
+      v-piece="'button'"
       type="button"
       class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
       @click.stop="open = !open"
@@ -47,6 +48,7 @@ import DropdownPanel from '../base/DropdownPanel.vue';
 import { useSharedSkiesStore } from '@myastrosky/app-state/stores/shared-skies';
 import { skyChoiceOptions, type SkyChoiceOption } from '@myastrosky/core/shared-sky-view';
 import { reportUnknownRendererError } from '../../error-reporter';
+import { vPiece } from '../../piece';
 
 const store = useSharedSkiesStore();
 const open = ref(false);

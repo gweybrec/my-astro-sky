@@ -23,9 +23,10 @@ export function loadCanvas(dir) {
 }
 
 // The board's fonts are asked of Google Fonts; the app bundles the same ones (@fontsource): the board gets those.
-const FONTS = [
+export const FONTS = [
   ['outfit', ['300', '400', '500', '600']],
-  ['dm-mono', ['400', '500']],
+  ['dm-mono', ['400', '400-italic', '500']],
+  ['cormorant-garamond', ['300', '300-italic', '400', '400-italic', '500', '600']],
 ];
 function fontCss() {
   let css = '';
@@ -212,11 +213,14 @@ export function compareScreens(app, board, { height = 915, detail = false } = {}
   const problems = [];
   const add = (kind, text, a = null, b = null, info = null) =>
     problems.push({ kind, text, a, b, info });
-  // Colours are named by the board's design (its tokens), else the app's.
-  const palette = {
-    ...(app.find((p) => p.kind === 'screen')?.palette ?? {}),
-    ...(board.find((p) => p.kind === 'screen')?.palette ?? {}),
-  };
+  // Colours are named by the board's design (its tokens), else the app's. A token with another value on each side
+  // is named with its value: the name alone would read the same on both.
+  const palettes = [app, board].map((side) => side.find((p) => p.kind === 'screen')?.palette ?? {});
+  const palette = { ...palettes[0], ...palettes[1] };
+  const tokens = Object.entries(palette);
+  for (const [colour, token] of tokens)
+    if (tokens.some(([c, t]) => t === token && c !== colour))
+      palette[colour] = `${token} ${colour}`;
   const named = nameUnnamed(app, board);
   board = named.board;
   for (const [was, is] of named.renamed) {
@@ -1652,8 +1656,10 @@ function comparePlaces(pairs, report, height, rendering, all = pairs) {
           );
       }
     }
+    // Beside it on its line: two pieces whose edges overlap by a pixel or two are on two lines, one under the other.
+    const shared = (q) => Math.min(q.b.y + q.b.h, b.y + b.h) - Math.max(q.b.y, b.y);
     const left = others
-      .filter((q) => overlapY(q.b, b) && q.b.x + q.b.w <= b.x + 2)
+      .filter((q) => shared(q) > 2 && q.b.x + q.b.w <= b.x + 2)
       .sort((u, v) => v.b.x + v.b.w - (u.b.x + u.b.w))[0];
     if (left) {
       const gapA = a.x - (left.a.x + left.a.w);

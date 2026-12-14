@@ -14,6 +14,7 @@
     >
       <button
         ref="readoutBtnRef"
+        v-piece="'button'"
         type="button"
         class="sky-time-readout text-micro"
         :title="t('skyTime.dateLabel')"
@@ -94,6 +95,7 @@
 
       <button
         ref="locationBtnRef"
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :title="t('skyTime.locationButton')"
@@ -138,6 +140,7 @@
       </DropdownPanel>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.localSkyMode }"
@@ -154,6 +157,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.showAzimuthGrid }"
@@ -169,6 +173,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.showTrajectory }"
@@ -185,6 +190,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: horizon.enabled }"
@@ -201,6 +207,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.showMoon }"
@@ -216,6 +223,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.showSun }"
@@ -231,6 +239,7 @@
       ></button>
 
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sky-rotation-btn"
         :class="{ active: store.showPlanets }"
@@ -248,6 +257,7 @@
 
     <button
       ref="toggleBtnRef"
+      v-piece="{ kind: 'icon-button', key: 'skyTime.dateModeButton' }"
       type="button"
       class="sky-rotation-btn"
       :class="{ active: store.mode === 'date' }"
@@ -286,6 +296,7 @@ import ObservatorySelect from '../observatories/ObservatorySelect.vue';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { formatDmsHemisphere } from '@myastrosky/core/goto-init';
 import { openGotoInit, showSkyFrom } from '../../observatory-ui';
+import { vPiece } from '../../piece';
 
 const store = useSkyTimeStore();
 const horizon = useHorizonStore();

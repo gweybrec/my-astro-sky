@@ -34,6 +34,7 @@ import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categori
 import { useSharedSkiesStore } from '@myastrosky/app-state/stores/shared-skies';
 import { showErrorToast } from './toast';
 import { getLang, t } from './i18n';
+import { markPiece } from './piece';
 import { reportRendererError, reportUnknownRendererError } from './error-reporter';
 import { openDSOEditModal } from './dso-editor';
 import { watchDialogs } from './dialog-a11y';
@@ -79,7 +80,10 @@ async function init() {
   if (loadingText) loadingText.textContent = t('app.loading');
 
   const togglePanel = document.getElementById('toggle-panel');
-  if (togglePanel) togglePanel.title = t('display.togglePanel');
+  if (togglePanel) {
+    togglePanel.title = t('display.togglePanel');
+    markPiece(togglePanel, { kind: 'icon-button', key: 'display.togglePanel' });
+  }
 
   // Load star and DSO catalogs in parallel
   try {
@@ -230,6 +234,13 @@ async function init() {
   document.getElementById('tab-skymap')!.textContent = t('app.viewModeSkymap') || 'Sky Map';
   document.getElementById('tab-gallery')!.textContent = t('app.viewModeGallery') || 'Gallery';
   document.getElementById('tab-plans')!.textContent = t('targets.viewMode') || 'Plans';
+
+  for (const [id, key] of [
+    ['tab-skymap', 'app.viewModeSkymap'],
+    ['tab-gallery', 'app.viewModeGallery'],
+    ['tab-plans', 'targets.viewMode'],
+  ])
+    markPiece(document.getElementById(id)!, { kind: 'tab', key });
 
   document
     .getElementById('tab-skymap')!
