@@ -1240,6 +1240,27 @@ describe('a screen with a running clock', () => {
     expect(sameButTime('Recadrage 0 %', 'Recadrage 45 %', false)).toBe(false);
   });
 
+  it('leaves out the width of figures that move, and the part done of a bar not started', () => {
+    const line = (text: string, w: number, h = 16) => ({
+      path: 'helper:a',
+      text,
+      w,
+      h,
+      x: 500 - w,
+    });
+    const [read] = withBoardTimes([line('Import… 0 %', 80)], [line('Import… 42 %', 88, 20)], false);
+    expect(read).toMatchObject({ text: 'Import… 42 %', w: 88, x: 412, h: 16 });
+    const [other] = withBoardTimes([line('Import', 80)], [line('Import', 88)], false);
+    expect(other.w).toBe(80);
+    const windows = 'dans C:\\Users\\astro\\sky-export-2026-12-02-21-30-00.zip';
+    expect(sameButTime('dans sky-export-2026-11-28-20-30-21.zip', windows, false)).toBe(true);
+    const bar = (...fills: string[]) => ({ path: 'p', kind: 'progress', paint: { fills } });
+    const fills = (app: object, board: object) => withBoardTimes([app], [board])[0].paint.fills;
+    expect(fills(bar('grey'), bar('grey', 'green'))).toEqual(['grey', 'green']);
+    expect(fills(bar('grey', 'red'), bar('grey', 'green'))).toEqual(['grey', 'red']);
+    expect(fills(bar('blue'), bar('grey', 'green'))).toEqual(['blue']);
+  });
+
   it("takes the board's times, and nothing else", () => {
     const at = (path: string, ...leaves: string[]) => ({ path, leaves, text: leaves.join(' ') });
     const [time, height, line] = withBoardTimes(
@@ -1274,6 +1295,9 @@ describe('a screen with a running clock', () => {
         false,
       ),
     ).toBe(true);
+    // How far the desktop's computer is off, as the phone is.
+    const off = (by: string) => `Serveur de temps en ligne · l'ordinateur retarde de ${by}`;
+    expect(sameButTime(off('811.2 s (± 22 ms)'), off('3.4 s (± 8 ms)'))).toBe(true);
     const toast = (code: string, at: string) => [
       { path: 'toast', text: `Échec à ${at} Réf. HORIZON_COMPUTE_FAILED · ${code}` },
     ];

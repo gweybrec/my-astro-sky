@@ -17,8 +17,12 @@ import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
 import { PIECE_KINDS, pieceIdOf } from '../packages/core/src/piece-kinds.ts';
 import fr from '../packages/core/src/i18n/fr.ts';
+import { DESK } from './desk-board-kinds.mjs';
 import { pieceTexts } from '../tests/journeys/lib/piece-label.mjs';
 import { BOARDS_DIR, CANVASES } from './boards-copy.mjs';
+
+/** How long the app's dump keeps a piece's words: a longer text is cut there. */
+const NAME_LENGTH = 80;
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -56,6 +60,8 @@ const RULES = [
     (el) => {
       const own = (selector) =>
         [...el.querySelectorAll(selector)].some((x) => x.parentElement.closest('.mob-row') === el);
+      // A live card drawn without its class (the landscape boards): the only row with a page's title.
+      if (own('.mob-row-title.m-title')) return 'live-card';
       if (own('.mob-switch')) return 'switch-row';
       if (own('.mob-check')) return 'check-row';
       if (el.matches('.mob-row--region') || own('.mob-radio')) return 'choice-row';
@@ -99,6 +105,9 @@ export function kindOf(el) {
 // What a user can press or type in: on a board, each must be a piece or inside one that is no holder.
 const CONTROLS = 'button, input, select, textarea, [role=button], [role=radio], [role=switch]';
 const HOLDERS = ['tab-bar', 'context-bar', 'sheet', 'sheet-footer', 'dialog', 'facts', 'line'];
+
+/** What marks the phone's boards: its list, its classes. The desktop's boards have their own (desk-board-kinds.mjs). */
+const PHONE = { kinds: PIECE_KINDS, kindOf, holders: HOLDERS };
 
 // Curly and straight apostrophes are one: a board may write "l'une" where the translation writes "l’une".
 const fold = (s) =>
@@ -211,8 +220,10 @@ const escapeAttr = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;
 export function appKey(p) {
   if (!p.id || p.id === p.kind || p.id === p.record || p.id === p.value) return null;
   if (p.value !== null && p.id.endsWith(`=${p.value}`)) return p.id.slice(0, -(p.value.length + 1));
-  // The second piece of one text in one holder is named `key#2` (piece-kinds): its key is the text's.
-  return p.id.replace(/#\d+$/, '');
+  // The second piece of one text in one holder is named `key#2` (piece-kinds): its key is the text's. So is the second
+  // of one value ("Remplacer" under each setup, `replace#2`), which has no key.
+  const id = p.id.replace(/#\d+$/, '');
+  return id === p.value || id === p.record ? null : id;
 }
 
 /** Where a piece sits: the kinds of the pieces around it, outermost first (`row/facts`), as the journeys write it. */
@@ -240,10 +251,55 @@ function catalogueIds() {
 }
 
 /**
- * Marks one board. `appPieces`: the app's pieces on the screens this board draws, then on every screen (the first
+ * Names the pieces of a desktop board from the app's screen, in order: the boards were taken from the app's own page, so
+ * where a kind has as many pieces at a place on both sides, with the same words one by one, each is the app's piece of
+ * the same rank. `named`: those already named. Returns those it names; the others are named one by one, by their words.
+ */
+export function nameInOrder(pieces, app, named = new Set()) {
+  const groups = new Map();
+  for (const el of pieces) {
+    const at = `${piecePath(el)}|${el.getAttribute('data-piece')}`;
+    groups.set(at, [...(groups.get(at) ?? []), el]);
+  }
+  const bare = (t) => fold(t).replace(/\s/g, '');
+  const done = [];
+  for (const [at, els] of groups) {
+    const theirs = app.filter((p) => `${p.path}|${p.kind}` === at);
+    const alike = (el, i) => {
+      // What holds others by its first words, its label: the app's line also holds its closed lists, a board does not.
+      if (DESK.holders.includes(el.getAttribute('data-piece'))) {
+        const first = [el, ...el.querySelectorAll('*')]
+          .flatMap((x) => [...x.childNodes])
+          .find((n) => n.nodeType === 3 && n.textContent.trim());
+        const label = bare(first?.textContent);
+        return !!label && (theirs[i].texts ?? []).some((t) => bare(t).startsWith(label));
+      }
+      const texts = pieceTexts(el).map(bare);
+      const of = (theirs[i].texts ?? []).map(bare);
+      // The app's texts are kept to their first 80 letters.
+      return (
+        (!texts.length && !of.length) || of.some((t) => t && texts.some((x) => x.startsWith(t)))
+      );
+    };
+    if (els.some((el) => named.has(el))) continue;
+    if (theirs.length !== els.length || !els.every(alike)) continue;
+    els.forEach((el, i) => {
+      const p = theirs[i];
+      if (p.value !== null) el.setAttribute('data-value', p.value);
+      if (p.record) el.setAttribute('data-record', p.record);
+      if (appKey(p)) el.setAttribute('data-key', appKey(p));
+      done.push(el);
+    });
+  }
+  return done;
+}
+
+/**
+ * Marks one board. `desk`: a board of the desktop, with the desktop's own list and classes. `appPieces`: the app's pieces on the screens this board draws, then on every screen (the first
  * that names a text decides). Returns the marked source and what could not be named.
  */
-export function markBoard(source, { appPieces, texts, objects }) {
+export function markBoard(source, { appPieces, texts, objects, desk = false }) {
+  const { kinds: KINDS, kindOf: kindOfPiece, holders, scope = () => true } = desk ? DESK : PHONE;
   const clean = stripMarks(source);
   const window = new Window();
   const doc = new window.DOMParser().parseFromString(clean, 'text/html');
@@ -271,19 +327,24 @@ export function markBoard(source, { appPieces, texts, objects }) {
         );
   const pieces = [];
   for (const el of elements) {
-    if (el.closest('[aria-hidden="true"]')) continue;
-    const kind = kindOf(el);
+    if (el.closest('[aria-hidden="true"]') || !scope(el)) continue;
+    const kind = kindOfPiece(el);
     if (!kind) continue;
     el.setAttribute('data-piece', kind);
     pieces.push(el);
   }
+  // From its own screen, then from those it is reached through: what a closed fold hides is shown there.
+  const named = new Set();
+  if (desk)
+    for (const group of appPieces.slice(0, -1))
+      for (const el of nameInOrder(pieces, group, named)) named.add(el);
   const describe = (el) =>
     `${el.getAttribute('data-piece') ?? el.localName} « ${(pieceTexts(el)[0] ?? '').slice(0, 40)} »`;
 
   for (const el of pieces) {
     const kind = el.getAttribute('data-piece');
-    const sources = PIECE_KINDS[kind].id;
-    if (sources.includes('kind')) continue;
+    const sources = KINDS[kind].id;
+    if (sources.includes('kind') || named.has(el)) continue;
     const modifier = [...el.classList].find((c) => c.startsWith('mob-badge--'));
     // A badge of a kind (its class): its kind is its value. One without (a filter's): named as any piece, by the
     // record of the app's badge of the same name.
@@ -446,6 +507,23 @@ export function markBoard(source, { appPieces, texts, objects }) {
       if (onBoard.length === 1 && here.length === 1) learned = here[0];
       else if (onBoard.length === 1 && !here.length && ways.size === 1) learned = elsewhere[0];
     }
+    // Else, on the desktop, the one piece of this kind and place on this screen with the same words and other figures:
+    // "Heure UTC 20:41:23" on the board is the app's "Heure UTC 20:30:06" (a running clock, without a key on its board).
+    if (!learned && desk) {
+      const still = (s) => bare(s).replace(/\d+/g, '#');
+      const whole = names.map(still).filter((n) => n.includes('#') && /\p{L}/u.test(n));
+      const same = appPieces[0].filter(
+        (p) =>
+          p.kind === kind &&
+          (p.path === undefined || p.path === path) &&
+          p.texts?.some((t) => {
+            const app = still(t);
+            return whole.some((n) => (t.length < NAME_LENGTH ? n === app : n.startsWith(app)));
+          }),
+      );
+      const ways = new Set(same.map((p) => JSON.stringify([appKey(p), p.value, p.record])));
+      if (ways.size === 1) learned = same[0];
+    }
     // Else a search box alone on the board and on the app's screen at this place: the same box, whatever its label
     // says (the board's "Rechercher étoile ou DSO", the app's placeholder with its "…").
     if (!learned && kind === 'search') {
@@ -501,6 +579,18 @@ export function markBoard(source, { appPieces, texts, objects }) {
       for (const name of names) {
         keys = keysOfText(name, texts);
         if (keys.length) break;
+      }
+      // A row without a title ("Date passée", its sentence, its buttons): its whole text is no translation, its own
+      // sentence is, when the app names a row by it.
+      if (!keys.length && kind === 'row' && !el.querySelector('.mob-row-title')) {
+        const own = [...el.querySelectorAll('*')].filter(
+          (x) => !x.children.length && x.parentElement.closest('[data-piece]') === el,
+        );
+        const named = own
+          .filter((x) => !x.hasAttribute('data-piece'))
+          .flatMap((x) => keysOfText(fold(x.textContent), texts))
+          .filter((k) => appPieces.some((g) => g.some((p) => p.kind === kind && appKey(p) === k)));
+        if (new Set(named).size === 1) keys = [named[0]];
       }
       if (keys.length > 1) {
         // The key the app uses for this kind of piece, on this screen first; else the only one of them the app uses
@@ -562,13 +652,13 @@ export function markBoard(source, { appPieces, texts, objects }) {
   // there is just one. Only a piece named by its text's key; what differs between the two is the comparison's to say.
   for (const el of pieces) {
     const kind = el.getAttribute('data-piece');
-    if (!PIECE_KINDS[kind].id.includes('key') || pieceIdOf(el, PIECE_KINDS)) continue;
+    if (!KINDS[kind].id.includes('key') || pieceIdOf(el, KINDS)) continue;
     const path = piecePath(el);
     const beside = pieces.filter(
       (x) => x !== el && x.getAttribute('data-piece') === kind && piecePath(x) === path,
     );
-    if (beside.some((x) => !pieceIdOf(x, PIECE_KINDS))) continue;
-    const taken = new Set(beside.map((x) => pieceIdOf(x, PIECE_KINDS)));
+    if (beside.some((x) => !pieceIdOf(x, KINDS))) continue;
+    const taken = new Set(beside.map((x) => pieceIdOf(x, KINDS)));
     const there = appPieces[0].filter((p) => p.kind === kind && p.path === path);
     const isFree = (p) => appKey(p) && !taken.has(p.id);
     let free = new Map(there.filter(isFree).map((p) => [p.id, p]));
@@ -577,7 +667,7 @@ export function markBoard(source, { appPieces, texts, objects }) {
     if (free.size > 1) {
       const order = pieces.filter((x) => x === el || beside.includes(x));
       const i = order.indexOf(el);
-      const inApp = (x) => there.findIndex((p) => p.id === pieceIdOf(x, PIECE_KINDS));
+      const inApp = (x) => there.findIndex((p) => p.id === pieceIdOf(x, KINDS));
       const before =
         order
           .slice(0, i)
@@ -612,14 +702,14 @@ export function markBoard(source, { appPieces, texts, objects }) {
     ['line', 'stepper-row'].includes(el.getAttribute('data-piece')),
   )) {
     const lineKind = line.getAttribute('data-piece');
-    const lineId = pieceIdOf(line, PIECE_KINDS);
+    const lineId = pieceIdOf(line, KINDS);
     const inside = pieces.filter((el) => el.parentElement.closest('[data-piece]') === line);
     const group = appPieces.find((g) => g.some((p) => p.kind === lineKind && p.id === lineId));
     if (!group) continue;
     for (const kind of new Set(inside.map((el) => el.getAttribute('data-piece')))) {
       const ofKind = inside.filter((el) => el.getAttribute('data-piece') === kind);
-      const named = new Set(ofKind.map((el) => pieceIdOf(el, PIECE_KINDS)).filter(Boolean));
-      const mine = ofKind.filter((el) => !pieceIdOf(el, PIECE_KINDS));
+      const named = new Set(ofKind.map((el) => pieceIdOf(el, KINDS)).filter(Boolean));
+      const mine = ofKind.filter((el) => !pieceIdOf(el, KINDS));
       const theirs = group.filter(
         (p) =>
           p.kind === kind && p.holder === lineKind && p.holderId === lineId && !named.has(p.id),
@@ -639,7 +729,7 @@ export function markBoard(source, { appPieces, texts, objects }) {
   // card (never anything else), and a row where every row of the app's screen at this place shows one.
   for (const el of pieces) {
     const kind = el.getAttribute('data-piece');
-    if (!['row', 'chip', 'photo-tile'].includes(kind) || pieceIdOf(el, PIECE_KINDS)) continue;
+    if (!['row', 'chip', 'photo-tile'].includes(kind) || pieceIdOf(el, KINDS)) continue;
     const path = piecePath(el);
     const text = pieceTexts(el)[0] ?? '';
     const there = appPieces[0]?.filter((p) => p.kind === kind && p.path === path) ?? [];
@@ -674,9 +764,9 @@ export function markBoard(source, { appPieces, texts, objects }) {
   // What the comparison will read: every piece named, no id twice in one holder, no control left out. Two pieces of
   // one holder given one name (a card whose title is also a row's) lose it both: which one the app's piece is cannot
   // be told, and a wrong pair would carry one's content onto the other.
-  const named = new Map();
+  const placed = new Map();
   for (const el of pieces) {
-    const id = pieceIdOf(el, PIECE_KINDS);
+    const id = pieceIdOf(el, KINDS);
     if (!id) {
       problems.push(`${describe(el)} : sans id`);
       continue;
@@ -685,9 +775,9 @@ export function markBoard(source, { appPieces, texts, objects }) {
     if (el.matches('[data-piece="photo-tile"], .cat-obj')) continue;
     const holder = el.parentElement.closest('[data-piece]');
     const at = `${holder ? pieces.indexOf(holder) : -1}|${el.getAttribute('data-piece')}|${id}`;
-    named.set(at, [...(named.get(at) ?? []), el]);
+    placed.set(at, [...(placed.get(at) ?? []), el]);
   }
-  for (const same of named.values())
+  for (const same of placed.values())
     // A choice given under two items with the same words ("Remplacer" for each setup) keeps its value.
     if (
       same.length > 1 &&
@@ -698,14 +788,14 @@ export function markBoard(source, { appPieces, texts, objects }) {
     )
       for (const el of same) {
         problems.push(
-          `${describe(el)} : id « ${pieceIdOf(el, PIECE_KINDS)} » deux fois au même endroit, retiré`,
+          `${describe(el)} : id « ${pieceIdOf(el, KINDS)} » deux fois au même endroit, retiré`,
         );
         for (const a of ['data-key', 'data-value', 'data-record']) el.removeAttribute(a);
       }
   for (const el of doc.querySelectorAll(CONTROLS)) {
-    if (el.closest('[aria-hidden="true"]')) continue;
+    if (el.closest('[aria-hidden="true"]') || !scope(el)) continue;
     const piece = el.closest('[data-piece]');
-    if (piece && (piece === el || !HOLDERS.includes(piece.getAttribute('data-piece')))) continue;
+    if (piece && (piece === el || !holders.includes(piece.getAttribute('data-piece')))) continue;
     problems.push(`<${el.localName}.${[...el.classList].slice(0, 2).join('.')}> sans marque`);
   }
 
@@ -808,7 +898,12 @@ async function main() {
     );
     const appPieces = piecesToNameFrom(drawn, dump, fromOf);
     try {
-      const marked = markBoard(source, { appPieces, texts, objects });
+      const marked = markBoard(source, {
+        appPieces,
+        texts,
+        objects,
+        desk: canvas === 'desktop',
+      });
       const target = path.join(outDir, 'project', file);
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, marked.source);

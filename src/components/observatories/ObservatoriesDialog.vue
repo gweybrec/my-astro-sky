@@ -6,6 +6,7 @@
     @close="emit('close')"
   >
     <input
+      v-piece="'field'"
       v-model="query"
       type="search"
       class="dialog-input"
@@ -15,16 +16,22 @@
     <div class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
       <p
         v-if="store.observatories.length === 0"
+        v-piece="'empty'"
         class="text-small text-[var(--text-secondary)] m-0"
       >
         {{ t('observatory.empty') }}
       </p>
-      <p v-else-if="shown.length === 0" class="text-small text-[var(--text-secondary)] m-0">
+      <p
+        v-else-if="shown.length === 0"
+        v-piece="'empty'"
+        class="text-small text-[var(--text-secondary)] m-0"
+      >
         {{ t('observatory.noMatch') }}
       </p>
       <div
         v-for="o in shown"
         :key="o.id"
+        v-piece="{ kind: 'observatory-row', record: o.id }"
         class="observatory-row flex items-center gap-3 px-4 py-2 rounded-md border border-solid border-[var(--border-input)]"
       >
         <div class="flex flex-col gap-1 min-w-0 flex-1">
@@ -32,6 +39,7 @@
           <span class="text-small text-[var(--text-dim)] truncate">{{ summary(o) }}</span>
         </div>
         <button
+          v-piece="'button'"
           type="button"
           class="btn-action whitespace-nowrap inline-flex items-center gap-2"
           @click="openGotoInit(o.id)"
@@ -40,6 +48,7 @@
           {{ t('observatory.goto') }}
         </button>
         <button
+          v-piece="'icon-button'"
           type="button"
           class="btn-icon"
           :title="t('observatory.edit')"
@@ -51,6 +60,7 @@
     </div>
     <template #footer>
       <button
+        v-piece="'button'"
         type="button"
         class="targets-loc-btn mr-auto inline-flex items-center gap-2"
         @click="openObservatoryEditor(null)"
@@ -58,7 +68,7 @@
         <span class="inline-flex w-4 h-4" aria-hidden="true" v-html="plusSvg"></span>
         {{ t('observatory.add') }}
       </button>
-      <button type="button" class="btn-cancel" @click="emit('close')">
+      <button v-piece="'button'" type="button" class="btn-cancel" @click="emit('close')">
         {{ t('modal.close') }}
       </button>
     </template>
@@ -75,6 +85,7 @@ import { formatDmsHemisphere } from '@myastrosky/core/goto-init';
 import { foldText, foldedWords, includesEveryWord } from '@myastrosky/core/text-fold';
 import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
 import { openGotoInit, openObservatoryEditor } from '../../observatory-ui';
+import { vPiece } from '../../piece';
 import penSvg from '../../icons/pen.svg?raw';
 import plusSvg from '../../icons/plus.svg?raw';
 import telescopeSvg from '../../icons/telescope.svg?raw';

@@ -66,6 +66,7 @@ import {
   type PlanSortKey,
 } from './api';
 import { requestSetupSwitch } from './setup-switch';
+import { markPiece } from './piece';
 import { showKeyValueTooltip, showTextTooltip, showCustomTooltip } from './tooltip-utils';
 import { showToast, showErrorToast } from './toast';
 import type { SkyMap } from '@myastrosky/render/sky-map';
@@ -207,6 +208,7 @@ export function buildNightDateField(value: string, onPick: (dateISO: string) => 
   btn.title = t('gallery.sheet.chooseDate');
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.dataset.test = 'night-field';
+  markPiece(btn, { kind: 'button', key: 'targets.date.label' });
   const text = document.createElement('span');
   const icon = document.createElement('span');
   icon.className = 'inline-flex w-[14px] h-[14px] text-dim [&>svg]:w-full [&>svg]:h-full';
@@ -302,11 +304,11 @@ function dsoTypeLabel(type: string): string {
 // ─── Custom gear modal ────────────────────────────────────────────────────────
 
 export function openAddGearModal(gearType: CustomGearType, onSaved: () => void): void {
-  const titles: Record<string, string> = {
-    telescope: t('targets.gear.addTelescopeTitle'),
-    camera: t('targets.gear.addCameraTitle'),
-    accessory: t('targets.gear.addAccessoryTitle'),
-    filter: t('targets.gear.addFilterTitle'),
+  const titleKeys: Record<string, string> = {
+    telescope: 'targets.gear.addTelescopeTitle',
+    camera: 'targets.gear.addCameraTitle',
+    accessory: 'targets.gear.addAccessoryTitle',
+    filter: 'targets.gear.addFilterTitle',
   };
 
   // The shared field list, with its labels and choices in the current language.
@@ -322,13 +324,15 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
 
   const modal = document.createElement('div');
   modal.className = 'modal gear-custom-modal';
+  markPiece(modal, { kind: 'dialog', key: titleKeys[gearType] });
 
   const header = document.createElement('div');
   header.className = 'modal-header';
   const titleEl = document.createElement('h2');
-  titleEl.textContent = titles[gearType];
+  titleEl.textContent = t(titleKeys[gearType]);
   const closeBtn = document.createElement('button');
   closeBtn.className = 'modal-close';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.innerHTML = '&times;';
   closeBtn.addEventListener('click', () => backdrop.remove());
   header.appendChild(titleEl);
@@ -342,6 +346,8 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
   for (const field of fields) {
     const wrapper = document.createElement('div');
     wrapper.className = 'gear-form-field';
+    const fieldKey = `targets.gear.fields.${field.name}`;
+    markPiece(wrapper, { kind: 'form-row', key: fieldKey });
 
     const label = document.createElement('label');
     label.className = 'targets-label gear-form-label';
@@ -351,6 +357,7 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
     if (field.helpKey) {
       const helpIcon = document.createElement('span');
       helpIcon.className = 'hints-info-icon';
+      markPiece(helpIcon, { kind: 'icon-button', key: fieldKey });
       helpIcon.textContent = 'ℹ';
       const hk = field.helpKey;
       helpIcon.addEventListener('click', (e) => {
@@ -390,6 +397,7 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
       input = inp;
     }
     input.id = `custom-gear-${field.key}`;
+    markPiece(input, { kind: input.localName === 'select' ? 'select' : 'field', key: fieldKey });
     label.htmlFor = input.id;
 
     wrapper.appendChild(label);
@@ -403,11 +411,13 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
 
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'btn-cancel';
+  markPiece(cancelBtn, { kind: 'button', key: 'targets.gear.cancel' });
   cancelBtn.textContent = t('targets.gear.cancel');
   cancelBtn.addEventListener('click', () => backdrop.remove());
 
   const saveBtn = document.createElement('button');
   saveBtn.className = 'targets-generate-btn';
+  markPiece(saveBtn, { kind: 'button', key: 'targets.gear.save' });
   saveBtn.textContent = t('targets.gear.save');
   saveBtn.addEventListener('click', async () => {
     // Validate required fields
@@ -425,6 +435,7 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
         (input as HTMLElement).style.border = '2px solid #e55';
         const errMsg = document.createElement('span');
         errMsg.className = 'gear-required-msg';
+        markPiece(errMsg, { kind: 'helper', key: 'targets.gear.requiredField' });
         errMsg.textContent = t('targets.gear.requiredField');
         wrapper.appendChild(errMsg);
         if (!firstError) firstError = input as HTMLElement;
@@ -471,17 +482,17 @@ export function openManageGearModal(
   hiddenIds: Set<string>,
   onClose: (newHiddenIds: Set<string>, deletedIds: Set<string>) => void,
 ): void {
-  const titles: Record<string, string> = {
-    telescope: t('targets.gear.manageTelescopeTitle'),
-    camera: t('targets.gear.manageCameraTitle'),
-    accessory: t('targets.gear.manageAccessoryTitle'),
-    filter: t('targets.gear.manageFilterTitle'),
+  const titleKeys: Record<string, string> = {
+    telescope: 'targets.gear.manageTelescopeTitle',
+    camera: 'targets.gear.manageCameraTitle',
+    accessory: 'targets.gear.manageAccessoryTitle',
+    filter: 'targets.gear.manageFilterTitle',
   };
-  const addLabels: Record<string, string> = {
-    telescope: t('targets.gear.addTelescope'),
-    camera: t('targets.gear.addCamera'),
-    accessory: t('targets.gear.addAccessory'),
-    filter: t('targets.gear.addFilter'),
+  const addKeys: Record<string, string> = {
+    telescope: 'targets.gear.addTelescope',
+    camera: 'targets.gear.addCamera',
+    accessory: 'targets.gear.addAccessory',
+    filter: 'targets.gear.addFilter',
   };
   const selectedCountKeys: Record<string, string> = {
     telescope: 'targets.gear.telescopesSelected',
@@ -501,14 +512,16 @@ export function openManageGearModal(
 
   const modal = document.createElement('div');
   modal.className = 'modal gear-custom-modal';
+  markPiece(modal, { kind: 'dialog', key: titleKeys[gearType] });
 
   // ── Header ──────────────────────────────────────────────────────────────────
   const header = document.createElement('div');
   header.className = 'modal-header';
   const titleEl = document.createElement('h2');
-  titleEl.textContent = titles[gearType];
+  titleEl.textContent = t(titleKeys[gearType]);
   const closeBtn = document.createElement('button');
   closeBtn.className = 'modal-close';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.innerHTML = '&times;';
   header.appendChild(titleEl);
   header.appendChild(closeBtn);
@@ -519,6 +532,7 @@ export function openManageGearModal(
 
   const countEl = document.createElement('div');
   countEl.className = 'gear-manage-count';
+  markPiece(countEl, { kind: 'helper', key: selectedCountKeys[gearType] });
 
   const list = document.createElement('div');
   list.className = 'gear-manage-list';
@@ -548,6 +562,7 @@ export function openManageGearModal(
 
     const row = document.createElement('div');
     row.className = 'gear-manage-row';
+    markPiece(row, { kind: 'pick-row', record: gear.id });
 
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
@@ -573,6 +588,7 @@ export function openManageGearModal(
       const trashBtn = document.createElement('button');
       trashBtn.type = 'button';
       trashBtn.className = 'integration-row-trash';
+      markPiece(trashBtn, { kind: 'icon-button', key: 'photos.delete' });
       trashBtn.innerHTML = trashSvg;
       trashBtn.addEventListener('click', () => {
         row.remove();
@@ -624,7 +640,8 @@ export function openManageGearModal(
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
   addBtn.className = 'targets-generate-btn';
-  addBtn.textContent = addLabels[gearType];
+  markPiece(addBtn, { kind: 'button', key: addKeys[gearType] });
+  addBtn.textContent = t(addKeys[gearType]);
   addBtn.addEventListener('click', () => {
     backdrop.remove();
     openAddGearModal(gearType, () => {
@@ -691,20 +708,22 @@ export interface GearSectionCallbacks {
 }
 
 export function buildGearRow(
-  label: string,
+  labelKey: string,
   options: { value: string; label: string }[],
   selectedValue: string,
   disabledTooltip?: string,
 ): { row: HTMLElement; select: HTMLSelectElement } {
   const row = document.createElement('div');
   row.className = 'targets-form-row targets-gear-row';
+  markPiece(row, { kind: 'form-row', key: labelKey });
 
   const lbl = document.createElement('label');
   lbl.className = 'targets-label';
-  lbl.textContent = label;
+  lbl.textContent = t(labelKey);
 
   const select = document.createElement('select');
   select.className = 'targets-select';
+  markPiece(select, { kind: 'select', key: labelKey });
   select.style.flex = '1';
   if (disabledTooltip) {
     select.disabled = true;
@@ -723,9 +742,11 @@ export function buildGearRow(
   return { row, select };
 }
 
-export function buildInfoButton(onClick: () => void): HTMLSpanElement {
+/** The "i" after a label; `labelKey` null when it is part of its line (the search form's setup). */
+export function buildInfoButton(labelKey: string | null, onClick: () => void): HTMLSpanElement {
   const btn = document.createElement('span');
   btn.className = 'hints-info-icon';
+  if (labelKey) markPiece(btn, { kind: 'icon-button', key: labelKey });
   btn.textContent = 'ℹ';
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -734,11 +755,12 @@ export function buildInfoButton(onClick: () => void): HTMLSpanElement {
   return btn;
 }
 
-export function buildAddButton(label: string, onClick: () => void): HTMLButtonElement {
+export function buildAddButton(labelKey: string, onClick: () => void): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'targets-add-gear-btn';
-  btn.textContent = label;
+  markPiece(btn, { kind: 'button', key: labelKey });
+  btn.textContent = t(labelKey);
   btn.addEventListener('click', onClick);
   return btn;
 }
@@ -764,9 +786,11 @@ export function buildGearSectionContent(
       ): void => {
         if (!tel || !cam) {
           fovHintEl.textContent = '';
+          fovHintEl.removeAttribute('data-piece');
           return;
         }
         const preset = buildGearPreset(tel, cam, acc);
+        markPiece(fovHintEl, { kind: 'helper', key: 'targets.gear.effectiveFocalLength' });
         fovHintEl.textContent = `${t('targets.gear.effectiveFocalLength')}: ${formatGearFovLabel(preset)}`;
       };
 
@@ -781,11 +805,11 @@ export function buildGearSectionContent(
       }
 
       const { row: telRow, select: telSelect } = buildGearRow(
-        t('targets.gear.telescope'),
+        'targets.gear.telescope',
         visibleTelescopes.map((tel) => ({ value: tel.id, label: telescopeLabel(tel) })),
         prefs.telescopeId,
       );
-      const telInfoBtn = buildInfoButton(() => {
+      const telInfoBtn = buildInfoButton('targets.gear.telescope', () => {
         const tel = visibleTelescopes.find((t) => t.id === telSelect.value);
         if (!tel) return;
         showKeyValueTooltip(telInfoBtn, [
@@ -804,7 +828,7 @@ export function buildGearSectionContent(
       telRow.appendChild(telInfoBtn);
       container.appendChild(telRow);
 
-      const telManageBtn = buildAddButton(t('targets.gear.manageTelescope'), () => {
+      const telManageBtn = buildAddButton('targets.gear.manageTelescope', () => {
         const all = sortCustomFirst(telescopes).map((tel) => ({
           id: tel.id,
           label: telescopeLabel(tel),
@@ -844,12 +868,12 @@ export function buildGearSectionContent(
         : prefs.cameraId;
 
       const { row: camRow, select: camSelect } = buildGearRow(
-        t('targets.gear.camera'),
+        'targets.gear.camera',
         visibleCameras.map((cam) => ({ value: cam.id, label: cameraLabel(cam) })),
         initialCamId ?? visibleCameras[0]?.id ?? '',
         isSmart ? t('targets.gear.smartTelescopeLocked') : undefined,
       );
-      const camInfoBtn = buildInfoButton(() => {
+      const camInfoBtn = buildInfoButton('targets.gear.camera', () => {
         const cam = visibleCameras.find((c) => c.id === camSelect.value);
         if (!cam) return;
         showKeyValueTooltip(camInfoBtn, [
@@ -871,7 +895,7 @@ export function buildGearSectionContent(
       camRow.appendChild(camInfoBtn);
       container.appendChild(camRow);
 
-      const camManageBtn = buildAddButton(t('targets.gear.manageCamera'), () => {
+      const camManageBtn = buildAddButton('targets.gear.manageCamera', () => {
         const all = sortCustomFirst(cameras).map((cam) => ({
           id: cam.id,
           label: cameraLabel(cam),
@@ -908,12 +932,12 @@ export function buildGearSectionContent(
         ...visibleAccessories.map((acc) => ({ value: acc.id, label: accessoryLabel(acc) })),
       ];
       const { row: accRow, select: accSelect } = buildGearRow(
-        t('targets.gear.accessory'),
+        'targets.gear.accessory',
         accOptions,
         isSmart ? '' : (prefs.accessoryId ?? ''),
         isSmart ? t('targets.gear.smartTelescopeLocked') : undefined,
       );
-      const accInfoBtn = buildInfoButton(() => {
+      const accInfoBtn = buildInfoButton('targets.gear.accessory', () => {
         const acc = visibleAccessories.find((a) => a.id === accSelect.value);
         if (!acc) {
           showTextTooltip(accInfoBtn, t('targets.gear.noAccessorySelected'));
@@ -930,7 +954,7 @@ export function buildGearSectionContent(
       accRow.appendChild(accInfoBtn);
       container.appendChild(accRow);
 
-      const accManageBtn = buildAddButton(t('targets.gear.manageAccessory'), () => {
+      const accManageBtn = buildAddButton('targets.gear.manageAccessory', () => {
         const all = sortCustomFirst(accessories).map((acc) => ({
           id: acc.id,
           label: accessoryLabel(acc),
@@ -961,7 +985,7 @@ export function buildGearSectionContent(
       // No select: unlike the three above, a filter is not part of the rig — it is
       // picked per integration row / observation window. This button only curates
       // WHICH filters those autocompletes offer.
-      const filtersManageBtn = buildAddButton(t('targets.gear.manageFilter'), () => {
+      const filtersManageBtn = buildAddButton('targets.gear.manageFilter', () => {
         const all = sortCustomFirst(filters).map((f) => ({ id: f.id, label: filterLabel(f) }));
         openManageGearModal('filter', all, getHiddenGearIds('filter'), (newHidden, deleted) => {
           if (deleted.size > 0) invalidateGearCache('filter');
@@ -1233,6 +1257,7 @@ export class TargetsView {
     const summary = document.createElement('summary');
     summary.className = 'targets-form-summary';
     summary.textContent = t('targets.formTitle');
+    markPiece(summary, { kind: 'fold', key: 'targets.formTitle' });
     details.appendChild(summary);
 
     const form = document.createElement('div');
@@ -1254,12 +1279,13 @@ export class TargetsView {
     const updateFiltersSummary = (): void => {};
 
     // Label-left form row helper (matches the filter rows).
-    const formRow = (labelText: string, control: HTMLElement): HTMLElement => {
+    const formRow = (labelKey: string, control: HTMLElement): HTMLElement => {
       const rowEl = document.createElement('div');
       rowEl.className = 'targets-form-row';
+      markPiece(rowEl, { kind: 'form-row', key: labelKey });
       const lbl = document.createElement('div');
       lbl.className = 'targets-label';
-      lbl.textContent = labelText;
+      lbl.textContent = t(labelKey);
       rowEl.appendChild(lbl);
       rowEl.appendChild(control);
       return rowEl;
@@ -1285,18 +1311,19 @@ export class TargetsView {
         this.refreshObservatorySky?.();
       },
     });
-    filterColL.appendChild(formRow(t('observatory.label'), locControl));
+    filterColL.appendChild(formRow('observatory.label', locControl));
 
     // ── Date ──
     const dateField = buildNightDateField(this.prefs.lastDateISO ?? todayISO(), (dateISO) => {
       this.prefs.lastDateISO = dateISO;
       savePrefs(this.prefs);
     });
-    filterColL.appendChild(formRow(t('targets.date.label'), dateField));
+    filterColL.appendChild(formRow('targets.date.label', dateField));
 
     // ── Observation time window ──────────────────────────────────────────────
     const timeWindowRow = document.createElement('div');
     timeWindowRow.className = 'targets-form-row';
+    markPiece(timeWindowRow, { kind: 'form-row', key: 'targets.timeWindowLabel' });
     const timeWindowLabel = document.createElement('div');
     timeWindowLabel.className = 'targets-label';
     timeWindowLabel.textContent = t('targets.timeWindowLabel');
@@ -1328,7 +1355,7 @@ export class TargetsView {
       const dd = this.buildTimeDropdown({
         value: initial,
         options: NIGHT_TIME_OPTIONS,
-        ariaLabel: t(`targets.${labelKey}`),
+        labelKey: `targets.${labelKey}`,
         includeClear: true,
         clearLabel: t('targets.timeWindowNotSet'),
         onSelect: onChange,
@@ -1355,6 +1382,7 @@ export class TargetsView {
     // ── DSO type filter ──────────────────────────────────────────────────────
     const typeRow = document.createElement('div');
     typeRow.className = 'targets-form-row targets-type-filter-row';
+    markPiece(typeRow, { kind: 'form-row', key: 'targets.typeFilter' });
     const typeLabel = document.createElement('div');
     typeLabel.className = 'targets-label';
     typeLabel.textContent = t('targets.typeFilter');
@@ -1363,6 +1391,7 @@ export class TargetsView {
     const enabledTypeSet = new Set(this.prefs.enabledTypes ?? [...ALL_DSO_TYPES]);
     for (const type of ALL_DSO_TYPES) {
       const chip = createTargetsChip(dsoTypeLabel(type));
+      markPiece(chip, { kind: 'check-chip', value: type });
       const cb = chip.querySelector('input')!;
       cb.checked = enabledTypeSet.has(type);
       cb.addEventListener('change', () => {
@@ -1391,6 +1420,7 @@ export class TargetsView {
     const totalConsts = allConstInfos.length;
     const constRow = document.createElement('div');
     constRow.className = 'targets-form-row';
+    markPiece(constRow, { kind: 'form-row', key: 'targets.constellationFilter' });
     const constLabel = document.createElement('div');
     constLabel.className = 'targets-label';
     constLabel.textContent = t('targets.constellationFilter');
@@ -1398,8 +1428,10 @@ export class TargetsView {
     constSelectBtn.type = 'button';
     constSelectBtn.className = 'targets-loc-btn';
     constSelectBtn.textContent = t('targets.constellationSelect');
+    markPiece(constSelectBtn, { kind: 'button', key: 'targets.constellationSelect' });
     const constCountEl = document.createElement('span');
     constCountEl.className = 'targets-const-count';
+    markPiece(constCountEl, { kind: 'helper', key: 'targets.constellationCountLabel' });
     const updateConstCount = () => {
       const n = this.prefs.enabledConstellations?.length ?? totalConsts;
       constCountEl.textContent = `${n} / ${totalConsts} ${t('targets.constellationCountLabel')}`;
@@ -1413,6 +1445,7 @@ export class TargetsView {
       backdrop.className = 'modal-backdrop';
       const modal = document.createElement('div');
       modal.className = 'modal targets-const-modal';
+      markPiece(modal, { kind: 'dialog', key: 'targets.constellationModalTitle' });
       const header = document.createElement('div');
       header.className = 'modal-header';
       const titleEl = document.createElement('h2');
@@ -1420,6 +1453,7 @@ export class TargetsView {
       const closeBtn = document.createElement('button');
       closeBtn.className = 'modal-close';
       closeBtn.textContent = '×';
+      markPiece(closeBtn, { kind: 'close-button' });
       const save = () => {
         this.prefs.enabledConstellations =
           selectedSet.size === totalConsts ? undefined : [...selectedSet];
@@ -1435,6 +1469,7 @@ export class TargetsView {
       // Select-all tristate checkbox (reuses fov-popup-select-all-row pattern)
       const selectAllRow = document.createElement('label');
       selectAllRow.className = 'fov-popup-select-all-row';
+      markPiece(selectAllRow, { kind: 'check-row', key: 'targets.constellationSelectAll' });
       const selectAllCb = document.createElement('input');
       selectAllCb.type = 'checkbox';
       selectAllCb.style.margin = '0';
@@ -1462,6 +1497,7 @@ export class TargetsView {
       });
       for (const c of allConstInfos) {
         const chip = createTargetsChip(c.displayName);
+        markPiece(chip, { kind: 'check-chip', value: c.id });
         const cb = chip.querySelector('input') as HTMLInputElement;
         cb.value = c.id;
         cb.checked = selectedSet.has(c.id);
@@ -1482,6 +1518,7 @@ export class TargetsView {
       doneBtn.type = 'button';
       doneBtn.className = 'targets-generate-btn';
       doneBtn.textContent = t('targets.constellationDone');
+      markPiece(doneBtn, { kind: 'button', key: 'targets.constellationDone' });
       doneBtn.addEventListener('click', save);
       footer.appendChild(doneBtn);
       modal.appendChild(header);
@@ -1500,6 +1537,7 @@ export class TargetsView {
     // that side's controls are shown, and each side keeps its value when hidden.
     const skyRow = document.createElement('div');
     skyRow.className = 'targets-form-row targets-type-filter-row';
+    markPiece(skyRow, { kind: 'form-row', key: 'targets.horizon.label' });
     const skyLabel = document.createElement('div');
     skyLabel.className = 'targets-label';
     skyLabel.textContent = t('targets.horizon.label');
@@ -1522,6 +1560,7 @@ export class TargetsView {
       btn.textContent = t(labelKey);
       btn.title = t(tipKey) ?? '';
       btn.dataset.skyMode = mode;
+      markPiece(btn, { kind: 'segment', value: mode });
       btn.addEventListener('click', () => setSkyMode(mode, true));
       modeBtns.set(mode, btn);
       modeSwitch.appendChild(btn);
@@ -1541,6 +1580,7 @@ export class TargetsView {
       const chip = createTargetsChip(`${arrow} ${t(`targets.horizon.${i18nKey}`)}`, {
         title: t(`targets.horizon.${i18nKey}Tooltip`) ?? key,
       });
+      markPiece(chip, { kind: 'check-chip', value: key });
       const cb = chip.querySelector('input')!;
       cb.checked = enabledDirSet.has(key);
       cb.addEventListener('change', () => {
@@ -1558,9 +1598,11 @@ export class TargetsView {
 
     const regionSelect = document.createElement('select');
     regionSelect.className = 'targets-select !max-w-sm';
+    markPiece(regionSelect, { kind: 'select', key: 'targets.skyArea.region' });
     const noRegionEl = document.createElement('span');
     noRegionEl.className = 'self-center text-small text-secondary';
     noRegionEl.textContent = t('targets.skyRegion.noneSaved');
+    markPiece(noRegionEl, { kind: 'helper', key: 'targets.skyRegion.noneSaved' });
     const renderRegionOptions = (): void => {
       const selected = this.prefs.skyRegionId ?? '';
       regionSelect.innerHTML = '';
@@ -1602,6 +1644,7 @@ export class TargetsView {
     manageRegionsBtn.type = 'button';
     manageRegionsBtn.className = 'display-controls-btn text-small whitespace-nowrap';
     manageRegionsBtn.textContent = t('targets.skyRegion.manage');
+    markPiece(manageRegionsBtn, { kind: 'button', key: 'targets.skyRegion.manage' });
     manageRegionsBtn.addEventListener('click', () => {
       // Hide the Targets search sheet (it covers the whole map) so the sky map
       // is visible and clickable for drawing/viewing regions; restore it once
@@ -1623,6 +1666,10 @@ export class TargetsView {
         ? this.observatoriesStore.byId.get(this.prefs.observatoryId)
         : undefined;
       obsNote.replaceChildren();
+      markPiece(obsNote, {
+        kind: 'helper',
+        key: o ? 'observatory.skyNote' : 'observatory.skyNoteNone',
+      });
       if (!o) {
         obsNote.textContent = t('observatory.skyNoteNone');
         return;
@@ -1687,6 +1734,7 @@ export class TargetsView {
     // ── Altitude range filter ─────────────────────────────────────────────────
     const altRow = document.createElement('div');
     altRow.className = 'targets-form-row';
+    markPiece(altRow, { kind: 'form-row', key: 'targets.altRangeLabel' });
     const altLabel = document.createElement('div');
     altLabel.className = 'targets-label';
     altLabel.textContent = t('targets.altRangeLabel');
@@ -1710,6 +1758,7 @@ export class TargetsView {
       inp.type = 'number';
       inp.className = 'targets-dms-input';
       inp.setAttribute('aria-label', t(`targets.${labelKey}`) + ' °');
+      markPiece(inp, { kind: 'field', key: `targets.${labelKey}` });
       inp.min = String(min);
       inp.max = String(max);
       inp.step = '1';
@@ -1751,6 +1800,7 @@ export class TargetsView {
     // ── Rating filter ────────────────────────────────────────────────────────
     const ratingRow = document.createElement('div');
     ratingRow.className = 'targets-form-row targets-type-filter-row';
+    markPiece(ratingRow, { kind: 'form-row', key: 'targets.ratingFilter' });
     const ratingLabel = document.createElement('div');
     ratingLabel.className = 'targets-label';
     ratingLabel.textContent = t('targets.ratingFilter');
@@ -1759,6 +1809,7 @@ export class TargetsView {
     const enabledRatingSet = new Set(this.prefs.enabledRatings ?? [1, 2, 3, 4, 5]);
     for (let r = 1; r <= 5; r++) {
       const chip = createTargetsChip('★'.repeat(r), { extraClass: 'targets-rating-chip' });
+      markPiece(chip, { kind: 'check-chip', value: String(r) });
       const cb = chip.querySelector('input')!;
       cb.checked = enabledRatingSet.has(r);
       cb.addEventListener('change', () => {
@@ -1777,6 +1828,7 @@ export class TargetsView {
     // ── Difficulty filter ────────────────────────────────────────────────────
     const diffRow = document.createElement('div');
     diffRow.className = 'targets-form-row targets-type-filter-row';
+    markPiece(diffRow, { kind: 'form-row', key: 'targets.difficultyFilter' });
     const diffLabel = document.createElement('div');
     diffLabel.className = 'targets-label';
     diffLabel.textContent = t('targets.difficultyFilter');
@@ -1785,6 +1837,7 @@ export class TargetsView {
     const enabledDiffSet = new Set(this.prefs.enabledDifficulties ?? [1, 2, 3, 4, 5]);
     for (let d = 1; d <= 5; d++) {
       const chip = createTargetsChip('◆'.repeat(d), { extraClass: 'targets-difficulty-chip' });
+      markPiece(chip, { kind: 'check-chip', value: String(d) });
       const cb = chip.querySelector('input')!;
       cb.checked = enabledDiffSet.has(d);
       cb.addEventListener('change', () => {
@@ -1802,6 +1855,7 @@ export class TargetsView {
     // ── Catalog filter ───────────────────────────────────────────────────────
     const catRow = document.createElement('div');
     catRow.className = 'targets-form-row targets-type-filter-row';
+    markPiece(catRow, { kind: 'form-row', key: 'targets.catalogFilter' });
     const catLabel = document.createElement('div');
     catLabel.className = 'targets-label';
     catLabel.textContent = t('targets.catalogFilter');
@@ -1811,6 +1865,7 @@ export class TargetsView {
     for (const cat of DSO_CATALOGS_ALL) {
       // Catalogue codes (M, NGC…) are shown as-is; Other is a word, so translated
       const chip = createTargetsChip(cat === 'Other' ? t('dso.catalogLabels.Other') : cat);
+      markPiece(chip, { kind: 'check-chip', value: cat });
       const cb = chip.querySelector('input')!;
       cb.checked = enabledCatSet.has(cat);
       cb.addEventListener('change', () => {
@@ -1833,6 +1888,7 @@ export class TargetsView {
       extraClass: 'targets-oversized-chip',
       title: t('targets.excludeOversizedTooltip'),
     });
+    markPiece(oversizedChip, { kind: 'check-chip', key: 'targets.excludeOversized' });
     const oversizedCb = oversizedChip.querySelector('input')!;
     oversizedCb.checked = this.prefs.excludeOversized ?? false;
     oversizedCb.addEventListener('change', () => {
@@ -1845,6 +1901,7 @@ export class TargetsView {
       extraClass: 'targets-oversized-chip',
       title: t('targets.excludePhotographedTooltip'),
     });
+    markPiece(excludePhotographedChip, { kind: 'check-chip', key: 'targets.excludePhotographed' });
     const excludePhotographedCb = excludePhotographedChip.querySelector('input')!;
     excludePhotographedCb.checked = this.prefs.excludePhotographed ?? false;
     excludePhotographedCb.addEventListener('change', () => {
@@ -1857,6 +1914,7 @@ export class TargetsView {
       extraClass: 'targets-oversized-chip',
       title: t('horizon.respectHorizonHint'),
     });
+    markPiece(respectHorizonChip, { kind: 'check-chip', key: 'horizon.respectHorizon' });
     const respectHorizonCb = respectHorizonChip.querySelector('input')!;
     respectHorizonCb.checked = this.prefs.respectHorizon ?? false;
     respectHorizonCb.addEventListener('change', () => {
@@ -1873,12 +1931,14 @@ export class TargetsView {
     this.generateBtn = document.createElement('button');
     this.generateBtn.className = 'targets-generate-btn';
     this.generateBtn.textContent = t('targets.generateBest');
+    markPiece(this.generateBtn, { kind: 'button', key: 'targets.generateBest' });
     this.generateBtn.addEventListener('click', () => {
       this.runRecommendation(this.generateBtn!, 'best');
     });
     this.randomBtn = document.createElement('button');
     this.randomBtn.className = 'targets-generate-btn targets-generate-btn--random';
     this.randomBtn.textContent = t('targets.generateRandom');
+    markPiece(this.randomBtn, { kind: 'button', key: 'targets.generateRandom' });
     this.randomBtn.addEventListener('click', () => {
       this.runRecommendation(this.randomBtn!, 'random');
     });
@@ -1899,6 +1959,7 @@ export class TargetsView {
     // ── Row: label (with info icon inside) + select + edit + delete ────────────
     const row = document.createElement('div');
     row.className = 'targets-form-row targets-gear-row';
+    markPiece(row, { kind: 'form-row', key: 'targets.gear.setup' });
 
     const label = document.createElement('label');
     label.className = 'targets-label';
@@ -1908,13 +1969,14 @@ export class TargetsView {
     label.appendChild(document.createTextNode(t('targets.gear.setup')));
 
     // Info icon is inside the label so it sits flush after the label text
-    const infoIcon = buildInfoButton(() => {});
+    const infoIcon = buildInfoButton(null, () => {});
     label.appendChild(infoIcon);
 
     const select = document.createElement('select');
     // Cap the width so a short setup name doesn't stretch a giant dropdown
     // across the header column.
     select.className = 'targets-select !max-w-sm';
+    markPiece(select, { kind: 'select', key: 'targets.gear.setup' });
 
     let allSetups: GearSetupData[] = [];
 
@@ -1947,6 +2009,7 @@ export class TargetsView {
     //    the header grid) so it never stretches the setup cell. ───────────────
     const fovHintEl = document.createElement('div');
     fovHintEl.className = 'targets-fov-hint';
+    markPiece(fovHintEl, { kind: 'helper', key: 'targets.gear.effectiveFocalLength' });
     (hintContainer ?? container).appendChild(fovHintEl);
 
     const updateGearInfo = (setup: GearSetupData | undefined) => {
@@ -2058,7 +2121,7 @@ export class TargetsView {
     const lat = prefs.lat ?? NaN;
     const lon = prefs.lon ?? NaN;
     if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
-      resultsEl.innerHTML = `<div class="targets-empty">${t('targets.location.notSet')}</div>`;
+      resultsEl.innerHTML = `<div class="targets-empty" data-piece="empty" data-key="targets.location.notSet">${t('targets.location.notSet')}</div>`;
       return;
     }
 
@@ -2095,13 +2158,13 @@ export class TargetsView {
       });
 
       if (result.kind === 'empty') {
-        resultsEl.innerHTML = `<div class="targets-empty">${t(
+        const key =
           result.reason === 'no-window-overlap'
             ? 'targets.results.noWindowOverlap'
             : result.reason === 'no-location'
               ? 'targets.location.notSet'
-              : 'targets.results.empty',
-        )}</div>`;
+              : 'targets.results.empty';
+        resultsEl.innerHTML = `<div class="targets-empty" data-piece="empty" data-key="${key}">${t(key)}</div>`;
         allGenBtns.forEach((b) => {
           b.disabled = false;
         });
@@ -2141,7 +2204,7 @@ export class TargetsView {
   private renderResults(el: HTMLElement): void {
     el.innerHTML = '';
     if ((this.lastPool.length === 0 && this.lastOutside.length === 0) || !this.lastPreset) {
-      el.innerHTML = `<div class="targets-empty">${t('targets.results.empty')}</div>`;
+      el.innerHTML = `<div class="targets-empty" data-piece="empty" data-key="targets.results.empty">${t('targets.results.empty')}</div>`;
       return;
     }
 
@@ -2163,12 +2226,14 @@ export class TargetsView {
 
     const toolbar = document.createElement('div');
     toolbar.className = 'targets-sort-bar';
+    markPiece(toolbar, { kind: 'toolbar' });
 
     const sortLabel = document.createElement('span');
     sortLabel.className = 'targets-sort-label';
     sortLabel.textContent = t('targets.sort.label');
     const sortSelect = document.createElement('select');
     sortSelect.className = 'targets-sort-select';
+    markPiece(sortSelect, { kind: 'select', key: 'targets.sort.label' });
     const sortOpts: [SortKey, () => string][] = [
       ['rating', () => t('targets.sort.rating')],
       ['score', () => t('targets.sort.score')],
@@ -2199,6 +2264,7 @@ export class TargetsView {
     const pageSizeSelect = document.createElement('select');
     pageSizeSelect.className = 'targets-sort-select';
     pageSizeSelect.title = t('targets.perPage');
+    markPiece(pageSizeSelect, { kind: 'select', key: 'targets.perPage' });
     for (const n of [5, 10, 15, 20, 25, 30, 35, 40, 45, 50]) {
       const opt = document.createElement('option');
       opt.value = String(n);
@@ -2219,17 +2285,18 @@ export class TargetsView {
 
     const paginationEl = document.createElement('div');
     paginationEl.className = 'targets-pagination';
-    const navBtn = (label: string, title: string, targetPage: number): HTMLButtonElement => {
+    const navBtn = (label: string, titleKey: string, targetPage: number): HTMLButtonElement => {
       const b = document.createElement('button');
       b.className = 'targets-pagination-btn';
       b.textContent = label;
-      b.title = title;
+      b.title = t(titleKey);
+      markPiece(b, { kind: 'button', key: titleKey });
       b.addEventListener('click', () => navigate(targetPage));
       return b;
     };
     const cp = this.currentPage;
-    paginationEl.appendChild(navBtn('«', t('targets.pagination.first'), 0));
-    paginationEl.appendChild(navBtn('‹', t('targets.pagination.prev'), cp - 1));
+    paginationEl.appendChild(navBtn('«', 'targets.pagination.first', 0));
+    paginationEl.appendChild(navBtn('‹', 'targets.pagination.prev', cp - 1));
     for (const p of buildPageList(cp, totalPages)) {
       if (p === null) {
         const dot = document.createElement('span');
@@ -2242,15 +2309,17 @@ export class TargetsView {
           'targets-pagination-btn targets-pagination-btn--page' +
           (p === cp ? ' targets-pagination-btn--active' : '');
         b.textContent = String(p + 1);
+        markPiece(b, { kind: 'button', value: String(p + 1) });
         b.addEventListener('click', () => navigate(p));
         paginationEl.appendChild(b);
       }
     }
-    paginationEl.appendChild(navBtn('›', t('targets.pagination.next'), cp + 1));
-    paginationEl.appendChild(navBtn('»', t('targets.pagination.last'), totalPages - 1));
+    paginationEl.appendChild(navBtn('›', 'targets.pagination.next', cp + 1));
+    paginationEl.appendChild(navBtn('»', 'targets.pagination.last', totalPages - 1));
     const infoEl = document.createElement('span');
     infoEl.className = 'targets-pagination-info';
     infoEl.textContent = `${total} ${t('targets.pagination.results')}`;
+    markPiece(infoEl, { kind: 'helper', key: 'targets.pagination.results' });
     paginationEl.appendChild(infoEl);
     toolbar.appendChild(paginationEl);
     el.appendChild(toolbar);
@@ -2259,6 +2328,7 @@ export class TargetsView {
     if (this.lastNoAstroDarkness) {
       const darkness = document.createElement('div');
       darkness.className = 'targets-darkness-line';
+      markPiece(darkness, { kind: 'helper', key: 'targets.results.noAstroDarkness' });
       darkness.setAttribute('role', 'status');
       const icon = document.createElement('span');
       icon.className = 'targets-darkness-icon';
@@ -2278,6 +2348,7 @@ export class TargetsView {
         const title = document.createElement('h3');
         title.className = 'targets-outside-title';
         title.textContent = t('targets.outside.title', { n: sortedOutside.length });
+        markPiece(title, { kind: 'section-header', key: 'targets.outside.title' });
         el.appendChild(title);
       }
       el.appendChild(
@@ -2346,6 +2417,7 @@ export class TargetsView {
           ? t('targets.tooltips.multipleUnresolvable')
           : t('targets.tooltips.rating');
       ratingEl.textContent = '★'.repeat(dso.rating) + '☆'.repeat(5 - dso.rating);
+      markPiece(ratingEl, { kind: 'rating' });
       titleRow.appendChild(ratingEl);
     }
     header.appendChild(titleRow);
@@ -2357,6 +2429,7 @@ export class TargetsView {
     // Multiple stars show their multiplicity (e.g. "Binary · 34.3″") in place of a type.
     typeEl.textContent =
       isMS && dso.multiplicity ? formatMultiplicity(dso.multiplicity) : dsoTypeLabel(dso.type);
+    markPiece(typeEl, { kind: 'badge', value: 'type' });
     chipsRow.appendChild(typeEl);
     if (dso.constellation) {
       const constEl = document.createElement('div');
@@ -2364,17 +2437,21 @@ export class TargetsView {
       constEl.textContent = dso.constellation.toUpperCase();
       const constInfo = getConstellationInfos().find((c) => c.id === dso.constellation);
       if (constInfo) constEl.title = constInfo.name;
+      markPiece(constEl, { kind: 'badge', value: 'constellation' });
       chipsRow.appendChild(constEl);
     }
     // Larger than a smart telescope's frame, within its mosaic mode: the user enlarges the frame to suit. The short
     // label keeps it on the chips' row; the full wording is its tooltip.
     if (s.needsMosaic) {
       chipsRow.appendChild(
-        Object.assign(document.createElement('div'), {
-          className: 'targets-card-mosaic',
-          textContent: t('targets.mosaic'),
-          title: t('targets.mosaicRecommended'),
-        }),
+        markPiece(
+          Object.assign(document.createElement('div'), {
+            className: 'targets-card-mosaic',
+            textContent: t('targets.mosaic'),
+            title: t('targets.mosaicRecommended'),
+          }),
+          { kind: 'badge', value: 'mosaic' },
+        ),
       );
     }
     header.appendChild(chipsRow);
@@ -2387,10 +2464,13 @@ export class TargetsView {
       warnRow.className = 'target-card-chips';
       for (const label of outside) {
         warnRow.appendChild(
-          Object.assign(document.createElement('div'), {
-            className: 'targets-card-warn',
-            textContent: label,
-          }),
+          markPiece(
+            Object.assign(document.createElement('div'), {
+              className: 'targets-card-warn',
+              textContent: label,
+            }),
+            { kind: 'badge', record: label },
+          ),
         );
       }
       header.appendChild(warnRow);
@@ -2404,6 +2484,7 @@ export class TargetsView {
         t('targets.results.maxAlt'),
         formatAlt(s.maxAltDeg),
         t('targets.tooltips.maxAlt'),
+        'targets.results.maxAlt',
       ),
     );
     meta.appendChild(
@@ -2411,16 +2492,25 @@ export class TargetsView {
         t('targets.results.bestTime'),
         formatTime(s.bestTimeUtc),
         t('targets.tooltips.bestTime'),
+        'targets.results.bestTime',
       ),
     );
     if (dso.mag !== null)
-      meta.appendChild(this.metaItem('Mag', dso.mag.toFixed(1), t('targets.tooltips.mag')));
+      meta.appendChild(
+        this.metaItem(
+          'Mag',
+          dso.mag.toFixed(1),
+          t('targets.tooltips.mag'),
+          'targets.sort.magnitude',
+        ),
+      );
     if (dso.majAxis)
       meta.appendChild(
         this.metaItem(
           t('targets.results.size'),
           formatArcmin(dso.majAxis),
           t('targets.tooltips.size'),
+          'targets.results.size',
         ),
       );
     block.appendChild(meta);
@@ -2433,6 +2523,7 @@ export class TargetsView {
         t('targets.sort.difficulty'),
         '◆'.repeat(dso.difficulty) + '◇'.repeat(5 - dso.difficulty),
         t('targets.tooltips.difficulty'),
+        'targets.sort.difficulty',
       );
       diffEl.querySelector('.target-meta-value')!.className =
         'target-meta-value target-card-difficulty';
@@ -2443,6 +2534,7 @@ export class TargetsView {
         t('targets.results.score'),
         `${Math.round(s.score * 100)}%`,
         t('targets.tooltips.score'),
+        'targets.results.score',
       ),
     );
     // FOV fit is meaningless for a point-like star.
@@ -2452,6 +2544,7 @@ export class TargetsView {
           t('targets.results.fov'),
           `${Math.round(s.fovFitScore * 100)}%`,
           t('targets.tooltips.fov'),
+          'targets.results.fov',
         ),
       );
     block.appendChild(meta2);
@@ -2477,18 +2570,21 @@ export class TargetsView {
     const totalEl = document.createElement('div');
     totalEl.className = 'target-integration-total';
     totalEl.textContent = `${t('targets.results.integrationTotal')}: ${formatHours(recipe.totalHours)}`;
+    markPiece(totalEl, { kind: 'fact', key: 'targets.results.integrationTotal' });
     frag.appendChild(totalEl);
 
     const details = document.createElement('details');
     details.className = 'target-details';
     const summary = document.createElement('summary');
     summary.textContent = t('targets.results.filtersTitle');
+    markPiece(summary, { kind: 'fold', key: 'targets.results.filtersTitle' });
     details.appendChild(summary);
     const filterList = document.createElement('div');
     filterList.className = 'target-filter-list';
     for (const f of recipe.filters) {
       const row = document.createElement('div');
       row.className = 'target-filter-row';
+      markPiece(row, { kind: 'line' });
       const badge = createFilterBadge(f.name);
       const detail = document.createElement('span');
       detail.className = 'target-filter-detail';
@@ -2520,19 +2616,19 @@ export class TargetsView {
     editBtn: HTMLButtonElement | null;
     planBtn: HTMLButtonElement;
   } {
-    const navBtn = this.iconActionBtn(mapPinSvg, t('targets.results.openOnMap'));
+    const navBtn = this.iconActionBtn(mapPinSvg, 'targets.results.openOnMap');
     navBtn.addEventListener('click', () => {
       this.onNavigate(dso.ra, dso.dec, this.prefs.setupId);
       this.uiStore.closeTargetsOverlay();
     });
 
     // Editing applies only to catalogued DSOs, not synthetic multiple-star targets.
-    const editBtn = isMS ? null : this.iconActionBtn(penSvg, t('dso.edit'));
+    const editBtn = isMS ? null : this.iconActionBtn(penSvg, 'dso.edit');
     editBtn?.addEventListener('click', () => {
       this.onEditDSO?.(dso);
     });
 
-    const planBtn = this.iconActionBtn(listPlusSvg, t('targets.plan.addToPlan'));
+    const planBtn = this.iconActionBtn(listPlusSvg, 'targets.plan.addToPlan');
     if (!isMS) {
       planBtn.setAttribute('data-plan-dso', dso.id);
       this.refreshPlanBtnState(planBtn, dso.id);
@@ -2590,13 +2686,14 @@ export class TargetsView {
     const card = document.createElement('div');
     card.className = 'target-card';
     const { dso } = s;
+    markPiece(card, { kind: 'target-card', record: dso.id });
     const isMS = dso.type === 'MS';
     card.appendChild(this.buildTargetInfoBlock(s, preset));
 
     const actionsDiv = document.createElement('div');
     actionsDiv.className = 'target-actions-row';
 
-    const trajBtn = this.iconActionBtn(trajectorySvg, t('targets.results.trajectory'));
+    const trajBtn = this.iconActionBtn(trajectorySvg, 'targets.results.trajectory');
     trajBtn.addEventListener('click', () => {
       this.openTrajectoryPopup(sorted, absoluteIndex, pageSize, navigate);
     });
@@ -2643,13 +2740,21 @@ export class TargetsView {
     row.appendChild(statsGroup);
 
     if (dso.mag !== null)
-      statsGroup.appendChild(this.metaItem('Mag', dso.mag.toFixed(1), t('targets.tooltips.mag')));
+      statsGroup.appendChild(
+        this.metaItem(
+          'Mag',
+          dso.mag.toFixed(1),
+          t('targets.tooltips.mag'),
+          'targets.sort.magnitude',
+        ),
+      );
     if (dso.majAxis)
       statsGroup.appendChild(
         this.metaItem(
           t('targets.results.size'),
           formatArcmin(dso.majAxis),
           t('targets.tooltips.size'),
+          'targets.results.size',
         ),
       );
     if (dso.difficulty !== null) {
@@ -2657,6 +2762,7 @@ export class TargetsView {
         t('targets.sort.difficulty'),
         '◆'.repeat(dso.difficulty) + '◇'.repeat(5 - dso.difficulty),
         t('targets.tooltips.difficulty'),
+        'targets.sort.difficulty',
       );
       diffEl.querySelector('.target-meta-value')!.className =
         'target-meta-value target-card-difficulty';
@@ -2667,6 +2773,7 @@ export class TargetsView {
         t('targets.results.score'),
         `${Math.round(s.score * 100)}%`,
         t('targets.tooltips.score'),
+        'targets.results.score',
       ),
     );
     if (!isMS)
@@ -2675,6 +2782,7 @@ export class TargetsView {
           t('targets.results.fov'),
           `${Math.round(s.fovFitScore * 100)}%`,
           t('targets.tooltips.fov'),
+          'targets.results.fov',
         ),
       );
     if (moon) {
@@ -2730,6 +2838,7 @@ export class TargetsView {
     const closeBtn = document.createElement('button');
     closeBtn.className = 'modal-close';
     closeBtn.innerHTML = '&times;';
+    markPiece(closeBtn, { kind: 'close-button' });
     header.appendChild(titleWrap);
     header.appendChild(closeBtn);
 
@@ -2748,6 +2857,7 @@ export class TargetsView {
     prevBtn.innerHTML = '&#8249;';
     prevBtn.title = t('targets.results.prevResult');
     prevBtn.setAttribute('aria-label', t('targets.results.prevResult'));
+    markPiece(prevBtn, { kind: 'icon-button', key: 'targets.results.prevResult' });
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
@@ -2755,6 +2865,7 @@ export class TargetsView {
     nextBtn.innerHTML = '&#8250;';
     nextBtn.title = t('targets.results.nextResult');
     nextBtn.setAttribute('aria-label', t('targets.results.nextResult'));
+    markPiece(nextBtn, { kind: 'icon-button', key: 'targets.results.nextResult' });
 
     const chartBox = document.createElement('div');
     chartBox.className = 'relative';
@@ -2790,6 +2901,7 @@ export class TargetsView {
       // Title + type/constellation chips + rating on one row, aka-line
       // below — rebuilt fresh each render (same pattern as infoSlot/chartSlot
       // below). `buildTrajectoryPopupMeta` never renders any of this.
+      markPiece(modal, { kind: 'dialog', record: dso.id });
       titleWrap.innerHTML = '';
       const titleRow = document.createElement('div');
       titleRow.className = 'flex items-center gap-3 flex-wrap';
@@ -2813,6 +2925,7 @@ export class TargetsView {
       typeEl.className = 'target-card-type';
       typeEl.textContent =
         isMS && dso.multiplicity ? formatMultiplicity(dso.multiplicity) : dsoTypeLabel(dso.type);
+      markPiece(typeEl, { kind: 'badge', value: 'type' });
       titleRow.appendChild(typeEl);
 
       if (dso.constellation) {
@@ -2821,6 +2934,7 @@ export class TargetsView {
         constEl.textContent = dso.constellation.toUpperCase();
         const constInfo = getConstellationInfos().find((c) => c.id === dso.constellation);
         if (constInfo) constEl.title = constInfo.name;
+        markPiece(constEl, { kind: 'badge', value: 'constellation' });
         titleRow.appendChild(constEl);
       }
 
@@ -2832,6 +2946,7 @@ export class TargetsView {
             ? t('targets.tooltips.multipleUnresolvable')
             : t('targets.tooltips.rating');
         ratingEl.textContent = '★'.repeat(dso.rating) + '☆'.repeat(5 - dso.rating);
+        markPiece(ratingEl, { kind: 'rating' });
         titleRow.appendChild(ratingEl);
       }
 
@@ -2840,6 +2955,7 @@ export class TargetsView {
       if (otherNames.length > 0) {
         const akaLine = document.createElement('div');
         akaLine.className = 'text-small text-dim font-normal';
+        markPiece(akaLine, { kind: 'helper', key: 'dso.alsoKnownAs' });
         akaLine.textContent = `${t('dso.alsoKnownAs')}: ${otherNames.join(' · ')}`;
         titleWrap.appendChild(akaLine);
       }
@@ -2942,12 +3058,13 @@ export class TargetsView {
   }
 
   /** A square icon-only action button (`btn-icon`) holding an inline SVG. */
-  private iconActionBtn(svg: string, title: string): HTMLButtonElement {
+  private iconActionBtn(svg: string, titleKey: string): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn-icon target-icon-btn';
-    btn.title = title;
-    btn.setAttribute('aria-label', title);
+    btn.title = t(titleKey);
+    btn.setAttribute('aria-label', btn.title);
+    markPiece(btn, { kind: 'icon-button', key: titleKey });
     btn.innerHTML = svg;
     return btn;
   }
@@ -2977,10 +3094,12 @@ export class TargetsView {
     btn.classList.toggle('bg-[var(--accent-fill-sm)]', inPlan);
   }
 
-  private metaItem(label: string, value: string, tooltip?: string): HTMLElement {
+  /** A label and its value. `key`: the translation key that names it among the facts beside it. */
+  private metaItem(label: string, value: string, tooltip: string, key: string): HTMLElement {
     const el = document.createElement('div');
     el.className = 'target-meta-item';
-    if (tooltip) el.title = tooltip;
+    markPiece(el, { kind: 'fact', key });
+    el.title = tooltip;
     const l = document.createElement('span');
     // Labels stay on a single line — a wrapped label misaligns the meta grid.
     l.className = 'target-meta-label whitespace-nowrap';
@@ -3006,6 +3125,7 @@ export class TargetsView {
       t('targets.plan.moonSeparation'),
       `${t(rating.labelKey)} (${formatAlt(sepDeg)})`,
       t('targets.plan.moonSeparationHelp'),
+      'targets.plan.moonSeparation',
     );
     const value = item.querySelector('.target-meta-value') as HTMLElement;
     // Inline style (not a utility class): `.target-meta-value` sets its own colour
@@ -3345,7 +3465,7 @@ export class TargetsView {
     // "Find targets" — summoned overlay, above the target list so it's reachable
     // without scrolling. Opened with this plan's id as context: picks made in the
     // overlay add straight into this plan.
-    const findTargetsBtn = this.iconActionBtn(targetSvg, t('targets.findTargets'));
+    const findTargetsBtn = this.iconActionBtn(targetSvg, 'targets.findTargets');
     findTargetsBtn.classList.add('shrink-0');
     findTargetsBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -3353,7 +3473,7 @@ export class TargetsView {
       this.uiStore.openTargetsOverlay(plan.id);
     });
 
-    const showOnMapBtn = this.iconActionBtn(mapPinSvg, t('targets.plan.showOnMap'));
+    const showOnMapBtn = this.iconActionBtn(mapPinSvg, 'targets.plan.showOnMap');
     showOnMapBtn.classList.add('shrink-0');
     showOnMapBtn.addEventListener('click', (e) => {
       e.preventDefault();
@@ -3366,25 +3486,25 @@ export class TargetsView {
       this.fovFramesStore.requestPopupOpen();
     });
 
-    const renameBtn = this.iconActionBtn(penSvg, t('targets.plan.rename'));
+    const renameBtn = this.iconActionBtn(penSvg, 'targets.plan.rename');
     renameBtn.classList.add('shrink-0');
     renameBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.startRenamePlan(plan, nameEl);
     });
-    const exportBtn = this.iconActionBtn(exportSvg, t('targets.plan.exportPdf'));
+    const exportBtn = this.iconActionBtn(exportSvg, 'targets.plan.exportPdf');
     exportBtn.classList.add('shrink-0');
     const archiveBtn = plan.archived
-      ? this.iconActionBtn(unarchiveSvg, t('targets.plan.unarchive'))
-      : this.iconActionBtn(archiveSvg, t('targets.plan.archive'));
+      ? this.iconActionBtn(unarchiveSvg, 'targets.plan.unarchive')
+      : this.iconActionBtn(archiveSvg, 'targets.plan.archive');
     archiveBtn.classList.add('shrink-0');
     archiveBtn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
       this.setPlanArchived(plan, !plan.archived);
     });
-    const deleteBtn = this.iconActionBtn(trashSvg, t('targets.plan.delete'));
+    const deleteBtn = this.iconActionBtn(trashSvg, 'targets.plan.delete');
     deleteBtn.classList.add('shrink-0', 'btn-icon--danger');
 
     summary.appendChild(nameWrap);
@@ -3543,7 +3663,7 @@ export class TargetsView {
       currentWin = null;
       const observer = getPlanObserverFor(plan, this.prefs);
       if (!observer) {
-        trajWrap.innerHTML = `<div class="targets-empty">${t('targets.location.notSet')}</div>`;
+        trajWrap.innerHTML = `<div class="targets-empty" data-piece="empty" data-key="targets.location.notSet">${t('targets.location.notSet')}</div>`;
         return;
       }
       const hasStandalone = plan.entries.some((e) => !e.mosaicId);
@@ -3773,13 +3893,14 @@ export class TargetsView {
 
   /** A labelled checkbox bound to a persisted Targets pref. */
   private buildPrefCheckbox(
-    label: string,
+    labelKey: string,
     checked: boolean,
     onChange: (value: boolean) => void,
     title?: string,
   ): HTMLElement {
     const wrap = document.createElement('label');
     wrap.className = 'flex items-center gap-1.5 text-base text-dim cursor-pointer w-fit';
+    markPiece(wrap, { kind: 'check-row', key: labelKey });
     if (title) wrap.title = title;
     const cb = document.createElement('input');
     cb.type = 'checkbox';
@@ -3787,7 +3908,7 @@ export class TargetsView {
     cb.checked = checked;
     cb.addEventListener('change', () => onChange(cb.checked));
     const txt = document.createElement('span');
-    txt.textContent = label;
+    txt.textContent = t(labelKey);
     wrap.append(cb, txt);
     return wrap;
   }
@@ -3807,13 +3928,13 @@ export class TargetsView {
     };
     row.append(
       this.buildPrefCheckbox(
-        t('targets.plan.showMoon'),
+        'targets.plan.showMoon',
         this.prefs.showMoon !== false,
         persist('showMoon'),
         t('targets.plan.moonLegend'),
       ),
       this.buildPrefCheckbox(
-        t('targets.plan.showCardinal'),
+        'targets.plan.showCardinal',
         this.prefs.showCardinal !== false,
         persist('showCardinal'),
         t('targets.plan.cardinalLegend'),
@@ -3876,8 +3997,8 @@ export class TargetsView {
 
     const bar = document.createElement('div');
     bar.className = 'flex items-center gap-8 ml-8';
-    bar.appendChild(this.inlineTimeStat(t('targets.plan.nightStart'), win.start));
-    bar.appendChild(this.inlineTimeStat(t('targets.plan.nightEnd'), win.end));
+    bar.appendChild(this.inlineTimeStat('targets.plan.nightStart', win.start));
+    bar.appendChild(this.inlineTimeStat('targets.plan.nightEnd', win.end));
 
     const riseEvent = moonEventsInWindow(this.lastLocation, win).find((e) => e.type === 'rise');
     if (riseEvent) {
@@ -3888,7 +4009,7 @@ export class TargetsView {
       icon.className = 'block shrink-0';
       icon.innerHTML = moonPhaseIconSvg(phaseIndex);
       moonriseGroup.appendChild(icon);
-      moonriseGroup.appendChild(this.inlineTimeStat(t('targets.plan.moonrise'), riseEvent.time));
+      moonriseGroup.appendChild(this.inlineTimeStat('targets.plan.moonrise', riseEvent.time));
       bar.appendChild(moonriseGroup);
     }
 
@@ -3900,12 +4021,13 @@ export class TargetsView {
    * search toolbar. Caption font size and caption-to-value gap match the
    * "Sort by"/its dropdown (.targets-sort-label / .targets-sort-bar gap-4).
    */
-  private inlineTimeStat(caption: string, time: Date): HTMLElement {
+  private inlineTimeStat(captionKey: string, time: Date): HTMLElement {
     const box = document.createElement('div');
+    markPiece(box, { kind: 'fact', key: captionKey });
     box.className = 'flex items-baseline gap-4';
     const cap = document.createElement('span');
     cap.className = 'text-base text-label';
-    cap.textContent = caption;
+    cap.textContent = t(captionKey);
     const tm = document.createElement('span');
     tm.className = 'text-sub text-bright font-medium';
     tm.textContent = formatTime(time);
@@ -3914,7 +4036,11 @@ export class TargetsView {
   }
 
   /** A caption-over-time stack (e.g. "Night start" / "22:14"), used in the header. */
-  private timeStack(caption: string, time: Date, align: 'start' | 'center' | 'end'): HTMLElement {
+  private timeStack(
+    captionKey: string,
+    time: Date,
+    align: 'start' | 'center' | 'end',
+  ): HTMLElement {
     const alignCls =
       align === 'end'
         ? 'items-end text-right'
@@ -3923,9 +4049,10 @@ export class TargetsView {
           : 'items-start text-left';
     const box = document.createElement('div');
     box.className = `flex flex-col leading-tight ${alignCls}`;
+    markPiece(box, { kind: 'fact', key: captionKey });
     const cap = document.createElement('span');
     cap.className = 'text-micro text-dim';
-    cap.textContent = caption;
+    cap.textContent = t(captionKey);
     const tm = document.createElement('span');
     tm.className = 'text-sub text-bright font-medium';
     tm.textContent = formatTime(time);
@@ -3992,9 +4119,9 @@ export class TargetsView {
     const chartArea = document.createElement('div');
     chartArea.className = 'flex-1 min-w-0 relative h-8';
 
-    const startEl = this.timeStack(t('targets.plan.nightStart'), win.start, 'start');
+    const startEl = this.timeStack('targets.plan.nightStart', win.start, 'start');
     startEl.classList.add('absolute', 'bottom-0', 'left-0');
-    const endEl = this.timeStack(t('targets.plan.nightEnd'), win.end, 'end');
+    const endEl = this.timeStack('targets.plan.nightEnd', win.end, 'end');
     endEl.classList.add('absolute', 'bottom-0', 'right-0');
     chartArea.append(startEl, endEl);
 
@@ -4013,8 +4140,8 @@ export class TargetsView {
       const markers: { el: HTMLElement; f: number }[] = [];
       for (const ev of events.slice(0, 2)) {
         const f = Math.max(0, Math.min(1, xFrac(ev.time)));
-        const caption = t(ev.type === 'rise' ? 'targets.plan.moonrise' : 'targets.plan.moonset');
-        const marker = this.timeStack(caption, ev.time, 'center');
+        const captionKey = ev.type === 'rise' ? 'targets.plan.moonrise' : 'targets.plan.moonset';
+        const marker = this.timeStack(captionKey, ev.time, 'center');
         marker.classList.add('absolute', 'bottom-0', 'whitespace-nowrap');
         marker.style.left = `${(f * 100).toFixed(1)}%`;
         marker.style.transform = 'translateX(-50%)';
@@ -4113,6 +4240,7 @@ export class TargetsView {
         t('targets.results.maxAlt'),
         formatAlt(maxAltDeg),
         t('targets.tooltips.maxAlt'),
+        'targets.results.maxAlt',
       ),
     );
     meta.appendChild(
@@ -4120,6 +4248,7 @@ export class TargetsView {
         t('fovOverlay.angleLabel'),
         formatPaDeg(mosaic.paDeg),
         t('fovOverlay.angleHelp'),
+        'fovOverlay.angleLabel',
       ),
     );
     const mosaicSep =
@@ -4130,8 +4259,8 @@ export class TargetsView {
     // seconds never wrap below their label (nowrap, not a fixed width).
     const meta2 = document.createElement('div');
     meta2.className = 'target-card-meta target-card-meta--wrap';
-    const raItem = this.metaItem('RA', formatRA(mosaic.centerRa), t('dso.raDec'));
-    const decItem = this.metaItem('Dec', formatDec(mosaic.centerDec), t('dso.raDec'));
+    const raItem = this.metaItem('RA', formatRA(mosaic.centerRa), t('dso.raDec'), 'dso.raDec');
+    const decItem = this.metaItem('Dec', formatDec(mosaic.centerDec), t('dso.raDec'), 'dso.raDec');
     raItem.querySelector('.target-meta-value')!.classList.add('whitespace-nowrap');
     decItem.querySelector('.target-meta-value')!.classList.add('whitespace-nowrap');
     meta2.appendChild(raItem);
@@ -4187,13 +4316,13 @@ export class TargetsView {
 
     // Show-on-map: zoom to fit the whole mosaic (its envelope is the frame
     // used for the zoom calculation).
-    const navBtn = this.iconActionBtn(mapPinSvg, t('targets.plan.showOnMap'));
+    const navBtn = this.iconActionBtn(mapPinSvg, 'targets.plan.showOnMap');
     navBtn.classList.add('shrink-0');
     navBtn.addEventListener('click', () => {
       void this.navigateToMosaic(plan.id, mosaic, effectiveSetupId());
     });
 
-    const del = this.iconActionBtn(trashSvg, t('fovOverlay.deleteMosaic'));
+    const del = this.iconActionBtn(trashSvg, 'fovOverlay.deleteMosaic');
     del.classList.add('shrink-0', 'btn-icon--danger');
     del.addEventListener('click', async (e) => {
       e.preventDefault();
@@ -4300,16 +4429,25 @@ export class TargetsView {
         t('targets.results.maxAlt'),
         formatAlt(info.maxAltDeg),
         t('targets.tooltips.maxAlt'),
+        'targets.results.maxAlt',
       ),
     );
     if (dso.mag !== null)
-      meta.appendChild(this.metaItem('Mag', dso.mag.toFixed(1), t('targets.tooltips.mag')));
+      meta.appendChild(
+        this.metaItem(
+          'Mag',
+          dso.mag.toFixed(1),
+          t('targets.tooltips.mag'),
+          'targets.sort.magnitude',
+        ),
+      );
     if (dso.majAxis)
       meta.appendChild(
         this.metaItem(
           t('targets.results.size'),
           formatArcmin(dso.majAxis),
           t('targets.tooltips.size'),
+          'targets.results.size',
         ),
       );
     const moonSep = moon ? this.moonSepMetaItem(info.moonSepDeg, moon.illum) : null;
@@ -4323,13 +4461,24 @@ export class TargetsView {
         t('targets.sort.difficulty'),
         '◆'.repeat(dso.difficulty) + '◇'.repeat(5 - dso.difficulty),
         t('targets.tooltips.difficulty'),
+        'targets.sort.difficulty',
       );
       diffEl.querySelector('.target-meta-value')!.className =
         'target-meta-value target-card-difficulty';
       meta2.appendChild(diffEl);
     }
-    const scoreItem = this.metaItem(t('targets.results.score'), '—', t('targets.tooltips.score'));
-    const fovItem = this.metaItem(t('targets.results.fov'), '—', t('targets.tooltips.fov'));
+    const scoreItem = this.metaItem(
+      t('targets.results.score'),
+      '—',
+      t('targets.tooltips.score'),
+      'targets.results.score',
+    );
+    const fovItem = this.metaItem(
+      t('targets.results.fov'),
+      '—',
+      t('targets.tooltips.fov'),
+      'targets.results.fov',
+    );
     meta2.appendChild(scoreItem);
     // FOV fit is meaningless for a point-like star.
     if (dso.type !== 'MS') meta2.appendChild(fovItem);
@@ -4341,6 +4490,7 @@ export class TargetsView {
       t('fovOverlay.angleLabel'),
       entryPa != null ? formatPaDeg(entryPa) : '—',
       t('fovOverlay.angleHelp'),
+      'fovOverlay.angleLabel',
     );
     meta2.appendChild(paItem);
     this.paSpans.set(info.entryId, paItem.querySelector('.target-meta-value')!);
@@ -4386,7 +4536,7 @@ export class TargetsView {
     }
 
     // Show-on-map: same behaviour as the recommend card (free frame on target).
-    const navBtn = this.iconActionBtn(mapPinSvg, t('targets.plan.showOnMap'));
+    const navBtn = this.iconActionBtn(mapPinSvg, 'targets.plan.showOnMap');
     navBtn.classList.add('shrink-0');
     navBtn.addEventListener('click', () => {
       this.onNavigate(dso.ra, dso.dec, effectiveSetupId);
@@ -4460,7 +4610,8 @@ export class TargetsView {
   private buildTimeDropdown(opts: {
     value: string;
     options: string[];
-    ariaLabel: string;
+    /** The translation key of its label. */
+    labelKey: string;
     includeClear?: boolean;
     clearLabel?: string;
     onSelect: (value: string) => void;
@@ -4479,11 +4630,13 @@ export class TargetsView {
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'targets-time-input';
-    toggle.setAttribute('aria-label', opts.ariaLabel);
+    toggle.setAttribute('aria-label', t(opts.labelKey));
+    markPiece(toggle, { kind: 'button', key: opts.labelKey });
     toggle.textContent = opts.value || '--:--';
 
     const menu = document.createElement('div');
     menu.className = 'targets-time-menu';
+    markPiece(menu, { kind: 'popover', key: opts.labelKey });
 
     const selectValue = (value: string): void => {
       toggle.textContent = value || '--:--';
@@ -4496,6 +4649,7 @@ export class TargetsView {
       clearItem.type = 'button';
       clearItem.className = 'targets-time-menu-item targets-time-menu-clear';
       clearItem.textContent = opts.clearLabel ?? '';
+      markPiece(clearItem, { kind: 'option', value: 'none' });
       clearItem.addEventListener('click', () => selectValue(''));
       menu.appendChild(clearItem);
     }
@@ -4505,6 +4659,7 @@ export class TargetsView {
       item.type = 'button';
       item.className = 'targets-time-menu-item';
       item.textContent = time;
+      markPiece(item, { kind: 'option', value: time });
       item.addEventListener('click', () => selectValue(time));
       menu.appendChild(item);
     }
@@ -4686,7 +4841,7 @@ export class TargetsView {
       const dd = this.buildTimeDropdown({
         value,
         options: timeOptions,
-        ariaLabel: t(labelKey),
+        labelKey,
         onSelect: (v) => {
           const f = clockToFrac(v, win);
           if (f != null) onPick(f);
@@ -4881,6 +5036,7 @@ export class TargetsView {
     const chart = this.buildAltChart(curve, win, bestTimeUtc, moon, heightPx);
     const chartWrap = document.createElement('div');
     chartWrap.className = 'flex-1 min-w-0 flex';
+    markPiece(chartWrap, { kind: 'chart' });
 
     const gutter = document.createElement('div');
     // When the moon is shown the gutter widens and the graduations shift left to
@@ -5219,6 +5375,7 @@ export class TargetsView {
     const title = document.createElement('div');
     title.className = 'px-3 pb-1 text-micro uppercase text-label';
     title.textContent = t('targets.plan.pickerTitle');
+    markPiece(picker, { kind: 'popover', key: 'targets.plan.pickerTitle' });
     picker.appendChild(title);
 
     const list = document.createElement('div');
@@ -5231,6 +5388,7 @@ export class TargetsView {
         rowBtn.type = 'button';
         rowBtn.className =
           'flex items-center gap-2 w-full text-left px-3 py-2 bg-transparent border-0 cursor-pointer text-primary hover:bg-[var(--accent-fill-sm)]';
+        markPiece(rowBtn, { kind: 'option', record: plan.id });
         const check = document.createElement('span');
         check.className = 'w-4 shrink-0 text-bright';
         check.textContent = !customCoords && this.plansStore.isInPlan(dsoId, plan.id) ? '✓' : '';
@@ -5268,6 +5426,7 @@ export class TargetsView {
     newRow.className =
       'flex items-center gap-2 w-full text-left px-3 py-2 bg-transparent border-0 cursor-pointer text-primary hover:bg-[var(--accent-fill-sm)]';
     newRow.textContent = '+ ' + t('targets.plan.newPlan');
+    markPiece(newRow, { kind: 'option', key: 'targets.plan.newPlan' });
     newRow.addEventListener('click', async () => {
       const id = await this.plansStore.createPlan(this.defaultPlanName());
       if (id) {

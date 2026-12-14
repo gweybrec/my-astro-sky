@@ -1,0 +1,130 @@
+// What marks the desktop's mockup boards (mark-boards.mjs): the desktop's own list of kinds (src/piece-kinds.ts) and, for
+// each, the classes the desktop's code gives that piece. The phone's boards have their own in mark-boards.mjs.
+import { DESK_PIECE_KINDS } from '../src/piece-kinds.ts';
+
+/** Most precise first; a kind given by a function may be null (no piece). */
+const RULES = [
+  ['.modal, .dialog', 'dialog'],
+  ['.toast', 'toast'],
+  ['.sheet-pop, .targets-time-menu, .fov-popup, .plan-picker', 'popover'],
+  ['.modal-close', 'close-button'],
+  [
+    '.targets-outside-title, .settings-section-label, .export-options-label, .privacy-warning-title, .credits-section-label',
+    'section-header',
+  ],
+  // The answer of a solver's check, its fold included.
+  ['.probe-status-line', 'status'],
+  ['.probe-status-line *', null],
+  ['.settings-field', 'form-row'],
+  ['.settings-field-input', (el) => (el.localName === 'select' ? 'select' : 'field')],
+  // The "i" of the search form's setup is part of its line.
+  ['.targets-form-row > .targets-label > .hints-info-icon', null],
+  ['.hints-info-icon', 'icon-button'],
+  ['.upload-progress', 'progress'],
+  ['.about-features-list, .dialog > ul', 'list'],
+  ['.about-meta-row', 'fact'],
+  ['.dep-row', 'credit'],
+  ['.dep-detail > a', 'link'],
+  ['.dep-detail > .tag-chip-sm', 'badge'],
+  // A list of stored items to tick; a setup to restore has its own choices inside.
+  [
+    '.export-photo-row',
+    (el) =>
+      el.localName === 'div'
+        ? 'setup-row'
+        : el.querySelector('input[type=radio]')
+          ? 'segment'
+          : 'pick-row',
+  ],
+  ['div.export-photo-row input[type=checkbox]', 'check-row'],
+  ['div.export-photo-row .tag-input', 'field'],
+  ['div.export-photo-row span.text-secondary', 'helper'],
+  ['.modal-body > .flex > span.text-secondary.flex-1', 'file-name'],
+  ['.export-checkbox-row, .export-select-all-row, .settings-checkbox-label', 'check-row'],
+  ['summary', 'fold'],
+  // The line of the three "Exclure…" boxes has no label: its boxes stand by themselves.
+  [
+    '.targets-form-row',
+    (el) => (el.querySelector(':scope > .targets-oversized-chip') ? null : 'form-row'),
+  ],
+  ['.targets-sort-bar', 'toolbar'],
+  ['select', 'select'],
+  ['.targets-dms-input, .dialog-input, input.targets-coord-input, input[type=color]', 'field'],
+  // The observatories: a stored one, the form's two columns (labels, then controls), the goto info's cards.
+  ['.observatory-row', 'observatory-row'],
+  ['.modal .overflow-y-auto > p', 'empty'],
+  ['.grid:has(> #obs-lat)', null],
+  [
+    '.grid:has(> #obs-lat) > label, .grid:has(> #obs-lat) > span',
+    (el) => (el.textContent.trim() ? 'section-header' : null),
+  ],
+  ['.grid:has(> #obs-lat) .text-micro', 'badge'],
+  ['.grid:has(> #obs-lat) span.flex-1', 'helper'],
+  ['.modal-body > div > span:has(+ ul)', 'section-header'],
+  ['.modal-body > div > span + ul', 'list'],
+  [
+    '.modal-body > div:has(> #goto-obs), .modal-body > div:has(> svg[role=img]), .modal-body > div:has([aria-live])',
+    'form-row',
+  ],
+  ['.modal-body div:has(> [aria-live]), .modal-body dl > div', 'fact'],
+  ['.modal-body > div:has([aria-live]) > .col-span-2', 'status'],
+  ['.modal-body svg[role=img]', 'chart'],
+  // The equipment windows: a field of a form, a setup's name, the plans that use it, a list to tick.
+  ['.gear-form-field, .modal-body > div:has(> .dialog-input)', 'form-row'],
+  ['.modal-body label:has(+ ul)', 'section-header'],
+  ['.modal-body label + ul', 'list'],
+  ['.gear-manage-row', 'pick-row'],
+  ['.integration-row-trash', 'icon-button'],
+  ['.gear-manage-count, .input-error-msg, .gear-required-msg', 'helper'],
+  ['.targets-add-gear-btn', 'button'],
+  ['.targets-time-menu-item, .plan-picker button', 'option'],
+  ['.sheet-pop .grid > button', 'day'],
+  ['.bw-filter, .bw-filter--on', 'segment'],
+  ['.btn-icon, .sheet-icon-btn, .gallery-carousel-btn', 'icon-button'],
+  [
+    '.targets-pagination-btn, .targets-loc-btn, .targets-generate-btn, .targets-time-input, .targets-coord-input, .display-controls-btn, .btn-cancel, .btn-action, .btn-confirm, .btn-danger, .settings-legal-btn',
+    'button',
+  ],
+  ['.targets-type-chip', 'check-chip'],
+  [
+    '.fov-popup-select-all-row, label:has(> .gear-manage-checkbox), .fov-popup-setup-row > input',
+    'check-row',
+  ],
+  [
+    '.targets-const-count, .targets-darkness-line, .targets-pagination-info, .targets-form-row div.rounded-md.px-4, .targets-form-row span.self-center, .modal-header .text-small.text-dim, .settings-mono-hint, .settings-field > .text-dim-xs, .settings-save-status, .import-backup-warning, .export-size-info, .dialog-message, .modal .text-para, .credits-section-intro',
+    'helper',
+  ],
+  // Empty with no setup chosen.
+  ['.targets-fov-hint', (el) => (el.textContent.trim() ? 'helper' : null)],
+  ['.targets-empty', 'empty'],
+  [
+    '.target-meta-item, .target-integration-total, .targets-sort-bar .items-baseline, .modal .flex-col.leading-tight',
+    'fact',
+  ],
+  ['.target-card-type, .target-card-const, .targets-card-mosaic, .targets-card-warn', 'badge'],
+  ['.target-card-rating', 'rating'],
+  ['.target-card', 'target-card'],
+  ['.fov-popup-setup-row', 'frame-row'],
+  ['.target-filter-row', 'line'],
+  ['.flex:has(> .plan-chart-box)', 'chart'],
+];
+
+// What lies over the page: with one open, the page under it is another screen's (tests/journeys/lib/pieces-desktop.mjs).
+const OVER = '.modal, .dialog, .fov-popup, .plan-picker';
+
+export const DESK = {
+  kinds: DESK_PIECE_KINDS,
+  holders: Object.entries(DESK_PIECE_KINDS)
+    .filter(([, k]) => k.holds)
+    .map(([name]) => name),
+  kindOf(el) {
+    for (const [selector, kind] of RULES)
+      if (el.matches(selector)) return typeof kind === 'function' ? kind(el) : kind;
+    return null;
+  },
+  /** Whether an element is one the board shows over its page: not hidden, not in a list that is closed. */
+  scope(el) {
+    if (el.closest('.hidden, .targets-time-menu:not(.open)')) return false;
+    return !!el.closest(`${OVER}, .toast`) || !el.ownerDocument.querySelector(OVER);
+  },
+};

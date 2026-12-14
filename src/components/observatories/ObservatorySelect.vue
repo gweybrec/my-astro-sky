@@ -1,6 +1,7 @@
 <template>
   <div class="flex items-center gap-2 min-w-0">
     <select
+      v-piece="'select'"
       class="min-w-0 flex-1"
       :class="[selectClass, { 'text-[var(--text-dim)] italic': !modelValue && !allowNone }]"
       :value="modelValue ?? ''"
@@ -14,6 +15,7 @@
     </select>
     <template v-if="!inlineNew">
       <button
+        v-piece="'icon-button'"
         type="button"
         class="btn-icon"
         :title="t('observatory.new')"
@@ -22,6 +24,7 @@
         v-html="plusSvg"
       ></button>
       <button
+        v-piece="'icon-button'"
         type="button"
         class="btn-icon"
         :disabled="!modelValue"
@@ -33,6 +36,7 @@
     </template>
     <button
       v-if="showGoto"
+      v-piece="'button'"
       type="button"
       class="btn-action whitespace-nowrap inline-flex items-center gap-2"
       :disabled="!modelValue"
@@ -54,6 +58,7 @@ import { getCurrentInstance, onMounted } from 'vue';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { useI18n } from '../../composables/useI18n';
 import { openGotoInit, openObservatoryEditor } from '../../observatory-ui';
+import { vPiece } from '../../piece';
 import plusSvg from '../../icons/plus.svg?raw';
 import penSvg from '../../icons/pen.svg?raw';
 import telescopeSvg from '../../icons/telescope.svg?raw';

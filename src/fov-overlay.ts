@@ -53,6 +53,7 @@ import {
   confirmSetupDelete,
 } from './photo-delete-confirm';
 import { showErrorToast } from './toast';
+import { markPiece } from './piece';
 import { deleteFrameWithUndo } from './frame-delete';
 
 // ─── State ───────────────────────────────────────────────────────────────────
@@ -135,6 +136,7 @@ function buildSetupModal(opts: {
 
   const modal = document.createElement('div');
   modal.className = 'modal settings-modal';
+  markPiece(modal, { kind: 'dialog', key: opts.titleKey });
 
   const header = document.createElement('div');
   header.className = 'modal-header';
@@ -145,6 +147,7 @@ function buildSetupModal(opts: {
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'modal-close';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.textContent = '×';
   closeBtn.addEventListener('click', close);
 
@@ -156,6 +159,7 @@ function buildSetupModal(opts: {
 
   // Name input row
   const nameRow = document.createElement('div');
+  markPiece(nameRow, { kind: 'form-row', key: 'fovOverlay.setupName' });
   nameRow.style.display = 'flex';
   nameRow.style.flexDirection = 'column';
   nameRow.style.gap = 'var(--space-1)';
@@ -173,6 +177,7 @@ function buildSetupModal(opts: {
   const nameInput = document.createElement('input');
   nameInput.type = 'text';
   nameInput.className = 'dialog-input';
+  markPiece(nameInput, { kind: 'field', key: 'fovOverlay.setupName' });
   nameInput.value = opts.initialName ?? '';
   // The label names its field (screen readers, a click on it).
   nameInput.id = 'setup-name-input';
@@ -180,6 +185,7 @@ function buildSetupModal(opts: {
 
   const nameError = document.createElement('span');
   nameError.className = 'input-error-msg hidden';
+  markPiece(nameError, { kind: 'helper', key: 'fovOverlay.setupNameRequired' });
   nameError.textContent = t('fovOverlay.setupNameRequired');
 
   nameInput.addEventListener('input', () => {
@@ -200,11 +206,13 @@ function buildSetupModal(opts: {
   const plansSection = document.createElement('div');
   plansSection.className = 'flex flex-col gap-1 hidden';
   const plansLabel = document.createElement('label');
+  markPiece(plansLabel, { kind: 'section-header', key: 'fovOverlay.usedByPlans' });
   plansLabel.style.fontSize = 'var(--font-size-small)';
   plansLabel.style.color = 'var(--text-label)';
   plansLabel.textContent = t('fovOverlay.usedByPlans');
   const plansList = document.createElement('ul');
   plansList.className = 'text-small text-primary';
+  markPiece(plansList, { kind: 'list' });
   plansList.style.margin = '0';
   plansList.style.paddingLeft = 'var(--space-4)';
   plansSection.appendChild(plansLabel);
@@ -220,6 +228,7 @@ function buildSetupModal(opts: {
     deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn-danger mr-auto';
+    markPiece(deleteBtn, { kind: 'button', key: 'photos.delete' });
     deleteBtn.textContent = t('photos.delete');
     deleteBtn.disabled = true; // re-enabled once we know no plan uses the setup
     footer.appendChild(deleteBtn);
@@ -267,12 +276,14 @@ function buildSetupModal(opts: {
   const cancelBtn = document.createElement('button');
   cancelBtn.type = 'button';
   cancelBtn.className = 'btn-cancel';
+  markPiece(cancelBtn, { kind: 'button', key: 'targets.gear.cancel' });
   cancelBtn.textContent = t('targets.gear.cancel');
   cancelBtn.addEventListener('click', close);
 
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
   saveBtn.className = 'btn-confirm';
+  markPiece(saveBtn, { kind: 'button', key: 'targets.gear.save' });
   saveBtn.textContent = t('targets.gear.save');
   saveBtn.addEventListener('click', async () => {
     const name = nameInput.value.trim();
@@ -711,6 +722,7 @@ export function buildSetupControls(opts: {
   addBtn.innerHTML = plusSvg;
   addBtn.title = t('fovOverlay.addSetup');
   addBtn.setAttribute('aria-label', t('fovOverlay.addSetup'));
+  markPiece(addBtn, { kind: 'icon-button', key: 'fovOverlay.addSetup' });
   addBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     openAddSetupModal(() => opts.onMutated(), opts.createEnabled ?? true);
@@ -722,6 +734,7 @@ export function buildSetupControls(opts: {
   editBtn.innerHTML = penSvg;
   editBtn.title = t('fovOverlay.editModalTitle');
   editBtn.setAttribute('aria-label', t('fovOverlay.editModalTitle'));
+  markPiece(editBtn, { kind: 'icon-button', key: 'fovOverlay.editModalTitle' });
   editBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const setup = opts.getSelectedSetup();
@@ -881,6 +894,7 @@ export function buildFovPopup(
   // tooltip stays suppressed for the popup's whole lifetime (not just while the
   // cursor is over it).
   popup.className = 'fov-popup';
+  markPiece(popup, { kind: 'popover', key: 'fovOverlay.popupTitle' });
 
   // Header
   const header = document.createElement('div');
@@ -891,6 +905,7 @@ export function buildFovPopup(
   closeBtn.type = 'button';
   closeBtn.className = 'modal-close';
   closeBtn.style.fontSize = 'var(--font-size-sub)';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.textContent = '×';
   closeBtn.addEventListener('click', onClose);
   header.appendChild(headerTitle);
@@ -922,6 +937,7 @@ export function buildFovPopup(
   modeRow.className = 'flex items-center gap-1';
   const select = document.createElement('select');
   select.className = 'input-base';
+  markPiece(select, { kind: 'select', key: 'targets.plan.title' });
   alignControlSelect(select);
   select.style.flex = '1';
   select.style.width = 'auto';
@@ -934,6 +950,7 @@ export function buildFovPopup(
   planAddBtn.innerHTML = plusSvg;
   planAddBtn.title = t('targets.plan.newPlan');
   planAddBtn.setAttribute('aria-label', t('targets.plan.newPlan'));
+  markPiece(planAddBtn, { kind: 'icon-button', key: 'targets.plan.newPlan' });
   planAddBtn.addEventListener('click', async (e) => {
     e.stopPropagation();
     const id = await plansStore.createPlan(defaultPlanName());
@@ -946,6 +963,7 @@ export function buildFovPopup(
   planEditBtn.innerHTML = penSvg;
   planEditBtn.title = t('targets.plan.rename');
   planEditBtn.setAttribute('aria-label', t('targets.plan.rename'));
+  markPiece(planEditBtn, { kind: 'icon-button', key: 'targets.plan.rename' });
   planEditBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const sel = fovStore.selection;
@@ -966,6 +984,7 @@ export function buildFovPopup(
   setupRow.className = 'flex items-center gap-1';
   const setupSelect = document.createElement('select');
   setupSelect.className = 'input-base';
+  markPiece(setupSelect, { kind: 'select', key: 'targets.gear.setup' });
   alignControlSelect(setupSelect);
   setupSelect.style.flex = '1';
   setupSelect.style.width = 'auto';
@@ -1029,6 +1048,7 @@ export function buildFovPopup(
   addBtn.className = 'btn-icon';
   addBtn.title = t('fovOverlay.addFrame');
   addBtn.setAttribute('aria-label', t('fovOverlay.addFrame'));
+  markPiece(addBtn, { kind: 'icon-button', key: 'fovOverlay.addFrame' });
   addBtn.innerHTML = addFrameSvg;
   addBtn.addEventListener('click', () => {
     if (!fovStore.framesVisible) return; // disabled while frames are hidden
@@ -1048,6 +1068,7 @@ export function buildFovPopup(
   addMosaicBtn.className = 'btn-icon';
   addMosaicBtn.title = t('fovOverlay.addMosaic');
   addMosaicBtn.setAttribute('aria-label', t('fovOverlay.addMosaic'));
+  markPiece(addMosaicBtn, { kind: 'icon-button', key: 'fovOverlay.addMosaic' });
   addMosaicBtn.innerHTML = addMosaicSvg;
   addMosaicBtn.addEventListener('click', () => {
     if (!fovStore.framesVisible) return; // disabled while frames are hidden
@@ -1067,6 +1088,7 @@ export function buildFovPopup(
   planDetailsBtn.className = 'btn-icon';
   planDetailsBtn.title = t('fovOverlay.openPlanDetails');
   planDetailsBtn.setAttribute('aria-label', t('fovOverlay.openPlanDetails'));
+  markPiece(planDetailsBtn, { kind: 'icon-button', key: 'fovOverlay.openPlanDetails' });
   planDetailsBtn.innerHTML = planListSvg;
   planDetailsBtn.addEventListener('click', () => {
     const sel = fovStore.selection;
@@ -1295,6 +1317,7 @@ export function buildFovPopup(
 
       const selectAllRow = document.createElement('label');
       selectAllRow.className = 'fov-popup-select-all-row';
+      markPiece(selectAllRow, { kind: 'check-row', key: 'display.selectAll' });
       const selectAllBox = document.createElement('input');
       selectAllBox.type = 'checkbox';
       selectAllBox.className = 'shrink-0';
@@ -1315,6 +1338,7 @@ export function buildFovPopup(
 
       const row = document.createElement('div');
       row.className = 'fov-popup-setup-row';
+      markPiece(row, { kind: 'frame-row', record: f.id });
 
       const isPlan = f.id.startsWith('plan:');
       const isMosaic = !!f.isMosaicOutline;
@@ -1349,6 +1373,7 @@ export function buildFovPopup(
         visBox.className = 'shrink-0';
         visBox.checked = f.visible !== false;
         visBox.title = t('fovOverlay.showOnMap');
+        markPiece(visBox, { kind: 'check-row', key: 'fovOverlay.showOnMap' });
         visBox.addEventListener('click', (e) => e.stopPropagation());
         visBox.addEventListener('change', () => {
           if (isFreeMosaic) fovStore.setAdhocMosaicVisible(f.id.split(':')[2], visBox.checked);
@@ -1412,6 +1437,7 @@ export function buildFovPopup(
         editBtn.className = 'btn-icon';
         editBtn.innerHTML = penSvg;
         editBtn.title = t('fovOverlay.editMosaicTitle');
+        markPiece(editBtn, { kind: 'icon-button', key: 'fovOverlay.editMosaicTitle' });
         editBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const [, mPlanId, mMosaicId] = f.id.split(':');
@@ -1427,6 +1453,7 @@ export function buildFovPopup(
       anchorBtn.setAttribute('aria-pressed', String(anchorOn));
       anchorBtn.innerHTML = anchorSvg;
       anchorBtn.title = anchorOn ? t('fovOverlay.anchorOn') : t('fovOverlay.anchorOff');
+      markPiece(anchorBtn, { kind: 'icon-button', key: 'fovOverlay.anchorOn' });
       anchorBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const turningOn = !anchorOn;
@@ -1446,6 +1473,7 @@ export function buildFovPopup(
         toPlanBtn.className = 'btn-icon';
         toPlanBtn.innerHTML = listPlusSvg;
         toPlanBtn.title = t('fovOverlay.moveToPlan');
+        markPiece(toPlanBtn, { kind: 'icon-button', key: 'fovOverlay.moveToPlan' });
         toPlanBtn.addEventListener('click', (e) => {
           e.stopPropagation();
           const migrate = async (planId: string) => {
@@ -1473,6 +1501,7 @@ export function buildFovPopup(
       deleteBtn.className = 'btn-icon btn-icon--danger';
       deleteBtn.innerHTML = trashSvg;
       deleteBtn.title = t('fovOverlay.deleteFrame');
+      markPiece(deleteBtn, { kind: 'icon-button', key: 'fovOverlay.deleteFrame' });
       deleteBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const name = f.anchorLabel ?? customFrameLabel(f);

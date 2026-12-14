@@ -1,42 +1,44 @@
 <template>
   <div class="modal-backdrop">
-    <div class="modal settings-modal--flex" @click.stop>
+    <div v-piece="'dialog'" class="modal settings-modal--flex" @click.stop>
       <div class="modal-header">
         <h2>{{ t('settings.exportSelectTitle') }}</h2>
-        <button class="modal-close" @click="onClose">&times;</button>
+        <button v-piece="'close-button'" class="modal-close" @click="onClose">&times;</button>
       </div>
       <div class="modal-body modal-form-body--scroll">
-        <div class="export-options-label">{{ t('settings.exportOptions') }}</div>
+        <div v-piece="'section-header'" class="export-options-label">
+          {{ t('settings.exportOptions') }}
+        </div>
 
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeDso" @change="update" />
           {{ t('settings.exportDsoOverrides') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeGear" @change="update" />
           {{ t('settings.exportCustomGear') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeSetups" @change="update" />
           {{ t('settings.exportSetups') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includePoiCategories" @change="update" />
           {{ t('settings.exportPoiCategories') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeSkyRegions" @change="update" />
           {{ t('settings.exportSkyRegions') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeObservatories" @change="update" />
           {{ t('settings.exportObservatories') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includePlans" @change="update" />
           {{ t('settings.exportPlans') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" v-model="includeShortcuts" @change="update" />
           {{ t('settings.exportShortcuts') }}
         </label>
@@ -45,13 +47,20 @@
 
         <PhotoPickList v-if="photos.length > 0" :photos="photos" :selected="selected" />
 
-        <div v-if="sizeLabel" class="export-size-info">{{ sizeLabel }}</div>
+        <div
+          v-if="sizeLabel"
+          v-piece="{ kind: 'helper', key: 'settings.exportEstimatedSize' }"
+          class="export-size-info"
+        >
+          {{ sizeLabel }}
+        </div>
       </div>
       <div class="modal-footer">
-        <button class="btn-cancel" :disabled="busy" @click="onClose">
+        <button v-piece="'button'" class="btn-cancel" :disabled="busy" @click="onClose">
           {{ t('modal.cancel') }}
         </button>
         <button
+          v-piece="'button'"
           class="btn-confirm"
           :class="{ 'btn-busy': busy }"
           :aria-busy="busy || undefined"
@@ -83,6 +92,7 @@ import {
   selectedPhotoBytes,
   type ExportFlags,
 } from '@myastrosky/core/backup-selection';
+import { vPiece } from '../../piece';
 
 const emit = defineEmits<{ close: [] }>();
 

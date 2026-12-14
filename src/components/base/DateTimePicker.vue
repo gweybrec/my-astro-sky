@@ -1,6 +1,7 @@
 <template>
   <div
     ref="root"
+    v-piece="'popover'"
     class="sheet-pop top-full mt-1 w-[260px] gap-4 p-5"
     :class="align === 'left' ? 'left-0' : 'right-0'"
     role="dialog"
@@ -9,6 +10,7 @@
   >
     <div class="flex items-center gap-3">
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sheet-icon-btn !text-secondary"
         :title="t('gallery.sheet.prevMonth')"
@@ -21,6 +23,7 @@
         monthTitle
       }}</b>
       <button
+        v-piece="'icon-button'"
         type="button"
         class="sheet-icon-btn !text-secondary"
         :title="t('gallery.sheet.nextMonth')"
@@ -39,6 +42,7 @@
         <button
           v-for="cell in week"
           :key="`${cell.year}-${cell.month}-${cell.day}`"
+          v-piece="{ kind: 'day', value: isoOf(cell) }"
           type="button"
           class="h-[26px] p-0 rounded-sm border cursor-pointer text-base"
           :class="
@@ -65,6 +69,7 @@
       <span class="flex-1 text-base text-label">{{ t('gallery.sheet.hour') }}</span>
       <select
         v-model.number="hour"
+        v-piece="{ kind: 'select', key: 'gallery.sheet.hour' }"
         class="sheet-input !w-auto !px-2 !border-[var(--border-input)]"
         :aria-label="t('gallery.sheet.hour')"
         data-test="hour"
@@ -87,6 +92,7 @@
     >
       <button
         v-if="showToday"
+        v-piece="'button'"
         type="button"
         class="btn-cancel !py-2 !px-5 mr-auto"
         data-test="date-today"
@@ -95,6 +101,7 @@
         {{ t('gallery.sheet.today') }}
       </button>
       <button
+        v-piece="'button'"
         type="button"
         class="btn-cancel !py-2 !px-5"
         data-test="date-cancel"
@@ -103,6 +110,7 @@
         {{ t('gallery.sheet.cancel') }}
       </button>
       <button
+        v-piece="'button'"
         type="button"
         class="btn-action !py-2 !px-5"
         :disabled="!selected || busy"
@@ -119,6 +127,7 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { t, getLang } from '../../i18n';
 import { calendarWeeks, type CalendarDay } from '../../metadata-sheet-utils';
+import { vPiece } from '../../piece';
 
 const chevronLeftSvg =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>';
@@ -141,6 +150,7 @@ const props = defineProps<{
 const emit = defineEmits<{ confirm: [value: string]; cancel: [] }>();
 
 const pad = (n: number) => String(n).padStart(2, '0');
+const isoOf = (d: Omit<CalendarDay, 'inMonth'>) => `${d.year}-${pad(d.month + 1)}-${pad(d.day)}`;
 
 const initial = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(props.value);
 const now = new Date();
@@ -186,7 +196,7 @@ function pick(cell: CalendarDay) {
 function confirm() {
   const s = selected.value;
   if (!s) return;
-  const day = `${s.year}-${pad(s.month + 1)}-${pad(s.day)}`;
+  const day = isoOf(s);
   emit('confirm', props.dateOnly ? day : `${day}T${pad(hour.value)}:${pad(minute.value)}`);
 }
 

@@ -1,11 +1,10 @@
 /* global document -- used inside the page */
 // The app against its boards (`--boards <folder>` of play.mjs): each state reached is compared with the board its map
 // entry names, read from a local copy of the canvas (`<folder>/canvas.json` and its `.dc.html` files). Both screens are
-// read the same way: their marked pieces (readPage), each with its text, its size, its place, whether it is on
+// read the same way: their marked pieces (readScreen), each with its text, its size, its place, whether it is on
 // (pressed, ticked, chosen) and whether it is greyed out. Any difference fails the state.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readScreen } from './pieces.mjs';
 import { repo } from './start.mjs';
 import { isDataWord, wordsOf } from './ui-texts.mjs';
 
@@ -76,9 +75,6 @@ export async function openBoard(browser, canvas, board) {
   await page.evaluate(() => document.fonts.ready);
   return { page, context };
 }
-
-/** The pieces of a page (the app or a board) as the comparison reads them: their marks only (lib/pieces.mjs). */
-export const readPage = (page) => readScreen(page);
 
 const name = (p) => `${p.path}${p.text ? ` « ${p.text.slice(0, 40)} »` : ''}`;
 

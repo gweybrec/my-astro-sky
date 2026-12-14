@@ -6,15 +6,23 @@
     @close="$emit('close')"
   >
     <!-- ── ASTAP ─────────────────────────────────────────────────────────── -->
-    <div class="settings-section-label">{{ t('settings.astapSection') }}</div>
-    <div class="settings-field settings-field--tight">
+    <div v-piece="'section-header'" class="settings-section-label">
+      {{ t('settings.astapSection') }}
+    </div>
+    <div v-piece="'form-row'" class="settings-field settings-field--tight">
       <div class="settings-field-label-row">
         <label for="solver-astap-path" class="settings-field-label">{{
           t('settings.astapPath')
         }}</label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('astapPath', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.astapPath' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('astapPath', $event)"
+          >ℹ</span
+        >
       </div>
       <input
+        v-piece="{ kind: 'field', key: 'settings.astapPath' }"
         id="solver-astap-path"
         type="text"
         class="settings-field-input"
@@ -23,14 +31,19 @@
         @keydown.enter="probeAstap"
       />
       <div v-if="isWindows" class="settings-checkbox-row !mt-1 !mb-0">
-        <label class="settings-checkbox-label">
+        <label v-piece="'check-row'" class="settings-checkbox-label">
           <input type="checkbox" v-model="astapWsl" />
           <span>{{ t('settings.useWslAstap') }}</span>
         </label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('astap', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.useWslAstap' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('astap', $event)"
+          >ℹ</span
+        >
       </div>
       <!-- always rendered — prevents layout shift -->
-      <div class="probe-status-line">
+      <div v-piece="'status'" class="probe-status-line">
         <span v-if="astapProbe.state === 'idle'" class="text-dim">{{
           t('settings.probeNotConfigured')
         }}</span>
@@ -51,15 +64,23 @@
     <hr class="settings-separator" />
 
     <!-- ── solve-field ───────────────────────────────────────────────────── -->
-    <div class="settings-section-label">{{ t('settings.solveFieldSection') }}</div>
-    <div class="settings-field settings-field--tight">
+    <div v-piece="'section-header'" class="settings-section-label">
+      {{ t('settings.solveFieldSection') }}
+    </div>
+    <div v-piece="'form-row'" class="settings-field settings-field--tight">
       <div class="settings-field-label-row">
         <label for="solver-solve-field-path" class="settings-field-label">{{
           t('settings.solveFieldPath')
         }}</label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('sfPath', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.solveFieldPath' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('sfPath', $event)"
+          >ℹ</span
+        >
       </div>
       <input
+        v-piece="{ kind: 'field', key: 'settings.solveFieldPath' }"
         id="solver-solve-field-path"
         type="text"
         class="settings-field-input"
@@ -68,14 +89,19 @@
         @keydown.enter="probeSolveField"
       />
       <div v-if="isWindows" class="settings-checkbox-row !mt-1 !mb-0">
-        <label class="settings-checkbox-label">
+        <label v-piece="'check-row'" class="settings-checkbox-label">
           <input type="checkbox" v-model="sfWsl" />
           <span>{{ t('settings.useWslSolveField') }}</span>
         </label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('sf', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.useWslSolveField' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('sf', $event)"
+          >ℹ</span
+        >
       </div>
       <!-- always rendered — prevents layout shift -->
-      <div class="probe-status-line">
+      <div v-piece="'status'" class="probe-status-line">
         <span v-if="sfProbe.state === 'idle'" class="text-dim">{{
           t('settings.probeNotConfigured')
         }}</span>
@@ -91,14 +117,20 @@
     </div>
 
     <!-- ── Astrometry index directory (part of solve-field section) ──────── -->
-    <div class="settings-field">
+    <div v-piece="'form-row'" class="settings-field">
       <div class="settings-field-label-row">
         <label for="solver-data-dir" class="settings-field-label">{{
           t('settings.astrometryDataDir')
         }}</label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('dataDir', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.astrometryDataDir' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('dataDir', $event)"
+          >ℹ</span
+        >
       </div>
       <input
+        v-piece="{ kind: 'field', key: 'settings.astrometryDataDir' }"
         id="solver-data-dir"
         type="text"
         class="settings-field-input"
@@ -107,7 +139,7 @@
         @keydown.enter="probeDataDir"
       />
       <!-- always rendered — prevents layout shift -->
-      <div class="probe-status-line">
+      <div v-piece="'status'" class="probe-status-line">
         <span v-if="dataDirProbe.state === 'idle'" class="text-dim">{{
           t('settings.probeNotConfigured')
         }}</span>
@@ -131,16 +163,24 @@
     <hr class="settings-separator" />
 
     <!-- ── Astrometry.net ────────────────────────────────────────────────── -->
-    <div class="settings-section-label">{{ t('settings.astrometryNetSection') }}</div>
-    <div class="settings-field">
+    <div v-piece="'section-header'" class="settings-section-label">
+      {{ t('settings.astrometryNetSection') }}
+    </div>
+    <div v-piece="'form-row'" class="settings-field">
       <div class="settings-field-label-row">
         <label for="solver-api-key" class="settings-field-label">{{
           t('settings.astrometryApiKey')
         }}</label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('apiKey', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.astrometryApiKey' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('apiKey', $event)"
+          >ℹ</span
+        >
       </div>
       <div class="settings-field-input-row">
         <input
+          v-piece="{ kind: 'field', key: 'settings.astrometryApiKey' }"
           id="solver-api-key"
           type="password"
           class="settings-field-input"
@@ -148,6 +188,7 @@
           :placeholder="apiKeyPlaceholder"
         />
         <button
+          v-piece="'icon-button'"
           class="btn-icon btn-icon--danger"
           :disabled="!apiKeySet"
           @click="onClearApiKey"
@@ -156,7 +197,7 @@
           <span v-html="trashSvg" />
         </button>
       </div>
-      <div class="text-dim-xs" :class="{ hidden: !apiKeySet }">
+      <div v-piece="'helper'" class="text-dim-xs" :class="{ hidden: !apiKeySet }">
         {{ t('settings.astrometryApiKeySet') }}
       </div>
     </div>
@@ -164,15 +205,23 @@
     <hr class="settings-separator" />
 
     <!-- ── Concurrency ───────────────────────────────────────────────────── -->
-    <div class="settings-section-label">{{ t('settings.concurrencySection') }}</div>
-    <div class="settings-field">
+    <div v-piece="'section-header'" class="settings-section-label">
+      {{ t('settings.concurrencySection') }}
+    </div>
+    <div v-piece="'form-row'" class="settings-field">
       <div class="settings-field-label-row">
         <label for="solver-max-parallel" class="settings-field-label">{{
           t('settings.maxParallelSolves')
         }}</label>
-        <span class="hints-info-icon" @click.stop="toggleTooltip('maxParallel', $event)">ℹ</span>
+        <span
+          v-piece="{ kind: 'icon-button', key: 'settings.maxParallelSolves' }"
+          class="hints-info-icon"
+          @click.stop="toggleTooltip('maxParallel', $event)"
+          >ℹ</span
+        >
       </div>
       <input
+        v-piece="{ kind: 'field', key: 'settings.maxParallelSolves' }"
         id="solver-max-parallel"
         type="number"
         class="settings-field-input"
@@ -183,18 +232,31 @@
     </div>
 
     <div class="settings-btn-row">
-      <button class="btn-confirm btn-action--full" @click="onSave" :disabled="saving">
+      <button
+        v-piece="'button'"
+        class="btn-confirm btn-action--full"
+        @click="onSave"
+        :disabled="saving"
+      >
         {{ t('settings.saveSettings') }}
       </button>
-      <span class="settings-save-status" :class="{ hidden: !saveSuccess }">{{
+      <span v-piece="'helper'" class="settings-save-status" :class="{ hidden: !saveSuccess }">{{
         t('settings.settingsSaved')
       }}</span>
     </div>
   </BaseModal>
 
   <Teleport to="body">
-    <div v-if="activeTooltip !== null" class="hints-info-tooltip" :style="tooltipStyle" @click.stop>
-      <button class="hints-info-close" @click.stop="activeTooltip = null">&times;</button>
+    <div
+      v-if="activeTooltip !== null"
+      v-piece="{ kind: 'popover', key: 'settings.solverSection' }"
+      class="hints-info-tooltip"
+      :style="tooltipStyle"
+      @click.stop
+    >
+      <button v-piece="'close-button'" class="hints-info-close" @click.stop="activeTooltip = null">
+        &times;
+      </button>
       <div v-html="tooltipText"></div>
     </div>
   </Teleport>
@@ -209,6 +271,7 @@ import { useI18n } from '../../composables/useI18n';
 import { showToast, showErrorToast } from '../../toast';
 import { errorCodeOf, userMessage } from '@myastrosky/core/platform/error-report';
 import trashSvg from '../../icons/trash.svg?raw';
+import { vPiece } from '../../piece';
 
 defineEmits<{ close: [] }>();
 const { t } = useI18n();

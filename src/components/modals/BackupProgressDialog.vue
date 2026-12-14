@@ -4,18 +4,25 @@
        button that stops it. -->
   <div class="dialog-overlay" data-test="export-progress">
     <div
+      v-piece="'dialog'"
       class="dialog"
+      :data-key="($attrs['data-key'] as string) ?? 'settings.exportBtn'"
       :class="{ '!max-w-[480px]': note }"
       role="alertdialog"
       aria-modal="true"
       :aria-label="title ?? t('settings.exportBtn')"
     >
       <h3>{{ title ?? t('settings.exportBtn') }}</h3>
-      <p class="dialog-message">
+      <p
+        v-piece="'helper'"
+        class="dialog-message"
+        :data-key="($attrs['data-label-key'] as string) ?? 'settings.exportRunning'"
+      >
         {{ label ?? t('settings.exportRunning') }}
         {{ t('settings.exportPercent', { pct: String(percent) }) }}
       </p>
       <div
+        v-piece="'progress'"
         class="upload-progress"
         role="progressbar"
         :aria-label="label ?? t('settings.exportRunning')"
@@ -25,9 +32,23 @@
       >
         <div class="upload-progress-fill" :style="{ width: `${percent}%` }"></div>
       </div>
-      <p v-if="note" class="dialog-message !mt-6" data-test="progress-note">{{ note }}</p>
+      <p
+        v-if="note"
+        v-piece="{ kind: 'helper', key: 'settings.importStopNote' }"
+        class="dialog-message !mt-6"
+        data-test="progress-note"
+      >
+        {{ note }}
+      </p>
       <div class="dialog-buttons">
-        <button ref="stopBtn" type="button" class="btn-danger col-span-2" @click="emit('abort')">
+        <button
+          ref="stopBtn"
+          v-piece="'button'"
+          type="button"
+          class="btn-danger col-span-2"
+          :data-key="($attrs['data-stop-label-key'] as string) ?? 'settings.exportAbort'"
+          @click="emit('abort')"
+        >
           {{ stopLabel ?? t('settings.exportAbort') }}
         </button>
       </div>
@@ -38,6 +59,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 
 // Without texts it is the backup's window; the restore gives its own.
 defineProps<{

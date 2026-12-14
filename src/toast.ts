@@ -6,6 +6,7 @@ import {
   userMessage,
   type ErrorTicket,
 } from '@myastrosky/core/platform/error-report';
+import { markPiece } from './piece';
 import copySvg from './icons/copy.svg?raw';
 
 type ToastType = 'info' | 'error' | 'undo' | 'warning';
@@ -73,6 +74,7 @@ function ticketBody(message: string, ticket: ErrorTicket): HTMLElement {
 export function showToast(opts: ToastOptions): () => void {
   const el = document.createElement('div');
   el.className = `toast toast-${opts.type || 'info'}`;
+  markPiece(el, { kind: 'toast' });
   if (opts.type === 'error') el.setAttribute('role', 'alert');
 
   if (opts.ticket) {

@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 import UnoCSS from '@unocss/vite';
+import { pieceKeys } from './scripts/vue-piece-keys.mjs';
 
 const pkg = JSON.parse(readFileSync('./package.json', 'utf-8')) as {
   version: string;
@@ -13,7 +14,9 @@ const authorEmail = typeof pkg.author === 'object' ? (pkg.author.email ?? '') : 
 const buildTimestamp = new Date().toISOString();
 
 export default defineConfig({
-  plugins: [UnoCSS(), vue()],
+  // Each element named by a translation carries its key (data-key): it names the pieces marked in the code
+  // (src/piece.ts).
+  plugins: [UnoCSS(), vue({ template: { compilerOptions: { nodeTransforms: [pieceKeys] } } })],
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
     __APP_BUILD_TIMESTAMP__: JSON.stringify(buildTimestamp),

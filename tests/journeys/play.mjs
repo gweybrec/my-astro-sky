@@ -1,6 +1,7 @@
 /* global document, window, getComputedStyle, innerWidth, innerHeight -- used inside the page (--explore, coverage) */
 // Plays a journey map in Chrome: npm run journeys -- <desktop|phone> [options]
 //   --only <id>        this state and those under it (several: comma-separated; a trailing * matches a prefix)
+//   --only =<id>       (or =<prefix>*) these states alone, without those reached through them
 //   --headed           shows the Chrome window
 //   --shots            saves a picture of each state in .playwright-mcp/journeys/<map>/ (never committed)
 //   --capture          also writes each state as a mockup board in .playwright-mcp/journeys/<map>/capture/ (implies --shots)
@@ -40,11 +41,11 @@ import {
   createComponentSizes,
   loadCanvas,
   openBoard,
-  readPage,
   reviewPair,
   sideBySide,
 } from './lib/boards.mjs';
-import { checkPieces, readPieces, readScreen } from './lib/pieces.mjs';
+import * as phonePieces from './lib/pieces.mjs';
+import * as deskPieces from './lib/pieces-desktop.mjs';
 import { changedFiles, keysOfDiff, sourceGraph, statesToReplay } from './lib/affected.mjs';
 import { execFileSync } from 'node:child_process';
 import { withBoardTimes } from './lib/live.mjs';
@@ -125,6 +126,9 @@ if (problems.length) {
   console.error(`The map ${mapName} has problems:\n  ${problems.join('\n  ')}`);
   process.exit(1);
 }
+
+// Each app's screens are read with its own list of kinds.
+const { checkPieces, readPieces, readScreen } = map.app === 'phone' ? phonePieces : deskPieces;
 
 const chain = (state) => {
   const list = [];
@@ -298,13 +302,14 @@ if (byChange) {
 if (only) {
   const wanted = only.split(',');
   // A state's other paths (`also`) come with it.
-  const matches = (s) =>
-    chain(s).some((c) =>
-      [c.id, c.of, c.landscapeOf].some(
-        (id) =>
-          id && wanted.some((w) => (w.endsWith('*') ? id.startsWith(w.slice(0, -1)) : id === w)),
-      ),
+  const named = (s, names) =>
+    [s.id, s.of, s.landscapeOf].some(
+      (id) => id && names.some((w) => (w.endsWith('*') ? id.startsWith(w.slice(0, -1)) : id === w)),
     );
+  // `=targets*`: the states of that name alone, without those of other parts of the app reached through them.
+  const alone = wanted.filter((w) => w.startsWith('=')).map((w) => w.slice(1));
+  const withNext = wanted.filter((w) => !w.startsWith('='));
+  const matches = (s) => named(s, alone) || chain(s).some((c) => named(c, withNext));
   selected = selected.filter(matches);
 }
 
@@ -321,14 +326,18 @@ const readings =
   canvas && boardsCopy in CANVASES
     ? createReadings(path.join(BOARDS_DIR, boardsCopy, 'readings'))
     : null;
-const READERS = [
-  'tests/journeys/lib/pieces.mjs',
-  'tests/journeys/lib/piece-label.mjs',
-  'packages/core/src/piece-kinds.ts',
-];
+const READERS =
+  map.app === 'phone'
+    ? [
+        'tests/journeys/lib/pieces.mjs',
+        'tests/journeys/lib/piece-label.mjs',
+        'packages/core/src/piece-kinds.ts',
+      ]
+    : deskPieces.READERS;
 const texts = new Map();
 const readRepo = (f) => {
-  if (!texts.has(f)) texts.set(f, fs.readFileSync(path.join(repo, f), 'utf8'));
+  if (!texts.has(f))
+    texts.set(f, deskPieces.readerText(f) ?? fs.readFileSync(path.join(repo, f), 'utf8'));
   return texts.get(f);
 };
 const inputsNow = new Map();
@@ -471,7 +480,12 @@ const noBoard = (state) => [
 async function readBoard(state, board, use = () => {}) {
   const opened = await openBoard(browser, canvas, board);
   try {
-    const drawn = await readPage(opened.page);
+    // A message fades in when the board opens: read once shown (what turns for ever goes on).
+    await opened.page.evaluate(() => {
+      for (const a of document.getAnimations())
+        if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish();
+    });
+    const drawn = await readScreen(opened.page);
     readings?.save(
       state.id,
       'board',
@@ -624,8 +638,15 @@ try {
               // Nothing hovers on a phone: the pointer left over a control after the last tap would draw its hover
               // colour on some runs only.
               await page.mouse.move(-1, -1);
+              // Nor does the desktop's last click leave its frame on the button or list clicked: a board draws a screen
+              // nobody is using. A field being typed in keeps it.
+              if (!phone)
+                await page.evaluate(() => {
+                  if (document.activeElement?.matches('button, select'))
+                    document.activeElement.blur();
+                });
               await settle(page);
-              const read = await readPage(page);
+              const read = await readScreen(page);
               readings?.save(
                 state.id,
                 'app',

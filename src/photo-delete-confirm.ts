@@ -1,13 +1,16 @@
 import { t } from './i18n';
+import { markPiece } from './piece';
 
+/** Its texts by their translation keys; `params` are the message's. */
 function confirmDeleteDialog(
-  title: string,
-  message: string,
-  actionLabel: string,
+  titleKey: string,
+  messageKey: string,
+  params: Record<string, string>,
+  actionKey: string,
   /** `btn-confirm` for a choice that destroys nothing. */
   actionClass: 'btn-danger' | 'btn-confirm' = 'btn-danger',
   /** The other button's label, "Annuler" by default. */
-  cancelLabel: string = t('gallery.cancelEdit'),
+  cancelKey = 'gallery.cancelEdit',
 ): Promise<boolean> {
   return new Promise((resolve) => {
     const overlay = document.createElement('div');
@@ -15,14 +18,16 @@ function confirmDeleteDialog(
 
     const dialog = document.createElement('div');
     dialog.className = 'dialog';
+    markPiece(dialog, { kind: 'dialog', key: titleKey });
     dialog.addEventListener('click', (e) => e.stopPropagation());
 
     const titleEl = document.createElement('h3');
-    titleEl.textContent = title;
+    titleEl.textContent = t(titleKey);
 
     const messageEl = document.createElement('p');
     messageEl.className = 'dialog-message';
-    messageEl.textContent = message;
+    markPiece(messageEl, { kind: 'helper', key: messageKey });
+    messageEl.textContent = t(messageKey, params);
 
     const buttons = document.createElement('div');
     buttons.className = 'dialog-buttons';
@@ -30,12 +35,14 @@ function confirmDeleteDialog(
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn-cancel';
-    cancelBtn.textContent = cancelLabel;
+    markPiece(cancelBtn, { kind: 'button', key: cancelKey });
+    cancelBtn.textContent = t(cancelKey);
 
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
     confirmBtn.className = actionClass;
-    confirmBtn.textContent = actionLabel;
+    markPiece(confirmBtn, { kind: 'button', key: actionKey });
+    confirmBtn.textContent = t(actionKey);
 
     const cleanup = () => {
       document.removeEventListener('keydown', onKeyDown);
@@ -135,68 +142,76 @@ export function confirmUnsavedChanges(): Promise<boolean> {
 
 export function confirmPhotoDelete(photoName: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('photos.deleteConfirmTitle'),
-    t('photos.deleteConfirmMessage', { name: photoName }),
-    t('photos.deleteConfirmAction'),
+    'photos.deleteConfirmTitle',
+    'photos.deleteConfirmMessage',
+    { name: photoName },
+    'photos.deleteConfirmAction',
   );
 }
 
 export function confirmPlanDelete(planName: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('targets.plan.delete'),
-    t('targets.plan.confirmDelete', { name: planName }),
-    t('targets.plan.delete'),
+    'targets.plan.delete',
+    'targets.plan.confirmDelete',
+    { name: planName },
+    'targets.plan.delete',
   );
 }
 
 /** The live plan has finished: archive it? (the phone's board "Plan, en direct, terminé": Non / Archiver). */
 export function confirmPlanFinished(planName: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('live.status.finished'),
-    t('live.archiveMessage', { name: planName }),
-    t('live.archiveYes'),
+    'live.status.finished',
+    'live.archiveMessage',
+    { name: planName },
+    'live.archiveYes',
     'btn-confirm',
-    t('live.archiveNo'),
+    'live.archiveNo',
   );
 }
 
 export function confirmSharedSkyDelete(name: string, photoCount: number): Promise<boolean> {
   return confirmDeleteDialog(
-    t('sharedSky.deleteTitle'),
-    t('sharedSky.deleteMessage', { name, count: String(photoCount) }),
-    t('photos.delete'),
+    'sharedSky.deleteTitle',
+    'sharedSky.deleteMessage',
+    { name, count: String(photoCount) },
+    'photos.delete',
   );
 }
 
 export function confirmSetupDelete(name: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('fovOverlay.deleteSetupTitle'),
-    t('fovOverlay.deleteSetupConfirm', { name }),
-    t('photos.delete'),
+    'fovOverlay.deleteSetupTitle',
+    'fovOverlay.deleteSetupConfirm',
+    { name },
+    'photos.delete',
   );
 }
 
 export function confirmObservatoryDelete(name: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('observatory.deleteLong'),
-    t('observatory.confirmDelete', { name }),
-    t('observatory.delete'),
+    'observatory.deleteLong',
+    'observatory.confirmDelete',
+    { name },
+    'observatory.delete',
   );
 }
 
 export function confirmSkyRegionDelete(name: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('targets.skyRegion.deleteConfirmTitle'),
-    t('targets.skyRegion.deleteConfirmMessage', { name }),
-    t('photos.delete'),
+    'targets.skyRegion.deleteConfirmTitle',
+    'targets.skyRegion.deleteConfirmMessage',
+    { name },
+    'photos.delete',
   );
 }
 
 export function confirmPlanEntryDelete(targetName: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('fovOverlay.deleteFrame'),
-    t('fovOverlay.deleteFrameConfirm', { name: targetName }),
-    t('fovOverlay.deleteFrame'),
+    'fovOverlay.deleteFrame',
+    'fovOverlay.deleteFrameConfirm',
+    { name: targetName },
+    'fovOverlay.deleteFrame',
   );
 }
 
@@ -206,9 +221,10 @@ export function confirmPlanEntryDelete(targetName: string): Promise<boolean> {
  */
 export function confirmMosaicDelete(mosaicName: string): Promise<boolean> {
   return confirmDeleteDialog(
-    t('fovOverlay.deleteMosaic'),
-    t('fovOverlay.deleteMosaicConfirmFree', { name: mosaicName }),
-    t('fovOverlay.deleteMosaic'),
+    'fovOverlay.deleteMosaic',
+    'fovOverlay.deleteMosaicConfirmFree',
+    { name: mosaicName },
+    'fovOverlay.deleteMosaic',
   );
 }
 

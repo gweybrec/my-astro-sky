@@ -11,6 +11,7 @@
 //   { click: { near: 'Jardin, Strasbourg', name: 'Modifier' } }   a control inside the row holding that text
 //   { click: { selector: '.mob-photo-stage' }, at: [0.3, 0.5] }   that point of it (fractions of its box)
 //   { clickMap: [0.5, 0.45] }               a point of the sky map, as fractions of its width and height
+//                                           (`{ portrait, landscape }` when it differs with the phone held sideways)
 //   { hoverMap: [0.5, 0.45] }               the mouse over a point of the sky map (its tooltips)
 //   { dragMap: [[0.3, 0.3], [0.6, 0.3], [0.5, 0.6]] }   a stroke on the map, mouse held down (drawing a region)
 //   { hover: … }                            as click, without clicking
@@ -191,6 +192,10 @@ export function locate(page, target) {
 
 const describe = (step) => JSON.stringify(step);
 
+/** The point a step names, `[fx, fy]` or one for each way the phone is held: `{ portrait, landscape }`. */
+export const heldPoint = (at, { width, height }) =>
+  at && !Array.isArray(at) ? at[width > height ? 'landscape' : 'portrait'] : at;
+
 /** Plays one step; throws an Error naming the step when it cannot be done. */
 export async function playStep(page, step, { timeout = 10_000, onUse, prepared = {} } = {}) {
   // The control a step acts on is noted for the coverage of controls (lib/coverage.mjs), before the action changes
@@ -259,12 +264,7 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
       const [dx, dy] = step.by;
       // From `at: [fx, fy]` of the control (fractions of its box), else its middle; `at: { portrait, landscape }`
       // when the point differs with the phone held sideways (a sheet covers part of the map).
-      const { width, height } = page.viewportSize();
-      const at =
-        step.at && !Array.isArray(step.at)
-          ? step.at[width > height ? 'landscape' : 'portrait']
-          : step.at;
-      const [fx, fy] = at ?? [0.5, 0.5];
+      const [fx, fy] = heldPoint(step.at, page.viewportSize()) ?? [0.5, 0.5];
       const x = box.x + box.width * fx;
       const y = box.y + box.height * fy;
       await page.mouse.move(x, y);
@@ -292,7 +292,7 @@ export async function playStep(page, step, { timeout = 10_000, onUse, prepared =
       // The map's own area (#map-container): the side panel covers the canvas's right part.
       const map = page.locator(MAP).filter({ visible: true }).first();
       const box = await map.boundingBox({ timeout });
-      const [fx, fy] = step.clickMap ?? step.hoverMap;
+      const [fx, fy] = heldPoint(step.clickMap ?? step.hoverMap, page.viewportSize());
       const x = box.x + box.width * fx;
       const y = box.y + box.height * fy;
       if (step.clickMap) return await page.mouse.click(x, y);

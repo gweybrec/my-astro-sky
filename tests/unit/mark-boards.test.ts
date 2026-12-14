@@ -227,6 +227,45 @@ describe('mark-boards', () => {
     expect(marked.problems.filter((p: string) => p.includes('deux fois'))).toHaveLength(2);
   });
 
+  it('marks a live card drawn without its class by its large title, and no other row', () => {
+    const line = (title: string, more: string) =>
+      `<div class="mob-row"><span class="mob-row-body"><span class="mob-row-title ${title}">Pause</span>${more}</span></div>`;
+    const actions = '<span class="mob-row-actions"><button class="mob-btn">Arrêter</button></span>';
+    const { source } = markBoard(board(line('m-title', actions) + line('m-body', actions)), {
+      appPieces: [[]],
+      texts,
+      objects: new Set(),
+    });
+    expect(source.match(/data-piece="live-card"/g)).toHaveLength(1);
+    expect(source).toContain(
+      '<div class="mob-row" data-piece="live-card"><span class="mob-row-body"><span class="mob-row-title m-title">',
+    );
+    expect(source.match(/data-piece="row"/g)).toHaveLength(1);
+  });
+
+  it('names a row without a title by its own sentence, not as one of the records under it', () => {
+    const hint = 'Cette nuit est passée : archivez le plan ou choisissez une autre nuit.';
+    const key = 'targets.plan.datePassedHint';
+    const { source } = markBoard(
+      board(
+        '<div class="mob-row"><span class="mob-badge mob-badge--warn">Date passée</span>' +
+          `<span class="mob-row-sub">${hint}</span><button class="mob-btn">Archiver</button></div>` +
+          '<button class="mob-row"><span class="mob-row-title">Pléiades</span></button>',
+      ),
+      {
+        appPieces: [
+          [
+            { kind: 'row', id: key, value: null, record: null, texts: ['Date passéeCette nuit'] },
+            { kind: 'row', key: null, value: null, record: 'pe-1', texts: ['Haltère'] },
+          ],
+        ],
+        texts: frenchTexts(),
+        objects: new Set(),
+      },
+    );
+    expect(source).toContain(`<div class="mob-row" data-piece="row" data-key="${key}">`);
+  });
+
   it('keeps a record the board has when the app shows it here, though two rows share a name', () => {
     const source = board(
       '<button class="mob-row" data-record="pe-2"><span class="mob-row-title">Orion</span></button>' +
@@ -796,6 +835,25 @@ describe('mark-boards', () => {
     expect(marked.source).toContain('data-key="gallery.cancelEdit"');
   });
 
+  it('names the same choice under each item of a list by its value', () => {
+    const choice =
+      '<label class="mob-row"><span class="mob-row-title">Remplacer</span><input class="mob-radio" type="radio"></label>';
+    const replace = (id: string) => ({
+      kind: 'choice-row',
+      id,
+      value: 'replace',
+      record: null,
+      texts: ['Remplacer'],
+    });
+    const marked = markBoard(board(choice + choice), {
+      appPieces: [[replace('replace'), replace('replace#2')]],
+      texts,
+      objects: new Set(),
+    });
+    expect(marked.problems).toEqual([]);
+    expect(marked.source.match(/data-value="replace"/g)).toHaveLength(2);
+  });
+
   it('lists a text of two keys the app does not settle, and an unmarked control', () => {
     const source = board(
       '<button class="mob-btn"><span class="mob-btn-label">Réinitialiser</span></button><button>?</button>',
@@ -806,5 +864,69 @@ describe('mark-boards', () => {
       'button « Réinitialiser » : sans id',
       '<button.> sans marque',
     ]);
+  });
+
+  describe('a board of the desktop', () => {
+    const p = (
+      kind: string,
+      path: string,
+      id: string,
+      texts: string[],
+      value: string | null = null,
+    ) => ({ kind, path, id, value, record: null, texts });
+    const row =
+      '<div class="targets-form-row"><div class="targets-label">Types d\'objets</div>' +
+      '<label class="targets-type-chip"><input type="checkbox"><span>Autre</span></label>' +
+      '<label class="targets-type-chip"><input type="checkbox"><span>Autre</span></label></div>';
+    const screen = [
+      p('dialog', '', 'targets.formTitle', ['Paramètres de recherche']),
+      // The app's line also holds a closed list the board does not draw.
+      p('form-row', 'dialog', 'targets.typeFilter', ["Types d'objetsAutreAutre18:0018:15"]),
+      p('check-chip', 'dialog/form-row', 'G', ['Autre'], 'G'),
+      p('check-chip', 'dialog/form-row', 'PN', ['Autre'], 'PN'),
+    ];
+    const mark = (body: string, appPieces: unknown[][]) =>
+      markBoard(board(body), { appPieces, texts, objects: new Set(), desk: true });
+
+    it('takes its marks from the desktop list, two alike by their order, the page under a window left out', () => {
+      const { source, problems } = mark(
+        `<select></select><div class="modal"><h2>Paramètres de recherche</h2>${row}</div>`,
+        [screen, screen],
+      );
+      expect(problems).toEqual([]);
+      expect(source).toContain('<select>');
+      expect(source).toContain('data-piece="form-row" data-key="targets.typeFilter"');
+      expect([...source.matchAll(/data-value="(\w+)"/g)].map((m) => m[1])).toEqual(['G', 'PN']);
+    });
+
+    it('names a running clock by its words, whatever its figures, a long text cut in the app', () => {
+      const card = (time: string) =>
+        `${time}Heure locale · UTC+01:00 (Europe/Paris)HorlogeOrdinateurPrécise`;
+      const app = [
+        screen[0],
+        p('form-row', 'dialog', 'goto.clock', [
+          `${card('21:30:06.0')} Serveur de temps`.slice(0, 80),
+        ]),
+        p('fact', 'dialog', 'goto.utc', ['Heure UTC20:30:06']),
+        p('fact', 'dialog', 'goto.local12', ['Heure locale 12 h09:30:06 PM']),
+      ];
+      const { source, problems } = mark(
+        `<div class="modal"><h2>Paramètres de recherche</h2><div class="modal-body">` +
+          `<div><b aria-live="off">21:41:23.5</b>${card('').replace('Horloge', '<i>Horloge</i>')} Serveur de temps en ligne</div>` +
+          `<dl><div><dt>Heure UTC</dt><dd>20:41:23</dd></div></dl></div></div>`,
+        [app, app],
+      );
+      expect(problems).toEqual([]);
+      expect(source).toContain('data-key="goto.utc"');
+    });
+
+    it('names what a closed fold hides from the screen it is reached through', () => {
+      const { source, problems } = mark(
+        `<div class="modal"><h2>Paramètres de recherche</h2>${row}</div>`,
+        [[screen[0]], screen, screen],
+      );
+      expect(problems).toEqual([]);
+      expect(source).toContain('data-value="PN"');
+    });
   });
 });

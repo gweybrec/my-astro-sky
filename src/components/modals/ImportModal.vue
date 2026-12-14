@@ -1,13 +1,14 @@
 <template>
   <div class="modal-backdrop">
     <div
+      v-piece="'dialog'"
       class="modal settings-modal--flex"
       :class="phase === 'options' ? '!max-w-[860px]' : ''"
       @click.stop
     >
       <div class="modal-header">
         <h2>{{ t('settings.importTitle') }}</h2>
-        <button class="modal-close" @click="onClose">&times;</button>
+        <button v-piece="'close-button'" class="modal-close" @click="onClose">&times;</button>
       </div>
 
       <!-- Step 1: pick a file -->
@@ -16,6 +17,7 @@
              does not inherit it). -->
         <button
           type="button"
+          v-piece="'button'"
           class="display-controls-btn self-start [font-family:inherit] [line-height:inherit]"
           :class="{ 'btn-busy': previewBusy }"
           :aria-busy="previewBusy || undefined"
@@ -34,8 +36,11 @@
           @change="onFilePicked"
         />
         <div class="import-backup-section">
-          <div class="import-backup-warning">⚠ {{ t('settings.importBackupWarning') }}</div>
+          <div v-piece="'helper'" class="import-backup-warning">
+            ⚠ {{ t('settings.importBackupWarning') }}
+          </div>
           <button
+            v-piece="'button'"
             class="display-controls-btn self-start text-small"
             :class="{ 'btn-busy': backingUp }"
             :aria-busy="backingUp || undefined"
@@ -52,10 +57,15 @@
       <div v-else-if="phase === 'options' && preview" class="modal-body modal-form-body--scroll">
         <div class="flex items-center gap-3 mb-2">
           <span
+            v-piece="'file-name'"
             class="text-small text-secondary flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
             >{{ fileName }}</span
           >
-          <button class="display-controls-btn text-small shrink-0" @click="resetToPick">
+          <button
+            v-piece="'button'"
+            class="display-controls-btn text-small shrink-0"
+            @click="resetToPick"
+          >
             {{ t('settings.importChangeFile') }}
           </button>
         </div>
@@ -70,24 +80,26 @@
             preview.hasShortcuts
           "
         >
-          <div class="export-options-label">{{ t('settings.importContent') }}</div>
-          <label v-if="preview.hasDsoOverrides" class="export-checkbox-row">
+          <div v-piece="'section-header'" class="export-options-label">
+            {{ t('settings.importContent') }}
+          </div>
+          <label v-if="preview.hasDsoOverrides" v-piece="'check-row'" class="export-checkbox-row">
             <input type="checkbox" v-model="importDso" />
             {{ t('settings.importDsoOverridesLabel') }}
           </label>
-          <label v-if="preview.hasPoiCategories" class="export-checkbox-row">
+          <label v-if="preview.hasPoiCategories" v-piece="'check-row'" class="export-checkbox-row">
             <input type="checkbox" v-model="importPoiCategories" />
             {{ t('settings.importPoiCategoriesLabel') }}
           </label>
-          <label v-if="preview.hasSkyRegions" class="export-checkbox-row">
+          <label v-if="preview.hasSkyRegions" v-piece="'check-row'" class="export-checkbox-row">
             <input type="checkbox" v-model="importSkyRegions" />
             {{ t('settings.importSkyRegionsLabel') }}
           </label>
-          <label v-if="preview.hasObservatories" class="export-checkbox-row">
+          <label v-if="preview.hasObservatories" v-piece="'check-row'" class="export-checkbox-row">
             <input type="checkbox" v-model="importObservatories" />
             {{ t('settings.importObservatoriesLabel') }}
           </label>
-          <label v-if="preview.hasShortcuts" class="export-checkbox-row">
+          <label v-if="preview.hasShortcuts" v-piece="'check-row'" class="export-checkbox-row">
             <input type="checkbox" v-model="importShortcuts" />
             {{ t('settings.importShortcutsLabel') }}
           </label>
@@ -102,7 +114,7 @@
               v-if="preview.images.length > 0"
               class="export-photo-section import-col flex-1 min-w-[180px] px-4"
             >
-              <label class="export-select-all-row">
+              <label v-piece="'check-row'" class="export-select-all-row">
                 <input
                   type="checkbox"
                   :checked="imgSel.all"
@@ -114,7 +126,12 @@
                 }}</span>
               </label>
               <div class="export-scroll-list">
-                <label v-for="img in preview.images" :key="img.filename" class="export-photo-row">
+                <label
+                  v-for="img in preview.images"
+                  :key="img.filename"
+                  v-piece="{ kind: 'pick-row', record: img.filename }"
+                  class="export-photo-row"
+                >
                   <input
                     type="checkbox"
                     :checked="imgSel.selected.has(img.filename)"
@@ -141,7 +158,7 @@
               v-if="preview.plans.length > 0"
               class="export-photo-section import-col flex-1 min-w-[180px] px-4"
             >
-              <label class="export-select-all-row">
+              <label v-piece="'check-row'" class="export-select-all-row">
                 <input
                   type="checkbox"
                   :checked="planSel.all"
@@ -153,7 +170,12 @@
                 }}</span>
               </label>
               <div class="export-scroll-list">
-                <label v-for="p in preview.plans" :key="p.id" class="export-photo-row">
+                <label
+                  v-for="p in preview.plans"
+                  :key="p.id"
+                  v-piece="{ kind: 'pick-row', record: p.id }"
+                  class="export-photo-row"
+                >
                   <input
                     type="checkbox"
                     :checked="planSel.selected.has(p.id)"
@@ -175,7 +197,7 @@
               v-if="preview.setups.length > 0"
               class="export-photo-section import-col flex-1 min-w-[180px] px-4"
             >
-              <label class="export-select-all-row">
+              <label v-piece="'check-row'" class="export-select-all-row">
                 <input
                   type="checkbox"
                   :checked="setupAll"
@@ -190,11 +212,17 @@
                 <div
                   v-for="s in preview.setups"
                   :key="s.id"
+                  v-piece="{ kind: 'setup-row', record: s.id }"
                   class="export-photo-row !items-start"
                   data-test="import-setup-row"
                 >
                   <input
                     type="checkbox"
+                    v-piece="
+                      s.conflict === 'identical'
+                        ? null
+                        : { kind: 'check-row', key: 'settings.importSetupsSection' }
+                    "
                     :id="`import-setup-${s.id}`"
                     :class="{ invisible: s.conflict === 'identical' }"
                     :checked="setupTicked(s)"
@@ -218,12 +246,14 @@
                     </label>
                     <span
                       v-if="s.conflict === 'identical'"
+                      v-piece="'helper'"
                       class="text-small text-secondary"
                       data-test="import-setup-identical"
                       >{{ t('settings.importSetupIdentical') }}</span
                     >
                     <span
                       v-else-if="setupLocked(s)"
+                      v-piece="'helper'"
                       class="text-small text-secondary"
                       data-test="import-setup-with-plan"
                       >{{
@@ -239,7 +269,12 @@
                       role="radiogroup"
                       data-test="import-setup-choice"
                     >
-                      <label v-for="c in SETUP_CHOICES" :key="c.value" class="export-photo-row">
+                      <label
+                        v-for="c in SETUP_CHOICES"
+                        :key="c.value"
+                        v-piece="{ kind: 'segment', value: c.value }"
+                        class="export-photo-row"
+                      >
                         <input
                           type="radio"
                           :name="`import-setup-choice-${s.id}`"
@@ -251,6 +286,7 @@
                       </label>
                       <input
                         v-if="setupChoices[s.id] === 'keepBoth'"
+                        v-piece="'field'"
                         v-model="setupNames[s.id]"
                         type="text"
                         class="tag-input"
@@ -269,7 +305,7 @@
               v-if="preview.gear.length > 0"
               class="export-photo-section import-col flex-1 min-w-[180px] px-4"
             >
-              <label class="export-select-all-row">
+              <label v-piece="'check-row'" class="export-select-all-row">
                 <input
                   type="checkbox"
                   :checked="gearSel.all"
@@ -281,7 +317,12 @@
                 }}</span>
               </label>
               <div class="export-scroll-list">
-                <label v-for="g in preview.gear" :key="g.id" class="export-photo-row">
+                <label
+                  v-for="g in preview.gear"
+                  :key="g.id"
+                  v-piece="{ kind: 'pick-row', record: g.id }"
+                  class="export-photo-row"
+                >
                   <input
                     type="checkbox"
                     :checked="gearSel.selected.has(g.id)"
@@ -302,11 +343,12 @@
       </div>
 
       <div class="modal-footer">
-        <button class="btn-cancel" :disabled="importBusy" @click="onClose">
+        <button v-piece="'button'" class="btn-cancel" :disabled="importBusy" @click="onClose">
           {{ t('modal.cancel') }}
         </button>
         <button
           v-if="phase === 'options'"
+          v-piece="'button'"
           class="btn-confirm"
           :disabled="!canImport || setupChoiceMissing || importBusy"
           @click="onImport"
@@ -359,6 +401,7 @@ import {
   tickedPlanNamesBySetup as tickedPlanNamesBySetupOf,
   type ImportSelection,
 } from '@myastrosky/core/backup-selection';
+import { vPiece } from '../../piece';
 
 const emit = defineEmits<{ close: [] }>();
 /** The hidden file field that "Choisir un fichier" opens. */

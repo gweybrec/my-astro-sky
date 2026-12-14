@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { alignBoard, inBoardWriting } from '../../scripts/align-boards.mjs';
+import { alignBoard, inBoardWriting, withTextsUnder } from '../../scripts/align-boards.mjs';
 
 const board = (body: string) =>
   `<!doctype html><html lang="fr"><head><title>B</title><style>.a>b{}</style></head><body><div id="root">${body}</div></body></html>`;
@@ -151,6 +151,52 @@ describe('alignBoard', () => {
     );
     expect(added.source).toContain('<b>NGC 6992</b><i>Voile</i><u>Mag 7.0</u>');
     expect(added.source).toContain('<b>NGC 6910</b><u>Mag 7.4</u>');
+  });
+
+  it('gives a filter row the window with no filter, titled by the interface', () => {
+    const { source, problems } = alignBoard(
+      board(
+        '<button class="mob-row" data-piece="row" data-record="1"><b>OIII</b><i>22:30 – 00:00</i><u>30 × 180 s</u></button>',
+      ),
+      [piece('row:1', ["Fenêtre d'observation", '02:01 – 04:54', '57 × 180 s'], { record: 'w2' })],
+    );
+    expect(problems).toEqual([]);
+    expect(source).toContain("<b>Fenêtre d'observation</b><i>02:01 – 04:54</i><u>57 × 180 s</u>");
+  });
+
+  it('gives a row its data when the app has a warning on it the board draws nowhere', () => {
+    const plan = (n: number, title: string, badge = '') =>
+      `<button class="mob-row" data-piece="row" data-record="${n}"><b>${title}</b><i>2 objets</i>${badge}</button>`;
+    const live =
+      '<span class="mob-badge" data-piece="badge" data-key="live.badge" data-value="success">En direct</span>';
+    const { source, problems } = alignBoard(
+      board(plan(1, 'Cygne', live) + plan(2, 'Nuit du 2026-09-19')),
+      [
+        piece('row:1', ['Nuit d’hiver', '6 objets'], { record: '1' }),
+        piece('row:1 / badge:live.badge=success', ['En direct'], { value: 'success' }),
+        piece('row:2', ['Nuit passée', '1 objets'], { record: '2' }),
+        piece('row:2 / badge:targets.plan.datePassed=warn', ['Date passée'], { value: 'warn' }),
+      ],
+    );
+    expect(source).toContain('<b>Nuit passée</b><i>1 objets</i>');
+    expect(source).not.toContain('Date passée');
+    expect(problems.some((p: string) => p.includes('datePassed'))).toBe(true);
+  });
+
+  it('takes the texts of a page under a sheet from the same page read uncovered', () => {
+    const page = (record: string, leaves: string[], ...over: ReturnType<typeof piece>[]) => [
+      piece('topbar-title:1', ['Orion'], { record }),
+      ...over,
+      piece('screen:screen', leaves),
+    ];
+    const covered = page('pe-1', [], piece('sheet:filters', ['Filtres']));
+    const textsOf = (screens: Record<string, { pieces: ReturnType<typeof piece>[] }>) =>
+      withTextsUnder(covered, screens).find((p: { kind: string }) => p.kind === 'screen').leaves;
+    const entry = { pieces: page('pe-1', ['M42']) };
+    expect(textsOf({ entry, other: { pieces: page('pe-2', ['M31']) } })).toEqual(['M42']);
+    // Another record's page, or two readings that differ: nothing is guessed.
+    expect(textsOf({ other: { pieces: page('pe-2', ['M31']) } })).toEqual([]);
+    expect(textsOf({ entry, twin: { pieces: page('pe-1', ['M43']) } })).toEqual([]);
   });
 
   it('keeps a row drawn at another step, and the suggestion a board highlights', () => {
@@ -879,6 +925,23 @@ describe('alignBoard', () => {
     // The row of the interface stays as it is: no data is written into it.
     expect(out).toContain(add);
     expect(out.indexOf('Celestron C8')).toBeLessThan(out.indexOf('Celestron C9.25'));
+  });
+
+  it('draws a whole list from its top, though the app shows it scrolled', () => {
+    const item = (name: string, rank: number) =>
+      `<div class="mob-row" data-piece="check-row" data-record="${rank}"><span class="mob-row-title">${name}</span></div>`;
+    const row = (name: string, rank: number, seen = {}) =>
+      piece(`check-row:${rank}`, [name], { record: `setup-${rank}`, ...seen });
+    const away = { out: true, scrolled: true };
+    const app = [row('Newton 200', 1, away), row('EdgeHD 8', 2), row('Lunette 80ED', 3)];
+    const whole = board(
+      item('Équipement 1', 1) + item('Équipement 2', 2) + item('Équipement 3', 3),
+    );
+    const { source: out } = alignBoard(whole, app);
+    expect(out.match(/(?<=row-title">)[^<]+/g)).toEqual(['Newton 200', 'EdgeHD 8', 'Lunette 80ED']);
+    // Fewer rows than the app has: the board draws the ones in sight.
+    const part = alignBoard(board(item('Équipement 1', 1) + item('Équipement 2', 2)), app);
+    expect(part.source).not.toContain('Newton 200');
   });
 
   it('keeps a row the app shows under a dialog: it is not scrolled away', () => {

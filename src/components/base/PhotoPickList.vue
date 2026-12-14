@@ -1,6 +1,6 @@
 <template>
   <div class="export-photo-section">
-    <label class="export-select-all-row">
+    <label v-piece="'check-row'" class="export-select-all-row">
       <input
         type="checkbox"
         :checked="allChecked"
@@ -10,7 +10,12 @@
       <span class="export-select-all-label">{{ t('settings.exportSelectAll') }}</span>
     </label>
     <div class="export-scroll-list">
-      <label v-for="photo in photos" :key="photo.id" class="export-photo-row">
+      <label
+        v-for="photo in photos"
+        :key="photo.id"
+        v-piece="{ kind: 'pick-row', record: photo.id }"
+        class="export-photo-row"
+      >
         <input type="checkbox" :checked="selected.has(photo.id)" @change="togglePhoto(photo.id)" />
         <span class="text-ellipsis">{{ photo.originalName }}</span>
         <span class="text-dim-xs">{{ photo.fileSize ? formatBytes(photo.fileSize) : '—' }}</span>
@@ -27,6 +32,7 @@
 import { computed } from 'vue';
 import { t } from '../../i18n';
 import { formatBytes } from '@myastrosky/core/format-utils';
+import { vPiece } from '../../piece';
 
 const props = defineProps<{
   photos: readonly { id: string; originalName: string; fileSize?: number | null }[];

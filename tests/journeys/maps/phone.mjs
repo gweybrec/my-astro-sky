@@ -1603,7 +1603,11 @@ export const states = [
     from: 'import.stars',
     // The map replaces the page, in its mode of choosing a star (no tab bar).
     // A tap on the map takes the closest star (Deneb).
-    steps: [{ click: 'Choisir sur la carte' }, { settle: true }, { clickMap: [0.357, 0.433] }],
+    steps: [
+      { click: 'Choisir sur la carte' },
+      { settle: true },
+      { clickMap: { portrait: [0.357, 0.433], landscape: [0.392, 0.386] } },
+    ],
     expect: [{ role: 'region', name: 'Choisir sur la carte' }, { text: 'Deneb (α Cyg)' }],
     code: 'apps/mobile/src/pages/IdentifyStarsPage.vue:206, apps/mobile/src/pages/SkyPage.vue',
   },

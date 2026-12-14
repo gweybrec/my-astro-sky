@@ -6,25 +6,31 @@
     body-class="modal-form-body"
     @close="emit('close')"
   >
-    <div class="flex items-center gap-4">
+    <div v-piece="{ kind: 'form-row', key: 'observatory.label' }" class="flex items-center gap-4">
       <label class="text-small text-[var(--text-label)]" for="goto-obs">{{
         t('observatory.label')
       }}</label>
-      <select id="goto-obs" v-model="selectedId" class="targets-select flex-1 min-w-0">
+      <select
+        id="goto-obs"
+        v-piece="{ kind: 'select', key: 'observatory.label' }"
+        v-model="selectedId"
+        class="targets-select flex-1 min-w-0"
+      >
         <option v-if="!selectedId" value="" disabled>{{ t('observatory.choose') }}</option>
         <option v-for="o in store.observatories" :key="o.id" :value="o.id">{{ o.name }}</option>
       </select>
     </div>
 
-    <p v-if="!observatory" class="text-small text-[var(--text-secondary)] m-0">
+    <p v-if="!observatory" v-piece="'empty'" class="text-small text-[var(--text-secondary)] m-0">
       {{ t('goto.chooseObservatory') }}
     </p>
 
     <template v-if="observatory && info">
       <div
+        v-piece="{ kind: 'form-row', key: 'goto.clock' }"
         class="grid grid-cols-[1fr_auto] items-center gap-x-8 gap-y-2 px-8 py-6 rounded-lg border border-solid border-[var(--border-panel)] bg-[var(--bg-card)]"
       >
-        <div class="flex flex-col gap-2">
+        <div v-piece="{ kind: 'fact', key: 'goto.localTime' }" class="flex flex-col gap-2">
           <div class="font-mono text-[46px] leading-none text-[var(--text-bright)]" aria-live="off">
             {{ info.localTime
             }}<span class="text-[22px] text-[var(--text-secondary)]">.{{ info.tenths }}</span>
@@ -37,6 +43,7 @@
           <span class="text-small text-[var(--text-label)]">{{ t('goto.clock') }}</span>
           <div class="flex gap-1" role="group" :aria-label="t('goto.clock')">
             <button
+              v-piece="{ kind: 'segment', value: 'device' }"
               type="button"
               :class="clock.mode === 'device' ? 'bw-filter--on' : 'bw-filter'"
               :aria-pressed="clock.mode === 'device'"
@@ -45,6 +52,7 @@
               {{ t('goto.clockComputer') }}
             </button>
             <button
+              v-piece="{ kind: 'segment', value: 'precise' }"
               type="button"
               :class="clock.mode === 'precise' ? 'bw-filter--on' : 'bw-filter'"
               :aria-pressed="clock.mode === 'precise'"
@@ -54,7 +62,10 @@
             </button>
           </div>
         </div>
-        <div class="col-span-2 flex items-center gap-2 text-small text-[var(--text-secondary)]">
+        <div
+          v-piece="'status'"
+          class="col-span-2 flex items-center gap-2 text-small text-[var(--text-secondary)]"
+        >
           <span
             v-if="clock.mode === 'precise' && clock.source !== 'device'"
             class="w-2 h-2 rounded-full bg-[var(--status-success-text)] flex-none"
@@ -70,6 +81,7 @@
         <div
           v-for="(f, i) in facts"
           :key="f.key"
+          v-piece="{ kind: 'fact', key: f.key }"
           class="flex flex-col gap-1 px-7 py-5 bg-[var(--bg-card)] border-solid border-[var(--border-subtle)] border-0"
           :class="{ 'border-r': i % 3 !== 2, 'border-b': i < facts.length - 3 }"
         >
@@ -80,9 +92,11 @@
       </dl>
 
       <div
+        v-piece="{ kind: 'form-row', key: 'goto.scopePolaris' }"
         class="flex items-center gap-8 px-7 py-5 rounded-lg border border-solid border-[var(--border-panel)] bg-[var(--bg-card)]"
       >
         <svg
+          v-piece="'chart'"
           width="104"
           height="104"
           viewBox="0 0 104 104"
@@ -121,6 +135,7 @@
             <button
               type="button"
               class="btn-icon"
+              v-piece="'icon-button'"
               :aria-expanded="showHelp"
               :aria-label="t('goto.scopeHelp')"
               @click="showHelp = !showHelp"
@@ -129,23 +144,28 @@
           </span>
           <span class="font-mono text-[var(--text-bright)] text-large">{{ info.dialTime }}</span>
           <span class="flex items-center gap-2">
-            <label class="export-checkbox-row">
+            <label v-piece="'check-row'" class="export-checkbox-row">
               <input v-model="inverted" type="checkbox" />
               {{ t('goto.inverted') }}
             </label>
             <button
               type="button"
               class="btn-icon"
+              v-piece="'icon-button'"
               :aria-expanded="showInvertedHelp"
               :aria-label="t('goto.invertedInfo')"
               @click="showInvertedHelp = !showInvertedHelp"
               v-html="aboutSvg"
             ></button>
           </span>
-          <p v-if="showHelp" class="m-0 text-small text-[var(--text-secondary)]">
+          <p v-if="showHelp" v-piece="'helper'" class="m-0 text-small text-[var(--text-secondary)]">
             {{ t('goto.scopeHelp') }}
           </p>
-          <p v-if="showInvertedHelp" class="m-0 text-small text-[var(--text-secondary)]">
+          <p
+            v-if="showInvertedHelp"
+            v-piece="'helper'"
+            class="m-0 text-small text-[var(--text-secondary)]"
+          >
             {{ t('goto.invertedInfo') }}
           </p>
         </div>
@@ -172,6 +192,7 @@ import {
   type GotoInitInfo,
 } from '@myastrosky/core/goto-init';
 import { formatOffset } from '@myastrosky/core/precise-clock';
+import { vPiece } from '../../piece';
 import aboutSvg from '../../icons/info.svg?raw';
 
 const props = defineProps<{ observatoryId: string | null }>();
@@ -206,30 +227,44 @@ const facts = computed(() => {
   // Decimals keep a dot in every language, as everywhere in the app.
   const nf = (v: number, digits: number) => v.toFixed(digits);
   return [
-    { key: 'date', label: t('goto.date'), value: i.dateDmy, sub: t('goto.dmy') },
-    { key: 'dateUs', label: t('goto.dateUs'), value: i.dateMdy, sub: t('goto.mdy') },
-    { key: 'utc', label: t('goto.utc'), value: i.utcTime },
+    { key: 'goto.date', label: t('goto.date'), value: i.dateDmy, sub: t('goto.dmy') },
+    { key: 'goto.dateUs', label: t('goto.dateUs'), value: i.dateMdy, sub: t('goto.mdy') },
+    { key: 'goto.utc', label: t('goto.utc'), value: i.utcTime },
     // What hand controllers ask for: the standard offset, and summer time apart.
     {
-      key: 'zone',
+      key: 'goto.zone',
       label: t('goto.zone'),
       value: `UTC${i.standardOffset}`,
       sub: t('goto.standardOffset', { zone: i.timeZone }),
     },
-    { key: 'summer', label: t('goto.summer'), value: i.summerTime ? t('goto.yes') : t('goto.no') },
-    { key: 'local12', label: t('goto.local12'), value: i.localTime12 },
-    { key: 'lat', label: t('goto.latitude'), value: i.latDms, sub: `${nf(i.latDecimal, 4)}°` },
-    { key: 'lon', label: t('goto.longitude'), value: i.lonDms, sub: `${nf(i.lonDecimal, 4)}°` },
     {
-      key: 'alt',
+      key: 'goto.summer',
+      label: t('goto.summer'),
+      value: i.summerTime ? t('goto.yes') : t('goto.no'),
+    },
+    { key: 'goto.local12', label: t('goto.local12'), value: i.localTime12 },
+    {
+      key: 'goto.latitude',
+      label: t('goto.latitude'),
+      value: i.latDms,
+      sub: `${nf(i.latDecimal, 4)}°`,
+    },
+    {
+      key: 'goto.longitude',
+      label: t('goto.longitude'),
+      value: i.lonDms,
+      sub: `${nf(i.lonDecimal, 4)}°`,
+    },
+    {
+      key: 'goto.elevation',
       label: t('goto.elevation'),
       value: i.elevationM === null ? t('goto.unknown') : `${i.elevationM} m`,
       sub: i.elevationFt === null ? undefined : `${i.elevationFt} ft`,
     },
-    { key: 'lst', label: t('goto.lst'), value: i.lst },
-    { key: 'jd', label: t('goto.jd'), value: nf(i.julianDate, 5) },
+    { key: 'goto.lst', label: t('goto.lst'), value: i.lst },
+    { key: 'goto.jd', label: t('goto.jd'), value: nf(i.julianDate, 5) },
     {
-      key: 'ha',
+      key: i.poleStar === 'polaris' ? 'goto.haPolaris' : 'goto.haSigma',
       label: i.poleStar === 'polaris' ? t('goto.haPolaris') : t('goto.haSigma'),
       value: i.poleStarHa,
     },

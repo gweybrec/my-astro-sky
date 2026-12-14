@@ -1,12 +1,17 @@
 <template>
   <Teleport to="body">
     <div ref="backdrop" class="modal-backdrop">
-      <div class="modal" :class="[sizeClass, modalClass]">
+      <div
+        v-piece="'dialog'"
+        class="modal"
+        :class="[sizeClass, modalClass]"
+        :data-key="$attrs['data-key'] as string"
+      >
         <div class="modal-header">
           <slot name="title">
             <h2>{{ title }}</h2>
           </slot>
-          <button class="modal-close" @click="close">✕</button>
+          <button v-piece="'close-button'" class="modal-close" @click="close">✕</button>
         </div>
         <div class="modal-body" :class="bodyClass">
           <slot />
@@ -22,6 +27,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, computed, ref } from 'vue';
 import { isTopmostOverlay } from '../../popup-utils';
+import { vPiece } from '../../piece';
 
 const props = withDefaults(
   defineProps<{

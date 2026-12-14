@@ -482,6 +482,16 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
     const lead = ownLeaves(b).find((n) => n.parentElement.matches('.mob-row-lead'));
     const moved =
       !!lead && /^\d+$/.test(a.leaves?.[0] ?? '') && lead.textContent.trim() !== a.leaves[0];
+    // A window with no filter takes the interface's words for a title ("Fenêtre d'observation"): the same step when its
+    // other texts are written alike ("22:30 – 00:00", "30 × 180 s"). A number alone ("2") says nothing of it.
+    const figures = (texts) =>
+      texts
+        .filter((x) => /\d\D+\d/.test(x))
+        .map((x) => x.replace(/\d+/g, '#'))
+        .join('|');
+    const written = figures(a.leaves ?? []);
+    if (!moved && written && written === figures(ownLeaves(b).map((n) => n.textContent.trim())))
+      return false;
     // An acronym ("UTC") is the interface's and data alike: never a step.
     if (!moved && (!/\p{Ll}/u.test(now) || !isInterface(now) || (was ? isInterface(was) : !field)))
       return false;
@@ -609,9 +619,19 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       renameIn(b, ` : ${words[1]}`, '');
     }
     const kindsInside = (list) => [...new Set(list)].sort().join(',');
+    // A warning of the app's the board draws nowhere ("Date passée") is missing on it, not another drawing of the row:
+    // the row takes its data, the comparison shows the warning missing.
+    const drawable = (k) =>
+      !ROWS.has(a.kind) ||
+      !isWarning(k.kind, k.id) ||
+      insideModels.some((m) => m.step === ownStep(k));
     const sameInside =
       kindsInside(drawnKids(b).map((k) => k.getAttribute('data-piece'))) ===
-      kindsInside(appKids(a).map((k) => k.kind));
+      kindsInside(
+        appKids(a)
+          .filter(drawable)
+          .map((k) => k.kind),
+      );
     let leaves = ownLeaves(b);
     let appLeaves = a.leaves ?? [];
     if (inOrder) appLeaves = inOrder;
@@ -1104,12 +1124,27 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
     // stays, paired with it.
     const kidsA = appKids(appHolder);
     const headingA = sectionsOf(kidsA, ownStep);
+    const headingB = sectionsOf(bs, step);
+    const recordsDrawn = (p) => {
+      const key = headingA.get(p);
+      const under = key === '' || bs.some((x) => step(x) === key);
+      return bs.filter(
+        (x) =>
+          x.getAttribute('data-piece') === p.kind &&
+          !boardInterfaceRow(x) &&
+          (!under || headingB.get(x) === key),
+      ).length;
+    };
     const as = kidsA.filter((p, i, list) => {
       if (!appHolder && otherPage && !LAYERS.has(p.kind)) return false;
       if (!p.out || !DATA_KINDS.has(p.kind)) return true;
       if (bs.some((x) => standsFor(x, p))) return true;
       // A list's first rows under a sheet (held sideways, it stands over the middle of the page): covered, not scrolled.
       if (ROWS.has(p.kind) && p.record && !p.scrolled) return true;
+      // The board draws the whole list (as many records as the app has, those scrolled away counted): from its top.
+      const listed = (q) => q.kind === p.kind && q.record && headingA.get(q) === headingA.get(p);
+      if (ROWS.has(p.kind) && p.record && recordsDrawn(p) >= list.filter(listed).length)
+        return true;
       const alike = (q) => q.kind === p.kind && !q.out && headingA.get(q) === headingA.get(p);
       return !list.slice(i + 1).some(alike) || list.slice(0, i).some(alike);
     });
@@ -1650,6 +1685,29 @@ export function filterTokens(dir) {
   return out;
 }
 
+/**
+ * The texts outside the pieces of a page under a sheet or a dialog, which the app's reading leaves out: those of the
+ * same page (its title and record) read with nothing over it in another state. Returns the pieces with them.
+ */
+export function withTextsUnder(pieces, screens) {
+  const title = pieces.find((p) => p.kind === 'topbar-title');
+  const screen = pieces.find((p) => p.kind === 'screen');
+  const covers = (list) => list.some((p) => p.kind === 'sheet' || p.kind === 'dialog');
+  if (!title?.record || !screen || screen.leaves.length || !covers(pieces)) return pieces;
+  const found = new Map();
+  for (const other of Object.values(screens)) {
+    if (covers(other.pieces)) continue;
+    const same = other.pieces.find((p) => p.kind === 'topbar-title');
+    const leaves = other.pieces.find((p) => p.kind === 'screen')?.leaves ?? [];
+    if (same?.record !== title.record || same.leaves.join() !== title.leaves.join()) continue;
+    if (leaves.length) found.set(JSON.stringify(leaves), leaves);
+  }
+  // Two pages of one title that differ: which one is under cannot be told.
+  if (found.size !== 1) return pieces;
+  const [leaves] = found.values();
+  return pieces.map((p) => (p === screen ? { ...p, leaves } : p));
+}
+
 function main() {
   const args = process.argv.slice(2);
   const option = (name) => {
@@ -1686,7 +1744,10 @@ function main() {
       fromFile && fs.existsSync(fromFile) ? fromFile : path.join(project, file),
       'utf8',
     );
-    const result = alignBoard(source, state.pieces, { tokens, live: state.live });
+    const result = alignBoard(source, withTextsUnder(state.pieces, screens), {
+      tokens,
+      live: state.live,
+    });
     console.log(
       `${file} (${state.title}, état ${id}) : ${result.changes.length} changements${result.problems.length ? `, ${result.problems.length} à voir` : ''}`,
     );

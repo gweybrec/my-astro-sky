@@ -9,6 +9,7 @@ opens only the screens that changed since they were last read, 20 at most (`lib/
 `scripts/boards-copy.mjs`). `--boards` also checks the app's marks (`--pieces`: `≠ marques`). No model judges: the same build and boards print the same lines, byte for byte
 (`Math.random` is seeded, `lib/browser.mjs`). A path through other data (`<id>@1`) is not compared.
 
+- **Desktop** (`-- desktop --boards desktop`): its own list of kinds (`src/piece-kinds.ts`), reader (`lib/pieces-desktop.mjs`) and board classes (`scripts/desk-board-kinds.mjs`), never the phone's; with a window open, only the window is compared. `--only "=targets*"`: these states alone, without those reached through them.
 - **Compared** (`lib/boards.mjs`, `compareScreens`; screens read by `lib/pieces.mjs`, `readScreen`): pieces matched by
   their marks (`data-piece`, `data-key`, `data-record`, `data-value`; a record by its place among its kind's records, never by its data, which no board mark names), never by texts or classes; of each pair its
   words, on/half/off, greyed out, drawn size and place (1 px allowed), and its look as the browser draws it: each

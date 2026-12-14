@@ -1,14 +1,17 @@
 <template>
   <div class="modal-backdrop">
-    <div class="modal settings-modal--flex" @click.stop>
+    <div v-piece="'dialog'" class="modal settings-modal--flex" @click.stop>
       <div class="modal-header">
         <h2>{{ t('settings.deleteModalTitle') }}</h2>
-        <button class="modal-close" @click="onClose">&times;</button>
+        <button v-piece="'close-button'" class="modal-close" @click="onClose">&times;</button>
       </div>
       <div class="modal-body modal-form-body--scroll">
         <div class="import-backup-section">
-          <div class="import-backup-warning">⚠ {{ t('settings.deleteBackupWarning') }}</div>
+          <div v-piece="'helper'" class="import-backup-warning">
+            ⚠ {{ t('settings.deleteBackupWarning') }}
+          </div>
           <button
+            v-piece="'button'"
             class="display-controls-btn self-start text-small"
             :class="{ 'btn-busy': backingUp }"
             :aria-busy="backingUp || undefined"
@@ -22,36 +25,42 @@
 
         <div class="modal-divider"></div>
 
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteMeta" />
           {{ t('settings.deletePhotoMeta') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteDso" />
           {{ t('settings.deleteDsoOverrides') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteGear" />
           {{ t('settings.deleteCustomGear') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteSetups" />
           {{ t('settings.deleteGearSetups') }}
         </label>
-        <label class="export-checkbox-row">
+        <label v-piece="'check-row'" class="export-checkbox-row">
           <input type="checkbox" class="checkbox-danger" v-model="deleteObservatories" />
           {{ t('settings.deleteObservatories') }}
         </label>
-        <label v-if="sharedSkies.skies.length > 0" class="export-checkbox-row">
+        <label
+          v-if="sharedSkies.skies.length > 0"
+          v-piece="'check-row'"
+          class="export-checkbox-row"
+        >
           <input type="checkbox" class="checkbox-danger" v-model="deleteVisits" />
           {{ t('settings.deleteSharedSkies') }}
         </label>
 
         <div class="modal-divider"></div>
 
-        <div class="export-options-label">{{ t('settings.deletePhotosSection') }}</div>
+        <div v-piece="'section-header'" class="export-options-label">
+          {{ t('settings.deletePhotosSection') }}
+        </div>
         <div v-if="photos.length > 0" class="export-photo-section">
-          <label class="export-select-all-row">
+          <label v-piece="'check-row'" class="export-select-all-row">
             <input
               type="checkbox"
               class="checkbox-danger"
@@ -62,7 +71,12 @@
             <span class="export-select-all-label">{{ t('settings.deleteSelectAll') }}</span>
           </label>
           <div class="export-scroll-list">
-            <label v-for="photo in photos" :key="photo.id" class="export-photo-row">
+            <label
+              v-for="photo in photos"
+              :key="photo.id"
+              v-piece="{ kind: 'pick-row', record: photo.id }"
+              class="export-photo-row"
+            >
               <input
                 type="checkbox"
                 class="checkbox-danger"
@@ -78,10 +92,15 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="display-controls-btn" :disabled="busy" @click="onClose">
+        <button v-piece="'button'" class="display-controls-btn" :disabled="busy" @click="onClose">
           {{ t('modal.cancel') }}
         </button>
-        <button class="btn-danger" :disabled="!canDelete || busy" @click="onDelete">
+        <button
+          v-piece="'button'"
+          class="btn-danger"
+          :disabled="!canDelete || busy"
+          @click="onDelete"
+        >
           {{ t('settings.deleteAction') }}
         </button>
       </div>
@@ -122,6 +141,7 @@ import { formatBytes } from '@myastrosky/core/format-utils';
 import BulkDeleteConfirmDialog from './BulkDeleteConfirmDialog.vue';
 import BackupProgressDialog from './BackupProgressDialog.vue';
 import { useBackupRun } from '../../composables/useBackupRun';
+import { vPiece } from '../../piece';
 
 const emit = defineEmits<{ close: [] }>();
 

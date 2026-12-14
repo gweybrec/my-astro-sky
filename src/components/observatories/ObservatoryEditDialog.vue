@@ -2,17 +2,19 @@
   <BaseModal
     v-if="!hidden"
     :title="isNew ? t('observatory.new') : t('observatory.edit')"
+    :data-key="isNew ? 'observatory.new' : 'observatory.edit'"
     size="wide"
     modal-class="!max-w-[640px]"
     body-class="modal-form-body"
     @close="emit('done', null)"
   >
-    <div class="flex flex-col gap-1">
+    <div v-piece="{ kind: 'form-row', key: 'observatory.name' }" class="flex flex-col gap-1">
       <label class="text-small text-[var(--text-label)]" for="obs-name">
         {{ t('observatory.name') }} <span class="required-star">*</span>
       </label>
       <input
         id="obs-name"
+        v-piece="{ kind: 'field', key: 'observatory.name' }"
         v-model="name"
         type="text"
         class="dialog-input"
@@ -20,13 +22,18 @@
         maxlength="80"
         @input="nameError = false"
       />
-      <span v-if="nameError" class="input-error-msg">{{ t('observatory.nameRequired') }}</span>
+      <span v-if="nameError" v-piece="'helper'" class="input-error-msg">{{
+        t('observatory.nameRequired')
+      }}</span>
     </div>
 
     <div class="grid grid-cols-[150px_1fr] gap-x-6 gap-y-3 items-center">
-      <span class="text-small text-[var(--text-dim)]">{{ t('observatory.position') }}</span>
+      <span v-piece="'section-header'" class="text-small text-[var(--text-dim)]">{{
+        t('observatory.position')
+      }}</span>
       <div class="flex items-center gap-3 flex-wrap">
         <button
+          v-piece="{ kind: 'button', key: 'observatory.useMyPosition' }"
           type="button"
           class="targets-loc-btn inline-flex items-center gap-2"
           :disabled="locating"
@@ -37,6 +44,7 @@
         </button>
         <div class="flex gap-1" role="group" :aria-label="t('observatory.position')">
           <button
+            v-piece="{ kind: 'segment', value: 'decimal' }"
             type="button"
             :class="format === 'decimal' ? 'bw-filter--on' : 'bw-filter'"
             :aria-pressed="format === 'decimal'"
@@ -45,6 +53,7 @@
             {{ t('observatory.decimal') }}
           </button>
           <button
+            v-piece="{ kind: 'segment', value: 'dms' }"
             type="button"
             :class="format === 'dms' ? 'bw-filter--on' : 'bw-filter'"
             :aria-pressed="format === 'dms'"
@@ -55,11 +64,12 @@
         </div>
       </div>
 
-      <label class="text-small text-[var(--text-dim)]" for="obs-lat">
+      <label v-piece="'section-header'" class="text-small text-[var(--text-dim)]" for="obs-lat">
         {{ t('observatory.latitude') }}
       </label>
       <input
         id="obs-lat"
+        v-piece="{ kind: 'field', key: 'observatory.latitude' }"
         v-model="latText"
         type="text"
         class="dialog-input !w-44 flex-none"
@@ -67,29 +77,31 @@
         @change="onPositionTyped"
       />
 
-      <label class="text-small text-[var(--text-dim)]" for="obs-lon">
+      <label v-piece="'section-header'" class="text-small text-[var(--text-dim)]" for="obs-lon">
         {{ t('observatory.longitude') }}
       </label>
       <div class="flex flex-col gap-1">
         <input
           id="obs-lon"
+          v-piece="{ kind: 'field', key: 'observatory.longitude' }"
           v-model="lonText"
           type="text"
           class="dialog-input !w-44 flex-none"
           :class="{ 'input-error': positionError }"
           @change="onPositionTyped"
         />
-        <span v-if="positionError" class="input-error-msg">
+        <span v-if="positionError" v-piece="'helper'" class="input-error-msg">
           {{ t('observatory.invalidPosition') }}
         </span>
       </div>
 
-      <label class="text-small text-[var(--text-dim)]" for="obs-alt">
+      <label v-piece="'section-header'" class="text-small text-[var(--text-dim)]" for="obs-alt">
         {{ t('observatory.elevation') }}
       </label>
       <div class="flex items-center gap-3 flex-wrap">
         <input
           id="obs-alt"
+          v-piece="{ kind: 'field', key: 'observatory.elevation' }"
           v-model="elevationText"
           type="text"
           inputmode="numeric"
@@ -99,14 +111,16 @@
         <span class="text-small text-[var(--text-dim)]">m</span>
         <span
           v-if="!elevationManual && elevationText !== ''"
+          v-piece="{ kind: 'badge', value: 'auto' }"
           class="text-micro px-2 rounded-full border border-solid border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success-text)]"
         >
           ✓ {{ t('observatory.elevationAuto') }}
         </span>
-        <span v-if="elevationBusy" class="text-small text-[var(--text-dim)]">
+        <span v-if="elevationBusy" v-piece="'helper'" class="text-small text-[var(--text-dim)]">
           {{ t('observatory.elevationComputing') }}
         </span>
         <button
+          v-piece="'icon-button'"
           type="button"
           class="btn-icon"
           :disabled="elevationBusy"
@@ -117,12 +131,13 @@
         ></button>
       </div>
 
-      <label class="text-small text-[var(--text-dim)]" for="obs-eye">
+      <label v-piece="'section-header'" class="text-small text-[var(--text-dim)]" for="obs-eye">
         {{ t('observatory.eyeHeight') }}
       </label>
       <div class="flex items-center gap-3">
         <input
           id="obs-eye"
+          v-piece="{ kind: 'field', key: 'observatory.eyeHeight' }"
           v-model="eyeText"
           type="text"
           inputmode="decimal"
@@ -131,18 +146,30 @@
         <span class="text-small text-[var(--text-dim)]">m</span>
       </div>
 
-      <label class="text-small text-[var(--text-dim)]" for="obs-zone">
+      <label v-piece="'section-header'" class="text-small text-[var(--text-dim)]" for="obs-zone">
         {{ t('observatory.timeZone') }}
       </label>
-      <select id="obs-zone" v-model="timeZone" class="targets-select min-w-0">
+      <select
+        id="obs-zone"
+        v-piece="{ kind: 'select', key: 'observatory.timeZone' }"
+        v-model="timeZone"
+        class="targets-select min-w-0"
+      >
         <option value="">{{ t('observatory.timeZoneDevice', { zone: deviceZone }) }}</option>
         <option v-for="z in zones" :key="z" :value="z">{{ z }}</option>
       </select>
 
-      <span class="text-small text-[var(--text-dim)]">{{ t('observatory.horizon') }}</span>
+      <span v-piece="'section-header'" class="text-small text-[var(--text-dim)]">{{
+        t('observatory.horizon')
+      }}</span>
       <div class="flex items-center gap-2 flex-nowrap" :title="isNew ? saveFirstHint : undefined">
-        <span class="text-small text-[var(--text-secondary)] flex-1">{{ horizonStatus }}</span>
+        <span
+          v-piece="{ kind: 'helper', key: 'observatory.horizon' }"
+          class="text-small text-[var(--text-secondary)] flex-1"
+          >{{ horizonStatus }}</span
+        >
         <button
+          v-piece="{ kind: 'button', key: 'observatory.compute' }"
           type="button"
           class="targets-loc-btn"
           :disabled="isNew || horizon.loading"
@@ -150,10 +177,17 @@
         >
           {{ horizonProfile ? t('observatory.recompute') : t('observatory.compute') }}
         </button>
-        <button type="button" class="targets-loc-btn" :disabled="isNew" @click="pickHorizonFile">
+        <button
+          v-piece="'button'"
+          type="button"
+          class="targets-loc-btn"
+          :disabled="isNew"
+          @click="pickHorizonFile"
+        >
           {{ t('observatory.importHorizon') }}
         </button>
         <button
+          v-piece="'button'"
           type="button"
           class="targets-loc-btn"
           :disabled="isNew || !horizonProfile"
@@ -170,9 +204,12 @@
         />
       </div>
 
-      <span class="text-small text-[var(--text-dim)]">{{ t('observatory.sky') }}</span>
+      <span v-piece="'section-header'" class="text-small text-[var(--text-dim)]">{{
+        t('observatory.sky')
+      }}</span>
       <div class="flex gap-1" role="group" :aria-label="t('observatory.sky')">
         <button
+          v-piece="{ kind: 'segment', value: 'whole' }"
           type="button"
           :class="skyMode === 'whole' ? 'bw-filter--on' : 'bw-filter'"
           :aria-pressed="skyMode === 'whole'"
@@ -181,6 +218,7 @@
           {{ t('observatory.wholeSky') }}
         </button>
         <button
+          v-piece="{ kind: 'segment', value: 'region' }"
           type="button"
           :class="skyMode === 'region' ? 'bw-filter--on' : 'bw-filter'"
           :aria-pressed="skyMode === 'region'"
@@ -195,16 +233,22 @@
         <div class="flex items-center gap-2 flex-nowrap">
           <select
             v-if="regions.regions.length > 0"
+            v-piece="'select'"
             v-model="regionId"
             class="targets-select flex-1 min-w-0"
             :aria-label="t('observatory.region')"
           >
             <option v-for="r in regions.regions" :key="r.id" :value="r.id">{{ r.name }}</option>
           </select>
-          <span v-else class="text-small text-[var(--text-secondary)] flex-1">
+          <span v-else v-piece="'helper'" class="text-small text-[var(--text-secondary)] flex-1">
             {{ t('observatory.noRegion') }}
           </span>
-          <button type="button" class="targets-loc-btn whitespace-nowrap" @click="manageRegions">
+          <button
+            v-piece="'button'"
+            type="button"
+            class="targets-loc-btn whitespace-nowrap"
+            @click="manageRegions"
+          >
             {{ t('observatory.manageRegions') }}
           </button>
         </div>
@@ -212,6 +256,7 @@
     </div>
 
     <button
+      v-piece="'button'"
       type="button"
       class="btn-action btn-action--full inline-flex items-center justify-center gap-2"
       :disabled="isNew"
@@ -223,8 +268,10 @@
     </button>
 
     <div v-if="usedBy.length > 0" class="flex flex-col gap-1">
-      <span class="text-small text-[var(--text-label)]">{{ t('observatory.usedBy') }}</span>
-      <ul class="text-small text-primary m-0 pl-4">
+      <span v-piece="'section-header'" class="text-small text-[var(--text-label)]">{{
+        t('observatory.usedBy')
+      }}</span>
+      <ul v-piece="'list'" class="text-small text-primary m-0 pl-4">
         <li v-for="p in usedBy" :key="p.id">{{ p.name }}</li>
       </ul>
     </div>
@@ -232,6 +279,7 @@
     <template #footer>
       <button
         v-if="!isNew"
+        v-piece="{ kind: 'button', key: 'observatory.delete' }"
         type="button"
         class="btn-danger mr-auto"
         :disabled="usedBy.length > 0"
@@ -240,10 +288,10 @@
       >
         {{ t('observatory.delete') }}
       </button>
-      <button type="button" class="btn-cancel" @click="emit('done', null)">
+      <button v-piece="'button'" type="button" class="btn-cancel" @click="emit('done', null)">
         {{ t('modal.cancel') }}
       </button>
-      <button type="button" class="btn-confirm" :disabled="saving" @click="save">
+      <button v-piece="'button'" type="button" class="btn-confirm" :disabled="saving" @click="save">
         {{ t('observatory.save') }}
       </button>
     </template>
@@ -274,6 +322,7 @@ import { locateDevice } from '../../geolocate';
 import { confirmObservatoryDelete } from '../../photo-delete-confirm';
 import { observatoryRemoved, openGotoInit } from '../../observatory-ui';
 import { openManageRegionsModal } from '../../region-overlay';
+import { vPiece } from '../../piece';
 import mapPinSvg from '../../icons/map-pin.svg?raw';
 import telescopeSvg from '../../icons/telescope.svg?raw';
 import refreshSvg from '../../icons/rotate-right-90.svg?raw';
