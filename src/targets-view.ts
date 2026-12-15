@@ -3074,12 +3074,14 @@ export class TargetsView {
   private buildPlanEmptyState(plan: Plan): HTMLElement {
     const wrap = document.createElement('div');
     wrap.className = 'targets-empty flex flex-col items-center gap-3';
+    markPiece(wrap, { kind: 'empty', key: 'targets.plan.empty' });
     const msg = document.createElement('div');
     msg.textContent = t('targets.plan.empty');
     wrap.appendChild(msg);
     const cta = document.createElement('button');
     cta.type = 'button';
     cta.className = 'btn-action inline-flex items-center gap-2';
+    markPiece(cta, { kind: 'button', key: 'targets.findTargets' });
     cta.innerHTML = `<span class="w-4 h-4 inline-flex">${targetSvg}</span>`;
     cta.appendChild(document.createTextNode(t('targets.findTargets')));
     cta.addEventListener('click', () => this.uiStore.openTargetsOverlay(plan.id));
@@ -3232,7 +3234,9 @@ export class TargetsView {
       .sort((a, b) => a.position - b.position);
 
     showCustomTooltip(anchor, (tip) => {
+      markPiece(tip, { kind: 'popover', key: 'targets.plan.panelDetailsTitle' });
       const heading = document.createElement('h3');
+      markPiece(heading, { kind: 'section-header', key: 'targets.plan.panelDetailsTitle' });
       heading.textContent = t('targets.plan.panelDetailsTitle');
       tip.appendChild(heading);
 
@@ -3251,6 +3255,7 @@ export class TargetsView {
       ];
       const thead = document.createElement('thead');
       const htr = document.createElement('tr');
+      markPiece(htr, { kind: 'section-header', key: 'targets.plan.panelColumn' });
       for (const h of headers) {
         const th = document.createElement('th');
         th.className = 'text-left text-dim font-medium pr-4 pb-1 whitespace-nowrap';
@@ -3279,6 +3284,7 @@ export class TargetsView {
           formatDec(e.dec!),
         ];
         const tr = document.createElement('tr');
+        markPiece(tr, { kind: 'line' });
         for (const c of cells) {
           const td = document.createElement('td');
           td.className = 'pr-4 text-secondary whitespace-nowrap';
@@ -3300,6 +3306,7 @@ export class TargetsView {
     input.value = plan.name;
     input.className =
       'flex-1 min-w-0 bg-[var(--bg-input)] border border-subtle text-bright text-sub font-medium px-2 py-1 rounded-sm focus:outline-none focus:border-focus';
+    markPiece(input, { kind: 'field', key: 'targets.plan.rename' });
     input.addEventListener('click', (e) => e.stopPropagation());
 
     let done = false;
@@ -3351,17 +3358,20 @@ export class TargetsView {
     if (showArchived && plans.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'targets-empty';
+      markPiece(empty, { kind: 'empty', key: 'targets.plan.noArchivedPlans' });
       empty.textContent = t('targets.plan.noArchivedPlans');
       wrap.appendChild(empty);
     } else if (plans.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'targets-empty flex flex-col items-center gap-3';
+      markPiece(empty, { kind: 'empty', key: 'targets.plan.noPlans' });
       const msg = document.createElement('div');
       msg.textContent = t('targets.plan.noPlans');
       empty.appendChild(msg);
       const cta = document.createElement('button');
       cta.type = 'button';
       cta.className = 'btn-action inline-flex items-center gap-2';
+      markPiece(cta, { kind: 'button', key: 'targets.findTargets' });
       cta.innerHTML = `<span class="w-4 h-4 inline-flex">${targetSvg}</span>`;
       cta.appendChild(document.createTextNode(t('targets.findTargets')));
       cta.addEventListener('click', () => this.uiStore.openTargetsOverlay(null));
@@ -3378,6 +3388,7 @@ export class TargetsView {
     const newBtn = document.createElement('button');
     newBtn.type = 'button';
     newBtn.className = 'btn-action self-start';
+    markPiece(newBtn, { kind: 'button', key: 'targets.plan.newPlan' });
     newBtn.textContent = '+ ' + t('targets.plan.newPlan');
     newBtn.addEventListener('click', async () => {
       await this.plansStore.createPlan(this.defaultPlanName());
@@ -3401,6 +3412,7 @@ export class TargetsView {
     for (const [archived, label] of choices) {
       const chip = document.createElement('label');
       chip.className = 'targets-type-chip';
+      markPiece(chip, { kind: 'check-chip', value: archived ? 'archived' : 'current' });
       const input = document.createElement('input');
       input.type = 'radio';
       input.name = 'plans-scope';
@@ -3432,9 +3444,11 @@ export class TargetsView {
     const details = document.createElement('details');
     details.className =
       'targets-plan-section border border-solid border-[var(--border-accent)] rounded-md bg-card';
+    markPiece(details, { kind: 'stored-row', record: plan.id });
 
     const summary = document.createElement('summary');
     summary.className = 'flex items-center gap-2 px-4 py-3 cursor-pointer select-none';
+    markPiece(summary, { kind: 'section-header', record: plan.id });
 
     const nameWrap = document.createElement('span');
     nameWrap.className = 'flex-1 min-w-0 flex items-baseline gap-2';
@@ -3445,6 +3459,7 @@ export class TargetsView {
 
     const count = document.createElement('span');
     count.className = 'text-dim text-small shrink-0';
+    markPiece(count, { kind: 'helper', key: 'targets.plan.itemCount' });
     const setCount = (n: number) => {
       count.textContent = `(${t('targets.plan.itemCount', { n })})`;
     };
@@ -3458,6 +3473,7 @@ export class TargetsView {
     if (overdue) {
       const chip = document.createElement('span');
       chip.className = 'tag-chip status-warn shrink-0';
+      markPiece(chip, { kind: 'badge', value: 'datePassed' });
       chip.textContent = t('targets.plan.datePassed');
       nameWrap.appendChild(chip);
     }
@@ -3537,6 +3553,7 @@ export class TargetsView {
 
     const dateRow = document.createElement('div');
     dateRow.className = 'flex items-center gap-2';
+    markPiece(dateRow, { kind: 'form-row', key: 'targets.date.label' });
     const dateLabel = document.createElement('label');
     dateLabel.className = 'text-base text-dim shrink-0';
     dateLabel.textContent = t('targets.date.label');
@@ -3560,11 +3577,13 @@ export class TargetsView {
 
     const setupRow = document.createElement('div');
     setupRow.className = 'flex items-center gap-2';
+    markPiece(setupRow, { kind: 'form-row', key: 'targets.gear.setup' });
     const setupLabel = document.createElement('label');
     setupLabel.className = 'text-base text-dim shrink-0';
     setupLabel.textContent = t('targets.gear.setup');
     const setupSelect = document.createElement('select');
     setupSelect.className = 'targets-select !min-w-0 !flex-none w-auto';
+    markPiece(setupSelect, { kind: 'select', key: 'targets.gear.setup' });
     setupSelect.disabled = true;
     let planSetups: GearSetupData[] = [];
     const setupControls = buildSetupControls({
@@ -3582,6 +3601,7 @@ export class TargetsView {
     // wraps onto its own line within the flex-wrap controls.
     const locRow = document.createElement('div');
     locRow.className = 'flex items-center gap-2';
+    markPiece(locRow, { kind: 'form-row', key: 'observatory.label' });
     const locLabel = document.createElement('label');
     locLabel.className = 'text-base text-dim shrink-0';
     locLabel.textContent = t('observatory.label');
@@ -3615,15 +3635,18 @@ export class TargetsView {
         'status-warn rounded-md px-4 py-2 flex flex-wrap items-center gap-x-4 gap-y-2';
       const text = document.createElement('span');
       text.className = 'flex-1 min-w-0 text-base';
+      markPiece(text, { kind: 'helper', key: 'targets.plan.datePassedHint' });
       text.textContent = t('targets.plan.datePassedHint');
       const archiveNow = document.createElement('button');
       archiveNow.type = 'button';
       archiveNow.className = 'display-controls-btn';
+      markPiece(archiveNow, { kind: 'button', key: 'targets.plan.archiveShort' });
       archiveNow.textContent = t('targets.plan.archiveShort');
       archiveNow.addEventListener('click', () => this.setPlanArchived(plan, true));
       const moveBtn = document.createElement('button');
       moveBtn.type = 'button';
       moveBtn.className = 'display-controls-btn';
+      markPiece(moveBtn, { kind: 'button', key: 'targets.plan.moveToTonight' });
       moveBtn.textContent = t('targets.plan.moveToTonight');
       moveBtn.addEventListener('click', () => {
         plan.nightOf = tonightISO();
@@ -3954,11 +3977,13 @@ export class TargetsView {
     // `!mb-0`: the shared .targets-sort-bar carries a bottom margin for the search
     // grid; here the wrapping controls row owns that spacing instead.
     bar.className = 'targets-sort-bar !mb-0';
+    markPiece(bar, { kind: 'toolbar' });
     const label = document.createElement('span');
     label.className = 'targets-sort-label';
     label.textContent = t('targets.sort.label');
     const select = document.createElement('select');
     select.className = 'targets-sort-select';
+    markPiece(select, { kind: 'select', key: 'targets.sort.label' });
     const opts: [PlanSortKey, () => string][] = [
       ['transit', () => t('targets.sort.transit')],
       ['altitude', () => t('targets.sort.altitude')],
@@ -4219,6 +4244,7 @@ export class TargetsView {
     // Same layout as a standalone plan row (info · chart · actions), divided by the list's divide-y.
     const row = document.createElement('div');
     row.className = 'flex items-start gap-3 py-3 border-0 border-solid';
+    markPiece(row, { kind: 'target-card', record: mosaic.id });
 
     // The target rows' column width, so the charts of the plan's list line up;
     // the panel summary wraps inside it.
@@ -4273,11 +4299,13 @@ export class TargetsView {
     summaryRow.className = 'flex items-center gap-2';
     const sub = document.createElement('div');
     sub.className = 'min-w-0 text-body text-secondary';
+    markPiece(sub, { kind: 'helper', key: 'fovOverlay.mosaicPanels' });
     sub.textContent = `${tileCount} ${t('fovOverlay.mosaicPanels')}`;
     const infoIcon = document.createElement('span');
     infoIcon.className = 'hints-info-icon shrink-0';
     infoIcon.textContent = 'ℹ';
     infoIcon.title = t('targets.plan.panelDetails');
+    markPiece(infoIcon, { kind: 'icon-button', key: 'targets.plan.panelDetails' });
     infoIcon.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
@@ -4288,6 +4316,7 @@ export class TargetsView {
     // Total integration, styled exactly like a standalone target row.
     const totalEl = document.createElement('div');
     totalEl.className = 'target-integration-total';
+    markPiece(totalEl, { kind: 'fact', key: 'targets.results.integrationTotal' });
     totalEl.textContent = `${t('targets.results.integrationTotal')}: —`;
 
     left.appendChild(title);
@@ -4375,6 +4404,7 @@ export class TargetsView {
     // rows — without medium-width borders leaking onto the other sides.
     const row = document.createElement('div');
     row.className = 'flex items-start gap-3 py-3 border-0 border-solid';
+    markPiece(row, { kind: 'target-card', record: dso.id });
 
     // ── Left column: name, chips, rating, meta (all shown), + collapsible filters ──
     const left = document.createElement('div');
@@ -4400,11 +4430,13 @@ export class TargetsView {
     chips.className = 'target-card-chips';
     const typeEl = document.createElement('div');
     typeEl.className = 'target-card-type';
+    markPiece(typeEl, { kind: 'badge', value: 'type' });
     typeEl.textContent = dsoTypeLabel(dso.type);
     chips.appendChild(typeEl);
     if (dso.constellation) {
       const constEl = document.createElement('div');
       constEl.className = 'target-card-const';
+      markPiece(constEl, { kind: 'badge', value: 'constellation' });
       constEl.textContent = dso.constellation.toUpperCase();
       const constInfo = getConstellationInfos().find((c) => c.id === dso.constellation);
       if (constInfo) constEl.title = constInfo.name;
@@ -4416,6 +4448,7 @@ export class TargetsView {
     if (dso.rating !== null) {
       const ratingEl = document.createElement('div');
       ratingEl.className = 'target-card-rating';
+      markPiece(ratingEl, { kind: 'rating' });
       ratingEl.title = t('targets.tooltips.rating');
       ratingEl.textContent = '★'.repeat(dso.rating) + '☆'.repeat(5 - dso.rating);
       left.appendChild(ratingEl);
@@ -4498,6 +4531,7 @@ export class TargetsView {
 
     const totalEl = document.createElement('div');
     totalEl.className = 'target-integration-total';
+    markPiece(totalEl, { kind: 'fact', key: 'targets.results.integrationTotal' });
     totalEl.textContent = `${t('targets.results.integrationTotal')}: —`;
     left.appendChild(totalEl);
 
@@ -4505,6 +4539,7 @@ export class TargetsView {
     const filtersDetails = document.createElement('details');
     filtersDetails.className = 'target-details';
     const filtersSummary = document.createElement('summary');
+    markPiece(filtersSummary, { kind: 'fold', key: 'targets.results.filtersTitle' });
     filtersSummary.textContent = t('targets.results.filtersTitle');
     filtersDetails.appendChild(filtersSummary);
     const filterList = document.createElement('div');
@@ -4546,6 +4581,7 @@ export class TargetsView {
     removeBtn.type = 'button';
     removeBtn.className = 'btn-icon btn-icon--danger shrink-0';
     removeBtn.title = t('targets.plan.remove');
+    markPiece(removeBtn, { kind: 'icon-button', key: 'targets.plan.remove' });
     removeBtn.innerHTML = trashSvg;
     removeBtn.addEventListener('click', () => {
       onDelete(row);
@@ -4571,6 +4607,7 @@ export class TargetsView {
       for (const f of recipe.filters) {
         const fr = document.createElement('div');
         fr.className = 'target-filter-row';
+        markPiece(fr, { kind: 'line' });
         const badge = createFilterBadge(f.name);
         const detail = document.createElement('span');
         detail.className = 'target-filter-detail';
@@ -4835,6 +4872,7 @@ export class TargetsView {
     ): { el: HTMLElement; setValue: (v: string) => void } => {
       const group = document.createElement('div');
       group.className = 'obs-window-time-group flex items-center gap-1 shrink-0';
+      markPiece(group, { kind: 'form-row', key: labelKey });
       const lbl = document.createElement('span');
       lbl.className = 'obs-window-time-label text-micro text-dim';
       lbl.textContent = t(labelKey);
@@ -4863,6 +4901,7 @@ export class TargetsView {
         colorInput.type = 'color';
         colorInput.className = 'obs-window-color';
         colorInput.title = t('targets.plan.obsWindowColor');
+        markPiece(colorInput, { kind: 'field', key: 'targets.plan.obsWindowColor' });
         colorInput.value = cssColorToHex(resolveWindowColor(w, readVar, catalogFilterColor));
         colorInput.addEventListener('input', () => {
           w.color = colorInput.value;
@@ -4887,6 +4926,7 @@ export class TargetsView {
           },
         });
         field.el.classList.add('obs-window-filter');
+        markPiece(field.el, { kind: 'field', key: 'targets.plan.obsWindowFilter' });
 
         // Editable start / end clock times (shared time-picker widget), then the
         // read-only duration kept next to the times.
@@ -4913,6 +4953,7 @@ export class TargetsView {
         dur.className =
           'obs-window-duration text-micro text-dim justify-self-end whitespace-nowrap';
         dur.title = t('targets.plan.obsWindowDuration');
+        markPiece(dur, { kind: 'helper', key: 'targets.plan.obsWindowDuration' });
         dur.textContent = formatWindowDuration(windowDurationMs(w, nightSpanMs));
 
         // Frames read like the photo metadata: "N × [sub] s". Each part is its own
@@ -4928,6 +4969,7 @@ export class TargetsView {
         subInput.min = '1';
         subInput.className = 'tag-input integration-input obs-window-frame';
         subInput.title = t('targets.plan.obsWindowFrame');
+        markPiece(subInput, { kind: 'field', key: 'targets.plan.obsWindowFrame' });
         subInput.value = w.frameSeconds != null ? String(w.frameSeconds) : '';
         const unit = document.createElement('span');
         unit.className = 'integration-unit';
@@ -4962,6 +5004,7 @@ export class TargetsView {
         };
         setLinkClass();
         linkBtn.title = t('targets.plan.obsWindowSnap');
+        markPiece(linkBtn, { kind: 'icon-button', key: 'targets.plan.obsWindowSnap' });
         linkBtn.innerHTML = TargetsView.LINK_ICON_SVG;
         linkBtn.addEventListener('click', () => {
           w.snap = !w.snap;
@@ -4973,6 +5016,7 @@ export class TargetsView {
         rm.type = 'button';
         rm.className = 'btn-icon btn-icon--danger obs-window-iconbtn';
         rm.title = t('targets.plan.obsWindowRemove');
+        markPiece(rm, { kind: 'icon-button', key: 'targets.plan.obsWindowRemove' });
         rm.innerHTML = trashSvg;
         rm.addEventListener('click', () => {
           const idx = windows.findIndex((x) => x.id === w.id);
@@ -5003,6 +5047,7 @@ export class TargetsView {
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
     addBtn.className = 'btn-icon obs-window-add';
+    markPiece(addBtn, { kind: 'icon-button', key: 'targets.plan.obsWindowAdd' });
     addBtn.textContent = t('targets.plan.obsWindowAdd');
     addBtn.addEventListener('click', () => {
       windows.push(newObservationWindow());

@@ -10,6 +10,7 @@ import type { Plan } from '@myastrosky/core/domain/plans';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
 import { pinia } from './pinia-instance';
 import { showToast } from './toast';
+import { markPiece } from './piece';
 
 /** The classes that light the row of the target being imaged. */
 const CURRENT_ROW = [
@@ -30,14 +31,15 @@ export interface LivePlanPanel {
 }
 
 function button(
-  label: string,
+  labelKey: string,
   onClick: () => void,
   className = 'display-controls-btn',
 ): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = className;
-  b.textContent = label;
+  markPiece(b, { kind: 'button', key: labelKey });
+  b.textContent = t(labelKey);
   b.addEventListener('click', onClick);
   return b;
 }
@@ -53,29 +55,33 @@ function buildAlerts(): HTMLElement {
   wrap.className = 'flex flex-col gap-2';
   const head = document.createElement('div');
   head.className = 'text-small text-dim uppercase tracking-wide';
+  markPiece(head, { kind: 'section-header', key: 'live.alerts' });
   head.textContent = t('live.alerts');
   const row = document.createElement('div');
   row.className = 'flex flex-wrap items-center gap-x-8 gap-y-2';
 
-  const check = (label: string, checked: boolean, onChange: (v: boolean) => void) => {
+  const check = (labelKey: string, checked: boolean, onChange: (v: boolean) => void) => {
     const l = document.createElement('label');
     l.className = 'flex items-center gap-1.5 text-base text-dim cursor-pointer w-fit';
+    markPiece(l, { kind: 'check-row', key: labelKey });
     const cb = document.createElement('input');
     cb.type = 'checkbox';
     cb.className = 'gear-manage-checkbox';
     cb.checked = checked;
     cb.addEventListener('change', () => onChange(cb.checked));
     const span = document.createElement('span');
-    span.textContent = label;
+    span.textContent = t(labelKey);
     l.append(cb, span);
     return l;
   };
   const minutes = document.createElement('label');
   minutes.className = 'flex items-center gap-2 text-base text-dim';
+  markPiece(minutes, { kind: 'form-row', key: 'live.meridianMinutes' });
   const minutesText = document.createElement('span');
   minutesText.textContent = t('live.meridianMinutes');
   const select = document.createElement('select');
   select.className = 'targets-select !min-w-0 !flex-none w-auto';
+  markPiece(select, { kind: 'select', key: 'live.meridianMinutes' });
   for (const m of MERIDIAN_MINUTES) {
     const opt = document.createElement('option');
     opt.value = opt.textContent = String(m);
@@ -86,8 +92,8 @@ function buildAlerts(): HTMLElement {
   minutes.append(minutesText, select);
 
   row.append(
-    check(t('live.remind'), options().remindBeforeEnd, (v) => set('remindBeforeEnd', v)),
-    check(t('live.meridian'), options().meridianFlip, (v) => set('meridianFlip', v)),
+    check('live.remind', options().remindBeforeEnd, (v) => set('remindBeforeEnd', v)),
+    check('live.meridian', options().meridianFlip, (v) => set('meridianFlip', v)),
     minutes,
   );
   wrap.append(head, row);
@@ -139,8 +145,10 @@ export function buildLivePlanPanel(
     const box = document.createElement('div');
     box.className =
       'flex flex-col gap-1.5 rounded-md px-4 py-3 border border-solid border-[var(--border-accent)]';
+    markPiece(box, { kind: 'form-row', key: 'live.section' });
     const head = document.createElement('div');
     head.className = 'text-small text-dim uppercase tracking-wide';
+    markPiece(head, { kind: 'section-header', key: 'live.section' });
     head.textContent = t('live.section');
     const title = document.createElement('div');
     title.className = 'text-bright text-sub font-medium';
@@ -149,6 +157,7 @@ export function buildLivePlanPanel(
     const track = document.createElement('div');
     track.className = 'h-1 rounded-full bg-[var(--border-subtle)] overflow-hidden my-1';
     track.setAttribute('role', 'progressbar');
+    markPiece(track, { kind: 'progress' });
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '100');
     const bar = document.createElement('div');
@@ -182,12 +191,9 @@ export function buildLivePlanPanel(
       card.actions.dataset.shown = wanted;
       card.actions.replaceChildren(
         ...(imaging
-          ? [
-              button(t('live.skip'), () => live.skip()),
-              button(t('live.extend'), () => live.extend()),
-            ]
+          ? [button('live.skip', () => live.skip()), button('live.extend', () => live.extend())]
           : []),
-        button(t('live.stop'), () => live.stop()),
+        button('live.stop', () => live.stop()),
       );
     }
   };
@@ -200,7 +206,7 @@ export function buildLivePlanPanel(
       card = null;
       if (want === 'live') el.replaceChildren(buildCard(), buildAlerts());
       else if (want === 'start')
-        el.replaceChildren(button(t('live.start'), start, 'btn-confirm self-start'), buildAlerts());
+        el.replaceChildren(button('live.start', start, 'btn-confirm self-start'), buildAlerts());
       else el.replaceChildren();
       el.hidden = want === 'none';
     }

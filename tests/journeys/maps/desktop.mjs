@@ -1480,7 +1480,8 @@ export const states = [
     page: 'plans',
     from: 'plans',
     steps: [{ click: { near: 'Nuit d’hiver', name: 'Exporter en PDF' } }],
-    expect: { text: "Génération de l'export…" },
+    // The board shows the second message alone: the first has gone.
+    expect: { hidden: { text: "Génération de l'export…" } },
     code: 'src/targets-view.ts:3717',
     when: 'un message, puis le fichier PDF est téléchargé ; plan vide : « Aucune cible dans ce plan » à la place',
   },

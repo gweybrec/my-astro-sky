@@ -920,6 +920,51 @@ describe('mark-boards', () => {
       expect(source).toContain('data-key="goto.utc"');
     });
 
+    it('names a piece whose words differ, row by row, by the app row at the same place', () => {
+      const piece = (
+        kind: string,
+        id: string,
+        texts: string[],
+        holderId: string | null = null,
+      ) => ({
+        kind,
+        id,
+        value: null,
+        record: kind === 'target-card' ? id : null,
+        path: holderId ? 'target-card' : '',
+        holderId,
+        texts,
+      });
+      const app = ['M31', 'M42'].flatMap((id) => [
+        piece('target-card', id, [id]),
+        piece('field', 'targets.plan.obsWindowColor', ['Couleur de la fenêtre'], id),
+        piece('field', 'targets.plan.obsWindowFilter', ['Filtre', 'Ha×'], id),
+      ]);
+      const row = (id: string) =>
+        `<div><b>${id}</b><input type="color" title="Couleur de la fenêtre">` +
+        '<div class="obs-window-filter"><span>Ha</span></div></div>';
+      const { source, problems } = mark(
+        `<div class="targets-plan-body"><div class="divide-y">${row('M31')}${row('M42')}</div></div>`,
+        [app, app],
+      );
+      expect(problems).toEqual([]);
+      expect(source.match(/data-key="targets.plan.obsWindowFilter"/g)).toHaveLength(2);
+    });
+
+    it('gives what a closed plan hides its kind only, as the app marks it, unnamed and unreported', () => {
+      const { source, problems } = mark(
+        '<details class="targets-plan-section"><summary>Nuit d’hiver</summary><div class="targets-plan-body">' +
+          '<label><input type="checkbox" class="gear-manage-checkbox" checked><span>Inconnu</span></label></div></details>',
+        [[], []],
+      );
+      expect(source).toContain('<label data-piece="check-row">');
+      // Only what shows is named: the plan and its title line, the app's being given here as none.
+      expect(problems).toEqual([
+        'stored-row « Nuit d’hiverInconnu » : sans id',
+        'section-header « Nuit d’hiver » : sans id',
+      ]);
+    });
+
     it('names what a closed fold hides from the screen it is reached through', () => {
       const { source, problems } = mark(
         `<div class="modal"><h2>Paramètres de recherche</h2>${row}</div>`,

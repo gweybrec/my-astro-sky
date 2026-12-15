@@ -299,7 +299,13 @@ export function nameInOrder(pieces, app, named = new Set()) {
  * that names a text decides). Returns the marked source and what could not be named.
  */
 export function markBoard(source, { appPieces, texts, objects, desk = false }) {
-  const { kinds: KINDS, kindOf: kindOfPiece, holders, scope = () => true } = desk ? DESK : PHONE;
+  const {
+    kinds: KINDS,
+    kindOf: kindOfPiece,
+    holders,
+    scope = () => true,
+    unseen = () => false,
+  } = desk ? DESK : PHONE;
   const clean = stripMarks(source);
   const window = new Window();
   const doc = new window.DOMParser().parseFromString(clean, 'text/html');
@@ -331,6 +337,9 @@ export function markBoard(source, { appPieces, texts, objects, desk = false }) {
     const kind = kindOfPiece(el);
     if (!kind) continue;
     el.setAttribute('data-piece', kind);
+    // Out of sight in a closed fold: a piece all the same, as in the app, so what it holds is not its holder's own; it
+    // is neither named nor compared.
+    if (unseen(el)) continue;
     pieces.push(el);
   }
   // From its own screen, then from those it is reached through: what a closed fold hides is shown there.
@@ -650,16 +659,27 @@ export function markBoard(source, { appPieces, texts, objects, desk = false }) {
   // A piece the words cannot name (several texts of the app say "Supprimer", a button's old name), alone of its kind at
   // its place on the board: the one piece of that kind and place of the app's screen no other board piece is, when
   // there is just one. Only a piece named by its text's key; what differs between the two is the comparison's to say.
+  const unnamed = new Set(pieces.filter((x) => !pieceIdOf(x, KINDS)));
   for (const el of pieces) {
     const kind = el.getAttribute('data-piece');
     if (!KINDS[kind].id.includes('key') || pieceIdOf(el, KINDS)) continue;
     const path = piecePath(el);
-    const beside = pieces.filter(
-      (x) => x !== el && x.getAttribute('data-piece') === kind && piecePath(x) === path,
-    );
-    if (beside.some((x) => !pieceIdOf(x, KINDS))) continue;
+    const alike = (x) => x.getAttribute('data-piece') === kind && piecePath(x) === path;
+    let beside = pieces.filter((x) => x !== el && alike(x));
+    let there = appPieces[0].filter((p) => p.kind === kind && p.path === path);
+    if (beside.some((x) => unnamed.has(x))) {
+      // Rows of a list, each with such a piece unnamed (a filter the board shows without its ✕): within its own row,
+      // the app's row at the same place among the rows holding this kind of piece, when both have as many.
+      const holderOf = (x) => x.parentElement?.closest('[data-piece]') ?? null;
+      const holder = holderOf(el);
+      const holders = [...new Set(pieces.filter(alike).map(holderOf))];
+      const appHolders = [...new Set(there.map((p) => p.holderId))];
+      if (!holder || holders.length < 2 || holders.length !== appHolders.length) continue;
+      beside = beside.filter((x) => holderOf(x) === holder);
+      if (beside.some((x) => !pieceIdOf(x, KINDS))) continue;
+      there = there.filter((p) => p.holderId === appHolders[holders.indexOf(holder)]);
+    }
     const taken = new Set(beside.map((x) => pieceIdOf(x, KINDS)));
-    const there = appPieces[0].filter((p) => p.kind === kind && p.path === path);
     const isFree = (p) => appKey(p) && !taken.has(p.id);
     let free = new Map(there.filter(isFree).map((p) => [p.id, p]));
     // Several: the one between the same two neighbours as on the board (a header with an older title, before the
@@ -793,7 +813,7 @@ export function markBoard(source, { appPieces, texts, objects, desk = false }) {
         for (const a of ['data-key', 'data-value', 'data-record']) el.removeAttribute(a);
       }
   for (const el of doc.querySelectorAll(CONTROLS)) {
-    if (el.closest('[aria-hidden="true"]') || !scope(el)) continue;
+    if (el.closest('[aria-hidden="true"]') || !scope(el) || unseen(el)) continue;
     const piece = el.closest('[data-piece]');
     if (piece && (piece === el || !holders.includes(piece.getAttribute('data-piece')))) continue;
     problems.push(`<${el.localName}.${[...el.classList].slice(0, 2).join('.')}> sans marque`);

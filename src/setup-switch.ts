@@ -1,5 +1,6 @@
 import { t } from './i18n';
 import { reportUnknownRendererError } from './error-reporter';
+import { markPiece } from './piece';
 import {
   commitSetupSwitch,
   setupSwitchItems,
@@ -67,6 +68,7 @@ export function openSetupSwitchModal(
   backdrop.className = 'modal-backdrop';
   const modal = document.createElement('div');
   modal.className = 'modal settings-modal';
+  markPiece(modal, { kind: 'dialog', key: 'fovOverlay.switchSetupTitle' });
 
   const close = (revert: boolean): void => {
     if (revert) hooks.onRevert();
@@ -80,6 +82,7 @@ export function openSetupSwitchModal(
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'modal-close';
+  markPiece(x, { kind: 'close-button' });
   x.textContent = '×';
   x.addEventListener('click', () => close(true));
   head.appendChild(h2);
@@ -89,6 +92,7 @@ export function openSetupSwitchModal(
   bodyM.className = 'modal-body modal-form-body flex flex-col gap-3';
   const intro = document.createElement('p');
   intro.className = 'text-small text-muted m-0';
+  markPiece(intro, { kind: 'helper', key: 'fovOverlay.switchSetupIntro' });
   intro.textContent = t('fovOverlay.switchSetupIntro');
   bodyM.appendChild(intro);
 
@@ -97,11 +101,13 @@ export function openSetupSwitchModal(
   const cancel = document.createElement('button');
   cancel.type = 'button';
   cancel.className = 'btn-cancel';
+  markPiece(cancel, { kind: 'button', key: 'targets.gear.cancel' });
   cancel.textContent = t('targets.gear.cancel');
   cancel.addEventListener('click', () => close(true));
   const ok = document.createElement('button');
   ok.type = 'button';
   ok.className = 'btn-confirm';
+  markPiece(ok, { kind: 'button', key: 'fovOverlay.switchConfirm' });
   ok.textContent = t('fovOverlay.switchConfirm');
   // Look disabled (and explain via tooltip) until every mosaic is decided, but
   // keep the button enabled so the native title surfaces on hover; the click
@@ -117,6 +123,7 @@ export function openSetupSwitchModal(
   for (const item of items) {
     const row = document.createElement('div');
     row.className = 'flex items-center gap-3';
+    markPiece(row, { kind: 'stored-row', record: item.id });
 
     const info = document.createElement('div');
     info.className = 'flex-1 min-w-0';
@@ -133,10 +140,12 @@ export function openSetupSwitchModal(
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'btn-icon';
+    markPiece(applyBtn, { kind: 'segment', value: 'apply' });
     applyBtn.textContent = t('fovOverlay.switchApply');
     const dropBtn = document.createElement('button');
     dropBtn.type = 'button';
     dropBtn.className = 'btn-icon';
+    markPiece(dropBtn, { kind: 'segment', value: 'drop' });
     dropBtn.textContent = t('fovOverlay.switchDrop');
     const paint = (): void => {
       const d = decisions.get(item.id);

@@ -6,7 +6,15 @@ import { DESK_PIECE_KINDS } from '../src/piece-kinds.ts';
 const RULES = [
   ['.modal, .dialog', 'dialog'],
   ['.toast', 'toast'],
-  ['.sheet-pop, .targets-time-menu, .fov-popup, .plan-picker', 'popover'],
+  ['.sheet-pop, .targets-time-menu, .fov-popup, .plan-picker, .hints-info-tooltip', 'popover'],
+  // A mosaic's panels, one line each under their title.
+  ['.hints-info-tooltip h3', 'section-header'],
+  ['.hints-info-tooltip thead tr', 'section-header'],
+  ['.hints-info-tooltip tr', 'line'],
+  // Changing a plan's setup: what becomes of each mosaic, applied or dropped.
+  ['.modal-body > p.text-muted', 'helper'],
+  ['.modal-body > .flex.items-center.gap-3:has(> .flex-1.min-w-0)', 'stored-row'],
+  ['.modal-body > .flex.items-center.gap-3 > .flex.gap-1 > button', 'segment'],
   // The map: its tabs, the side panel, the buttons over the sky.
   ['.view-tab', 'tab'],
   ['.sidebar-section-header', 'fold'],
@@ -65,6 +73,29 @@ const RULES = [
   ['div.export-photo-row span.text-secondary', 'helper'],
   ['.modal-body > .flex > span.text-secondary.flex-1', 'file-name'],
   ['.export-checkbox-row, .export-select-all-row, .settings-checkbox-label', 'check-row'],
+  // A plan: its title line (its name, count, buttons), its night, setup and observatory, the live card and its alerts,
+  // a target or a mosaic of its list, and the observation windows under a chart.
+  ['.targets-plan-section', 'stored-row'],
+  ['.targets-plan-section > summary', 'section-header'],
+  ['.targets-plan-section > summary input', 'field'],
+  ['.targets-plan-section > summary .tag-chip', 'badge'],
+  ['.targets-plan-section > summary span.text-small', 'helper'],
+  ['.targets-plan-body > .flex-wrap > div.flex:has(> label)', 'form-row'],
+  ['.targets-plan-body > .status-warn > span', 'helper'],
+  ['.targets-plan-body .uppercase.tracking-wide', 'section-header'],
+  ['.targets-plan-body div.rounded-md:has(> .uppercase)', 'form-row'],
+  ['.targets-plan-body [role=progressbar]', 'progress'],
+  ['.targets-plan-body label.flex:has(> select)', 'form-row'],
+  ['.targets-plan-body .divide-y > div', 'target-card'],
+  ['.targets-plan-body .flex:has(> .hints-info-icon) > div', 'helper'],
+  ['.obs-window-time-group', 'form-row'],
+  ['.obs-window-iconbtn', 'icon-button'],
+  // The room kept above a plan's charts for its rows' buttons: no button.
+  ['.btn-icon.invisible', null],
+  ['.obs-window-frame', 'field'],
+  ['.obs-window-duration', 'helper'],
+  ['.obs-window-filter', 'field'],
+  ['.obs-window-filter *', null],
   ['summary', 'fold'],
   // The line of the three "Exclure…" boxes has no label: its boxes stand by themselves.
   [
@@ -126,7 +157,7 @@ const RULES = [
   ['.targets-fov-hint', (el) => (el.textContent.trim() ? 'helper' : null)],
   ['.targets-empty', 'empty'],
   [
-    '.target-meta-item, .target-integration-total, .targets-sort-bar .items-baseline, .modal .flex-col.leading-tight',
+    '.target-meta-item, .target-integration-total, .targets-sort-bar .items-baseline, .modal .flex-col.leading-tight, .targets-plan-body .flex-col.leading-tight',
     'fact',
   ],
   ['.target-card-type, .target-card-const, .targets-card-mosaic, .targets-card-warn', 'badge'],
@@ -138,7 +169,7 @@ const RULES = [
 ];
 
 // What lies over the page: with one open, the page under it is another screen's (tests/journeys/lib/pieces-desktop.mjs).
-const OVER = '.modal, .dialog, .fov-popup, .plan-picker';
+const OVER = '.modal, .dialog, .fov-popup, .plan-picker, .hints-info-tooltip';
 
 export const DESK = {
   kinds: DESK_PIECE_KINDS,
@@ -154,5 +185,9 @@ export const DESK = {
   scope(el) {
     if (el.closest('.hidden, .targets-time-menu:not(.open)')) return false;
     return !!el.closest(`${OVER}, .toast`) || !el.ownerDocument.querySelector(OVER);
+  },
+  /** Whether it is out of sight in a fold that is closed (a plan folded): a piece as in the app, never named. */
+  unseen(el) {
+    return !!el.closest('details:not([open]) > :not(summary)');
   },
 };
