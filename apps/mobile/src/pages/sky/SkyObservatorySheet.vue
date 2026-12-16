@@ -46,7 +46,7 @@ function leaveTo(path: string) {
 
 <template>
   <PhoneSheet v-model:open="open" :title="t('observatory.label')">
-    <div class="mob-panel">
+    <div style="background: var(--bg-panel)">
       <PhoneRadioGroup v-model="chosen" :options="options" :label="t('observatory.label')" />
     </div>
     <div class="mob-form-row sky-observatory-new">
