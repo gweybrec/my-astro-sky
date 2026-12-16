@@ -1332,3 +1332,44 @@ describe('alignBoard', () => {
     );
   });
 });
+
+describe('alignBoard on a desktop board', () => {
+  const frame = (n: number, name: string, status: string) =>
+    `<div class="fov-popup-setup-row" data-piece="frame-row" data-record="${n}"><div class="flex-1"><span>${name}</span>` +
+    `${status && `<span class="status">${status}</span>`}</div></div>`;
+  const card = (n: number, title: string) =>
+    `<div class="target-card" data-piece="target-card" data-record="${n}"><div class="target-card-title">${title}</div></div>`;
+
+  it("gives the frames list the app's frames, a card its title drawn as the board's other cards, and leaves a folded plan", () => {
+    const { source } = alignBoard(
+      board(
+        frame(1, 'Nébuleuse de Mairan', 'Angle 0°') +
+          frame(2, 'Pléiades', '') +
+          frame(3, 'Orion · Mosaïque', '4×9') +
+          '<details class="plan"><summary>Nuit passée</summary><div>' +
+          card(9, 'NGC6888') +
+          '</div></details>' +
+          card(1, 'NGC6997') +
+          card(
+            2,
+            '<span>Galaxie d’Andromède</span><span class="target-card-catalog-id"> M31</span>',
+          ),
+      ),
+      [
+        piece('frame-row:1', ['Nébuleuse d’Orion'], { record: '1' }),
+        piece('frame-row:2', ['Pléiades'], { record: '2' }),
+        piece('target-card:1', ['Nébuleuse de l’Amérique du Nord', 'NGC7000'], { record: '1' }),
+        piece('target-card:2', ['Galaxie d’Andromède', 'M31'], { record: '2' }),
+      ],
+      { canvas: 'desktop' },
+    );
+    expect(source).toContain('<span>Nébuleuse d’Orion</span></div></div>');
+    expect(source).not.toContain('Angle 0°');
+    expect(source).not.toContain('Mosaïque');
+    expect(source).toContain(
+      '<div class="target-card-title"><span>Nébuleuse de l’Amérique du Nord</span><span class="target-card-catalog-id"> NGC7000</span></div>',
+    );
+    // What the closed fold hides is out of sight, as in the app: left as it is.
+    expect(source).toContain('NGC6888');
+  });
+});

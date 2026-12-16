@@ -16,6 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Window } from 'happy-dom';
 import { PIECE_KINDS, pieceIdOf } from '../packages/core/src/piece-kinds.ts';
+import { DESK_PIECE_KINDS } from '../src/piece-kinds.ts';
 import { filterCssKey } from '../packages/core/src/filter-keys.ts';
 import { BOARDS_DIR, CANVASES } from './boards-copy.mjs';
 import { frenchTexts } from './mark-boards.mjs';
@@ -26,7 +27,7 @@ let interfaceTexts;
 const isInterface = (text) => (interfaceTexts ??= frenchTexts().exact).has(text);
 
 /** Kinds whose pieces are data: as many as the app shows, each with the app's record or value. */
-const DATA_KINDS = new Set([
+const PHONE_DATA_KINDS = new Set([
   'row',
   'choice-row',
   'check-row',
@@ -47,7 +48,30 @@ const INSIDE_BUTTONS = new Set(['icon-button', 'button']);
 const isWarning = (kind, id) => kind === 'badge' && /^[\w]+(\.[\w]+)+=/.test(id ?? '');
 
 /** The kinds of rows: one named by a translation is part of the interface, never data. */
-const ROWS = new Set(['row', 'choice-row', 'check-row']);
+const PHONE_ROWS = new Set(['row', 'choice-row', 'check-row']);
+
+/**
+ * Each canvas's own list of kinds (the phone's and the desktop's are never mixed), its data kinds, its rows and what
+ * floats over its page. The desktop's rows are a frame of the frames panel and a target of a plan.
+ */
+const BY_CANVAS = {
+  phone: {
+    kinds: PIECE_KINDS,
+    data: PHONE_DATA_KINDS,
+    rows: PHONE_ROWS,
+    layers: ['sheet', 'dialog', 'toast'],
+  },
+  desktop: {
+    kinds: DESK_PIECE_KINDS,
+    data: new Set(['frame-row', 'target-card', 'fact', 'badge', 'rating', 'line']),
+    rows: new Set(['frame-row', 'target-card']),
+    layers: ['dialog', 'popover', 'toast'],
+  },
+};
+let KINDS = PIECE_KINDS;
+let DATA_KINDS = PHONE_DATA_KINDS;
+let ROWS = PHONE_ROWS;
+let LAYER_KINDS = BY_CANVAS.phone.layers;
 
 /** Data kinds there is one of where they are (a page's title): given the app's data, never added or taken away. */
 const ONE_OF = new Set(['topbar-title']);
@@ -61,8 +85,7 @@ const DESIGNATION = /^[A-Z][A-Za-z]*\d*[ -]?\d+[A-Za-z]?$/;
 const PIECE = '[data-piece]';
 // Records named by their place, as the app's screens are read (lib/pieces.mjs, readScreen): never by their data.
 const BY_PLACE = { records: 'position' };
-const step = (el) =>
-  `${el.getAttribute('data-piece')}:${pieceIdOf(el, PIECE_KINDS, BY_PLACE) || '?'}`;
+const step = (el) => `${el.getAttribute('data-piece')}:${pieceIdOf(el, KINDS, BY_PLACE) || '?'}`;
 const parentPath = (p) => p.path.split(' / ').slice(0, -1).join(' / ');
 const ownStep = (p) => p.path.split(' / ').at(-1);
 
@@ -334,12 +357,17 @@ function rowTexts(words, names, shownByApp) {
  * `tokens`: the design system's filter colours, as `[['--filter-ha-text', '#f99'], …]` (filterTokens).
  * `live`: the screen shows a running clock, whose times stay as drawn (tests/journeys/lib/live.mjs).
  */
-export function alignBoard(source, app, { tokens = [], live = false } = {}) {
+export function alignBoard(source, app, { tokens = [], live = false, canvas = 'phone' } = {}) {
+  const own = BY_CANVAS[canvas === 'desktop' ? 'desktop' : 'phone'];
+  [KINDS, DATA_KINDS, ROWS, LAYER_KINDS] = [own.kinds, own.data, own.rows, own.layers];
   const window = new Window();
   const doc = new window.DOMParser().parseFromString(source, 'text/html');
   const changes = [];
   const problems = [];
-  const shown = (el) => !el.closest('[aria-hidden="true"]');
+  // On the desktop, what a closed fold hides (a plan folded) is out of sight, as the app reads it: never aligned.
+  const folded = (el) =>
+    canvas === 'desktop' && !!el.closest('details:not([open]) > :not(summary)');
+  const shown = (el) => !el.closest('[aria-hidden="true"]') && !folded(el);
   const boardKids = (holder) =>
     [...doc.querySelectorAll(PIECE)].filter((el) => shown(el) && holderOf(el) === holder);
   // The app pieces a piece holds (null: the screen's own), in order. The screen lists its pieces in the page's order,
@@ -389,7 +417,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
   const drawnKids = (b) =>
     boardKids(b).filter(
       (k) =>
-        !isWarning(k.getAttribute('data-piece'), pieceIdOf(k, PIECE_KINDS, BY_PLACE)) ||
+        !isWarning(k.getAttribute('data-piece'), pieceIdOf(k, KINDS, BY_PLACE)) ||
         warnings.has(step(k)),
     );
 
@@ -524,7 +552,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
   const setPiece = (b, a) => {
     const where = step(b);
     // Named otherwise than the app's piece (another page's title, a dialog the marking could not name): another piece.
-    const otherPiece = pieceIdOf(b, PIECE_KINDS, BY_PLACE) !== a.id;
+    const otherPiece = pieceIdOf(b, KINDS, BY_PLACE) !== a.id;
     for (const [attr, v] of [
       ['data-record', a.record],
       ['data-value', a.value],
@@ -551,8 +579,8 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
     // interface, and a board drawing another page's title ("Identifier des supernovae") keeps it for the comparison.
     const ownKey = b.getAttribute('data-key');
     if (
-      pieceIdOf(b, PIECE_KINDS, BY_PLACE) !== a.id &&
-      PIECE_KINDS[a.kind]?.id.includes('key') &&
+      pieceIdOf(b, KINDS, BY_PLACE) !== a.id &&
+      KINDS[a.kind]?.id.includes('key') &&
       (a.kind === 'fact' || !ownKey)
     ) {
       const key =
@@ -810,7 +838,30 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       if (parent !== b && parent.textContent.trim() === n.textContent.trim()) parent.remove();
       else n.remove();
     }
-    if (want.length > leaves.length) {
+    // Desktop: the same part drawn with as many texts in another piece of this kind on the board (another card's title,
+    // with its catalogue number): its drawing is taken, the app's texts written in it.
+    const fuller = (model) => {
+      if (canvas !== 'desktop' || !model?.className) return null;
+      const room = ownLeaves(model).length + want.length - leaves.length;
+      for (const other of doc.querySelectorAll(`[data-piece="${a.kind}"]`)) {
+        if (other === b || !shown(other)) continue;
+        const same = [...other.querySelectorAll('*')].find(
+          (e) => e.className === model.className && e.closest(PIECE) === other,
+        );
+        if (same && ownLeaves(same).length === room) return same;
+      }
+      return null;
+    };
+    const lastParent = leaves.at(-1)?.parentElement;
+    const drawn = lastParent && lastParent !== b ? fuller(lastParent) : null;
+    if (want.length > leaves.length && drawn) {
+      const first = leaves.indexOf(ownLeaves(lastParent)[0]);
+      lastParent.innerHTML = drawn.innerHTML;
+      ownLeaves(lastParent).forEach((n, j) => {
+        const old = n.textContent;
+        n.textContent = `${old.match(/^\s*/)[0]}${want[first + j]}${old.match(/\s*$/)[0]}`;
+      });
+    } else if (want.length > leaves.length) {
       const last = leaves.at(-1);
       const model = last && last.parentElement !== b ? last.parentElement : null;
       if (!model)
@@ -1041,9 +1092,8 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
   // The page under a sheet or a dialog may be another page than the app's (a window drawn over the plan, opened
   // from the object in the app): their interface pieces (named by a key) mostly differ. That page is a difference
   // the comparison must show: it is left as it is, only what floats over it takes the data.
-  const LAYERS = new Set(['sheet', 'dialog', 'toast']);
-  const inLayer = (el) =>
-    !!el.closest('[data-piece=sheet], [data-piece=dialog], [data-piece=toast]');
+  const LAYERS = new Set(LAYER_KINDS);
+  const inLayer = (el) => !!el.closest(LAYER_KINDS.map((k) => `[data-piece=${k}]`).join(', '));
   const pageKeysB = new Set(
     [...doc.querySelectorAll(PIECE)]
       .filter(
@@ -1054,7 +1104,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
           !el.hasAttribute('data-record') &&
           !el.hasAttribute('data-value'),
       )
-      .map((el) => pieceIdOf(el, PIECE_KINDS, BY_PLACE)),
+      .map((el) => pieceIdOf(el, KINDS, BY_PLACE)),
   );
   const pageKeysA = new Set(
     pieces
@@ -1174,7 +1224,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
         (x) =>
           freeB.has(x) &&
           x.getAttribute('data-piece') === 'line' &&
-          look(pieceIdOf(x, PIECE_KINDS, BY_PLACE)) === look(a.id) &&
+          look(pieceIdOf(x, KINDS, BY_PLACE)) === look(a.id) &&
           insideB(x) === insideA(a),
       );
       if (b) {
@@ -1250,7 +1300,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       if (
         lb.length === 1 &&
         la.length === 1 &&
-        (!pieceIdOf(lb[0], PIECE_KINDS, BY_PLACE) ||
+        (!pieceIdOf(lb[0], KINDS, BY_PLACE) ||
           (lb[0].hasAttribute('data-record') && !DATA_KINDS.has(kind))) &&
         fits(lb[0], la[0])
       ) {
@@ -1263,9 +1313,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
     // value (a warning badge is not drawn like a mosaic badge); none when the board has no piece of that value.
     const oneList = (x, a) => {
       const list = (id) => (id ?? '').replace(/#\d+$/, '');
-      return (
-        a.record === null && !!a.id && list(pieceIdOf(x, PIECE_KINDS, BY_PLACE)) === list(a.id)
-      );
+      return a.record === null && !!a.id && list(pieceIdOf(x, KINDS, BY_PLACE)) === list(a.id);
     };
     const modelFor = (kind, key, a) => {
       const all = bs.filter(
@@ -1334,7 +1382,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
         // A line is one item's (an exposure): named by its place, data all the same.
         x.getAttribute('data-piece') === 'line' ||
         amongData(x) ||
-        (!pieceIdOf(x, PIECE_KINDS, BY_PLACE) && !ownTexts(x).some(isInterface)) ||
+        (!pieceIdOf(x, KINDS, BY_PLACE) && !ownTexts(x).some(isInterface)) ||
         x.hasAttribute('data-record') ||
         x.hasAttribute('data-value') ||
         !!x.parentElement?.closest('[data-record], [data-value]');
@@ -1551,7 +1599,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       (m) =>
         shown(m) &&
         (!DATA_KINDS.has(m.getAttribute('data-piece')) ||
-          isWarning(m.getAttribute('data-piece'), pieceIdOf(m, PIECE_KINDS, BY_PLACE))) &&
+          isWarning(m.getAttribute('data-piece'), pieceIdOf(m, KINDS, BY_PLACE))) &&
         DATA_KINDS.has(holderOf(m)?.getAttribute('data-piece')),
     )
     .map((m) => {
@@ -1570,7 +1618,7 @@ export function alignBoard(source, app, { tokens = [], live = false } = {}) {
       INSIDE_BUTTONS.has(kind) || (ROWS.has(a.kind) && isWarning(kind, id) && warnings.has(at));
     const appSteps = appKids(a).filter((k) => follows(k.kind, ownStep(k), k.id));
     const kids = boardKids(b).filter((k) =>
-      follows(k.getAttribute('data-piece'), step(k), pieceIdOf(k, PIECE_KINDS, BY_PLACE)),
+      follows(k.getAttribute('data-piece'), step(k), pieceIdOf(k, KINDS, BY_PLACE)),
     );
     for (const k of kids)
       if (!appSteps.some((x) => ownStep(x) === step(k))) {
@@ -1747,6 +1795,7 @@ function main() {
     const result = alignBoard(source, withTextsUnder(state.pieces, screens), {
       tokens,
       live: state.live,
+      canvas,
     });
     console.log(
       `${file} (${state.title}, état ${id}) : ${result.changes.length} changements${result.problems.length ? `, ${result.problems.length} à voir` : ''}`,

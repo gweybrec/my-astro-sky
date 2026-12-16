@@ -437,10 +437,12 @@ export function openSetupPicker(
       head.className = 'modal-header';
       const h2 = document.createElement('h2');
       h2.textContent = t('fovOverlay.pickSetup');
+      markPiece(modal, { kind: 'dialog', key: 'fovOverlay.pickSetup' });
       const x = document.createElement('button');
       x.type = 'button';
       x.className = 'modal-close';
       x.textContent = '×';
+      markPiece(x, { kind: 'close-button' });
       x.addEventListener('click', () => backdrop.remove());
       head.appendChild(h2);
       head.appendChild(x);
@@ -452,6 +454,7 @@ export function openSetupPicker(
         b.className = 'btn-action';
         b.style.width = '100%';
         b.textContent = s.name;
+        markPiece(b, { kind: 'option', record: s.id });
         b.addEventListener('click', () => {
           backdrop.remove();
           onPick(s.id);
@@ -464,6 +467,7 @@ export function openSetupPicker(
       newSetupBtn.type = 'button';
       newSetupBtn.className = 'btn-cancel';
       newSetupBtn.textContent = t('fovOverlay.addSetup');
+      markPiece(newSetupBtn, { kind: 'button', key: 'fovOverlay.addSetup' });
       newSetupBtn.addEventListener('click', () => {
         backdrop.remove();
         openAddSetupModal(pickNew);
@@ -585,13 +589,15 @@ function buildFramePickerModal(
   const head = document.createElement('div');
   head.className = 'modal-header';
   const h2 = document.createElement('h2');
-  h2.textContent = t(
-    kind === 'frame' ? 'fovOverlay.createFrameTitle' : 'fovOverlay.createMosaicTitle',
-  );
+  const titleKey =
+    kind === 'frame' ? 'fovOverlay.createFrameTitle' : 'fovOverlay.createMosaicTitle';
+  h2.textContent = t(titleKey);
+  markPiece(modal, { kind: 'dialog', key: titleKey });
   const x = document.createElement('button');
   x.type = 'button';
   x.className = 'modal-close';
   x.textContent = '×';
+  markPiece(x, { kind: 'close-button' });
   x.addEventListener('click', close);
   head.appendChild(h2);
   head.appendChild(x);
@@ -628,6 +634,7 @@ function buildFramePickerModal(
   const planLabel = document.createElement('div');
   planLabel.className = 'text-small text-label uppercase';
   planLabel.textContent = t('targets.plan.addToPlan');
+  markPiece(planLabel, { kind: 'section-header', key: 'targets.plan.addToPlan' });
   planSection.appendChild(planLabel);
   const planGridEl = document.createElement('div');
   planGridEl.className = gridClass;
@@ -636,6 +643,7 @@ function buildFramePickerModal(
     b.type = 'button';
     b.className = 'btn-action';
     b.textContent = plan.name;
+    markPiece(b, { kind: 'option', record: plan.id });
     b.addEventListener('click', () => {
       close();
       doPlanAction(plan.id).then(onDone);
@@ -647,6 +655,7 @@ function buildFramePickerModal(
   newPlanBtn.type = 'button';
   newPlanBtn.className = 'btn-cancel self-start';
   newPlanBtn.textContent = '+ ' + t('targets.plan.newPlan');
+  markPiece(newPlanBtn, { kind: 'button', key: 'targets.plan.newPlan' });
   newPlanBtn.addEventListener('click', () => {
     close();
     plansStore.createPlan(defaultPlanName()).then((id) => {
@@ -663,6 +672,7 @@ function buildFramePickerModal(
   const freeLabel = document.createElement('div');
   freeLabel.className = 'text-small text-label uppercase';
   freeLabel.textContent = t('fovOverlay.addFreeFrame');
+  markPiece(freeLabel, { kind: 'section-header', key: 'fovOverlay.addFreeFrame' });
   freeSection.appendChild(freeLabel);
   const freeGridEl = document.createElement('div');
   freeGridEl.className = gridClass;
@@ -671,6 +681,7 @@ function buildFramePickerModal(
     b.type = 'button';
     b.className = 'btn-action';
     b.textContent = setup.name;
+    markPiece(b, { kind: 'option', record: setup.id });
     b.addEventListener('click', () => {
       close();
       onSetupPick(setup.id);
@@ -682,6 +693,7 @@ function buildFramePickerModal(
   addSetupBtn.type = 'button';
   addSetupBtn.className = 'btn-cancel self-start';
   addSetupBtn.textContent = '+ ' + t('fovOverlay.newSetup');
+  markPiece(addSetupBtn, { kind: 'button', key: 'fovOverlay.newSetup' });
   addSetupBtn.addEventListener('click', () => {
     close();
     openAddSetupModal((created) => {
@@ -782,10 +794,12 @@ export function openRenamePlanModal(
   header.className = 'modal-header';
   const title = document.createElement('h2');
   title.textContent = t('targets.plan.rename');
+  markPiece(modal, { kind: 'dialog', key: 'targets.plan.rename' });
   const closeBtn = document.createElement('button');
   closeBtn.type = 'button';
   closeBtn.className = 'modal-close';
   closeBtn.textContent = '×';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.addEventListener('click', close);
   header.appendChild(title);
   header.appendChild(closeBtn);
@@ -796,6 +810,7 @@ export function openRenamePlanModal(
   nameRow.style.display = 'flex';
   nameRow.style.flexDirection = 'column';
   nameRow.style.gap = 'var(--space-1)';
+  markPiece(nameRow, { kind: 'form-row', key: 'fovOverlay.mosaicName' });
   const nameLabelEl = document.createElement('label');
   nameLabelEl.style.fontSize = 'var(--font-size-small)';
   nameLabelEl.style.color = 'var(--text-label)';
@@ -804,9 +819,11 @@ export function openRenamePlanModal(
   nameInput.type = 'text';
   nameInput.className = 'dialog-input';
   nameInput.value = currentName;
+  markPiece(nameInput, { kind: 'field', key: 'fovOverlay.mosaicName' });
   const nameError = document.createElement('span');
   nameError.className = 'input-error-msg hidden';
   nameError.textContent = t('fovOverlay.mosaicNameRequired');
+  markPiece(nameError, { kind: 'helper', key: 'fovOverlay.mosaicNameRequired' });
   nameInput.addEventListener('input', () => {
     nameInput.classList.remove('input-error');
     nameError.classList.add('hidden');
@@ -822,11 +839,13 @@ export function openRenamePlanModal(
   cancelBtn.type = 'button';
   cancelBtn.className = 'btn-cancel';
   cancelBtn.textContent = t('targets.gear.cancel');
+  markPiece(cancelBtn, { kind: 'button', key: 'targets.gear.cancel' });
   cancelBtn.addEventListener('click', close);
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
   saveBtn.className = 'btn-confirm';
   saveBtn.textContent = t('targets.gear.save');
+  markPiece(saveBtn, { kind: 'button', key: 'targets.gear.save' });
 
   const submit = async (): Promise<void> => {
     const name = nameInput.value.trim();
@@ -1219,10 +1238,12 @@ export function buildFovPopup(
     head.className = 'modal-header';
     const h2 = document.createElement('h2');
     h2.textContent = t('fovOverlay.moveToPlan');
+    markPiece(modal, { kind: 'dialog', key: 'fovOverlay.moveToPlan' });
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'modal-close';
     x.textContent = '×';
+    markPiece(x, { kind: 'close-button' });
     x.addEventListener('click', () => backdrop.remove());
     head.appendChild(h2);
     head.appendChild(x);
@@ -1249,6 +1270,7 @@ export function buildFovPopup(
       b.className = 'btn-action';
       b.style.width = '100%';
       b.textContent = p.name;
+      markPiece(b, { kind: 'option', record: p.id });
       if (compatible) {
         b.addEventListener('click', () => {
           backdrop.remove();
@@ -1292,6 +1314,7 @@ export function buildFovPopup(
         hint.style.fontSize = 'var(--font-size-small)';
         hint.style.margin = '0';
         hint.textContent = t('fovOverlay.planNeedsSetup');
+        markPiece(hint, { kind: 'empty', key: 'fovOverlay.planNeedsSetup' });
         body.appendChild(hint);
         return;
       }
@@ -1303,6 +1326,7 @@ export function buildFovPopup(
       empty.style.fontSize = 'var(--font-size-small)';
       empty.style.margin = '0';
       empty.textContent = t('fovOverlay.noFrames');
+      markPiece(empty, { kind: 'empty', key: 'fovOverlay.noFrames' });
       body.appendChild(empty);
       return;
     }
@@ -1629,11 +1653,14 @@ export function buildFovPopup(
     const head = document.createElement('div');
     head.className = 'modal-header';
     const h2 = document.createElement('h2');
-    h2.textContent = t(edit ? 'fovOverlay.editMosaicTitle' : 'fovOverlay.mosaicTitle');
+    const titleKey = edit ? 'fovOverlay.editMosaicTitle' : 'fovOverlay.mosaicTitle';
+    h2.textContent = t(titleKey);
+    markPiece(modal, { kind: 'dialog', key: titleKey });
     const x = document.createElement('button');
     x.type = 'button';
     x.className = 'modal-close';
     x.textContent = '×';
+    markPiece(x, { kind: 'close-button' });
     x.addEventListener('click', close);
     head.appendChild(h2);
     head.appendChild(x);
@@ -1644,6 +1671,7 @@ export function buildFovPopup(
     // ── Name (required) ───────────────────────────────────────────────────────
     const nameField = document.createElement('div');
     nameField.className = 'flex flex-col gap-1';
+    markPiece(nameField, { kind: 'form-row', key: 'fovOverlay.mosaicName' });
     const nameLabel = document.createElement('label');
     nameLabel.className = 'text-small text-label';
     nameLabel.textContent = t('fovOverlay.mosaicName');
@@ -1656,9 +1684,11 @@ export function buildFovPopup(
     nameInput.className = 'dialog-input';
     nameInput.placeholder = t('fovOverlay.mosaicNamePlaceholder');
     nameInput.value = edit?.name ?? '';
+    markPiece(nameInput, { kind: 'field', key: 'fovOverlay.mosaicName' });
     const nameError = document.createElement('span');
     nameError.className = 'input-error-msg hidden';
     nameError.textContent = t('fovOverlay.mosaicNameRequired');
+    markPiece(nameError, { kind: 'helper', key: 'fovOverlay.mosaicNameRequired' });
     nameInput.addEventListener('input', () => {
       nameInput.classList.remove('input-error');
       nameError.classList.add('hidden');
@@ -1669,6 +1699,7 @@ export function buildFovPopup(
     // ── Target(s): a DSO search that accepts one or more objects ─────────────
     const targetField = document.createElement('div');
     targetField.className = 'flex flex-col gap-1';
+    markPiece(targetField, { kind: 'form-row', key: 'fovOverlay.mosaicTarget' });
     const targetLabel = document.createElement('label');
     targetLabel.className = 'text-small text-label';
     targetLabel.textContent = t('fovOverlay.mosaicTarget');
@@ -1685,6 +1716,7 @@ export function buildFovPopup(
     searchInput.type = 'text';
     searchInput.className = 'star-search-input';
     searchInput.placeholder = t('fovOverlay.mosaicTargetPlaceholder');
+    markPiece(searchInput, { kind: 'field', key: 'fovOverlay.mosaicTarget' });
     const dropdown = document.createElement('div');
     dropdown.className = 'search-dropdown';
     searchWrap.append(searchInput, dropdown);
@@ -1696,6 +1728,7 @@ export function buildFovPopup(
     const targetError = document.createElement('span');
     targetError.className = 'input-error-msg hidden';
     targetError.textContent = t('fovOverlay.mosaicTargetRequired');
+    markPiece(targetError, { kind: 'helper', key: 'fovOverlay.mosaicTargetRequired' });
     const clearTargetError = (): void => {
       searchInput.classList.remove('input-error');
       targetError.classList.add('hidden');
@@ -1727,6 +1760,7 @@ export function buildFovPopup(
       const input = document.createElement('input');
       input.type = 'number';
       input.className = 'dialog-input w-24';
+      markPiece(input, { kind: 'field', key: labelKey });
       input.value = String(value);
       input.min = String(min);
       if (max != null) input.max = String(max);
@@ -1742,6 +1776,7 @@ export function buildFovPopup(
 
     const summary = document.createElement('p');
     summary.className = 'text-small text-muted m-0';
+    markPiece(summary, { kind: 'helper', key: 'fovOverlay.mosaicPanels' });
     bodyM.appendChild(summary);
 
     const readInt = (el: HTMLInputElement, fallback: number): number => {
@@ -1788,6 +1823,7 @@ export function buildFovPopup(
       for (const d of selected) {
         const chip = document.createElement('span');
         chip.className = 'tag-chip';
+        markPiece(chip, { kind: 'badge', record: d.id });
         const label = document.createElement('span');
         label.textContent = d.displayName ?? d.id;
         const rm = document.createElement('button');
@@ -1833,6 +1869,7 @@ export function buildFovPopup(
       for (const r of results) {
         const item = document.createElement('div');
         item.className = 'search-item';
+        markPiece(item, { kind: 'option', record: r.dso.id });
         const top = document.createElement('div');
         top.className = 'search-item-top';
         const type = document.createElement('span');
@@ -1884,11 +1921,14 @@ export function buildFovPopup(
     cancel.type = 'button';
     cancel.className = 'btn-cancel';
     cancel.textContent = t('targets.gear.cancel');
+    markPiece(cancel, { kind: 'button', key: 'targets.gear.cancel' });
     cancel.addEventListener('click', close);
     const create = document.createElement('button');
     create.type = 'button';
     create.className = 'btn-confirm';
-    create.textContent = edit ? t('targets.gear.save') : t('fovOverlay.mosaicCreate');
+    const createKey = edit ? 'targets.gear.save' : 'fovOverlay.mosaicCreate';
+    create.textContent = t(createKey);
+    markPiece(create, { kind: 'button', key: createKey });
     create.addEventListener('click', async () => {
       const name = nameInput.value.trim();
       // A target is required to create; when editing a free/multi mosaic the user

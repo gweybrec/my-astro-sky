@@ -15,6 +15,17 @@ const RULES = [
   ['.modal-body > p.text-muted', 'helper'],
   ['.modal-body > .flex.items-center.gap-3:has(> .flex-1.min-w-0)', 'stored-row'],
   ['.modal-body > .flex.items-center.gap-3 > .flex.gap-1 > button', 'segment'],
+  // Frames: the stored plans and setups to choose (some greyed out), under their section titles; a mosaic's targets;
+  // what the frames panel says with no frame.
+  ['.modal-form-body > .flex-col:has(> .uppercase)', null],
+  ['.modal-form-body > .flex-col > .uppercase', 'section-header'],
+  [
+    '.modal-form-body > .flex-col > .grid > .btn-action, .modal-form-body > .btn-action, .modal-form-body > .cursor-not-allowed > .btn-action',
+    'option',
+  ],
+  ['.modal-form-body > .flex-col:has(> .dso-search-wrapper)', 'form-row'],
+  ['.dso-search-wrapper ~ .flex-wrap > .tag-chip', 'badge'],
+  ['.fov-popup-body > p', 'empty'],
   // The map: its tabs, the side panel, the buttons over the sky.
   ['.view-tab', 'tab'],
   ['.sidebar-section-header', 'fold'],

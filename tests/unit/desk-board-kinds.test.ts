@@ -79,3 +79,43 @@ describe('the desktop boards of the plans', () => {
     ).toEqual(['helper', 'stored-row', 'segment', 'segment']);
   });
 });
+
+describe('the desktop boards of the frames', () => {
+  it('marks the plans and setups to choose under their titles, a greyed-out plan included', () => {
+    expect(
+      kindsOf(
+        '<div class="modal"><div class="modal-body modal-form-body"><div class="flex flex-col gap-2">' +
+          '<div class="text-small text-label uppercase">Ajouter à un plan</div>' +
+          '<div class="grid gap-2"><button class="btn-action">Nuit d’hiver</button></div>' +
+          '<button class="btn-cancel self-start">+ Nouveau plan</button></div></div></div>',
+        '.modal-form-body > div, .uppercase, .btn-action, .btn-cancel',
+      ),
+    ).toEqual([null, 'section-header', 'option', 'button']);
+    expect(
+      kindsOf(
+        '<div class="modal"><div class="modal-body modal-form-body"><div class="mb-2"><div>M31</div></div>' +
+          '<button class="btn-action">Nuit d’hiver</button>' +
+          '<div class="cursor-not-allowed"><button class="btn-action opacity-50" disabled>Nuit passée</button></div></div></div>',
+        '.btn-action',
+      ),
+    ).toEqual(['option', 'option']);
+  });
+
+  it('marks a mosaic’s target line and its chosen objects, and the empty frames panel', () => {
+    expect(
+      kindsOf(
+        '<div class="modal"><div class="modal-body modal-form-body flex flex-col gap-3">' +
+          '<div class="flex flex-col gap-1"><label>Cible</label><div class="dso-search-wrapper">' +
+          '<input class="star-search-input"></div><div class="flex flex-wrap gap-1"><span class="tag-chip">M42' +
+          '<button class="tag-chip-remove">×</button></span></div></div></div></div>',
+        '.modal-form-body > div, .star-search-input, .tag-chip',
+      ),
+    ).toEqual(['form-row', 'field', 'badge']);
+    expect(
+      kindsOf(
+        '<div class="fov-popup"><div class="fov-popup-body"><p>Aucun cadre</p></div></div>',
+        'p',
+      ),
+    ).toEqual(['empty']);
+  });
+});
