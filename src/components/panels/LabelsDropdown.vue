@@ -10,12 +10,22 @@
       {{ t('gallery.filterLabels') }}{{ labelItems.length > 0 ? ` (${selectedCount})` : '' }}
     </button>
 
-    <DropdownPanel v-model="isOpen" :anchor-el="btnRef" align-right min-width="220px">
+    <DropdownPanel
+      v-model="isOpen"
+      :anchor-el="btnRef"
+      align-right
+      min-width="220px"
+      :mark="{ kind: 'popover', key: 'gallery.filterLabels' }"
+    >
       <!-- Nothing to list (no placed photo): the line alone, no "Tout sélectionner". -->
-      <div v-if="labelItems.length === 0" class="px-6 py-3 text-muted text-base">
+      <div v-if="labelItems.length === 0" v-piece="'empty'" class="px-6 py-3 text-muted text-base">
         {{ t('display.noLabelsYet') }}
       </div>
-      <label v-else class="labels-select-all-row">
+      <label
+        v-else
+        v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+        class="labels-select-all-row"
+      >
         <input ref="selectAllRef" type="checkbox" :checked="allChecked" @change="toggleAll" />
         <span class="labels-select-all-label">{{ t('display.selectAll') }}</span>
       </label>
@@ -23,6 +33,7 @@
       <label
         v-for="item in labelItems"
         :key="item.label"
+        v-piece="{ kind: 'pick-row', record: item.label }"
         class="dso-toggle-label labels-select-all-row justify-between"
       >
         <div class="flex items-center">

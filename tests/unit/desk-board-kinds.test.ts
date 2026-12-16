@@ -365,3 +365,17 @@ describe('the desktop boards of adding photos', () => {
     ).toEqual([null, null]);
   });
 });
+
+describe('the desktop boards of the sky map', () => {
+  it('marks a kind of point of interest and its names, and the ways to export the map', () => {
+    expect(
+      kindsOf(
+        '<div class="dropdown-panel"><label class="labels-select-all-row"><input type="checkbox"></label>' +
+          '<div class="mb-2"><label class="labels-select-all-row"><input type="checkbox"></label>' +
+          '<label class="dso-toggle-label labels-select-all-row"><div><input type="checkbox"></div></label></div>' +
+          '<button class="search-item">Image PNG</button></div>',
+        '.dropdown-panel label, .dropdown-panel button',
+      ),
+    ).toEqual(['check-row', 'pick-row', 'pick-row', 'option']);
+  });
+});

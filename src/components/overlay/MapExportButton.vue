@@ -14,11 +14,18 @@
       @blur="suppress(false)"
       v-html="exportSvg"
     ></button>
-    <DropdownPanel v-model="open" :anchor-el="btnRef" align-right min-width="200px">
+    <DropdownPanel
+      v-model="open"
+      :anchor-el="btnRef"
+      align-right
+      min-width="200px"
+      :mark="{ kind: 'popover', key: 'settings.exportView.button' }"
+    >
       <div class="px-5 pt-3 pb-1 text-micro uppercase text-[var(--text-label)]">
         {{ t('settings.exportView.scopeFull') }}
       </div>
       <button
+        v-piece="{ kind: 'option', value: 'full-png' }"
         type="button"
         class="search-item w-full text-left bg-transparent border-0 cursor-pointer text-[var(--text-primary)]"
         @click="run('full', 'png')"
@@ -26,6 +33,7 @@
         {{ t('settings.exportView.png') }}
       </button>
       <button
+        v-piece="{ kind: 'option', value: 'full-pdf' }"
         type="button"
         class="search-item w-full text-left bg-transparent border-0 cursor-pointer text-[var(--text-primary)]"
         @click="run('full', 'pdf')"
@@ -37,6 +45,7 @@
         {{ t('settings.exportView.scopeView') }}
       </div>
       <button
+        v-piece="{ kind: 'option', value: 'view-png' }"
         type="button"
         class="search-item w-full text-left bg-transparent border-0 cursor-pointer text-[var(--text-primary)]"
         @click="run('view', 'png')"
@@ -44,6 +53,7 @@
         {{ t('settings.exportView.png') }}
       </button>
       <button
+        v-piece="{ kind: 'option', value: 'view-pdf' }"
         type="button"
         class="search-item w-full text-left bg-transparent border-0 cursor-pointer text-[var(--text-primary)]"
         @click="run('view', 'pdf')"

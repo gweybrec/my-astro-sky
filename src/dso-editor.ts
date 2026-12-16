@@ -1,4 +1,5 @@
 import type { DSO } from '@myastrosky/core/types';
+import { markPiece } from './piece';
 import { buildDsoOverride, DSO_EDIT_TYPES } from '@myastrosky/core/catalog/dso-override-form';
 import { upsertDsoOverride, deleteDsoOverride } from './api';
 import {
@@ -43,6 +44,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
 
   const modal = document.createElement('div');
   modal.className = 'modal dso-editor-modal';
+  markPiece(modal, { kind: 'dialog', key: 'dso.editModalTitle' });
 
   // Header
   const header = document.createElement('div');
@@ -52,6 +54,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   const closeBtn = document.createElement('button');
   closeBtn.className = 'modal-close';
   closeBtn.innerHTML = '&times;';
+  markPiece(closeBtn, { kind: 'close-button' });
   closeBtn.addEventListener('click', () => backdrop.remove());
   header.appendChild(titleEl);
   header.appendChild(closeBtn);
@@ -67,7 +70,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   body.appendChild(idLabel);
 
   function makeField(
-    labelText: string,
+    labelKey: string,
     value: string | number | null,
     type: 'text' | 'number' = 'text',
     hint?: string,
@@ -76,11 +79,12 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
     wrapper.className = 'dso-editor-field';
     const lbl = document.createElement('label');
     lbl.className = 'dso-editor-label';
-    lbl.textContent = labelText;
+    lbl.textContent = t(labelKey);
     const input = document.createElement('input');
     input.type = type;
     input.value = value !== null && value !== undefined ? String(value) : '';
     input.className = 'tag-input';
+    markPiece(input, { kind: 'field', key: labelKey });
     if (type === 'number') {
       input.step = 'any';
     }
@@ -95,49 +99,49 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   const existingOverride = getUserOverride(dso.id);
 
   const { wrapper: frWrapper, input: frInput } = makeField(
-    t('dso.editNameFr'),
+    'dso.editNameFr',
     existingOverride?.names?.fr ?? '',
     'text',
     base?.nameFr ?? '',
   );
   const { wrapper: enWrapper, input: enInput } = makeField(
-    t('dso.editNameEn'),
+    'dso.editNameEn',
     existingOverride?.names?.en ?? '',
     'text',
     base?.nameEn ?? '',
   );
   const { wrapper: esWrapper, input: esInput } = makeField(
-    t('dso.editNameEs'),
+    'dso.editNameEs',
     existingOverride?.names?.es ?? '',
     'text',
     base?.nameEs ?? '',
   );
   const { wrapper: deWrapper, input: deInput } = makeField(
-    t('dso.editNameDe'),
+    'dso.editNameDe',
     existingOverride?.names?.de ?? '',
     'text',
     base?.nameDe ?? '',
   );
   const { wrapper: raWrapper, input: raInput } = makeField(
-    t('dso.editRa'),
+    'dso.editRa',
     existingOverride?.ra !== undefined ? String(existingOverride.ra) : '',
     'number',
     String(base?.ra ?? dso.ra),
   );
   const { wrapper: decWrapper, input: decInput } = makeField(
-    t('dso.editDec'),
+    'dso.editDec',
     existingOverride?.dec !== undefined ? String(existingOverride.dec) : '',
     'number',
     String(base?.dec ?? dso.dec),
   );
   const { wrapper: ratingWrapper, input: ratingInput } = makeField(
-    t('dso.editRating'),
+    'dso.editRating',
     existingOverride?.rating !== undefined ? String(existingOverride.rating) : '',
     'number',
     base?.rating != null ? String(base.rating) : '',
   );
   const { wrapper: diffWrapper, input: diffInput } = makeField(
-    t('dso.editDifficulty'),
+    'dso.editDifficulty',
     existingOverride?.difficulty !== undefined ? String(existingOverride.difficulty) : '',
     'number',
     base?.difficulty != null ? String(base.difficulty) : '',
@@ -158,6 +162,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   typeLbl.textContent = t('dso.editType');
   const typeSelect = document.createElement('select');
   typeSelect.className = 'tag-input';
+  markPiece(typeSelect, { kind: 'select', key: 'dso.editType' });
 
   const baseType = base?.type ?? null;
   for (const code of DSO_EDIT_TYPES) {
@@ -187,6 +192,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   constLbl.textContent = t('dso.editConstellation');
   const constSelect = document.createElement('select');
   constSelect.className = 'tag-input';
+  markPiece(constSelect, { kind: 'select', key: 'dso.editConstellation' });
 
   const baseConstellation = base?.constellation ?? null;
 
@@ -235,6 +241,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   const resetBtn = document.createElement('button');
   resetBtn.className = 'display-controls-btn dso-editor-reset-btn';
   resetBtn.textContent = t('dso.editReset');
+  markPiece(resetBtn, { kind: 'button', key: 'dso.editReset' });
 
   const rightBtns = document.createElement('div');
   rightBtns.className = 'dso-editor-btn-row';
@@ -242,10 +249,12 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   const cancelBtn = document.createElement('button');
   cancelBtn.className = 'btn-cancel';
   cancelBtn.textContent = t('modal.cancel');
+  markPiece(cancelBtn, { kind: 'button', key: 'modal.cancel' });
 
   const saveBtn = document.createElement('button');
   saveBtn.className = 'btn-confirm';
   saveBtn.textContent = t('dso.save');
+  markPiece(saveBtn, { kind: 'button', key: 'dso.save' });
 
   // When true, the form was cleared via "Reset to defaults" and Save should
   // delete the override rather than upsert with catalog values.

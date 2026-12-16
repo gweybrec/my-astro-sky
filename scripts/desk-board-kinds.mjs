@@ -85,6 +85,9 @@ const RULES = [
   // The gallery: its filter menus (a stored item to tick, all of them, the button that clears them, none to list), the
   // window that changes several photos at once, the panel's menus, a row's date picker and an exposure's filter.
   ['.dropdown-panel', 'popover'],
+  // The sky map's menus: a kind of point of interest (all its names at once), a way to export the map.
+  ['.dropdown-panel > .mb-2 > label.labels-select-all-row', 'pick-row'],
+  ['.dropdown-panel > button.search-item', 'option'],
   [
     '.dropdown-panel .dso-toggle-label, .dropdown-panel label.labels-select-all-row:has(> div > input)',
     'pick-row',

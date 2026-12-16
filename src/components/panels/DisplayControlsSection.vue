@@ -30,8 +30,16 @@
         {{ t('gallery.filterTypes')
         }}{{ displayStore.dsoTypes.length > 0 ? ` (${displayStore.dsoTypes.length})` : '' }}
       </button>
-      <DropdownPanel v-model="typeOpen" :anchor-el="typeBtnRef" min-width="240px">
-        <label class="labels-select-all-row">
+      <DropdownPanel
+        v-model="typeOpen"
+        :anchor-el="typeBtnRef"
+        min-width="240px"
+        :mark="{ kind: 'popover', key: 'gallery.filterTypes' }"
+      >
+        <label
+          v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+          class="labels-select-all-row"
+        >
           <input
             ref="typeSelectAllRef"
             type="checkbox"
@@ -43,6 +51,7 @@
         <label
           v-for="type in DSO_TYPES_ALL"
           :key="type"
+          v-piece="{ kind: 'pick-row', record: type }"
           class="dso-toggle-label labels-select-all-row"
         >
           <input
@@ -68,8 +77,16 @@
         {{ t('gallery.filterCatalogs')
         }}{{ displayStore.dsoCatalogs.length > 0 ? ` (${displayStore.dsoCatalogs.length})` : '' }}
       </button>
-      <DropdownPanel v-model="catalogOpen" :anchor-el="catalogBtnRef" min-width="240px">
-        <label class="labels-select-all-row">
+      <DropdownPanel
+        v-model="catalogOpen"
+        :anchor-el="catalogBtnRef"
+        min-width="240px"
+        :mark="{ kind: 'popover', key: 'gallery.filterCatalogs' }"
+      >
+        <label
+          v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+          class="labels-select-all-row"
+        >
           <input
             ref="catalogSelectAllRef"
             type="checkbox"
@@ -81,6 +98,7 @@
         <label
           v-for="cat in DSO_CATALOGS_ALL"
           :key="cat"
+          v-piece="{ kind: 'pick-row', record: cat }"
           class="dso-toggle-label labels-select-all-row"
         >
           <input

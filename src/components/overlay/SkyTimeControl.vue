@@ -112,6 +112,7 @@
         :anchor-el="locationBtnRef"
         align-right
         min-width="180px"
+        :mark="{ kind: 'popover', key: 'observatory.label' }"
       >
         <div class="flex flex-col gap-3 px-5 py-3 w-[300px] max-w-[80vw]">
           <label class="text-micro uppercase text-[var(--text-label)]">
@@ -125,6 +126,7 @@
             {{ observatorySummary }}
           </span>
           <button
+            v-piece="'button'"
             type="button"
             class="btn-action inline-flex items-center justify-center gap-2"
             :disabled="!store.observatoryId"

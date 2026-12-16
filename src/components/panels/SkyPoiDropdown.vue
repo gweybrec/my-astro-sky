@@ -15,18 +15,31 @@
       {{ t('gallery.filterPoi') }}{{ allKeys.length > 0 ? ` (${visibleCount})` : '' }}
     </button>
 
-    <DropdownPanel v-model="isOpen" :anchor-el="btnRef" align-right min-width="240px">
+    <DropdownPanel
+      v-model="isOpen"
+      :anchor-el="btnRef"
+      align-right
+      min-width="240px"
+      :mark="{ kind: 'popover', key: 'gallery.filterPoi' }"
+    >
       <!-- Nothing to list: the line alone, no "Tout sélectionner". -->
-      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">
+      <div v-if="groups.length === 0" v-piece="'empty'" class="px-6 py-3 text-muted text-base">
         {{ t('display.noPoiYet') }}
       </div>
-      <label v-else class="labels-select-all-row">
+      <label
+        v-else
+        v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+        class="labels-select-all-row"
+      >
         <input ref="selectAllRef" type="checkbox" :checked="allChecked" @change="toggleAll" />
         <span class="labels-select-all-label">{{ t('display.selectAll') }}</span>
       </label>
 
       <div v-for="group in groups" :key="group.category.id" class="mb-2">
-        <label class="labels-select-all-row">
+        <label
+          v-piece="{ kind: 'pick-row', record: `category:${group.category.id}` }"
+          class="labels-select-all-row"
+        >
           <input
             type="checkbox"
             :checked="groupState(group) === 'all'"
@@ -52,6 +65,7 @@
         <label
           v-for="item in group.names"
           :key="item.name"
+          v-piece="{ kind: 'pick-row', record: `${group.category.id}:${item.name}` }"
           class="dso-toggle-label labels-select-all-row justify-between !pl-13"
         >
           <div class="flex items-center">
