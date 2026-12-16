@@ -51,6 +51,7 @@ import {
 
 import trashSvg from './icons/trash.svg?raw';
 import { createImageZoomPan } from './image-zoom';
+import { markPiece } from './piece';
 import { logDebug } from '@myastrosky/core/platform/log';
 
 /** Result of the manual star-identification sub-modal (see openManualIdentifyModal). */
@@ -1579,23 +1580,24 @@ export class PhotoOverlay extends PhotoLayer {
     // Toolbar
     const toolbar = document.createElement('div');
     toolbar.className = 'manual-toolbar';
+    markPiece(toolbar, { kind: 'toolbar' });
     toolbar.innerHTML = `
       <span class="manual-toolbar-label">${t('manual.modeLabel')}</span>
-      <label class="manual-toolbar-item">
+      <label class="manual-toolbar-item" data-piece="slider-row" data-key="manual.rotation">
         ${t('manual.rotation')}&nbsp;
         <input type="range" min="-180" max="180" value="0" step="1" class="manual-rotation-range">
         <span class="manual-rotation-val">0°</span>
       </label>
-      <label class="manual-toolbar-item">
+      <label class="manual-toolbar-item" data-piece="slider-row" data-key="manual.photoZoom">
         ${t('manual.photoZoom')}&nbsp;
         <input type="range" min="-6" max="2" value="0" step="0.1" class="manual-zoom-range">
         <span class="manual-rotation-val manual-zoom-val">${formatZoomPercent(1, 1)}</span>
       </label>
-      <button class="manual-mirror-btn" data-axis="x">${t('manual.mirrorX')}</button>
-      <button class="manual-mirror-btn" data-axis="y">${t('manual.mirrorY')}</button>
+      <button class="manual-mirror-btn" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
+      <button class="manual-mirror-btn" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
       <div class="manual-toolbar-buttons">
-        <button class="btn-confirm">${t('manual.validate')}</button>
-        <button class="btn-cancel">${t('manual.cancel')}</button>
+        <button class="btn-confirm" data-piece="button" data-key="manual.validate">${t('manual.validate')}</button>
+        <button class="btn-cancel" data-piece="button" data-key="manual.cancel">${t('manual.cancel')}</button>
       </div>
     `;
     document.body.appendChild(toolbar);
@@ -1797,23 +1799,24 @@ export class PhotoOverlay extends PhotoLayer {
     // Toolbar
     const toolbar = document.createElement('div');
     toolbar.className = 'manual-toolbar';
+    markPiece(toolbar, { kind: 'toolbar' });
     toolbar.innerHTML = `
       <span class="manual-toolbar-label">${t('manual.modeLabel')}</span>
-      <label class="manual-toolbar-item">
+      <label class="manual-toolbar-item" data-piece="slider-row" data-key="manual.rotation">
         ${t('manual.rotation')}&nbsp;
         <input type="range" min="-180" max="180" value="${placement.rotationDeg}" step="1" class="manual-rotation-range">
         <span class="manual-rotation-val">${placement.rotationDeg}°</span>
       </label>
-      <label class="manual-toolbar-item">
+      <label class="manual-toolbar-item" data-piece="slider-row" data-key="manual.photoZoom">
         ${t('manual.photoZoom')}&nbsp;
         <input type="range" min="-6" max="2" value="0" step="0.1" class="manual-zoom-range">
         <span class="manual-rotation-val manual-zoom-val">${formatZoomPercent(1, 1)}</span>
       </label>
-      <button class="manual-mirror-btn ${placement.mirrorX ? 'active' : ''}" data-axis="x">${t('manual.mirrorX')}</button>
-      <button class="manual-mirror-btn ${placement.mirrorY ? 'active' : ''}" data-axis="y">${t('manual.mirrorY')}</button>
+      <button class="manual-mirror-btn ${placement.mirrorX ? 'active' : ''}" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
+      <button class="manual-mirror-btn ${placement.mirrorY ? 'active' : ''}" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
       <div class="manual-toolbar-buttons">
-        <button class="btn-confirm">${t('manual.validate')}</button>
-        <button class="btn-cancel">${t('manual.cancel')}</button>
+        <button class="btn-confirm" data-piece="button" data-key="manual.validate">${t('manual.validate')}</button>
+        <button class="btn-cancel" data-piece="button" data-key="manual.cancel">${t('manual.cancel')}</button>
       </div>
     `;
     document.body.appendChild(toolbar);

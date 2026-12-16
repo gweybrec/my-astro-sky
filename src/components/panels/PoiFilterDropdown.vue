@@ -2,6 +2,7 @@
   <div class="display-controls-mag-row">
     <button
       ref="btnRef"
+      v-piece="{ kind: 'button', key: 'gallery.filterPoi' }"
       type="button"
       class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
       @click.stop="toggleOpen"
@@ -84,6 +85,7 @@
 import { ref, computed } from 'vue';
 import { t } from '../../i18n';
 import DropdownPanel from '../base/DropdownPanel.vue';
+import { vPiece } from '../../piece';
 import type { PoiFilterGroup } from '@myastrosky/core/poi';
 import { poiTypeIcon } from '../../poi-icons';
 

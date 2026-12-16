@@ -38,6 +38,7 @@ import { pinia } from './pinia-instance';
 import { RAW_COMPANION_ACCEPT } from '@myastrosky/core/photo-formats';
 import { isTopmostOverlay } from './popup-utils';
 import { confirmPhotoDelete } from './photo-delete-confirm';
+import { markPiece } from './piece';
 
 const DEFAULT_INTEGRATION_FILTERS = ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII', 'RGB'];
 
@@ -233,6 +234,10 @@ export function buildMetadataEditorPanel(
     wcsBtn.className = 'btn-action flex-1';
     wcsBtn.textContent = t('gallery.loadFromWcs');
   }
+  markPiece(wcsBtn, {
+    kind: 'button',
+    key: sheet ? 'gallery.sheet.loadWcs' : 'gallery.loadFromWcs',
+  });
 
   // The header cards of the file read in this editor, saved with the photo on Save.
   let loadedCards: FitsCard[] | null = null;
@@ -252,6 +257,7 @@ export function buildMetadataEditorPanel(
     headersBtn.textContent = t('modal.fitsHeadersButton');
   }
   headersBtn.title = t('modal.fitsHeadersTitle');
+  markPiece(headersBtn, { kind: 'button', key: 'modal.fitsHeadersButton' });
   const missingKey = () => (loadedCards ? null : fitsHeadersMissingKey(current));
   const showHeadersBtn = () => {
     if (missingKey()) headersBtn.setAttribute('aria-disabled', 'true');
@@ -374,6 +380,7 @@ export function buildMetadataEditorPanel(
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn-danger mr-auto';
     deleteBtn.textContent = t('photos.deleteThisPhoto');
+    markPiece(deleteBtn, { kind: 'button', key: 'photos.deleteThisPhoto' });
     deleteBtn.addEventListener('click', async () => {
       if (!(await confirmPhotoDelete(current.originalName))) return;
       onClose();
@@ -386,12 +393,14 @@ export function buildMetadataEditorPanel(
   cancelBtn.type = 'button';
   cancelBtn.className = 'btn-cancel';
   cancelBtn.textContent = t('gallery.cancelEdit');
+  markPiece(cancelBtn, { kind: 'button', key: 'gallery.cancelEdit' });
   cancelBtn.addEventListener('click', onClose);
 
   const saveBtn = document.createElement('button');
   saveBtn.type = 'button';
   saveBtn.className = 'btn-confirm';
   saveBtn.textContent = t('gallery.saveMetadata');
+  markPiece(saveBtn, { kind: 'button', key: 'gallery.saveMetadata' });
   saveBtn.addEventListener('click', async () => {
     saveBtn.disabled = true;
     saveBtn.textContent = '…';
@@ -438,6 +447,7 @@ export function showMetadataEditor(
 
   const modal = document.createElement('div');
   modal.className = 'meta-editor-modal';
+  markPiece(modal, { kind: 'dialog', key: 'gallery.metadataTitle' });
   modal.addEventListener('click', (e) => e.stopPropagation());
 
   overlay.appendChild(modal);

@@ -1,16 +1,30 @@
 <template>
   <div class="dialog-overlay" @click="$emit('cancel')">
-    <div class="dialog !max-w-[480px]" role="dialog" aria-modal="true" @click.stop>
+    <div
+      v-piece="{ kind: 'dialog', key: 'modal.wcsWarningsTitle' }"
+      class="dialog !max-w-[480px]"
+      role="dialog"
+      aria-modal="true"
+      @click.stop
+    >
       <h3>{{ t('modal.wcsWarningsTitle') }}</h3>
-      <p class="dialog-message">{{ t('modal.wcsWarningsIntro', { filename }) }}</p>
-      <ul class="dialog-message !mb-6 pl-6 list-disc flex flex-col gap-2">
+      <p v-piece="'helper'" class="dialog-message">
+        {{ t('modal.wcsWarningsIntro', { filename }) }}
+      </p>
+      <ul v-piece="'list'" class="dialog-message !mb-6 pl-6 list-disc flex flex-col gap-2">
         <li v-for="(text, i) in warnings" :key="i" data-test="wcs-warning">{{ text }}</li>
       </ul>
       <div class="dialog-buttons">
-        <button type="button" class="btn-cancel" @click="$emit('cancel')">
+        <button v-piece="'button'" type="button" class="btn-cancel" @click="$emit('cancel')">
           {{ t('modal.cancel') }}
         </button>
-        <button ref="continueBtnEl" type="button" class="btn-confirm" @click="$emit('continue')">
+        <button
+          ref="continueBtnEl"
+          v-piece="'button'"
+          type="button"
+          class="btn-confirm"
+          @click="$emit('continue')"
+        >
           {{ t('modal.wcsContinueAnyway') }}
         </button>
       </div>
@@ -21,6 +35,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 
 /**
  * The reasons a solved/raw file may not be this photo's: the user goes on on purpose ("Continue anyway") or cancels,

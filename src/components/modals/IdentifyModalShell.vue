@@ -11,7 +11,7 @@
     <!-- Always opened pre-targeted at an already-solved photo: PoiEditor.vue's
          identify triggers only render once one is in scope. -->
     <template v-if="solved">
-      <p class="text-hint m-0">{{ intro }}</p>
+      <p v-piece="{ kind: 'helper', key: introKey }" class="text-hint m-0">{{ intro }}</p>
 
       <!-- Search row: a labels row, then the inputs row ending with Search — two
            grid rows, so a label wrapping to two lines never pushes its input out of
@@ -31,6 +31,7 @@
                (a grid item, stretched by default) fills exactly that height. -->
           <button
             v-if="!hideSearch"
+            v-piece="{ kind: 'button', key: 'identify.search' }"
             type="button"
             class="btn-action !py-0"
             :disabled="!canSearch || searching"
@@ -42,7 +43,7 @@
         <slot name="fields-hint" />
         <!-- A search can take up to a minute: a spinner says it runs, and after SLOW_SEARCH_MS a line says it still
              does, so that a long wait does not look like a frozen modal. -->
-        <div v-if="searching" class="flex flex-col gap-1" role="status">
+        <div v-if="searching" v-piece="'status'" class="flex flex-col gap-1" role="status">
           <div class="flex items-center gap-2">
             <span class="auto-solve-spinner"></span>
             <span class="text-hint">{{ t('identify.searching') }}</span>
@@ -81,10 +82,11 @@
     </template>
 
     <template #footer>
-      <button type="button" class="btn-cancel" @click="$emit('close')">
+      <button v-piece="'button'" type="button" class="btn-cancel" @click="$emit('close')">
         {{ t('modal.cancel') }}
       </button>
       <button
+        v-piece="{ kind: 'button', key: addLabelKey ?? 'identify.addSelected' }"
         type="button"
         class="btn-confirm"
         :disabled="selectedCount === 0"
@@ -111,12 +113,15 @@ import { isPhotoSolved, SLOW_SEARCH_MS } from '@myastrosky/core/photo-identify';
 import { createImageZoomPan, type ZoomPanController } from '../../image-zoom';
 import { photoAsShown, quarterTurnsOf } from '@myastrosky/core/photo-rotation';
 import type { Photo } from '@myastrosky/core/types';
+import { vPiece } from '../../piece';
 
 const props = defineProps<{
   photo: Photo;
   modalClass: string;
   title: string;
   intro: string;
+  /** The key of `intro`, for its invisible mark. */
+  introKey?: string;
   canSearch?: boolean;
   searching?: boolean;
   errorMessage?: string;
@@ -125,6 +130,8 @@ const props = defineProps<{
   hideSearch?: boolean;
   /** Replaces the default "Add selected (n)" footer label. */
   addLabel?: string;
+  /** The key of `addLabel`, for its invisible mark. */
+  addLabelKey?: string;
 }>();
 
 const emit = defineEmits<{

@@ -34,13 +34,18 @@
         :class="{ '!block': showDropdown && searchInput }"
         @mousedown.prevent
       >
-        <div v-if="searchMatches.length === 0" class="search-item">
+        <div
+          v-if="searchMatches.length === 0"
+          v-piece="{ kind: 'empty', key: 'photos.searchEmpty' }"
+          class="search-item"
+        >
           <span class="search-item-name text-hint">{{ t('photos.searchEmpty') }}</span>
         </div>
         <template v-else>
           <div
             v-for="match in searchMatches"
             :key="match.placed.photo.id"
+            v-piece="{ kind: 'stored-row', record: match.placed.photo.id }"
             class="search-item photo-search-item"
             @click="selectFromDropdown(match.placed.photo.id)"
           >
@@ -62,7 +67,11 @@
     </div>
 
     <!-- Selected card -->
-    <div v-if="selectedPlaced" class="photo-list-item photo-selected-card">
+    <div
+      v-if="selectedPlaced"
+      v-piece="{ kind: 'stored-row', record: selectedPlaced.photo.id }"
+      class="photo-list-item photo-selected-card"
+    >
       <PhotoItem
         :placed="selectedPlaced"
         :dso-chips="selectedPlaced.photo.dsoIds"

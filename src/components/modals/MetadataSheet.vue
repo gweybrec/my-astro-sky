@@ -13,6 +13,7 @@
           :class="addingDso ? 'sheet-icon-btn--on' : 'sheet-icon-btn'"
           :title="t('gallery.sheet.addObject')"
           :aria-label="t('gallery.sheet.addObject')"
+          v-piece="'icon-button'"
           :aria-expanded="addingDso"
           data-test="add-object"
           @click="addingDso ? closeAddDso() : (expand(), openAddDso())"
@@ -23,6 +24,7 @@
         <input
           ref="dsoInputEl"
           v-model="dsoQuery"
+          v-piece="{ kind: 'field', key: 'modal.metadataDsosPlaceholder' }"
           type="text"
           class="sheet-input"
           :placeholder="t('modal.metadataDsosPlaceholder')"
@@ -37,6 +39,7 @@
           <div
             v-for="r in dsoResults"
             :key="r.dso.id"
+            v-piece="{ kind: 'option', record: r.dso.id }"
             class="tag-suggest-item"
             role="option"
             data-test="object-suggestion"
@@ -51,6 +54,7 @@
           v-for="(id, i) in sortedDsoIds"
           v-show="showAllDsos || measuringDsos || i < dsoFoldCount"
           :key="id"
+          v-piece="{ kind: 'badge', value: id }"
           class="tag-chip group"
         >
           {{ id }}
@@ -68,6 +72,10 @@
       <button
         v-if="dsoFoldCount < sortedDsoIds.length"
         type="button"
+        v-piece="{
+          kind: 'button',
+          key: showAllDsos ? 'gallery.sheet.collapse' : 'gallery.sheet.showAllObjects',
+        }"
         class="sheet-fold"
         :aria-expanded="showAllDsos"
         data-test="objects-fold"
@@ -129,6 +137,7 @@
         <button
           type="button"
           class="sheet-icon-btn"
+          v-piece="'icon-button'"
           :title="t('gallery.sheet.addExposure')"
           :aria-label="t('gallery.sheet.addExposure')"
           data-test="add-exposure"
@@ -147,7 +156,12 @@
       >
         {{ setupName ?? t('gallery.sheet.noSetup') }}
         <template #editor>
-          <select v-model="setupBuf" class="sheet-input" data-test="setup-select">
+          <select
+            v-model="setupBuf"
+            v-piece="{ kind: 'select', key: 'modal.metadataGearSetup' }"
+            class="sheet-input"
+            data-test="setup-select"
+          >
             <option value="">{{ t('modal.metadataGearSetupNone') }}</option>
             <option v-for="s in gearSetups" :key="s.id" :value="s.id">{{ s.name || s.id }}</option>
           </select>
@@ -164,7 +178,12 @@
       >
         {{ observatoryName ?? t('observatory.none') }}
         <template #editor>
-          <select v-model="observatoryBuf" class="sheet-input" data-test="observatory-select">
+          <select
+            v-model="observatoryBuf"
+            v-piece="{ kind: 'select', key: 'observatory.label' }"
+            class="sheet-input"
+            data-test="observatory-select"
+          >
             <option value="">{{ t('observatory.noneDash') }}</option>
             <option v-for="o in observatories.observatories" :key="o.id" :value="o.id">
               {{ o.name }}
@@ -174,7 +193,12 @@
       </InlineEditRow>
 
       <!-- No exposure yet: a placeholder whose pen opens a new row's editor. -->
-      <div v-if="rows.length === 0" class="sheet-row group" data-test="row-no-exposure">
+      <div
+        v-if="rows.length === 0"
+        v-piece="{ kind: 'empty', key: 'gallery.sheet.noIntegration' }"
+        class="sheet-row group"
+        data-test="row-no-exposure"
+      >
         <span class="sheet-value col-span-2 sheet-value--dim">{{
           t('gallery.sheet.noIntegration')
         }}</span>
@@ -198,6 +222,7 @@
         :edit-label="t('modal.metadataIntegrationsEditRow')"
         :remove-label="t('modal.metadataIntegrationsRemoveRow')"
         :save="() => saveIntegrationRow(row._id)"
+        :mark="{ kind: 'line' }"
         test-id="row-exposure"
         @open="openIntegrationRow(row._id)"
         @cancel="cancelIntegrationRow(row._id)"
@@ -209,6 +234,7 @@
           }}</span>
           <span
             v-if="row.filter"
+            v-piece="{ kind: 'badge', value: row.filter }"
             :class="filterBadgeAttrs(row.filter).class"
             :style="filterBadgeAttrs(row.filter).style"
             :title="catalogBadgeTitle(row.filter) ?? row.filter"
@@ -221,6 +247,7 @@
             type="number"
             min="0"
             step="1"
+            v-piece="{ kind: 'field', key: 'modal.metadataIntegrationsFramesPlaceholder' }"
             class="sheet-input !w-[52px] !px-2"
             :placeholder="t('modal.metadataIntegrationsFramesPlaceholder')"
             :title="t('modal.metadataIntegrationsFramesTooltip')"
@@ -233,6 +260,7 @@
             type="number"
             min="0"
             step="1"
+            v-piece="{ kind: 'field', key: 'modal.metadataIntegrationsSecondsPlaceholder' }"
             class="sheet-input !w-[52px] !px-2"
             :placeholder="t('modal.metadataIntegrationsSecondsPlaceholder')"
             :title="t('modal.metadataIntegrationsSecondsTooltip')"
@@ -252,7 +280,12 @@
         </template>
       </InlineEditRow>
 
-      <div v-if="totalText" class="sheet-row hover:!bg-transparent" data-test="row-total">
+      <div
+        v-if="totalText"
+        v-piece="{ kind: 'fact', key: 'gallery.sheet.total' }"
+        class="sheet-row hover:!bg-transparent"
+        data-test="row-total"
+      >
         <!-- Starts at the left edge, like the exposure lines above it. -->
         <span class="sheet-value col-span-2 flex items-baseline gap-3">
           <span class="text-base text-label">{{ t('gallery.sheet.total') }}</span>
@@ -274,6 +307,7 @@
           :class="poiMenuOpen ? 'sheet-icon-btn--on' : 'sheet-icon-btn'"
           :title="t('gallery.sheet.addPoi')"
           :aria-label="t('gallery.sheet.addPoi')"
+          v-piece="'icon-button'"
           :aria-expanded="poiMenuOpen"
           data-test="add-poi"
           @click="(expand(), (poiMenuOpen = !poiMenuOpen))"
@@ -283,11 +317,13 @@
           v-if="poiMenuOpen"
           ref="poiMenuEl"
           class="sheet-pop right-0 top-full mt-1 min-w-[220px]"
+          v-piece="{ kind: 'popover', key: 'gallery.sheet.addPoi' }"
           role="menu"
           data-test="poi-menu"
         >
           <button
             type="button"
+            v-piece="'option'"
             class="sheet-pop-item"
             role="menuitem"
             :disabled="!isSolved"
@@ -299,6 +335,7 @@
           <template v-if="isSolved">
             <button
               type="button"
+              v-piece="'option'"
               class="sheet-pop-item"
               role="menuitem"
               @click="runPoi(triggerAsteroidModal, 'asteroid.added')"
@@ -307,6 +344,7 @@
             </button>
             <button
               type="button"
+              v-piece="'option'"
               class="sheet-pop-item"
               role="menuitem"
               @click="runPoi(triggerSupernovaModal, 'supernova.added')"
@@ -315,6 +353,7 @@
             </button>
             <button
               type="button"
+              v-piece="'option'"
               class="sheet-pop-item"
               role="menuitem"
               @click="runPoi(triggerCometModal, 'comet.added')"
@@ -328,6 +367,7 @@
         <span
           v-for="(poi, idx) in draft.pointsOfInterest"
           :key="`${poi.categoryId}|${poi.name}|${idx}`"
+          v-piece="{ kind: 'badge', record: `poi:${poi.name}` }"
           class="tag-chip poi-chip group"
           :class="{ 'poi-chip--icon': poiTypeIcon(poi.categoryId) }"
           :style="{ '--poi-color': resolveCategory(poi.categoryId, categories).color }"
@@ -365,6 +405,7 @@
           :class="addingLabel ? 'sheet-icon-btn--on' : 'sheet-icon-btn'"
           :title="t('gallery.sheet.addLabel')"
           :aria-label="t('gallery.sheet.addLabel')"
+          v-piece="'icon-button'"
           :aria-expanded="addingLabel"
           data-test="add-label"
           @click="addingLabel ? closeAddLabel() : (expand(), openAddLabel())"
@@ -375,6 +416,7 @@
         <input
           ref="labelInputEl"
           v-model="labelQuery"
+          v-piece="{ kind: 'field', key: 'modal.metadataLabelsPlaceholder' }"
           type="text"
           class="sheet-input"
           :placeholder="t('modal.metadataLabelsPlaceholder')"
@@ -387,6 +429,7 @@
           <div
             v-for="s in labelSuggestions"
             :key="s"
+            v-piece="{ kind: 'option', value: s }"
             class="tag-suggest-item"
             role="option"
             data-test="label-suggestion"
@@ -397,7 +440,12 @@
         </div>
       </div>
       <div v-if="draft.labels.length" class="tag-chips" data-test="label-chips">
-        <span v-for="lbl in draft.labels" :key="lbl" class="tag-chip label-chip group">
+        <span
+          v-for="lbl in draft.labels"
+          :key="lbl"
+          v-piece="{ kind: 'badge', value: lbl }"
+          class="tag-chip label-chip group"
+        >
           {{ lbl }}
           <button
             type="button"
@@ -427,6 +475,7 @@
           :disabled="addableCaptureFields.length === 0"
           :title="t('gallery.sheet.addCapture')"
           :aria-label="t('gallery.sheet.addCapture')"
+          v-piece="'icon-button'"
           :aria-expanded="captureMenuOpen"
           data-test="add-capture"
           @click="(expand(), (captureMenuOpen = !captureMenuOpen))"
@@ -436,12 +485,14 @@
           v-if="captureMenuOpen"
           ref="captureMenuEl"
           class="sheet-pop right-0 top-full mt-1 min-w-[180px]"
+          v-piece="{ kind: 'popover', key: 'gallery.sheet.addCapture' }"
           role="menu"
           data-test="capture-menu"
         >
           <button
             v-for="f in addableCaptureFields"
             :key="f.id"
+            v-piece="{ kind: 'option', value: f.id }"
             type="button"
             class="sheet-pop-item"
             role="menuitem"
@@ -461,6 +512,7 @@
         :edit-label="t('gallery.sheet.edit')"
         :remove-label="t('modal.metadataCaptureRemove')"
         :save="() => saveCapture(f.id)"
+        :mark="{ kind: 'fact', key: f.labelKey }"
         :test-id="`row-capture-${f.id}`"
         @open="captureBuf = String(draft.captureDetails[f.id] ?? '')"
         @cancel="onCaptureCancel(f.id)"
@@ -470,6 +522,7 @@
         <template #editor>
           <input
             v-model="captureBuf"
+            v-piece="{ kind: 'field', key: f.labelKey }"
             :type="f.type === 'number' ? 'number' : 'text'"
             class="sheet-input"
             data-test="capture-input"
@@ -496,6 +549,7 @@
         "
         multiline
         :save="saveNotes"
+        :mark="{ kind: 'fact', key: 'modal.metadataNotes' }"
         test-id="row-notes"
         @open="notesBuf = draft.notes"
       >
@@ -503,6 +557,7 @@
         <template #editor>
           <textarea
             v-model="notesBuf"
+            v-piece="{ kind: 'field', key: 'modal.metadataNotes' }"
             class="notes-textarea"
             rows="3"
             :placeholder="t('modal.metadataNotesPlaceholder')"
@@ -534,6 +589,7 @@ import { showToast } from '../../toast';
 import { filterBadgeAttrs, catalogBadgeTitle } from '../../chip-utils';
 import { normalizeIntegrationFilterKey } from '../../batch-utils';
 import { poiTypeIcon } from '../../poi-icons';
+import { vPiece } from '../../piece';
 import {
   triggerAsteroidModal,
   triggerSupernovaModal,

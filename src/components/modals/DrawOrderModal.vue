@@ -1,6 +1,7 @@
 <template>
   <BaseModal
     modal-class="photo-draw-order-modal"
+    data-key="photos.zOrder"
     body-class="draw-order-modal-body"
     @close="$emit('close')"
   >
@@ -15,25 +16,34 @@
     <div class="gear-popup-section draw-order-filter-section">
       <input
         ref="filterInputEl"
+        v-piece="{ kind: 'field', key: 'photos.searchPlaceholder' }"
         type="search"
         class="draw-order-search-input"
         :placeholder="t('photos.searchPlaceholder')"
         v-model="filterQuery"
       />
-      <label class="draw-order-overlap-toggle">
+      <label
+        v-piece="{ kind: 'check-row', key: 'photos.overlapOnly' }"
+        class="draw-order-overlap-toggle"
+      >
         <input type="checkbox" v-model="overlapOnly" />
         <span>{{ t('photos.overlapOnly') }}</span>
       </label>
     </div>
     <!-- Photo list -->
     <div class="gear-popup-section">
-      <div v-if="visibleItems.length === 0" class="draw-order-empty">
+      <div
+        v-if="visibleItems.length === 0"
+        v-piece="{ kind: 'empty', key: 'photos.drawOrderEmpty' }"
+        class="draw-order-empty"
+      >
         {{ t('photos.drawOrderEmpty') }}
       </div>
       <div v-else ref="listEl" class="zorder-list draw-order-list" @scroll="onListScroll">
         <div
           v-for="item in visibleItems"
           :key="item.id"
+          v-piece="{ kind: 'stored-row', record: item.id }"
           :data-photo-id="item.id"
           :class="['zorder-item', item.id === photoId ? 'current' : '']"
         >
@@ -49,6 +59,7 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, watch } from 'vue';
 import { t } from '../../i18n';
 import BaseModal from '../base/BaseModal.vue';
+import { vPiece } from '../../piece';
 import { useCanvasStore } from '../../stores/canvas';
 import { usePhotosStore } from '../../stores/photos';
 import {

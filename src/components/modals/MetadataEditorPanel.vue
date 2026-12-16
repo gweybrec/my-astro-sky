@@ -1,8 +1,13 @@
 <template>
   <!-- Display name -->
-  <div class="metadata-field" v-if="shows('rest')">
+  <div
+    class="metadata-field"
+    v-if="shows('rest')"
+    v-piece="{ kind: 'form-row', key: 'modal.metadataFilename' }"
+  >
     <label class="metadata-label">{{ t('modal.metadataFilename') }}</label>
     <input
+      v-piece="{ kind: 'field', key: 'modal.metadataFilename' }"
       type="text"
       class="tag-input"
       :value="displayName"
@@ -11,16 +16,26 @@
   </div>
 
   <!-- DSOs -->
-  <div class="metadata-field" v-if="shows('rest')">
+  <div
+    class="metadata-field"
+    v-if="shows('rest')"
+    v-piece="{ kind: 'form-row', key: 'modal.metadataDsos' }"
+  >
     <label class="metadata-label">{{ t('modal.metadataDsos') }}</label>
     <div class="tag-chips">
-      <span v-for="dsoId in sortedDsoIds" :key="dsoId" class="tag-chip">
+      <span
+        v-for="dsoId in sortedDsoIds"
+        :key="dsoId"
+        v-piece="{ kind: 'badge', value: dsoId }"
+        class="tag-chip"
+      >
         {{ dsoId }}
         <button type="button" class="tag-chip-remove" @click="removeDso(dsoId)">×</button>
       </span>
     </div>
     <div class="tag-input-wrap relative">
       <input
+        v-piece="{ kind: 'field', key: 'modal.metadataDsosPlaceholder' }"
         type="text"
         class="tag-input"
         :placeholder="t('modal.metadataDsosPlaceholder')"
@@ -33,6 +48,7 @@
         <div
           v-for="r in dsoResults"
           :key="r.dso.id"
+          v-piece="{ kind: 'option', record: r.dso.id }"
           class="tag-suggest-item"
           @mousedown.prevent="addDso(r.dso.id)"
         >
@@ -44,9 +60,14 @@
 
   <!-- The sections and their order are the gallery's photo panel's (MetadataSheet.vue). -->
   <!-- Acquisition -->
-  <div class="metadata-field" v-if="shows('rest')">
+  <div
+    class="metadata-field"
+    v-if="shows('rest')"
+    v-piece="{ kind: 'form-row', key: 'gallery.sheet.sectionAcquisition' }"
+  >
     <label class="metadata-label">{{ t('gallery.sheet.sectionAcquisition') }}</label>
     <input
+      v-piece="{ kind: 'field', key: 'modal.metadataObsDate' }"
       type="datetime-local"
       class="dialog-input"
       :title="t('modal.metadataObsDatePlaceholder')"
@@ -58,12 +79,19 @@
 
   <!-- Equipment and exposures; "Ajouter des photos" shows the equipment alone at its top ('top'), the exposures
        with the rest. -->
-  <div class="metadata-field">
+  <div
+    class="metadata-field"
+    v-piece="{
+      kind: 'form-row',
+      key: fields === 'top' ? 'modal.metadataGearSetup' : 'gallery.sheet.sectionGear',
+    }"
+  >
     <label class="metadata-label">{{
       fields === 'top' ? t('modal.metadataGearSetup') : t('gallery.sheet.sectionGear')
     }}</label>
     <select
       v-if="shows('top')"
+      v-piece="{ kind: 'select', key: 'modal.metadataGearSetup' }"
       class="dialog-input"
       :class="{ 'mb-2': shows('rest') }"
       :title="t('modal.metadataGearSetupPlaceholder')"
@@ -77,6 +105,7 @@
     <!-- No exposure yet: says so, as the gallery's photo panel does, above the button that adds one. -->
     <div
       v-if="shows('rest') && rows.length === 0"
+      v-piece="{ kind: 'empty', key: 'gallery.sheet.noIntegration' }"
       class="integration-row min-h-[26px]"
       data-test="no-integration"
     >
@@ -85,11 +114,12 @@
     <div v-if="shows('rest')" class="integration-rows">
       <template v-for="(row, idx) in rows" :key="row._id">
         <!-- Edit mode: N × Sec + filter inputs -->
-        <div v-if="row._open" class="integration-row">
+        <div v-if="row._open" v-piece="'line'" class="integration-row">
           <input
             type="number"
             min="0"
             step="1"
+            v-piece="{ kind: 'field', key: 'modal.metadataIntegrationsFramesPlaceholder' }"
             class="tag-input integration-input integration-frames-input"
             :placeholder="t('modal.metadataIntegrationsFramesPlaceholder')"
             :title="t('modal.metadataIntegrationsFramesTooltip')"
@@ -101,6 +131,7 @@
             type="number"
             min="0"
             step="1"
+            v-piece="{ kind: 'field', key: 'modal.metadataIntegrationsSecondsPlaceholder' }"
             class="tag-input integration-input integration-seconds-input"
             :placeholder="t('modal.metadataIntegrationsSecondsPlaceholder')"
             :title="t('modal.metadataIntegrationsSecondsTooltip')"
@@ -117,6 +148,7 @@
             @commit="onFilterCommit"
           />
           <button
+            v-piece="'icon-button'"
             type="button"
             class="integration-row-validate btn-icon flex-none w-[24px] h-[24px] p-0 inline-flex items-center justify-center [&>svg]:w-[12px] [&>svg]:h-[12px] !text-[var(--status-success-text)]"
             :title="t('modal.metadataIntegrationsValidateRow')"
@@ -125,6 +157,7 @@
             @click="validateRow(idx)"
           ></button>
           <button
+            v-piece="'icon-button'"
             type="button"
             class="integration-row-trash"
             :title="t('modal.metadataIntegrationsRemoveRow')"
@@ -136,12 +169,13 @@
         <!-- Display mode: collapsed "N × Sec = Total" label. Any field may be
              left blank ("N/A"); the total + "=" show only when both are set, and a
              row with only a filter shows just its badge. -->
-        <div v-else class="integration-row min-h-[26px]">
+        <div v-else v-piece="'line'" class="integration-row min-h-[26px]">
           <span class="flex-1 min-w-0 truncate text-body text-secondary">
             {{ integrationRowLabel(row) }}
           </span>
           <span
             v-if="row.filter"
+            v-piece="{ kind: 'badge', value: row.filter }"
             :class="filterBadgeAttrs(row.filter).class"
             :style="filterBadgeAttrs(row.filter).style"
             :title="catalogBadgeTitle(row.filter) ?? row.filter"
@@ -149,6 +183,7 @@
             >{{ row.filter }}</span
           >
           <button
+            v-piece="'icon-button'"
             type="button"
             class="integration-row-edit btn-icon flex-none w-[24px] h-[24px] p-0 inline-flex items-center justify-center [&>svg]:w-[12px] [&>svg]:h-[12px]"
             :title="t('modal.metadataIntegrationsEditRow')"
@@ -161,6 +196,7 @@
     </div>
     <button
       v-if="shows('rest')"
+      v-piece="'button'"
       type="button"
       class="integration-add-btn integration-add-row"
       @click="addIntegrationRow"
@@ -179,7 +215,11 @@
 
   <!-- Observatory: where the photo was taken from (only where the caller passes it). Ordered first like the
        equipment in "Ajouter des photos", whose grid puts the lists before the labels. -->
-  <div v-if="shows('top') && observatoryId !== undefined" class="metadata-field order-first">
+  <div
+    v-if="shows('top') && observatoryId !== undefined"
+    v-piece="{ kind: 'form-row', key: 'observatory.label' }"
+    class="metadata-field order-first"
+  >
     <label class="metadata-label">{{ t('observatory.label') }}</label>
     <ObservatorySelect
       :model-value="observatoryId"
@@ -191,16 +231,26 @@
   </div>
 
   <!-- Labels -->
-  <div class="metadata-field" v-if="shows('top')">
+  <div
+    class="metadata-field"
+    v-if="shows('top')"
+    v-piece="{ kind: 'form-row', key: 'modal.metadataLabels' }"
+  >
     <label class="metadata-label">{{ t('modal.metadataLabels') }}</label>
     <div class="tag-chips">
-      <span v-for="lbl in labels" :key="lbl" class="tag-chip label-chip">
+      <span
+        v-for="lbl in labels"
+        :key="lbl"
+        v-piece="{ kind: 'badge', value: lbl }"
+        class="tag-chip label-chip"
+      >
         {{ lbl }}
         <button type="button" class="tag-chip-remove" @click="removeLabel(lbl)">×</button>
       </span>
     </div>
     <div class="tag-input-wrap relative">
       <input
+        v-piece="{ kind: 'field', key: 'modal.metadataLabelsPlaceholder' }"
         type="text"
         class="tag-input"
         :placeholder="t('modal.metadataLabelsPlaceholder')"
@@ -214,6 +264,7 @@
         <div
           v-for="suggestion in labelSuggestions"
           :key="suggestion"
+          v-piece="{ kind: 'option', value: suggestion }"
           class="tag-suggest-item"
           @mousedown.prevent="selectLabelSuggestion(suggestion)"
         >
@@ -224,7 +275,11 @@
   </div>
 
   <!-- Capture details (dynamic, opt-in fields) -->
-  <div class="metadata-field" v-if="shows('rest')">
+  <div
+    class="metadata-field"
+    v-if="shows('rest')"
+    v-piece="{ kind: 'form-row', key: 'modal.metadataCapture' }"
+  >
     <label class="metadata-label">{{ t('modal.metadataCapture') }}</label>
     <div
       v-if="presentCaptureFields.length > 0"
@@ -233,6 +288,7 @@
       <div v-for="f in presentCaptureFields" :key="f.id" class="contents">
         <span class="text-[length:var(--font-size-small)] text-label">{{ t(f.labelKey) }}</span>
         <input
+          v-piece="{ kind: 'field', key: f.labelKey }"
           :type="f.type === 'number' ? 'number' : 'text'"
           class="tag-input gear-modal-number-input w-full min-w-0"
           :value="String(captureDetails[f.id] ?? '')"
@@ -240,6 +296,7 @@
         />
         <span class="integration-unit">{{ f.unit }}</span>
         <button
+          v-piece="{ kind: 'icon-button', key: `modal.metadataCaptureRemove.${f.id}` }"
           type="button"
           class="integration-row-trash"
           :title="t('modal.metadataCaptureRemove')"
@@ -249,13 +306,18 @@
       </div>
     </div>
     <div class="flex items-stretch gap-2 mt-1">
-      <select v-model="captureFieldToAdd" class="dialog-input flex-1">
+      <select
+        v-model="captureFieldToAdd"
+        v-piece="{ kind: 'select', key: 'modal.metadataCaptureAddPlaceholder' }"
+        class="dialog-input flex-1"
+      >
         <option value="">{{ t('modal.metadataCaptureAddPlaceholder') }}</option>
         <option v-for="f in addableCaptureFields" :key="f.id" :value="f.id">
           {{ t(f.labelKey) }}
         </option>
       </select>
       <button
+        v-piece="'button'"
         type="button"
         class="integration-add-btn !m-0 !self-stretch inline-flex items-center"
         :disabled="!captureFieldToAdd || addableCaptureFields.length === 0"
@@ -267,9 +329,14 @@
   </div>
 
   <!-- Notes -->
-  <div class="metadata-field" v-if="shows('rest')">
+  <div
+    class="metadata-field"
+    v-if="shows('rest')"
+    v-piece="{ kind: 'form-row', key: 'modal.metadataNotes' }"
+  >
     <label class="metadata-label">{{ t('modal.metadataNotes') }}</label>
     <textarea
+      v-piece="{ kind: 'field', key: 'modal.metadataNotes' }"
       class="notes-textarea"
       :rows="3"
       :placeholder="t('modal.metadataNotesPlaceholder')"
@@ -283,6 +350,7 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { filterLabelCandidates } from '@myastrosky/core/photo-metadata-draft';
 import { filterBadgeAttrs, catalogBadgeTitle } from '../../chip-utils';
+import { vPiece } from '../../piece';
 import type {
   Photo,
   PhotoIntegration,

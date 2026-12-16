@@ -975,3 +975,37 @@ describe('mark-boards', () => {
     });
   });
 });
+
+describe('a desktop board drawing the top window of two', () => {
+  it('names its buttons after the top window’s, though the window under it has one of the same words', () => {
+    const p = (kind: string, path: string, id: string, texts: string[]) => ({
+      kind,
+      path,
+      id,
+      value: null,
+      record: null,
+      texts,
+    });
+    const screen = [
+      p('dialog', '', 'gallery.metadataTitle', ['Modifier les infos']),
+      p('button', 'dialog', 'gallery.cancelEdit', ['Annuler']),
+      p('button', 'dialog', 'gallery.saveMetadata', ['Enregistrer']),
+      p('dialog', '', 'asteroid.title', ['Identifier un astéroïde']),
+      p('button', 'dialog', 'modal.cancel', ['Annuler']),
+      p('button', 'dialog', 'identify.addSelected', ['Ajouter la sélection (0)']),
+    ];
+    const { source, problems } = markBoard(
+      board(
+        '<div class="modal" role="dialog" aria-labelledby="t1"><div class="modal-header">' +
+          '<h2 id="t1">Identifier un astéroïde</h2></div>' +
+          '<div class="modal-footer"><button class="btn-cancel">Annuler</button>' +
+          '<button class="btn-confirm">Ajouter la sélection (0)</button></div></div>',
+      ),
+      { appPieces: [screen, screen], texts, objects: new Set(), desk: true },
+    );
+    expect(problems).toEqual([]);
+    expect(source).toContain('data-key="modal.cancel"');
+    expect(source).toContain('data-key="identify.addSelected"');
+    expect(source).not.toContain('gallery.cancelEdit');
+  });
+});

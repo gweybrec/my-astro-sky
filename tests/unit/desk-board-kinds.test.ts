@@ -119,3 +119,98 @@ describe('the desktop boards of the frames', () => {
     ).toEqual(['empty']);
   });
 });
+
+describe('the desktop boards of the photos', () => {
+  it('marks the photo card, its facts and the photo’s settings, apart from the draw order’s list', () => {
+    expect(
+      kindsOf(
+        '<div class="photo-list-item photo-selected-card"><div class="photo-item-chips"><span class="tag-chip">M31</span></div>' +
+          '<div data-test="photo-facts"><button class="sheet-section-toggle">7 nov.</button><div>' +
+          '<div class="sheet-row"><span class="sheet-label">Date</span><span class="sheet-value">7 nov.</span></div>' +
+          '<div data-test="photo-facts-wide"><div class="sheet-row"><span>Notes</span></div><span>Ciel clair</span></div>' +
+          '<div class="contents" data-test="photo-facts-exposure"><span>10 × 60 s</span>' +
+          '<span data-test="photo-facts-filter">Ha</span></div></div></div></div>' +
+          '<div class="photo-gear-popup"><div class="gear-popup-section"><input class="gear-popup-slider"></div>' +
+          '<button class="gear-popup-action-btn">Repositionner</button></div>' +
+          '<div class="modal"><div class="gear-popup-section draw-order-filter-section">' +
+          '<input class="draw-order-search-input"><label class="draw-order-overlap-toggle"><input type="checkbox"></label></div>' +
+          '<div class="gear-popup-section"><div class="zorder-item">Perseus</div></div></div>',
+        '.photo-selected-card, .tag-chip, [data-test=photo-facts], .sheet-row, [data-test=photo-facts-wide], [data-test=photo-facts-exposure], [data-test=photo-facts-filter], .gear-popup-section, .gear-popup-action-btn, .draw-order-search-input, .draw-order-overlap-toggle, .zorder-item',
+      ),
+    ).toEqual([
+      'stored-row',
+      'badge',
+      'fold',
+      'fact',
+      'fact',
+      null,
+      'line',
+      'badge',
+      'slider-row',
+      'button',
+      null,
+      'field',
+      'check-row',
+      null,
+      'stored-row',
+    ]);
+  });
+
+  it('marks the photo-info editor’s lines, the gallery panel’s rows and their pens as part of their row', () => {
+    expect(
+      kindsOf(
+        '<div class="meta-editor-modal"><div class="metadata-field"><label class="metadata-label">Objets</label>' +
+          '<div class="tag-chips"><span class="tag-chip">M31<button class="tag-chip-remove">×</button></span></div>' +
+          '<input class="tag-input"></div><div class="metadata-field"><div class="integration-row" data-test="no-integration">' +
+          'Aucune</div><div class="integration-row"><input class="tag-input integration-input"></div>' +
+          '<button class="integration-add-btn integration-add-row">+ Ajouter des poses</button></div>' +
+          '<textarea class="notes-textarea"></textarea></div>' +
+          '<section class="sheet-section"><div class="sheet-row" data-test="row-exposure"><span>10 × 60 s</span>' +
+          '<button class="sheet-icon-btn">✎</button></div><div class="sheet-row" data-test="row-no-exposure">Aucune</div>' +
+          '<select class="sheet-input"></select></section>',
+        '.meta-editor-modal, .metadata-field, .tag-chip, .tag-chip-remove, .tag-input, .integration-row, .integration-add-btn, .notes-textarea, .sheet-section, .sheet-row, .sheet-icon-btn, .sheet-input',
+      ),
+    ).toEqual([
+      'dialog',
+      'form-row',
+      'badge',
+      null,
+      'field',
+      'form-row',
+      'empty',
+      'line',
+      'field',
+      'button',
+      'field',
+      'fold',
+      'line',
+      null,
+      'empty',
+      'select',
+    ]);
+  });
+
+  it('keeps a plan’s filter field unmarked inside its line, as before', () => {
+    expect(
+      kindsOf(
+        '<div class="obs-window-filter"><input class="tag-input"></div>',
+        '.obs-window-filter, .tag-input',
+      ),
+    ).toEqual(['field', null]);
+  });
+
+  it('marks the identify windows’ explanations, results, empty answers and the asteroid’s worded buttons', () => {
+    expect(
+      kindsOf(
+        '<div class="modal asteroid-identify-modal"><div class="modal-body modal-form-body--scroll">' +
+          '<p class="text-hint m-0">Marquez le début…</p>' +
+          '<div class="flex items-center gap-2"><button class="btn-icon">Départ</button><span class="text-hint">Cliquez…</span></div>' +
+          '<div class="flex flex-col gap-2"><div class="text-hint">Aucun astéroïde</div>' +
+          '<label class="flex items-start gap-3"><input type="checkbox" class="mt-1"><div>2022 CA38</div>' +
+          '<button class="btn-icon">Ajuster la position</button></label></div></div></div>' +
+          '<div class="modal settings-modal"><div class="modal-body modal-form-body--scroll"><p class="text-hint">Note</p></div></div>',
+        '.modal-body, .text-hint, .btn-icon, label',
+      ),
+    ).toEqual([null, 'helper', 'button', 'helper', 'empty', 'pick-row', 'button', null, null]);
+  });
+});

@@ -1,6 +1,7 @@
 <template>
   <div
     v-if="summaryParts.length || facts.length"
+    v-piece="{ kind: 'fold', key: 'photos.showDetails' }"
     class="flex flex-col mt-3"
     data-test="photo-facts"
   >
@@ -41,7 +42,10 @@
       <template v-for="fact in facts" :key="fact.label">
         <!-- The exposures take the full width, one line each: the time first, the filter's badge after. -->
         <template v-if="fact.exposures">
-          <div class="sheet-row grid-cols-[minmax(0,1fr)] !mx-0 !px-0 hover:!bg-transparent">
+          <div
+            v-piece="{ kind: 'fact', key: factKey(fact.label) }"
+            class="sheet-row grid-cols-[minmax(0,1fr)] !mx-0 !px-0 hover:!bg-transparent"
+          >
             <span class="sheet-label" :title="fact.label">{{ fact.label }}</span>
           </div>
           <!-- One grid for all the lines, so the filters start at the same place. -->
@@ -51,6 +55,7 @@
             <div
               v-for="(exposure, i) in fact.exposures"
               :key="i"
+              v-piece="'line'"
               class="contents"
               data-test="photo-facts-exposure"
             >
@@ -59,6 +64,7 @@
               <span class="flex min-w-0">
                 <span
                   v-if="exposure.filter"
+                  v-piece="{ kind: 'badge', value: exposure.filter }"
                   :class="filterBadgeAttrs(exposure.filter).class"
                   :style="filterBadgeAttrs(exposure.filter).style"
                   :title="catalogBadgeTitle(exposure.filter) ?? exposure.filter"
@@ -71,7 +77,12 @@
           </div>
         </template>
         <!-- Long text (equipment, notes) goes under its label, on the full width of the card. -->
-        <div v-else-if="fact.wide || fact.line" class="flex flex-col" data-test="photo-facts-wide">
+        <div
+          v-else-if="fact.wide || fact.line"
+          v-piece="{ kind: 'fact', key: factKey(fact.label) }"
+          class="flex flex-col"
+          data-test="photo-facts-wide"
+        >
           <div class="sheet-row grid-cols-[minmax(0,1fr)] !mx-0 !px-0 hover:!bg-transparent">
             <span class="sheet-label" :title="fact.label">{{ fact.label }}</span>
           </div>
@@ -82,6 +93,7 @@
         <!-- A label sits on the first line of its value. -->
         <div
           v-else
+          v-piece="{ kind: 'fact', key: factKey(fact.label) }"
           class="sheet-row grid-cols-[104px_minmax(0,1fr)] !items-baseline !mx-0 !px-0 hover:!bg-transparent"
         >
           <span class="sheet-label" :title="fact.label">{{ fact.label }}</span>
@@ -124,6 +136,8 @@ import { photoFacts, photoSummaryParts } from '@myastrosky/core/photo-facts';
 import { filterBadgeAttrs, catalogBadgeTitle } from '../../chip-utils';
 import type { Photo } from '@myastrosky/core/types';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
+import { CAPTURE_FIELDS } from '@myastrosky/core/capture-fields';
+import { vPiece } from '../../piece';
 
 /**
  * The main facts of the photo selected on the map, read only: one summary line (equipment, total exposure, date)
@@ -133,6 +147,25 @@ const props = defineProps<{ photo: Photo }>();
 
 const chevronSvg =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';
+
+// The keys of the facts' labels (photoFacts gives the words only), for their invisible marks.
+const FACT_KEYS = [
+  'sharedSky.author',
+  'modal.metadataFilename',
+  'modal.metadataObsDate',
+  'mobile.photo.totalExposure',
+  ...CAPTURE_FIELDS.map((field) => field.labelKey),
+  'modal.metadataGearSetup',
+  'observatory.label',
+  'targets.gear.telescope',
+  'targets.gear.camera',
+  'targets.gear.accessory',
+  'modal.metadataIntegrations',
+  'modal.metadataLabels',
+  'modal.metadataPoi',
+  'modal.metadataNotes',
+];
+const factKey = (label: string) => FACT_KEYS.find((key) => t(key) === label);
 
 const isOpen = ref(readOpen());
 function toggle() {

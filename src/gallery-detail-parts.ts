@@ -7,6 +7,7 @@ import penSvg from './icons/pen.svg?raw';
 import checkSvg from './icons/check.svg?raw';
 import closeSvg from './icons/close-x.svg?raw';
 import moreSvg from './icons/more-horizontal.svg?raw';
+import { markPiece } from './piece';
 
 function iconBtn(svg: string, label: string, className: string): HTMLButtonElement {
   const btn = document.createElement('button');
@@ -28,6 +29,7 @@ export function attachRenameControl(
 ): HTMLButtonElement {
   const pen = iconBtn(penSvg, t('gallery.sheet.rename'), 'sheet-icon-btn');
   pen.dataset.test = 'rename-photo';
+  markPiece(pen, { kind: 'icon-button', key: 'gallery.sheet.rename' });
 
   const editor = document.createElement('div');
   editor.className = 'hidden flex-1 min-w-0 flex items-center gap-1';
@@ -35,8 +37,11 @@ export function attachRenameControl(
   input.type = 'text';
   input.className = 'sheet-input';
   input.setAttribute('aria-label', t('gallery.sheet.rename'));
+  markPiece(input, { kind: 'field', key: 'gallery.sheet.rename' });
   const ok = iconBtn(checkSvg, t('gallery.sheet.validate'), 'sheet-ok');
+  markPiece(ok, { kind: 'icon-button', key: 'gallery.sheet.validate' });
   const cancel = iconBtn(closeSvg, t('gallery.sheet.cancel'), 'sheet-cancel');
+  markPiece(cancel, { kind: 'icon-button', key: 'gallery.sheet.cancel' });
   editor.append(input, ok, cancel);
   nameEl.after(pen, editor);
 
@@ -113,16 +118,19 @@ export function buildMoreMenu(items: MoreMenuItem[]): {
     'btn-icon !w-[32px] !h-[32px] !p-0 [&>svg]:w-[16px] [&>svg]:h-[16px]',
   );
   button.dataset.test = 'more-actions';
+  markPiece(button, { kind: 'icon-button', key: 'gallery.sheet.moreActions' });
   button.setAttribute('aria-haspopup', 'menu');
   button.setAttribute('aria-expanded', 'false');
 
   const menu = document.createElement('div');
   menu.className = 'sheet-pop hidden right-0 bottom-full mb-2 min-w-[220px]';
   menu.setAttribute('role', 'menu');
+  markPiece(menu, { kind: 'popover', key: 'gallery.sheet.moreActions' });
   for (const item of items) {
     const entry = document.createElement('button');
     entry.type = 'button';
     entry.setAttribute('role', 'menuitem');
+    markPiece(entry, { kind: 'option', value: item.label });
     entry.className = item.danger
       ? 'sheet-pop-item !text-[var(--status-error-text)]'
       : 'sheet-pop-item';

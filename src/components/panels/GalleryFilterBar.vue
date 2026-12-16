@@ -7,19 +7,28 @@
     <div class="gallery-filter-search-wrap">
       <input
         ref="searchInputEl"
+        v-piece="{ kind: 'field', key: 'photos.searchPlaceholder' }"
         type="text"
         class="gallery-filter-search-input"
         :placeholder="t('photos.searchPlaceholder')"
         v-model="searchQuery"
         @input="onSearchInput"
       />
-      <button v-if="searchQuery" class="search-clear-btn" @click="clearSearch">&times;</button>
+      <button
+        v-if="searchQuery"
+        v-piece="{ kind: 'icon-button', key: 'photos.searchPlaceholder' }"
+        class="search-clear-btn"
+        @click="clearSearch"
+      >
+        &times;
+      </button>
     </div>
 
     <!-- Setups dropdown -->
     <div class="display-controls-mag-row">
       <button
         ref="setupBtnRef"
+        v-piece="{ kind: 'button', key: 'gallery.filterSetups' }"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         @click.stop="setupOpen = !setupOpen"
@@ -65,6 +74,7 @@
       <button
         type="button"
         class="btn-icon shrink-0 self-stretch inline-flex items-center justify-center !py-0 !px-[var(--space-4)] leading-none"
+        v-piece="{ kind: 'icon-button', key: 'gallery.batchEdit.gearTitleSetups' }"
         :title="t('gallery.batchEdit.gearTitleSetups')"
         @click.stop="batchEditMode = 'setup'"
       >
@@ -76,6 +86,7 @@
     <div class="display-controls-mag-row">
       <button
         ref="labelBtnRef"
+        v-piece="{ kind: 'button', key: 'gallery.filterLabels' }"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         @click.stop="labelOpen = !labelOpen"
@@ -124,6 +135,7 @@
       <button
         type="button"
         class="btn-icon shrink-0 self-stretch inline-flex items-center justify-center !py-0 !px-[var(--space-4)] leading-none"
+        v-piece="{ kind: 'icon-button', key: 'gallery.batchEdit.gearTitleLabels' }"
         :title="t('gallery.batchEdit.gearTitleLabels')"
         @click.stop="batchEditMode = 'label'"
       >
@@ -143,6 +155,7 @@
     <div class="display-controls-mag-row">
       <button
         ref="typeBtnRef"
+        v-piece="{ kind: 'button', key: 'gallery.filterTypes' }"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         @click.stop="typeOpen = !typeOpen"
@@ -185,6 +198,7 @@
     <div class="display-controls-mag-row">
       <button
         ref="catalogBtnRef"
+        v-piece="{ kind: 'button', key: 'gallery.filterCatalogs' }"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         @click.stop="catalogOpen = !catalogOpen"
@@ -227,6 +241,7 @@
     <div class="display-controls-mag-row">
       <button
         ref="dateBtnRef"
+        v-piece="{ kind: 'button', key: 'gallery.filterDates' }"
         type="button"
         class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
         @click.stop="dateOpen = !dateOpen"
@@ -276,6 +291,7 @@
       <label for="gallery-sort" class="targets-sort-label">{{ t('targets.sort.label') }}</label>
       <select
         id="gallery-sort"
+        v-piece="{ kind: 'select', key: 'targets.sort.label' }"
         class="targets-sort-select"
         :value="sort"
         @change="chooseSort(($event.target as HTMLSelectElement).value as GallerySort)"
@@ -289,6 +305,7 @@
     <!-- Export -->
     <button
       type="button"
+      v-piece="{ kind: 'button', key: 'settings.exportView.selection' }"
       class="display-controls-btn ml-auto inline-flex items-center gap-2"
       :title="t('settings.exportView.galleryPdf')"
       @click="onExport"

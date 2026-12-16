@@ -79,6 +79,7 @@
       <span class="text-dim">:</span>
       <select
         v-model.number="minute"
+        v-piece="{ kind: 'select', key: 'gallery.sheet.minute' }"
         class="sheet-input !w-auto !px-2 !border-[var(--border-input)]"
         data-test="minute"
       >

@@ -263,8 +263,20 @@ export function nameInOrder(pieces, app, named = new Set()) {
   }
   const bare = (t) => fold(t).replace(/\s/g, '');
   const done = [];
-  for (const [at, els] of groups) {
-    const theirs = app.filter((p) => `${p.path}|${p.kind}` === at);
+  for (const [at, all] of groups) {
+    let theirs = app.filter((p) => `${p.path}|${p.kind}` === at);
+    let els = all;
+    // A window over a window (an identify window over the photo editor), which the board may not draw whole: what is
+    // in the top window, named after the app's top window.
+    if (theirs.length !== els.length) {
+      const top = app.findLastIndex((p) => p.kind === 'dialog' && p.path === '');
+      const over = pieces.findLast((x) => x.getAttribute('data-piece') === 'dialog');
+      if (top > 0 && over) {
+        const inTop = new Set(app.slice(top));
+        theirs = theirs.filter((p) => inTop.has(p));
+        els = els.filter((el) => el !== over && el.closest('[data-piece="dialog"]') === over);
+      }
+    }
     const alike = (el, i) => {
       // What holds others by its first words, its label: the app's line also holds its closed lists, a board does not.
       if (DESK.holders.includes(el.getAttribute('data-piece'))) {

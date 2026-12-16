@@ -5,6 +5,7 @@
   <div ref="wrap" class="relative flex min-w-0">
     <button
       ref="btn"
+      v-piece="{ kind: 'field', key: fieldKey }"
       type="button"
       class="dialog-input inline-flex items-center gap-3 cursor-pointer text-left"
       :title="t('gallery.sheet.chooseDate')"
@@ -45,10 +46,13 @@ import { t, getLang } from '../../i18n';
 import { isoToUtcParts, utcPartsToIso } from '@myastrosky/core/asteroid-identify';
 import { observationDateText } from '../../metadata-sheet-utils';
 import DateTimePicker from './DateTimePicker.vue';
+import { vPiece } from '../../piece';
 import calendarSvg from '../../icons/calendar.svg?raw';
 
 /** The date as an ISO string, read and written as UTC; '' while there is none. */
 const iso = defineModel<string>({ required: true });
+/** The key of the field's label, for its invisible mark. */
+defineProps<{ fieldKey?: string }>();
 
 const text = computed(() => observationDateText(iso.value, getLang(), 'UTC'));
 const pickerValue = computed(() => {

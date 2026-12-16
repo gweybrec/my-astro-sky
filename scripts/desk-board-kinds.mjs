@@ -26,6 +26,66 @@ const RULES = [
   ['.modal-form-body > .flex-col:has(> .dso-search-wrapper)', 'form-row'],
   ['.dso-search-wrapper ~ .flex-wrap > .tag-chip', 'badge'],
   ['.fov-popup-body > p', 'empty'],
+  // Photos: the photo's settings, the repositioning bar, the facts of the selected photo, the photo-info editor, the
+  // identify windows' results, the gallery's photo view and its panel.
+  ['.photo-selected-card, .photo-search-item, .zorder-item', 'stored-row'],
+  ['.photo-gear-popup', 'popover'],
+  ['.photo-gear-popup .gear-popup-section', 'slider-row'],
+  ['.draw-order-search-input', 'field'],
+  ['.draw-order-overlap-toggle', 'check-row'],
+  ['.draw-order-empty', 'empty'],
+  [
+    '.gear-popup-action-btn, .manual-mirror-btn, .integration-add-btn, .gallery-zoom-text',
+    'button',
+  ],
+  ['.manual-toolbar', 'toolbar'],
+  ['.manual-toolbar-item', 'slider-row'],
+  ['.meta-editor-modal', 'dialog'],
+  ['.gallery-detail-close', 'close-button'],
+  [
+    '.gallery-zoom-btn, .gallery-cinematic-close, .gallery-detail-toggle-btn, .integration-filter-clear',
+    'icon-button',
+  ],
+  ['.gallery-filter-search-input', 'field'],
+  ['.gallery-filter-bar', 'toolbar'],
+  ['.sheet-section, [data-test=photo-facts]', 'fold'],
+  ['[data-test=photo-facts-wide]', 'fact'],
+  ['[data-test=photo-facts-exposure], [data-test=row-exposure]', 'line'],
+  ['[data-test=photo-facts-filter]', 'badge'],
+  ['[data-test=row-no-exposure], [data-test=no-integration]', 'empty'],
+  ['.integration-row', 'line'],
+  ['.sheet-row', (el) => (el.closest('[data-test=photo-facts-wide]') ? null : 'fact')],
+  // A row's pen and ✓ ✕ belong to its fact, as in the app.
+  ['.sheet-row button', null],
+  ['.metadata-field', 'form-row'],
+  ['.tag-chips > .tag-chip', 'badge'],
+  ['.tag-suggest-item', 'option'],
+  ['.flex.items-start:has(> input[type=checkbox])', 'pick-row'],
+  // The asteroid window's "Départ", "Arrivée" and "Ajuster la position": words, though drawn as icon buttons.
+  ['.asteroid-identify-modal .btn-icon', 'button'],
+  // The identify windows' explanations, the line of a date missing, what they say when nothing was found.
+  [
+    '.asteroid-identify-modal .modal-body > .text-hint, ' +
+      '.asteroid-identify-modal .flex.items-center.gap-2 > .text-hint, ' +
+      '.asteroid-identify-modal .modal-body > .flex.flex-col.gap-2 > [class*="text-warning"], ' +
+      '.comet-identify-modal .modal-body > .text-hint, ' +
+      '.comet-identify-modal .flex.items-center.gap-2 > .text-hint, ' +
+      '.comet-identify-modal .modal-body > .flex.flex-col.gap-2 > [class*="text-warning"], ' +
+      '.supernova-identify-modal .modal-body > .text-hint, ' +
+      '.supernova-identify-modal .flex.items-center.gap-2 > .text-hint, ' +
+      '.supernova-identify-modal .modal-body > .flex.flex-col.gap-2 > [class*="text-warning"], ' +
+      '.poi-add-modal .modal-body > .text-hint, ' +
+      '.poi-add-modal .flex.items-center.gap-2 > .text-hint, ' +
+      '.poi-add-modal .modal-body > .flex.flex-col.gap-2 > [class*="text-warning"]',
+    'helper',
+  ],
+  [
+    '.asteroid-identify-modal .modal-body > .flex.flex-col > .text-hint:first-child, ' +
+      '.comet-identify-modal .modal-body > .flex.flex-col > .text-hint:first-child, ' +
+      '.supernova-identify-modal .modal-body > .flex.flex-col > .text-hint:first-child',
+    'empty',
+  ],
+  ['.photo-item-chips > .tag-chip', 'badge'],
   // The map: its tabs, the side panel, the buttons over the sky.
   ['.view-tab', 'tab'],
   ['.sidebar-section-header', 'fold'],
@@ -114,6 +174,11 @@ const RULES = [
     (el) => (el.querySelector(':scope > .targets-oversized-chip') ? null : 'form-row'),
   ],
   ['.targets-sort-bar', 'toolbar'],
+  // The photo-info editor's and the gallery panel's fields.
+  [
+    '.tag-input, .notes-textarea, .sheet-input',
+    (el) => (el.localName === 'select' ? 'select' : 'field'),
+  ],
   ['select', 'select'],
   ['.targets-dms-input, .dialog-input, input.targets-coord-input, input[type=color]', 'field'],
   // A region or a visited sky; none of them; a new region's colour.

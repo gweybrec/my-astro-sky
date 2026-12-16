@@ -1,6 +1,7 @@
 <template>
   <div class="flex gap-2 mt-4">
     <button
+      v-piece="'icon-button'"
       class="btn-icon flex-1 flex items-center justify-center"
       :title="t('fovOverlay.addFrame')"
       :aria-label="t('fovOverlay.addFrame')"
@@ -8,6 +9,7 @@
       v-html="addFrameSvg"
     ></button>
     <button
+      v-piece="'icon-button'"
       class="btn-icon flex-1 flex items-center justify-center"
       :title="t('fovOverlay.addMosaic')"
       :aria-label="t('fovOverlay.addMosaic')"
@@ -19,6 +21,7 @@
 
 <script setup lang="ts">
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { useUiStore } from '../../stores/ui';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { useCanvasStore } from '../../stores/canvas';

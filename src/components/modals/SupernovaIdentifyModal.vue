@@ -4,6 +4,7 @@
     modal-class="supernova-identify-modal"
     :title="t('supernova.title')"
     :intro="t('supernova.intro')"
+    intro-key="supernova.intro"
     :can-search="!!obsIso"
     :searching="searching"
     :error-message="searchErrorMessage"
@@ -17,10 +18,10 @@
     </template>
     <!-- The app's calendar, read and written as UTC (a native datetime-local is always local time). -->
     <template #inputs>
-      <UtcDateTimeField v-model="obsIso" />
+      <UtcDateTimeField v-model="obsIso" field-key="identify.obsDateLabel" />
     </template>
     <template #fields-hint>
-      <div v-if="!obsIso" class="text-[var(--text-warning-sm)]">
+      <div v-if="!obsIso" v-piece="'helper'" class="text-[var(--text-warning-sm)]">
         {{ t('identify.dateRequired') }}
       </div>
     </template>
@@ -44,12 +45,17 @@
     </template>
 
     <template #results>
-      <div v-if="field?.truncated" class="text-hint">{{ t('supernova.fieldTruncated') }}</div>
+      <div v-if="field?.truncated" v-piece="'helper'" class="text-hint">
+        {{ t('supernova.fieldTruncated') }}
+      </div>
       <div v-if="results !== null" class="flex flex-col gap-1">
-        <div v-if="results.length === 0" class="text-hint">{{ t('supernova.noCandidates') }}</div>
+        <div v-if="results.length === 0" v-piece="'empty'" class="text-hint">
+          {{ t('supernova.noCandidates') }}
+        </div>
         <label
           v-for="c in results"
           :key="c.name"
+          v-piece="{ kind: 'pick-row', record: c.name }"
           class="flex items-start gap-3 py-2 px-3 border border-[var(--border-panel)] rounded-sm cursor-pointer"
           @mouseenter="hovered = c.name"
           @mouseleave="hovered = null"
@@ -98,6 +104,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import IdentifyModalShell from './IdentifyModalShell.vue';
+import { vPiece } from '../../piece';
 import { t } from '../../i18n';
 import {
   isPhotoSolved,

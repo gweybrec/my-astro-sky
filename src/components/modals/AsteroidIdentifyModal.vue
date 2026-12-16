@@ -4,6 +4,7 @@
     modal-class="asteroid-identify-modal"
     :title="t('asteroid.title')"
     :intro="t('asteroid.intro')"
+    intro-key="asteroid.intro"
     :can-search="canSearch"
     :searching="searching"
     :error-message="searchErrorMessage"
@@ -26,9 +27,16 @@
     </template>
     <template #inputs>
       <div class="grid grid-cols-[1fr_1fr_110px] gap-x-4">
-        <UtcDateTimeField v-model="startIso" />
-        <UtcDateTimeField v-model="endIso" />
-        <input type="number" min="1" max="60" class="dialog-input" v-model.number="radiusArcmin" />
+        <UtcDateTimeField v-model="startIso" field-key="asteroid.startTimeLabel" />
+        <UtcDateTimeField v-model="endIso" field-key="asteroid.endTimeLabel" />
+        <input
+          v-model.number="radiusArcmin"
+          v-piece="{ kind: 'field', key: 'asteroid.radiusLabel' }"
+          type="number"
+          min="1"
+          max="60"
+          class="dialog-input"
+        />
       </div>
     </template>
 
@@ -37,6 +45,7 @@
     <template #photo-hint>
       <div class="flex items-center gap-2">
         <button
+          v-piece="{ kind: 'button', key: 'asteroid.markStart' }"
           type="button"
           class="btn-icon"
           :class="{ 'btn-icon--active': !adjustingKey && activeMarker === 'start' }"
@@ -45,6 +54,7 @@
           {{ t('asteroid.markStart') }}
         </button>
         <button
+          v-piece="{ kind: 'button', key: 'asteroid.markEnd' }"
           type="button"
           class="btn-icon"
           :class="{ 'btn-icon--active': !adjustingKey && activeMarker === 'end' }"
@@ -52,7 +62,13 @@
         >
           {{ t('asteroid.markEnd') }}
         </button>
-        <span class="text-hint">
+        <span
+          v-piece="{
+            kind: 'helper',
+            key: adjustingCandidate ? 'asteroid.clickToAdjust' : 'asteroid.markHint',
+          }"
+          class="text-hint"
+        >
           {{
             adjustingCandidate
               ? t('asteroid.clickToAdjust', { name: formatCandidateName(adjustingCandidate) })
@@ -94,12 +110,19 @@
          The selection is kept across pages. -->
     <template #results>
       <div v-if="ranked !== null" class="flex flex-col gap-2">
-        <div v-if="ranked.length === 0" class="text-hint">{{ t('asteroid.noCandidates') }}</div>
+        <div
+          v-if="ranked.length === 0"
+          v-piece="{ kind: 'empty', key: 'asteroid.noCandidates' }"
+          class="text-hint"
+        >
+          {{ t('asteroid.noCandidates') }}
+        </div>
         <template v-else>
           <div class="flex flex-col gap-1">
             <label
               v-for="c in pagedResults"
               :key="candidateKey(c)"
+              v-piece="{ kind: 'pick-row', record: candidateKey(c) }"
               class="flex items-start gap-3 py-2 px-3 border border-solid rounded-sm cursor-pointer"
               :class="
                 adjustingKey === candidateKey(c)
@@ -142,6 +165,7 @@
               <!-- Moves this asteroid's pin with the next clicks on the photo; only a
                    selected asteroid becomes a point of interest, so only it adjusts. -->
               <button
+                v-piece="{ kind: 'button', key: 'asteroid.adjust' }"
                 type="button"
                 class="self-center"
                 :class="adjustingKey === candidateKey(c) ? 'btn-icon--active' : 'btn-icon'"
@@ -159,6 +183,7 @@
           <div v-if="totalPages > 1" class="flex justify-center">
             <div class="targets-pagination !ml-0">
               <button
+                v-piece="'button'"
                 type="button"
                 class="targets-pagination-btn"
                 :title="t('targets.pagination.first')"
@@ -167,6 +192,7 @@
                 «
               </button>
               <button
+                v-piece="'button'"
                 type="button"
                 class="targets-pagination-btn"
                 :title="t('targets.pagination.prev')"
@@ -178,6 +204,7 @@
                 <span v-if="p === null" class="targets-pagination-ellipsis">…</span>
                 <button
                   v-else
+                  v-piece="{ kind: 'button', value: String(p + 1) }"
                   type="button"
                   class="targets-pagination-btn targets-pagination-btn--page"
                   :class="{ 'targets-pagination-btn--active': p === resultPage }"
@@ -187,6 +214,7 @@
                 </button>
               </template>
               <button
+                v-piece="'button'"
                 type="button"
                 class="targets-pagination-btn"
                 :title="t('targets.pagination.next')"
@@ -195,6 +223,7 @@
                 ›
               </button>
               <button
+                v-piece="'button'"
                 type="button"
                 class="targets-pagination-btn"
                 :title="t('targets.pagination.last')"
@@ -202,7 +231,10 @@
               >
                 »
               </button>
-              <span class="targets-pagination-info">
+              <span
+                v-piece="{ kind: 'helper', key: 'targets.pagination.results' }"
+                class="targets-pagination-info"
+              >
                 {{ ranked.length }} {{ t('targets.pagination.results') }}
               </span>
             </div>
@@ -234,6 +266,7 @@ import {
   type RankedCandidate,
 } from '@myastrosky/core/asteroid-identify';
 import UtcDateTimeField from '../base/UtcDateTimeField.vue';
+import { vPiece } from '../../piece';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { resolveCategory } from '@myastrosky/core/poi';
 import pinSvg from '../../icons/supernova-pin.svg?raw';

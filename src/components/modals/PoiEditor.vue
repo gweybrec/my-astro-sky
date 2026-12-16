@@ -1,5 +1,5 @@
 <template>
-  <div class="metadata-field">
+  <div v-piece="{ kind: 'form-row', key: 'modal.metadataPoi' }" class="metadata-field">
     <label class="metadata-label">{{ t('modal.metadataPoi') }}</label>
 
     <!-- Existing POIs, as colour-coded chips (× removes inline) -->
@@ -7,6 +7,7 @@
       <span
         v-for="(poi, idx) in pois"
         :key="`${poi.categoryId}|${poi.name}|${idx}`"
+        v-piece="{ kind: 'badge', record: `poi:${poi.name}` }"
         class="tag-chip poi-chip"
         :class="{ 'poi-chip--icon': poiTypeIcon(poi.categoryId) }"
         :style="{ '--poi-color': resolveCategory(poi.categoryId, categories).color }"
@@ -24,6 +25,7 @@
 
     <div class="flex gap-2 flex-wrap mt-2">
       <button
+        v-piece="'button'"
         type="button"
         class="integration-add-btn"
         :disabled="!isSolved"
@@ -32,18 +34,31 @@
       >
         {{ t('poi.addPoi') }}
       </button>
-      <button v-if="isSolved" type="button" class="integration-add-btn" @click="onIdentifyAsteroid">
+      <button
+        v-if="isSolved"
+        v-piece="'button'"
+        type="button"
+        class="integration-add-btn"
+        @click="onIdentifyAsteroid"
+      >
         {{ t('asteroid.menuLabel') }}
       </button>
       <button
         v-if="isSolved"
+        v-piece="'button'"
         type="button"
         class="integration-add-btn"
         @click="onIdentifySupernovae"
       >
         {{ t('supernova.menuLabel') }}
       </button>
-      <button v-if="isSolved" type="button" class="integration-add-btn" @click="onIdentifyComets">
+      <button
+        v-if="isSolved"
+        v-piece="'button'"
+        type="button"
+        class="integration-add-btn"
+        @click="onIdentifyComets"
+      >
         {{ t('comet.menuLabel') }}
       </button>
     </div>
@@ -65,6 +80,7 @@ import {
   triggerPoiAddModal,
 } from '../../ui';
 import { showToast } from '../../toast';
+import { vPiece } from '../../piece';
 
 // `photo` is optional/nullable because PoiEditor is also used before a photo
 // exists yet (a photo of "Ajouter des photos" not saved yet — see BatchPhotoDetail.vue). Every

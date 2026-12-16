@@ -4,6 +4,7 @@
     modal-class="comet-identify-modal"
     :title="t('comet.title')"
     :intro="t('comet.intro')"
+    intro-key="comet.intro"
     :can-search="!!obsIso"
     :searching="searching"
     :error-message="searchErrorMessage"
@@ -17,10 +18,10 @@
       <label class="metadata-label">{{ t('identify.obsDateLabel') }}</label>
     </template>
     <template #inputs>
-      <UtcDateTimeField v-model="obsIso" />
+      <UtcDateTimeField v-model="obsIso" field-key="identify.obsDateLabel" />
     </template>
     <template #fields-hint>
-      <div v-if="!obsIso" class="text-[var(--text-warning-sm)]">
+      <div v-if="!obsIso" v-piece="'helper'" class="text-[var(--text-warning-sm)]">
         {{ t('identify.dateRequired') }}
       </div>
     </template>
@@ -28,7 +29,11 @@
     <!-- Clicking the photo (not dragging it) moves the active comet's pin onto the
          nucleus actually seen, when the prediction is a few arcminutes off. -->
     <template #photo-hint>
-      <div v-if="results?.inFrame.length" class="text-hint">
+      <div
+        v-if="results?.inFrame.length"
+        v-piece="{ kind: 'helper', key: 'comet.clickToAdjust' }"
+        class="text-hint"
+      >
         {{ t('comet.clickToAdjust', { name: activeName ?? '' }) }}
       </div>
     </template>
@@ -51,12 +56,17 @@
 
     <template #results>
       <div v-if="results" class="flex flex-col gap-1">
-        <div v-if="results.inFrame.length === 0" class="text-hint">
+        <div
+          v-if="results.inFrame.length === 0"
+          v-piece="{ kind: 'empty', key: 'comet.noCandidates' }"
+          class="text-hint"
+        >
           {{ t('comet.noCandidates') }}
         </div>
         <div
           v-for="c in results.inFrame"
           :key="c.name"
+          v-piece="{ kind: 'pick-row', record: c.name }"
           class="flex items-start gap-3 py-2 px-3 border border-solid rounded-sm cursor-pointer"
           :class="
             activeName === c.name
@@ -109,11 +119,14 @@
         <!-- Comets just outside the frame: usually a sign that the observation date
              or time is off (a comet can move degrees in a few days). Not addable. -->
         <template v-if="results.nearby.length">
-          <div class="metadata-label mt-3">{{ t('comet.nearbyTitle') }}</div>
-          <div class="text-hint text-small">{{ t('comet.nearbyHint') }}</div>
+          <div v-piece="'section-header'" class="metadata-label mt-3">
+            {{ t('comet.nearbyTitle') }}
+          </div>
+          <div v-piece="'helper'" class="text-hint text-small">{{ t('comet.nearbyHint') }}</div>
           <div
             v-for="c in results.nearby"
             :key="c.name"
+            v-piece="'line'"
             class="flex items-center gap-2 py-1 px-3 text-small"
           >
             <span>{{ c.name }}</span>
@@ -131,6 +144,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue';
 import IdentifyModalShell from './IdentifyModalShell.vue';
+import { vPiece } from '../../piece';
 import { t } from '../../i18n';
 import { cometPois, cometsInPhoto, isPhotoSolved } from '@myastrosky/core/photo-identify';
 import { photoAsShown } from '@myastrosky/core/photo-rotation';

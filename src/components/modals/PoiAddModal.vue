@@ -4,8 +4,10 @@
     modal-class="poi-add-modal"
     :title="t('poi.addTitle')"
     :intro="t('poi.addIntro')"
+    intro-key="poi.addIntro"
     hide-search
     :add-label="t('poi.addConfirm')"
+    add-label-key="poi.addConfirm"
     :selected-count="canAdd ? 1 : 0"
     @close="$emit('close')"
     @add="onAdd"
@@ -24,15 +26,21 @@
       <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_34px] gap-x-2 items-stretch">
         <input
           v-model="nameInput"
+          v-piece="{ kind: 'field', key: 'poi.nameLabel' }"
           type="text"
           class="dialog-input min-w-0"
           :placeholder="t('modal.metadataPoiNamePlaceholder')"
           @keydown.enter.prevent="onAdd"
         />
-        <select v-model="categoryInput" class="dialog-input min-w-0 px-2">
+        <select
+          v-model="categoryInput"
+          v-piece="{ kind: 'select', key: 'poi.typeLabel' }"
+          class="dialog-input min-w-0 px-2"
+        >
           <option v-for="cat in categories" :key="cat.id" :value="cat.id">{{ cat.name }}</option>
         </select>
         <button
+          v-piece="'icon-button'"
           type="button"
           class="btn-icon px-0 inline-flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4"
           :title="t('poi.editTypes')"
@@ -62,6 +70,7 @@
 import { ref, computed, watch } from 'vue';
 import IdentifyModalShell from './IdentifyModalShell.vue';
 import PoiTypesModal from './PoiTypesModal.vue';
+import { vPiece } from '../../piece';
 import { t } from '../../i18n';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
 import { resolveCategory } from '@myastrosky/core/poi';

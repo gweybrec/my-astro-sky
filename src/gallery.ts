@@ -46,14 +46,17 @@ import dsoGalaxySvg from './icons/dso-galaxy.svg?raw';
 import poiCometSvg from './icons/poi-comet.svg?raw';
 import trashSvg from './icons/trash.svg?raw';
 import { attachRenameControl, buildMoreMenu } from './gallery-detail-parts';
+import { markPiece } from './piece';
 
 /** Icon-only button for the photo detail header (tooltip + accessible name). Same
  * look as the former "Show DSOs" text button — `btn-action` + the ghost-outline
  * `.gallery-detail-toggle-btn` rule in style.css. */
-function iconButton(svg: string, label: string): HTMLButtonElement {
+function iconButton(svg: string, labelKey: string): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'btn-action gallery-detail-toggle-btn';
+  markPiece(btn, { kind: 'icon-button', key: labelKey });
+  const label = t(labelKey);
   btn.title = label;
   btn.setAttribute('aria-label', label);
   btn.innerHTML = svg;
@@ -570,6 +573,7 @@ export class Gallery {
       prevBtn.innerHTML = '&#8249;';
       prevBtn.title = t('gallery.carouselPrev');
       prevBtn.setAttribute('aria-label', prevBtn.title);
+      markPiece(prevBtn, { kind: 'icon-button', key: 'gallery.carouselPrev' });
       prevBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         goTo(index - 1);
@@ -581,6 +585,7 @@ export class Gallery {
       nextBtn.innerHTML = '&#8250;';
       nextBtn.title = t('gallery.carouselNext');
       nextBtn.setAttribute('aria-label', nextBtn.title);
+      markPiece(nextBtn, { kind: 'icon-button', key: 'gallery.carouselNext' });
       nextBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         goTo(index + 1);
@@ -743,6 +748,8 @@ export class Gallery {
     // ── Close button ─────────────────────────────────────────────────────────
     const closeBtn = document.createElement('button');
     closeBtn.className = 'gallery-cinematic-close';
+    // No words of its own: named for its mark only (the panel's ✕ is the close button).
+    markPiece(closeBtn, { kind: 'icon-button', key: 'gallery.cinematicClose' });
     closeBtn.innerHTML = '&times;';
     closeBtn.addEventListener('click', close);
 
@@ -764,6 +771,7 @@ export class Gallery {
 
     const metaCloseBtn = document.createElement('button');
     metaCloseBtn.className = 'gallery-detail-close';
+    markPiece(metaCloseBtn, { kind: 'close-button' });
     metaCloseBtn.innerHTML = '&times;';
     metaCloseBtn.addEventListener('click', close);
 
@@ -776,7 +784,7 @@ export class Gallery {
       );
     }
 
-    const showOnMapBtn = iconButton(mapPinSvg, t('gallery.showOnMap'));
+    const showOnMapBtn = iconButton(mapPinSvg, 'gallery.showOnMap');
     showOnMapBtn.addEventListener('click', async () => {
       if (await close()) this.onNavigateToMap?.(photo);
     });
@@ -784,7 +792,7 @@ export class Gallery {
     // "Faire pivoter à droite": the photo is shown turned a quarter more (its file is not changed); it keeps its place on
     // the sky.
     // Unsaved edits would be lost with the view reopened on the turned photo, so they are asked about first.
-    const rotateBtn = iconButton(rotateRightSvg, t('gallery.rotatePhotoRight'));
+    const rotateBtn = iconButton(rotateRightSvg, 'gallery.rotatePhotoRight');
     rotateBtn.addEventListener('click', async () => {
       if (metaPanelIsDirty?.() && !(await confirmUnsavedChanges())) return;
       rotateBtn.disabled = true;
@@ -897,7 +905,7 @@ export class Gallery {
       });
     }
 
-    const showDsosBtn = iconButton(dsoGalaxySvg, t('gallery.showDsos'));
+    const showDsosBtn = iconButton(dsoGalaxySvg, 'gallery.showDsos');
     setToggleState(showDsosBtn, false);
     if (!solved) {
       showDsosBtn.disabled = true;
@@ -912,7 +920,7 @@ export class Gallery {
 
     // "Show POIs" — disabled (with the reason as tooltip) while no POI of the photo
     // has a sky position to pin.
-    const showPoisBtn = iconButton(poiCometSvg, t('gallery.showPois'));
+    const showPoisBtn = iconButton(poiCometSvg, 'gallery.showPois');
     const syncPoisBtn = () => {
       const available = poiPins.length > 0;
       if (!available) poiState.show = false;

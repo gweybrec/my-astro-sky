@@ -1,5 +1,6 @@
 import type { QuarterTurns } from '@myastrosky/core/types';
 import { t } from './i18n';
+import { markPiece } from './piece';
 
 export interface ZoomPanState {
   scale: number;
@@ -94,17 +95,30 @@ export function createImageZoomPan(
   const controls = document.createElement('div');
   controls.className = 'gallery-zoom-controls';
 
-  function makeBtn(text: string, title: string, extraClass = ''): HTMLButtonElement {
+  /** A zoom button, marked by the key of its words (`kind` button) or of its name (`icon-button`: a sign only). */
+  function makeBtn(
+    text: string,
+    title: string,
+    extraClass: string,
+    mark: { kind: 'button' | 'icon-button'; key: string },
+  ): HTMLButtonElement {
     const b = document.createElement('button');
     b.className = 'gallery-zoom-btn' + (extraClass ? ' ' + extraClass : '');
     b.textContent = text;
     b.title = title;
     b.setAttribute('aria-label', title);
+    markPiece(b, mark);
     return b;
   }
 
-  const zoomOutBtn = makeBtn('−', t('gallery.zoom.out'), 'gallery-zoom-out');
-  const zoomInBtn = makeBtn('+', t('gallery.zoom.in'), 'gallery-zoom-in');
+  const zoomOutBtn = makeBtn('−', t('gallery.zoom.out'), 'gallery-zoom-out', {
+    kind: 'icon-button',
+    key: 'gallery.zoom.out',
+  });
+  const zoomInBtn = makeBtn('+', t('gallery.zoom.in'), 'gallery-zoom-in', {
+    kind: 'icon-button',
+    key: 'gallery.zoom.in',
+  });
 
   let resetBtn: HTMLButtonElement | null = null;
   let fitBtn: HTMLButtonElement | null = null;
@@ -115,15 +129,20 @@ export function createImageZoomPan(
       t('gallery.zoom.fit'),
       t('gallery.zoom.fitTitle'),
       'gallery-zoom-text gallery-zoom-fit',
+      { kind: 'button', key: 'gallery.zoom.fit' },
     );
     oneToOneBtn = makeBtn(
       t('gallery.zoom.actual'),
       t('gallery.zoom.actualTitle'),
       'gallery-zoom-text gallery-zoom-11',
+      { kind: 'button', key: 'gallery.zoom.actual' },
     );
     controls.append(zoomOutBtn, fitBtn, oneToOneBtn, zoomInBtn);
   } else {
-    resetBtn = makeBtn('⟲', t('gallery.zoom.reset'), 'gallery-zoom-reset');
+    resetBtn = makeBtn('⟲', t('gallery.zoom.reset'), 'gallery-zoom-reset', {
+      kind: 'icon-button',
+      key: 'gallery.zoom.reset',
+    });
     controls.append(zoomOutBtn, resetBtn, zoomInBtn);
   }
 

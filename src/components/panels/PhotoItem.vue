@@ -9,6 +9,7 @@
       >
       <div class="photo-item-controls">
         <EyeToggleButton
+          v-piece="{ kind: 'icon-button', key: 'photos.hide' }"
           class="btn-icon"
           :visible="placed.visible"
           :title="placed.visible ? t('photos.hide') : t('photos.show')"
@@ -16,6 +17,7 @@
           @toggle="$emit('toggle')"
         />
         <button
+          v-piece="{ kind: 'icon-button', key: 'photos.settings' }"
           class="btn-icon btn-gear"
           :title="t('photos.settings')"
           @click.stop="$emit('gear', $event)"
@@ -23,6 +25,7 @@
           ⚙
         </button>
         <button
+          v-piece="{ kind: 'icon-button', key: 'photos.openInGallery' }"
           class="btn-icon btn-open-gallery"
           :title="t('photos.openInGallery')"
           @click.stop="$emit('open-gallery')"
@@ -37,6 +40,7 @@
       <span
         v-for="(poi, idx) in poiChips"
         :key="`${poi.categoryId}|${poi.name}|${idx}`"
+        v-piece="{ kind: 'badge', record: `poi:${poi.name}` }"
         class="tag-chip poi-chip"
         :class="{ 'poi-chip--icon': poiTypeIcon(poi.categoryId) }"
         :style="{ '--poi-color': resolveCategory(poi.categoryId, poiCategories).color }"
@@ -52,6 +56,7 @@
       <PhotoChip
         v-for="id in sortedDsoChips"
         :key="id"
+        v-piece="{ kind: 'badge', record: id }"
         :text="id"
         :is-label="false"
         @click="$emit('dso-chip', id)"
@@ -59,6 +64,7 @@
       <PhotoChip
         v-for="label in labelChips"
         :key="label"
+        v-piece="{ kind: 'badge', record: `label:${label}` }"
         :text="label"
         :is-label="true"
         @click="$emit('label-chip', label)"
@@ -70,6 +76,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import PhotoChip from './PhotoChip.vue';
 import EyeToggleButton from '../base/EyeToggleButton.vue';
 import imageSvg from '../../icons/image.svg?raw';

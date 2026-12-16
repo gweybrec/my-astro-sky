@@ -1,5 +1,10 @@
 <template>
-  <div class="sheet-row group" :class="{ 'items-start': open && multiline }" :data-test="testId">
+  <div
+    v-piece="mark ?? 'fact'"
+    class="sheet-row group"
+    :class="{ 'items-start': open && multiline }"
+    :data-test="testId"
+  >
     <!-- Label column (a wide row spans it with its value / editor instead). -->
     <span v-if="!wide && !(open && !popup && wideEditor)" class="sheet-label" :title="label">
       <slot name="label">{{ label }}</slot>
@@ -82,6 +87,7 @@ export const EDIT_TRACKER_KEY = 'sheetEditTracker';
 <script setup lang="ts">
 import { ref, watch, nextTick, inject, onBeforeUnmount } from 'vue';
 import { t } from '../../i18n';
+import { vPiece, type DeskPieceMark } from '../../piece';
 import penSvg from '../../icons/pen.svg?raw';
 import checkSvg from '../../icons/check.svg?raw';
 import closeSvg from '../../icons/close-x.svg?raw';
@@ -111,6 +117,8 @@ const props = withDefaults(
     multiline?: boolean;
     valueClass?: string;
     testId?: string;
+    /** Its invisible mark: a fact (its key from `label`) unless given. */
+    mark?: DeskPieceMark;
   }>(),
   { icon: 'pen', editLabel: undefined, removeLabel: undefined, valueClass: '', testId: undefined },
 );

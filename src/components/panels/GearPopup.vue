@@ -1,8 +1,13 @@
 <template>
   <Teleport to="body">
-    <div ref="popupEl" class="photo-gear-popup" @click.stop>
+    <div
+      ref="popupEl"
+      v-piece="{ kind: 'popover', key: 'photos.settings' }"
+      class="photo-gear-popup"
+      @click.stop
+    >
       <!-- Opacity slider -->
-      <div class="gear-popup-section">
+      <div v-piece="{ kind: 'slider-row', key: 'photos.opacity' }" class="gear-popup-section">
         <div class="gear-popup-label">{{ t('photos.opacity') }}</div>
         <input
           type="range"
@@ -17,13 +22,23 @@
       <!-- Action buttons -->
       <!-- A visited sky's photo is someone else's: it is reordered and faded, never repositioned nor edited. -->
       <div class="gear-popup-actions-section">
-        <button v-if="!visited" class="gear-popup-action-btn" @click="onReposition">
+        <button
+          v-if="!visited"
+          v-piece="'button'"
+          class="gear-popup-action-btn"
+          @click="onReposition"
+        >
           {{ t('photos.reposition') }}
         </button>
-        <button class="gear-popup-action-btn" @click="onDrawOrder">
+        <button v-piece="'button'" class="gear-popup-action-btn" @click="onDrawOrder">
           {{ t('photos.zOrder') }}
         </button>
-        <button v-if="!visited" class="gear-popup-action-btn" @click="onEditMeta">
+        <button
+          v-if="!visited"
+          v-piece="'button'"
+          class="gear-popup-action-btn"
+          @click="onEditMeta"
+        >
           {{ t('gallery.editMetadata') }}
         </button>
       </div>
@@ -34,6 +49,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { useCanvasStore } from '../../stores/canvas';
 import { usePhotosStore } from '../../stores/photos';
 import { positionPopup } from '../../popup-utils';

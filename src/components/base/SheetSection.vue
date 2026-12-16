@@ -1,5 +1,5 @@
 <template>
-  <section class="sheet-section">
+  <section v-piece="'fold'" class="sheet-section">
     <div class="sheet-section-head relative">
       <h4 class="flex-1 min-w-0 m-0">
         <button
@@ -59,6 +59,7 @@ function writeFolded(folded: Set<string>) {
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import { vPiece } from '../../piece';
 
 const chevronSvg =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>';

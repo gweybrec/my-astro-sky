@@ -4,6 +4,7 @@
     <template v-if="selectedValue">
       <span class="integration-filter-selected">
         <span
+          v-piece="{ kind: 'badge', value: selectedValue }"
           :class="selectedBadge.class"
           :style="selectedBadge.style"
           :title="selectedTitle"
@@ -11,7 +12,12 @@
           @click="enterEditMode"
           >{{ selectedValue }}</span
         >
-        <button type="button" class="integration-filter-clear" @mousedown.prevent="clearValue">
+        <button
+          v-piece="'icon-button'"
+          type="button"
+          class="integration-filter-clear"
+          @mousedown.prevent="clearValue"
+        >
           ×
         </button>
       </span>
@@ -21,6 +27,7 @@
     <template v-else>
       <input
         ref="inputEl"
+        v-piece="{ kind: 'field', key: 'modal.metadataIntegrationsFilterPlaceholder' }"
         type="text"
         class="tag-input integration-input integration-filter-input"
         :placeholder="placeholder"
@@ -38,6 +45,7 @@
         <div
           v-for="s in suggestions"
           :key="s.label"
+          v-piece="{ kind: 'option', value: s.label }"
           class="tag-suggest-item"
           @mousedown.prevent="selectSuggestion(s.label)"
         >
@@ -58,6 +66,7 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { filterCandidatesWithCatalog } from '@myastrosky/core/filter-candidates';
 import { filterBadgeAttrs, catalogBadgeTitle } from '../../chip-utils';
+import { vPiece } from '../../piece';
 import { getVisibleFilterEntries } from '@myastrosky/core/gear-catalog';
 
 const badgeAttrs = filterBadgeAttrs;
