@@ -398,3 +398,10 @@
   --font-size-section: 20px;
   --font-size-symbol: 28px;
 }
+
+/* The colours made from other colours, worked out again wherever a theme is set: a mockup board sets its theme on its
+   frame, not on the page. */
+[data-theme] {
+  --accent-border: var(--accent-fill-xl);
+  --spinner-ring: var(--accent-fill-md);
+}
