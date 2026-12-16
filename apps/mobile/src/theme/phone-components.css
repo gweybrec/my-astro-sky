@@ -538,6 +538,15 @@ ion-radio.mob-radio-row::part(label) {
   flex: 1;
   min-width: 0;
 }
+/* The design system's last row of a sheet has no line under it; the rows here sit in Ionic's radio group, so the rule
+   follows them there when the group ends the sheet (the group ends with Ionic's hidden field, hence the last radio).
+   Its room takes the line's place, so the row keeps the list row's height. */
+.mob-sheet-body
+  > ion-radio-group.mob-radio-group:last-child
+  > ion-radio.mob-radio-row:last-of-type {
+  border-bottom: 0;
+  min-height: calc(var(--mobile-radio-row-inner-min) + var(--mobile-hairline));
+}
 
 /* ── Floating plus: `ion-fab.mob-fab--fixed` holds `ion-fab-button.mob-fab` (the design system's 56 px button). */
 /* A flex box: the button, drawn by Ionic on the text's baseline, would otherwise leave room under it for the letters'
