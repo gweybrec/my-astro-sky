@@ -80,7 +80,11 @@ function summary(o: ObservatoryData): string {
           </PhoneRow>
         </IonList>
       </div>
-      <PhoneFab :label="t('observatory.add')" @click="router.push('/settings/observatories/new')" />
+      <PhoneFab
+        :label="t('observatory.add')"
+        flush
+        @click="router.push('/settings/observatories/new')"
+      />
     </IonContent>
   </IonPage>
 </template>

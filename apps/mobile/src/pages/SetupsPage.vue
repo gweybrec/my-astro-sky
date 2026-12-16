@@ -45,7 +45,11 @@ onIonViewWillEnter(() => void load());
           />
         </IonList>
       </div>
-      <PhoneFab :label="t('fovOverlay.addSetup')" @click="router.push('/settings/setups/new')" />
+      <PhoneFab
+        :label="t('fovOverlay.addSetup')"
+        flush
+        @click="router.push('/settings/setups/new')"
+      />
     </IonContent>
   </IonPage>
 </template>
