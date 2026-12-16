@@ -1356,14 +1356,6 @@ html.mob-page-swap.mob-page-swap--out ion-app::after {
   }
 }
 
-/* The saved-region list is a centred 680 px column in landscape (board "Cibles, régions du ciel", landscape), which keeps it clear of the plus. */
-@media (orientation: landscape) {
-  .mob-region-list {
-    max-width: var(--mobile-column-max);
-    margin: 0 auto;
-  }
-}
-
 /* A control that waits for a screen that is not built yet is drawn as its board draws it (no dimming) and takes no tap. */
 .mob-waiting,
 ion-item.mob-row--inert {
