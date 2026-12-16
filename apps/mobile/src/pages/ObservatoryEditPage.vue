@@ -39,7 +39,7 @@ import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneSegmented from '../components/PhoneSegmented.vue';
 import caretIcon from '../icons/chevron-down.svg?raw';
 import mapPinIcon from '@icons/map-pin.svg?raw';
-import refreshIcon from '@icons/rotate-right-90.svg?raw';
+import refreshIcon from '@icons/refresh.svg?raw';
 import telescopeIcon from '@icons/telescope.svg?raw';
 import trashIcon from '@icons/trash.svg?raw';
 import checkIcon from '@icons/check.svg?raw';
