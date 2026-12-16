@@ -771,18 +771,23 @@ export function readScreen(page) {
         return parts.join(' ').replace(/\s+/g, ' ').trim();
       };
       const ON_ATTR = ['aria-pressed', 'aria-checked', 'aria-selected'];
+      // Ionic's button and item move `role` and the `aria-*` state given to them onto the native element inside their
+      // shadow root (a region row's `aria-checked`): the state is read there too.
+      const nativeOf = (e) =>
+        e.matches('ion-button, ion-item') ? e.shadowRoot?.querySelector('[part="native"]') : null;
+      const ariaOf = (e, a) => e.getAttribute(a) ?? nativeOf(e)?.getAttribute(a) ?? null;
       // A box ticked for part of what it stands for ("Tous" with some of its rows ticked) is a third state: `mixed`.
       const isMixed = (el) =>
         ownElements(el).some(
           (e) =>
-            e.getAttribute('aria-checked') === 'mixed' ||
+            ariaOf(e, 'aria-checked') === 'mixed' ||
             (e.matches('input[type=checkbox], ion-checkbox') && e.indeterminate === true),
         );
       const isOn = (el) => (isMixed(el) ? 'mixed' : isOnOrOff(el));
       const isOnOrOff = (el) =>
         ownElements(el).some(
           (e) =>
-            ON_ATTR.some((a) => e.getAttribute(a) === 'true') ||
+            ON_ATTR.some((a) => ariaOf(e, a) === 'true') ||
             (e.matches('input[type=checkbox], input[type=radio]') && e.checked) ||
             (e.matches('ion-checkbox, ion-toggle, ion-radio') && e.checked === true) ||
             e.matches('ion-radio.radio-checked, ion-segment-button.segment-button-checked') ||
