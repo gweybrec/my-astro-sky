@@ -1856,10 +1856,6 @@ ion-tab-bar.mob-tabbar-hidden {
 .mob-map-mode > .mob-topbar {
   flex: none;
 }
-/* The title bar takes the status bar's height itself: the frame does not add it again. */
-.mob-sky-frame.mob-map-mode {
-  padding-top: 0;
-}
 /* A mode without a panel ("Voir une région", "Ciel, voir une cible") has no tab bar under the map: the map, and so its
    sheet, ends above the navigation bar, which keeps the page's background. */
 .mob-sky-frame.mob-map-mode.mob-map-mode--bare {

@@ -744,10 +744,18 @@ onBeforeUnmount(() => {
 </template>
 
 <style>
+/* The map runs under the status bar, which the phone draws over it; its controls start below the bar. A map mode's
+   title bar takes the status bar's height itself. */
 .mob-sky-frame {
   display: flex;
   flex-direction: column;
-  padding-top: var(--safe-top, 0);
+}
+.mob-sky-frame:not(.mob-map-mode) .mob-map-top,
+.mob-sky-frame:not(.mob-map-mode) .mob-map-hint {
+  top: calc(var(--mobile-gutter) + var(--safe-top, 0px));
+}
+.mob-sky-frame:not(.mob-map-mode) .mob-map-ribbon {
+  top: calc(var(--mobile-gutter) + var(--mobile-touch-min) + var(--space-4) + var(--safe-top, 0px));
 }
 .mob-sky-canvas {
   display: block;
