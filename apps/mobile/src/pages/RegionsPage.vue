@@ -135,7 +135,7 @@ async function remove(region: { id: string; name: string }) {
           </div>
         </div>
       </div>
-      <PhoneFab :label="t('mobile.targets.regionDraw')" @click="draw" />
+      <PhoneFab :label="t('mobile.targets.regionDraw')" flush @click="draw" />
     </IonContent>
   </IonPage>
 </template>
