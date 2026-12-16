@@ -241,6 +241,7 @@ export function confirmFinishBatch(count: number): Promise<'back' | 'discard' | 
     dialog.className = 'dialog';
     dialog.setAttribute('role', 'dialog');
     dialog.addEventListener('click', (e) => e.stopPropagation());
+    markPiece(dialog, { kind: 'dialog', key: 'batch.finishTitle' });
 
     const titleEl = document.createElement('h3');
     titleEl.textContent = t('batch.finishTitle');
@@ -251,14 +252,19 @@ export function confirmFinishBatch(count: number): Promise<'back' | 'discard' | 
       count === 1
         ? t('batch.finishMessageOne')
         : t('batch.finishMessageMany', { n: String(count) });
+    markPiece(messageEl, {
+      kind: 'helper',
+      key: count === 1 ? 'batch.finishMessageOne' : 'batch.finishMessageMany',
+    });
 
     const buttons = document.createElement('div');
     buttons.className = 'dialog-buttons dialog-buttons--row';
-    const button = (label: string, cls: string, choice: 'back' | 'discard' | 'save') => {
+    const button = (key: string, cls: string, choice: 'back' | 'discard' | 'save') => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = cls;
-      b.textContent = label;
+      b.textContent = t(key);
+      markPiece(b, { kind: 'button', key });
       b.addEventListener('click', () => closeWith(choice));
       buttons.appendChild(b);
       return b;
@@ -276,9 +282,9 @@ export function confirmFinishBatch(count: number): Promise<'back' | 'discard' | 
       resolve(choice);
     };
 
-    button(t('batch.finishBack'), 'btn-cancel', 'back');
-    button(t('batch.finishDiscard'), 'btn-danger', 'discard');
-    const save = button(t('batch.finishSave'), 'btn-confirm', 'save');
+    button('batch.finishBack', 'btn-cancel', 'back');
+    button('batch.finishDiscard', 'btn-danger', 'discard');
+    const save = button('batch.finishSave', 'btn-confirm', 'save');
     overlay.addEventListener('click', () => closeWith('back'));
 
     dialog.appendChild(titleEl);

@@ -1,12 +1,17 @@
 <template>
   <div class="modal-backdrop">
-    <div class="modal batch-modal !max-w-[1180px] !w-[90vw] !h-[88vh]" @click.stop>
+    <div
+      v-piece="{ kind: 'dialog', key: 'batch.modalTitle' }"
+      class="modal batch-modal !max-w-[1180px] !w-[90vw] !h-[88vh]"
+      @click.stop
+    >
       <!-- Header: the title, the help, the close button -->
       <div class="modal-header">
         <div class="batch-modal-title-group">
           <h2>{{ t('batch.modalTitle') }}</h2>
           <span
             ref="infoIconEl"
+            v-piece="{ kind: 'icon-button', key: 'batch.infoTitle' }"
             class="hints-info-icon"
             :title="t('batch.infoTitle')"
             @click.stop="toggleInfoTooltip"
@@ -14,6 +19,7 @@
           >
         </div>
         <button
+          v-piece="'close-button'"
           class="modal-close"
           :title="t('batch.closeTitle')"
           :aria-label="t('batch.closeTitle')"
@@ -37,6 +43,7 @@
             <button
               v-for="f in BATCH_FILTERS"
               :key="f"
+              v-piece="{ kind: 'segment', value: f }"
               type="button"
               :class="filter === f ? 'bw-filter--on' : 'bw-filter'"
               :aria-pressed="filter === f"
@@ -48,6 +55,7 @@
             </button>
           </div>
           <label
+            v-piece="{ kind: 'check-row', key: 'batch.selectAll' }"
             class="shrink-0 flex items-center gap-4 px-8 py-3 border-b border-subtle text-base text-secondary"
           >
             <input
@@ -78,6 +86,7 @@
             />
           </div>
           <button
+            v-piece="{ kind: 'button', key: 'batch.addMore' }"
             type="button"
             class="shrink-0 mx-6 mt-4 mb-6 flex items-center justify-center gap-4 p-5 border border-dashed border-[var(--border-white-md)] rounded-lg bg-transparent text-secondary cursor-pointer hover:text-primary"
             @click="addMorePhotos"
@@ -119,6 +128,7 @@
         <button
           v-if="counts.solving > 0"
           type="button"
+          v-piece="{ kind: 'button', key: 'batch.cancelAll' }"
           class="btn-danger"
           data-test="cancel-all"
           @click="cancelAllSolving"
@@ -127,6 +137,7 @@
         </button>
         <button
           type="button"
+          v-piece="{ kind: 'button', key: 'batch.solveAll' }"
           class="btn-action"
           data-test="solve-all"
           :disabled="counts.toSolve === 0 || allSolversDisabled"
@@ -137,6 +148,7 @@
         </button>
         <button
           type="button"
+          v-piece="{ kind: 'button', key: 'batch.saveAll' }"
           class="btn-confirm"
           data-test="save-all"
           :disabled="counts.toSave === 0 || saving"
@@ -145,7 +157,13 @@
           {{ saveLabel }}
         </button>
         <span class="w-px self-stretch bg-[var(--border-subtle)] mx-3"></span>
-        <button type="button" class="btn-cancel" data-test="finish" @click="finish">
+        <button
+          v-piece="{ kind: 'button', key: 'batch.finish' }"
+          type="button"
+          class="btn-cancel"
+          data-test="finish"
+          @click="finish"
+        >
           {{ t('batch.finish') }}
         </button>
       </div>
@@ -154,8 +172,20 @@
 
   <!-- Info tooltip (teleported to body to avoid overflow clipping) -->
   <Teleport to="body">
-    <div v-if="infoTooltipVisible" class="hints-info-tooltip" :style="infoTooltipStyle" @click.stop>
-      <button class="hints-info-close" @click.stop="infoTooltipVisible = false">&times;</button>
+    <div
+      v-if="infoTooltipVisible"
+      v-piece="{ kind: 'popover', key: 'batch.infoTitle' }"
+      class="hints-info-tooltip"
+      :style="infoTooltipStyle"
+      @click.stop
+    >
+      <button
+        v-piece="'close-button'"
+        class="hints-info-close"
+        @click.stop="infoTooltipVisible = false"
+      >
+        &times;
+      </button>
       <h3>{{ t('batch.infoTitle') }}</h3>
       <p>{{ t('batch.infoIntro') }}</p>
       <h4>{{ t('batch.infoSolversTitle') }}</h4>
@@ -177,6 +207,7 @@ import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick, watch } 
 import type { BatchItem, SolverType } from '../../batch-types';
 import type { AstrometrySolveStatus, Photo, PlateSolveResult } from '@myastrosky/core/types';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { useCanvasStore } from '../../stores/canvas';
 import { useSettingsStore } from '@myastrosky/app-state/stores/settings';
 import { useUiStore } from '../../stores/ui';

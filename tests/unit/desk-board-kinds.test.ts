@@ -279,3 +279,89 @@ describe('the desktop boards of the gallery', () => {
     expect(kindsOf(panel + '<div class="modal"></div>', '.target-filter-badge')).toEqual([null]);
   });
 });
+
+describe('the desktop boards of adding photos', () => {
+  it('marks a photo of the list, its tick and its button, and "tick all"', () => {
+    expect(
+      kindsOf(
+        '<div class="modal batch-modal"><label><input data-test="tick-all" type="checkbox"></label>' +
+          '<div class="bw-row--sel"><input type="checkbox"><button>M42</button></div></div>',
+        'label, [class^="bw-row"], [class^="bw-row"] > *',
+      ),
+    ).toEqual(['check-row', 'stored-row', 'check-row', 'button']);
+  });
+
+  it('marks the hint, its results and the placement methods with their controls', () => {
+    expect(
+      kindsOf(
+        '<div class="modal batch-modal"><div class="bw-hint"><input class="bw-hint-input">' +
+          '<div class="result-item">M42</div></div><div data-test="method-local">' +
+          '<select class="bw-method-control"></select><button class="bw-method-control">Résoudre</button></div>' +
+          '<button class="btn-icon--danger">✕</button><button class="solve-cancel-btn">✕</button></div>',
+        '.bw-hint, .bw-hint *, [data-test], [data-test] *, .btn-icon--danger, .solve-cancel-btn',
+      ),
+    ).toEqual([
+      'form-row',
+      'field',
+      'option',
+      'form-row',
+      'select',
+      'button',
+      'icon-button',
+      'icon-button',
+    ]);
+  });
+
+  it('marks the fields the ticked photos share', () => {
+    expect(
+      kindsOf(
+        '<div data-test="batch-multi-edit"><div class="flex-col"><span class="bw-field-label">Notes</span>' +
+          '<select class="input-base"></select><input class="input-base"></div></div>',
+        '.flex-col, .input-base',
+      ),
+    ).toEqual(['form-row', 'select', 'field']);
+  });
+
+  it('marks the window that identifies 3 stars: hints, suggestions, points and their controls', () => {
+    expect(
+      kindsOf(
+        '<div class="modal"><div class="solve-hints-section"><button class="hints-clear-btn">✕</button>' +
+          '<div class="result-item">M42</div></div><button class="suggest-btn">Suggérer</button>' +
+          '<input class="suggest-radius-input"><div class="suggest-list-item">Bételgeuse</div>' +
+          '<div class="point-entry"><button class="btn-pick-map">Carte</button><input class="radec-input-small">' +
+          '<div class="search-item">Rigel</div></div></div>',
+        '.modal *',
+      ),
+    ).toEqual([
+      'form-row',
+      'icon-button',
+      'option',
+      'button',
+      'field',
+      'option',
+      'form-row',
+      'button',
+      'field',
+      'option',
+    ]);
+  });
+
+  it('marks the window that reuses an online solution: its solutions and its lines of explanation', () => {
+    expect(
+      kindsOf(
+        '<div class="submission-selection-modal"><div class="modal-subtitle">Cliquez</div>' +
+          '<button class="submission-item">photo.jpg</button><div class="pagination-info">Page 1 / 1</div></div>',
+        '.submission-selection-modal, .submission-selection-modal > *',
+      ),
+    ).toEqual(['dialog', 'helper', 'pick-row', 'helper']);
+  });
+
+  it('leaves a star search result and a delete button outside adding photos unmarked', () => {
+    expect(
+      kindsOf(
+        '<div class="search-item">M42</div><button class="btn-icon--danger">✕</button>',
+        'div, button',
+      ),
+    ).toEqual([null, null]);
+  });
+});

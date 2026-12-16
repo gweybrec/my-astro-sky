@@ -1,10 +1,12 @@
 <template>
   <div
     ref="rowEl"
+    v-piece="{ kind: 'stored-row', record: item.id }"
     :class="selected ? 'bw-row--sel' : item.ticked ? 'bw-row--ticked' : 'bw-row'"
     :data-item-id="item.id"
   >
     <input
+      v-piece="{ kind: 'check-row', key: 'batch.selectPhoto' }"
       type="checkbox"
       class="m-0 shrink-0 accent-[var(--accent-color)]"
       :checked="item.ticked"
@@ -12,6 +14,7 @@
       @change="emit('tick', ($event.target as HTMLInputElement).checked)"
     />
     <button
+      v-piece="{ kind: 'button', key: 'batch.openPhoto' }"
       type="button"
       class="flex-1 min-w-0 flex items-center gap-5 p-0 bg-transparent border-0 text-left cursor-pointer text-primary"
       :aria-current="selected ? 'true' : undefined"
@@ -47,6 +50,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { BatchItem } from '../../batch-types';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { placementChip, saveChip, type BatchChip } from '../../batch-utils';
 import { stripExtension } from '../../file-utils';
 import { generateThumbnail } from '../../lazy-image';

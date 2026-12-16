@@ -20,6 +20,7 @@
           }}</span>
           <button
             v-if="canRemove"
+            v-piece="{ kind: 'icon-button', key: 'batch.removeItem' }"
             type="button"
             class="btn-icon--danger !px-2"
             :title="t('batch.removeItem')"
@@ -39,6 +40,7 @@
         <div v-if="item.fitsHeaders?.length">
           <button
             type="button"
+            v-piece="{ kind: 'button', key: 'modal.fitsHeadersButton' }"
             class="btn-cancel !py-1h !px-6 !text-base"
             data-test="fits-headers-btn"
             :title="t('modal.fitsHeadersTitle')"
@@ -89,7 +91,12 @@
       <h3 class="bw-section-title">{{ t('mobile.gallery.chooseMethod') }}</h3>
 
       <!-- The hint both solves use: the target icon marks it and each solve that sends it -->
-      <div class="bw-hint" :class="{ 'opacity-45': anyOff }" data-test="hint">
+      <div
+        v-piece="{ kind: 'form-row', key: 'batch.hintTarget' }"
+        class="bw-hint"
+        :class="{ 'opacity-45': anyOff }"
+        data-test="hint"
+      >
         <span class="bw-hint-mark--lg" aria-hidden="true" v-html="targetSvg"></span>
         <label class="bw-field-label shrink-0" :for="`hint-target-${item.id}`">{{
           t('batch.hintTarget')
@@ -97,6 +104,7 @@
         <span class="relative flex-1 min-w-0">
           <input
             :id="`hint-target-${item.id}`"
+            v-piece="{ kind: 'field', key: 'batch.hintTarget' }"
             type="text"
             class="bw-hint-input"
             :placeholder="t('modal.hintsPlaceholder')"
@@ -112,6 +120,7 @@
             <span
               v-for="r in hintResults"
               :key="r.label"
+              v-piece="{ kind: 'option', value: r.label }"
               class="result-item cursor-pointer block"
               @click="selectHint(r)"
             >
@@ -128,6 +137,7 @@
         <span class="shrink-0 flex items-center gap-3 text-dim">
           <input
             :id="`hint-fov-${item.id}`"
+            v-piece="{ kind: 'field', key: 'batch.hintFov' }"
             type="number"
             min="0.1"
             max="180"
@@ -149,7 +159,11 @@
         </div>
 
         <!-- Solve on the computer -->
-        <div :class="methodClass('local')" data-test="method-local">
+        <div
+          v-piece="{ kind: 'form-row', key: 'batch.methodLocal' }"
+          :class="methodClass('local')"
+          data-test="method-local"
+        >
           <div class="flex items-center gap-7">
             <div class="flex-1 min-w-0 flex flex-col gap-1" :class="{ 'opacity-45': localOff }">
               <span class="flex items-center gap-4" :class="titleClass('local')"
@@ -169,6 +183,7 @@
             <div class="shrink-0 flex items-center gap-4">
               <template v-if="isDone('local')">
                 <button
+                  v-piece="'button'"
                   type="button"
                   class="btn-cancel bw-method-control !text-primary"
                   @click="removePlacement"
@@ -180,6 +195,7 @@
                 <select
                   v-if="hasLocalSolver"
                   v-model="localSolver"
+                  v-piece="{ kind: 'select', key: 'batch.solverLabel' }"
                   class="input-base bw-method-control !w-auto"
                   :aria-label="t('batch.solverLabel')"
                   :disabled="localOff"
@@ -190,6 +206,7 @@
                   </option>
                 </select>
                 <button
+                  v-piece="'button'"
                   type="button"
                   class="btn-action bw-method-control"
                   :disabled="localOff"
@@ -204,7 +221,11 @@
         </div>
 
         <!-- An already solved file -->
-        <div :class="methodClass('file')" data-test="method-file">
+        <div
+          v-piece="{ kind: 'form-row', key: 'gallery.loadFromWcs' }"
+          :class="methodClass('file')"
+          data-test="method-file"
+        >
           <div class="flex items-center gap-7">
             <div
               class="flex-1 min-w-0 flex flex-col gap-1"
@@ -221,6 +242,7 @@
               <span class="text-small text-dim">{{ t('batch.methodWcsSub') }}</span>
             </div>
             <button
+              v-piece="'button'"
               v-if="isDone('file')"
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -229,6 +251,7 @@
               {{ t('batch.removePlacement') }}
             </button>
             <button
+              v-piece="{ kind: 'button', key: 'batch.methodChooseFile' }"
               v-else
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -248,7 +271,11 @@
         </div>
 
         <!-- Identify 3 stars -->
-        <div :class="methodClass('stars')" data-test="method-stars">
+        <div
+          v-piece="{ kind: 'form-row', key: 'mobile.gallery.identifyStars' }"
+          :class="methodClass('stars')"
+          data-test="method-stars"
+        >
           <div class="flex items-center gap-7">
             <div
               class="flex-1 min-w-0 flex flex-col gap-1"
@@ -260,6 +287,7 @@
               <span class="text-small text-dim">{{ t('batch.methodStarsSub') }}</span>
             </div>
             <button
+              v-piece="'button'"
               v-if="isDone('stars')"
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -268,6 +296,7 @@
               {{ t('batch.removePlacement') }}
             </button>
             <button
+              v-piece="'button'"
               v-else
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -280,7 +309,11 @@
         </div>
 
         <!-- Place by hand -->
-        <div :class="methodClass('hand')" data-test="method-hand">
+        <div
+          v-piece="{ kind: 'form-row', key: 'mobile.gallery.placeByHand' }"
+          :class="methodClass('hand')"
+          data-test="method-hand"
+        >
           <div class="flex items-center gap-7">
             <div
               class="flex-1 min-w-0 flex flex-col gap-1"
@@ -292,6 +325,7 @@
               <span class="text-small text-dim">{{ t('mobile.gallery.placeByHandSub') }}</span>
             </div>
             <button
+              v-piece="'button'"
               v-if="isDone('hand')"
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -300,6 +334,7 @@
               {{ t('batch.removePlacement') }}
             </button>
             <button
+              v-piece="'button'"
               v-else
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -320,20 +355,34 @@
         </div>
 
         <!-- Fetch the result of a solve astrometry.net goes on with -->
-        <div v-if="canFetch" class="bw-method" data-test="method-fetch">
+        <div
+          v-if="canFetch"
+          v-piece="{ kind: 'form-row', key: 'batch.methodFetch' }"
+          class="bw-method"
+          data-test="method-fetch"
+        >
           <div class="flex items-center gap-7">
             <div class="flex-1 min-w-0 flex flex-col gap-1">
               <span class="text-base text-primary">{{ t('batch.methodFetch') }}</span>
               <span class="text-small text-dim">{{ t('batch.methodFetchSub') }}</span>
             </div>
-            <button type="button" class="btn-action bw-method-control" @click="emit('fetch')">
+            <button
+              v-piece="{ kind: 'button', key: 'batch.methodFetchButton' }"
+              type="button"
+              class="btn-action bw-method-control"
+              @click="emit('fetch')"
+            >
               {{ t('batch.methodFetchButton') }}
             </button>
           </div>
         </div>
 
         <!-- Solve online -->
-        <div :class="methodClass('online')" data-test="method-online">
+        <div
+          v-piece="{ kind: 'form-row', key: 'mobile.gallery.solveOnline' }"
+          :class="methodClass('online')"
+          data-test="method-online"
+        >
           <div class="flex items-center gap-7">
             <div class="flex-1 min-w-0 flex flex-col gap-1" :class="{ 'opacity-45': onlineOff }">
               <span class="flex items-center gap-4" :class="titleClass('online')"
@@ -349,6 +398,7 @@
               <span class="text-small text-dim">{{ onlineSub }}</span>
             </div>
             <button
+              v-piece="'button'"
               v-if="isDone('online')"
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -357,6 +407,7 @@
               {{ t('batch.removePlacement') }}
             </button>
             <button
+              v-piece="'button'"
               v-else
               type="button"
               class="btn-action bw-method-control"
@@ -370,7 +421,11 @@
         </div>
 
         <!-- Re-use a solution of the astrometry.net account -->
-        <div :class="methodClass('reuse')" data-test="method-reuse">
+        <div
+          v-piece="{ kind: 'form-row', key: 'batch.methodReuse' }"
+          :class="methodClass('reuse')"
+          data-test="method-reuse"
+        >
           <div class="flex items-center gap-7">
             <div class="flex-1 min-w-0 flex flex-col gap-1" :class="{ 'opacity-45': reuseOff }">
               <span :class="titleClass('reuse')"
@@ -383,6 +438,7 @@
               }}</span>
             </div>
             <button
+              v-piece="'button'"
               v-if="isDone('reuse')"
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -391,6 +447,7 @@
               {{ t('batch.removePlacement') }}
             </button>
             <button
+              v-piece="{ kind: 'button', key: 'batch.methodChoose' }"
               v-else
               type="button"
               class="btn-cancel bw-method-control !text-primary"
@@ -441,6 +498,7 @@ import type { BatchItem, BatchPlacedBy, SolverType } from '../../batch-types';
 import type { SolverAvailability, GearSetupData } from '../../api';
 import { reuseAstrometrySubmission } from '../../api';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { useCanvasStore } from '../../stores/canvas';
 import { searchUnified } from '@myastrosky/core/search';
 import { stripExtension, getFileDimensions } from '../../file-utils';

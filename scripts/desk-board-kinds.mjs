@@ -11,6 +11,34 @@ const RULES = [
   ['.hints-info-tooltip h3', 'section-header'],
   ['.hints-info-tooltip thead tr', 'section-header'],
   ['.hints-info-tooltip tr', 'line'],
+  // Adding photos: a photo of the list (its tick, the button that opens it), "tick all", the hint and the placement
+  // methods of a photo, the fields the ticked photos share; the window that identifies 3 stars.
+  ['.submission-selection-modal', 'dialog'],
+  ['.submission-selection-modal .submission-item', 'pick-row'],
+  [
+    '.submission-selection-modal .modal-subtitle, .submission-selection-modal .pagination-info',
+    'helper',
+  ],
+  ['.batch-modal .bw-row, .batch-modal .bw-row--sel, .batch-modal .bw-row--ticked', 'stored-row'],
+  ['.batch-modal [class^="bw-row"] > input[type=checkbox]', 'check-row'],
+  ['.batch-modal [class^="bw-row"] > button', 'button'],
+  ['.batch-modal label:has(> [data-test=tick-all])', 'check-row'],
+  ['.batch-modal button.shrink-0.mx-6', 'button'],
+  ['.batch-modal .btn-icon--danger, .batch-modal .solve-cancel-btn', 'icon-button'],
+  ['.batch-modal .bw-hint, .batch-modal [data-test^="method-"]', 'form-row'],
+  ['.batch-modal .bw-hint-input', 'field'],
+  ['.batch-modal .bw-hint .result-item', 'option'],
+  ['.batch-modal .bw-method-control', (el) => (el.localName === 'select' ? 'select' : 'button')],
+  ['[data-test=batch-multi-edit] .flex-col:has(> .bw-field-label)', 'form-row'],
+  [
+    '[data-test=batch-multi-edit] .input-base',
+    (el) => (el.localName === 'select' ? 'select' : 'field'),
+  ],
+  ['.solve-hints-section, .point-entry', 'form-row'],
+  ['.hints-clear-btn', 'icon-button'],
+  ['.solve-hints-section .result-item, .suggest-list-item, .point-entry .search-item', 'option'],
+  ['.suggest-btn, .btn-auto-solve, .point-entry .btn-pick-map', 'button'],
+  ['.suggest-radius-input, .radec-input-small', 'field'],
   // Changing a plan's setup: what becomes of each mosaic, applied or dropped.
   ['.modal-body > p.text-muted', 'helper'],
   ['.modal-body > .flex.items-center.gap-3:has(> .flex-1.min-w-0)', 'stored-row'],
@@ -272,7 +300,8 @@ const RULES = [
 ];
 
 // What lies over the page: with one open, the page under it is another screen's (tests/journeys/lib/pieces-desktop.mjs).
-const OVER = '.modal, .dialog, .fov-popup, .plan-picker, .hints-info-tooltip';
+const OVER =
+  '.modal, .dialog, .fov-popup, .plan-picker, .hints-info-tooltip, .submission-selection-modal';
 
 export const DESK = {
   kinds: DESK_PIECE_KINDS,

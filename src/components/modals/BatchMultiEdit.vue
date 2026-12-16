@@ -15,7 +15,12 @@
       <span class="flex-1 min-w-0 text-large text-bright">{{
         t('batch.batchTitle', { n: String(items.length) })
       }}</span>
-      <button type="button" class="btn-cancel" @click="emit('clear')">
+      <button
+        v-piece="{ kind: 'button', key: 'batch.clearSelection' }"
+        type="button"
+        class="btn-cancel"
+        @click="emit('clear')"
+      >
         {{ t('batch.clearSelection') }}
       </button>
     </div>
@@ -26,11 +31,15 @@
 
     <div class="grid grid-cols-[240px_190px_1fr] gap-7 items-start">
       <!-- Equipment -->
-      <label class="flex flex-col gap-2">
+      <label
+        v-piece="{ kind: 'form-row', key: 'modal.metadataGearSetup' }"
+        class="flex flex-col gap-2"
+      >
         <span class="bw-field-label">{{ t('modal.metadataGearSetup') }}</span>
         <select
           class="dialog-input !py-[var(--space-2h)] !h-[25.2px] !text-base"
           :class="{ 'italic text-dim': setup.mixed }"
+          v-piece="{ kind: 'select', key: 'modal.metadataGearSetup' }"
           :value="setup.mixed ? MIXED : (setup.value ?? '')"
           data-test="multi-setup"
           @change="onSetupChange"
@@ -42,11 +51,12 @@
       </label>
 
       <!-- Observatory -->
-      <label class="flex flex-col gap-2">
+      <label v-piece="{ kind: 'form-row', key: 'observatory.label' }" class="flex flex-col gap-2">
         <span class="bw-field-label">{{ t('observatory.label') }}</span>
         <select
           class="dialog-input !py-[var(--space-2h)] !h-[25.2px] !text-base"
           :class="{ 'italic text-dim': observatory.mixed }"
+          v-piece="{ kind: 'select', key: 'observatory.label' }"
           :value="observatory.mixed ? MIXED : (observatory.value ?? '')"
           data-test="multi-observatory"
           @change="onObservatoryChange"
@@ -62,10 +72,15 @@
       </label>
 
       <!-- Common labels: the same field as a photo's "Étiquettes" -->
-      <div class="flex flex-col gap-2">
+      <div v-piece="{ kind: 'form-row', key: 'batch.commonLabels' }" class="flex flex-col gap-2">
         <span class="bw-field-label">{{ t('batch.commonLabels') }}</span>
         <div v-if="labels.all.length || labels.some.length" class="tag-chips">
-          <span v-for="lbl in labels.all" :key="lbl" class="tag-chip label-chip">
+          <span
+            v-for="lbl in labels.all"
+            :key="lbl"
+            v-piece="{ kind: 'badge', value: lbl }"
+            class="tag-chip label-chip"
+          >
             {{ lbl }}
             <button
               type="button"
@@ -79,6 +94,7 @@
           <span
             v-for="lbl in labels.some"
             :key="`some-${lbl}`"
+            v-piece="{ kind: 'badge', value: lbl }"
             class="tag-chip label-chip !border-dashed !bg-transparent opacity-80"
             :title="t('batch.someLabels')"
           >
@@ -95,6 +111,7 @@
         </div>
         <div class="tag-input-wrap relative">
           <input
+            v-piece="{ kind: 'field', key: 'batch.commonLabels' }"
             class="tag-input"
             :placeholder="t('batch.addToAll')"
             :aria-label="t('batch.commonLabels')"
@@ -109,6 +126,7 @@
             <div
               v-for="s in suggestions"
               :key="s"
+              v-piece="{ kind: 'option', value: s }"
               class="tag-suggest-item"
               @mousedown.prevent="addLabel(s)"
             >
@@ -119,9 +137,13 @@
       </div>
 
       <!-- Observation date -->
-      <label class="flex flex-col gap-2">
+      <label
+        v-piece="{ kind: 'form-row', key: 'modal.metadataObsDate' }"
+        class="flex flex-col gap-2"
+      >
         <span class="bw-field-label">{{ t('modal.metadataObsDate') }}</span>
         <input
+          v-piece="{ kind: 'field', key: 'modal.metadataObsDate' }"
           type="datetime-local"
           class="dialog-input"
           :class="{ 'text-dim': date.mixed }"
@@ -137,7 +159,7 @@
     </div>
 
     <!-- Capture details -->
-    <div class="flex flex-col gap-2">
+    <div v-piece="{ kind: 'form-row', key: 'modal.metadataCapture' }" class="flex flex-col gap-2">
       <span class="bw-field-label">{{ t('modal.metadataCapture') }}</span>
       <div
         v-if="presentFields.length"
@@ -146,6 +168,7 @@
         <template v-for="f in presentFields" :key="f.id">
           <span class="text-small text-label">{{ t(f.labelKey) }}</span>
           <input
+            v-piece="{ kind: 'field', key: f.labelKey }"
             :type="f.type === 'number' ? 'number' : 'text'"
             class="input-base"
             :placeholder="captureText(f.id) === null ? t('batch.mixedValues') : ''"
@@ -156,7 +179,12 @@
         </template>
       </div>
       <div class="w-[260px]">
-        <select class="input-base" :value="''" @change="onAddField">
+        <select
+          v-piece="{ kind: 'select', key: 'modal.metadataCaptureAddPlaceholder' }"
+          class="input-base"
+          :value="''"
+          @change="onAddField"
+        >
           <option value="">{{ t('modal.metadataCaptureAddPlaceholder') }}</option>
           <option v-for="f in addableFields" :key="f.id" :value="f.id">{{ t(f.labelKey) }}</option>
         </select>
@@ -164,9 +192,10 @@
     </div>
 
     <!-- Notes -->
-    <label class="flex flex-col gap-2">
+    <label v-piece="{ kind: 'form-row', key: 'modal.metadataNotes' }" class="flex flex-col gap-2">
       <span class="bw-field-label">{{ t('modal.metadataNotes') }}</span>
       <textarea
+        v-piece="{ kind: 'field', key: 'modal.metadataNotes' }"
         class="notes-textarea"
         rows="3"
         :placeholder="notes.mixed ? t('batch.mixedValues') : t('modal.metadataNotesPlaceholder')"
@@ -182,6 +211,7 @@ import { computed, ref } from 'vue';
 import type { BatchItem } from '../../batch-types';
 import type { GearSetupData } from '../../api';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { commonLabels, commonValue, markChanged } from '../../batch-utils';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { CAPTURE_FIELDS } from '@myastrosky/core/capture-fields';

@@ -18,6 +18,7 @@
         <span>{{ solvingText }}</span>
         <button
           v-if="item.solveAbort"
+          v-piece="{ kind: 'icon-button', key: 'modal.cancelSolve' }"
           type="button"
           class="solve-cancel-btn"
           :title="t('modal.cancelSolve')"
@@ -38,7 +39,9 @@
         {{ t('batch.statusFailedWith', { error: item.error || t('batch.statusFailed') }) }}
       </div>
       <details v-if="item.diagnostics">
-        <summary class="solve-error-summary">{{ t('modal.errorDetailsSummary') }}</summary>
+        <summary v-piece="'fold'" class="solve-error-summary">
+          {{ t('modal.errorDetailsSummary') }}
+        </summary>
         <pre class="solve-error-pre">{{ item.diagnostics }}</pre>
       </details>
     </template>
@@ -97,6 +100,7 @@
 import { computed } from 'vue';
 import type { BatchItem, SolverType } from '../../batch-types';
 import { t } from '../../i18n';
+import { vPiece } from '../../piece';
 import { getLang } from '@myastrosky/core/i18n/index';
 import { useSettingsStore } from '@myastrosky/app-state/stores/settings';
 import closeXSvg from '../../icons/close-x.svg?raw';

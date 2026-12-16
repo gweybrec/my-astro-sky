@@ -369,6 +369,7 @@ export class PhotoOverlay extends PhotoLayer {
       // Create modal
       const modal = document.createElement('div');
       modal.className = 'registration-modal submission-selection-modal';
+      markPiece(modal, { kind: 'dialog', key: 'modal.reuseOrUpload' });
 
       // Header
       const header = document.createElement('div');
@@ -384,6 +385,7 @@ export class PhotoOverlay extends PhotoLayer {
       const subtitle = document.createElement('div');
       subtitle.className = 'modal-subtitle';
       subtitle.textContent = t('modal.submissionList');
+      markPiece(subtitle, { kind: 'helper', key: 'modal.submissionList' });
       titleContainer.appendChild(subtitle);
 
       header.appendChild(titleContainer);
@@ -391,6 +393,7 @@ export class PhotoOverlay extends PhotoLayer {
       const closeBtn = document.createElement('button');
       closeBtn.className = 'modal-close';
       closeBtn.textContent = '×';
+      markPiece(closeBtn, { kind: 'close-button' });
       closeBtn.onclick = () => {
         document.body.removeChild(backdrop);
         resolve({ action: 'cancel' });
@@ -424,6 +427,7 @@ export class PhotoOverlay extends PhotoLayer {
 
       const pageInfo = document.createElement('div');
       pageInfo.className = 'pagination-info';
+      markPiece(pageInfo, { kind: 'helper', key: 'modal.submissionPage' });
       paginationContainer.appendChild(pageInfo);
 
       const pageButtons = document.createElement('div');
@@ -432,12 +436,14 @@ export class PhotoOverlay extends PhotoLayer {
       const prevBtn = document.createElement('button');
       prevBtn.className = 'btn-action';
       prevBtn.textContent = t('modal.prevPage');
+      markPiece(prevBtn, { kind: 'button', key: 'modal.prevPage' });
       prevBtn.disabled = true;
       pageButtons.appendChild(prevBtn);
 
       const nextBtn = document.createElement('button');
       nextBtn.className = 'btn-action';
       nextBtn.textContent = t('modal.nextPage');
+      markPiece(nextBtn, { kind: 'button', key: 'modal.nextPage' });
       nextBtn.disabled = true;
       pageButtons.appendChild(nextBtn);
 
@@ -445,6 +451,7 @@ export class PhotoOverlay extends PhotoLayer {
       refreshBtn.className = 'btn-action';
       refreshBtn.textContent = t('modal.refreshSubmissions');
       refreshBtn.title = t('modal.refreshSubmissions');
+      markPiece(refreshBtn, { kind: 'button', key: 'modal.refreshSubmissions' });
       pageButtons.appendChild(refreshBtn);
 
       paginationContainer.appendChild(pageButtons);
@@ -458,6 +465,7 @@ export class PhotoOverlay extends PhotoLayer {
         const uploadButton = document.createElement('button');
         uploadButton.className = 'btn-action';
         uploadButton.textContent = t('modal.uploadThisImage');
+        markPiece(uploadButton, { kind: 'button', key: 'modal.uploadThisImage' });
         uploadButton.onclick = () => {
           document.body.removeChild(backdrop);
           resolve({ action: 'upload' });
@@ -502,6 +510,7 @@ export class PhotoOverlay extends PhotoLayer {
 
           const item = document.createElement('button');
           item.className = 'submission-item';
+          markPiece(item, { kind: 'pick-row', record: String(jobId) });
 
           const itemInfo = document.createElement('div');
           itemInfo.className = 'submission-item-info';
@@ -671,13 +680,14 @@ export class PhotoOverlay extends PhotoLayer {
 
       const modal = document.createElement('div');
       modal.className = 'modal';
+      markPiece(modal, { kind: 'dialog', key: 'modal.manualIdentifyTitle' });
 
       // Header
       const header = document.createElement('div');
       header.className = 'modal-header';
       header.innerHTML = `
         <h2>${t('modal.manualIdentifyTitle', { name: stripExtension(file.name) })}</h2>
-        <button class="modal-close">&times;</button>
+        <button class="modal-close" data-piece="close-button">&times;</button>
       `;
       modal.appendChild(header);
 
@@ -734,6 +744,7 @@ export class PhotoOverlay extends PhotoLayer {
       manualBtn.className = 'btn-auto-solve full-width';
       manualBtn.textContent = t('modal.manualButton');
       manualBtn.title = t('modal.manualTooltip');
+      markPiece(manualBtn, { kind: 'button', key: 'modal.manualButton' });
       if (!opts?.starsOnly) formSide.appendChild(manualBtn);
 
       manualBtn.addEventListener('click', () => {
@@ -755,6 +766,7 @@ export class PhotoOverlay extends PhotoLayer {
       // --- Hint + "suggest stars" helper ---
       const hintsSection = document.createElement('div');
       hintsSection.className = 'solve-hints-section';
+      markPiece(hintsSection, { kind: 'form-row', key: 'modal.hintsOptional' });
 
       const hintsHeaderRow = document.createElement('div');
       hintsHeaderRow.className = 'hints-header-row';
@@ -774,6 +786,7 @@ export class PhotoOverlay extends PhotoLayer {
       hintsClearBtn.className = 'hints-clear-btn';
       hintsClearBtn.textContent = '×';
       hintsClearBtn.title = t('modal.hintsClear');
+      markPiece(hintsClearBtn, { kind: 'icon-button', key: 'modal.hintsClear' });
       hintsHeaderRow.appendChild(hintsClearBtn);
 
       hintsSection.appendChild(hintsHeaderRow);
@@ -782,6 +795,7 @@ export class PhotoOverlay extends PhotoLayer {
       hintsInput.type = 'text';
       hintsInput.className = 'star-search-input w-full text-base';
       hintsInput.placeholder = t('modal.hintsPlaceholder');
+      markPiece(hintsInput, { kind: 'field', key: 'modal.hintsPlaceholder' });
       hintsSection.appendChild(hintsInput);
 
       const hintsDropdown = document.createElement('div');
@@ -818,6 +832,7 @@ export class PhotoOverlay extends PhotoLayer {
               const item = document.createElement('div');
               item.className = 'result-item';
               item.style.cursor = 'pointer';
+              markPiece(item, { kind: 'option', value: result.label });
               const label = document.createElement('div');
               label.textContent = result.label;
               item.appendChild(label);
@@ -882,6 +897,7 @@ export class PhotoOverlay extends PhotoLayer {
       suggestBtn.textContent = t('lightSolve.suggestButton');
       suggestBtn.disabled = true;
       suggestBtn.title = t('lightSolve.requiresHint');
+      markPiece(suggestBtn, { kind: 'button', key: 'lightSolve.suggestButton' });
       suggestControls.appendChild(suggestBtn);
 
       const radiusLabel = document.createElement('span');
@@ -896,6 +912,7 @@ export class PhotoOverlay extends PhotoLayer {
       radiusInput.max = '10';
       radiusInput.step = '0.5';
       radiusInput.className = 'suggest-radius-input';
+      markPiece(radiusInput, { kind: 'field', key: 'lightSolve.suggestWithin' });
       suggestControls.appendChild(radiusInput);
 
       const radiusUnit = document.createElement('span');
@@ -957,6 +974,7 @@ export class PhotoOverlay extends PhotoLayer {
           starsWithDistance.slice(0, 10).forEach(({ star, distance }) => {
             const starItem = document.createElement('div');
             starItem.className = 'suggest-list-item';
+            markPiece(starItem, { kind: 'option', value: star.name || `HIP ${star.hip}` });
             starItem.innerHTML = `
               <div class="suggest-item-name">${star.name || `HIP ${star.hip}`}</div>
               <div class="suggest-item-meta">
@@ -997,6 +1015,10 @@ export class PhotoOverlay extends PhotoLayer {
         const entry = document.createElement('div');
         entry.className = 'point-entry';
         entry.dataset.index = String(i);
+        markPiece(entry, {
+          kind: 'form-row',
+          key: ['modal.pointOne', 'modal.pointTwo', 'modal.pointThree'][i],
+        });
 
         const markerDot = document.createElement('span');
         markerDot.className = 'marker-dot';
@@ -1023,6 +1045,7 @@ export class PhotoOverlay extends PhotoLayer {
         searchInput.type = 'text';
         searchInput.placeholder = t('modal.searchStar');
         searchInput.className = 'star-search-input';
+        markPiece(searchInput, { kind: 'field', key: 'modal.searchStar' });
         searchInputs.push(searchInput);
 
         searchRow.appendChild(searchInput);
@@ -1034,6 +1057,7 @@ export class PhotoOverlay extends PhotoLayer {
           pickBtn.className = 'btn-pick-map';
           pickBtn.title = t('modal.mapPickTooltip');
           pickBtn.textContent = t('modal.mapPick');
+          markPiece(pickBtn, { kind: 'button', key: 'modal.mapPick' });
           pickBtns.push(pickBtn);
           searchRow.appendChild(pickBtn);
 
@@ -1046,6 +1070,7 @@ export class PhotoOverlay extends PhotoLayer {
             // to come back to this dialog.
             const pickBar = document.createElement('div');
             pickBar.className = 'manual-toolbar star-pick-toolbar';
+            markPiece(pickBar, { kind: 'toolbar' });
             const pickLabel = document.createElement('span');
             pickLabel.className = 'manual-toolbar-label';
             pickLabel.textContent = t('modal.mapPickInstruction', { n: i + 1 });
@@ -1055,6 +1080,7 @@ export class PhotoOverlay extends PhotoLayer {
             pickCancel.type = 'button';
             pickCancel.className = 'btn-cancel';
             pickCancel.textContent = t('modal.cancel');
+            markPiece(pickCancel, { kind: 'button', key: 'modal.cancel' });
             pickButtons.appendChild(pickCancel);
             pickBar.append(pickLabel, pickButtons);
             document.body.appendChild(pickBar);
@@ -1093,6 +1119,7 @@ export class PhotoOverlay extends PhotoLayer {
         raDecToggle.className = 'btn-pick-map';
         raDecToggle.title = t('modal.raDecTooltip');
         raDecToggle.textContent = t('modal.raDecMode');
+        markPiece(raDecToggle, { kind: 'button', key: 'modal.raDecMode' });
         searchRow.appendChild(raDecToggle);
 
         // --- RA/Dec input row (hidden by default) ---
@@ -1141,6 +1168,9 @@ export class PhotoOverlay extends PhotoLayer {
         raSeconds.max = '59';
         raSeconds.step = '0.01';
 
+        markPiece(raHours, { kind: 'field', key: 'modal.raHours' });
+        markPiece(raMinutes, { kind: 'field', key: 'modal.raMinutes' });
+        markPiece(raSeconds, { kind: 'field', key: 'modal.raSeconds' });
         raInputs.appendChild(raHours);
         raInputs.appendChild(raMinutes);
         raInputs.appendChild(raSeconds);
@@ -1185,6 +1215,9 @@ export class PhotoOverlay extends PhotoLayer {
         decSeconds.max = '59';
         decSeconds.step = '0.01';
 
+        markPiece(decDegrees, { kind: 'field', key: 'modal.decDegrees' });
+        markPiece(decMinutes, { kind: 'field', key: 'modal.decMinutes' });
+        markPiece(decSeconds, { kind: 'field', key: 'modal.decSeconds' });
         decInputs.appendChild(decDegrees);
         decInputs.appendChild(decMinutes);
         decInputs.appendChild(decSeconds);
@@ -1199,12 +1232,14 @@ export class PhotoOverlay extends PhotoLayer {
         raDecOk.type = 'button';
         raDecOk.className = 'btn-pick-map';
         raDecOk.textContent = 'OK';
+        markPiece(raDecOk, { kind: 'button', value: 'OK' });
 
         const starToggle = document.createElement('button');
         starToggle.type = 'button';
         starToggle.className = 'btn-pick-map';
         starToggle.title = t('modal.starModeTooltip');
         starToggle.textContent = t('modal.starMode');
+        markPiece(starToggle, { kind: 'button', key: 'modal.starMode' });
 
         buttonsContainer.appendChild(raDecOk);
         buttonsContainer.appendChild(starToggle);
@@ -1279,6 +1314,7 @@ export class PhotoOverlay extends PhotoLayer {
             for (const result of results) {
               const item = document.createElement('div');
               item.className = 'search-item';
+              markPiece(item, { kind: 'option', value: result.label });
               item.innerHTML = `
                 <span class="search-item-name">${result.label}</span>
                 <span class="search-item-mag">mag ${result.mag.toFixed(1)}</span>
@@ -1322,12 +1358,14 @@ export class PhotoOverlay extends PhotoLayer {
       const submitBtn = document.createElement('button');
       submitBtn.className = 'btn-confirm';
       submitBtn.textContent = t('modal.validate');
+      markPiece(submitBtn, { kind: 'button', key: 'modal.validate' });
       submitBtn.disabled = true;
       formSide.appendChild(submitBtn);
 
       const cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn-cancel';
       cancelBtn.textContent = t('modal.cancel');
+      markPiece(cancelBtn, { kind: 'button', key: 'modal.cancel' });
       cancelBtn.addEventListener('click', () => closeModal());
       formSide.appendChild(cancelBtn);
 
