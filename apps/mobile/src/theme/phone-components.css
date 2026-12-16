@@ -539,7 +539,10 @@ ion-radio.mob-radio-row::part(label) {
 }
 
 /* ── Floating plus: `ion-fab.mob-fab--fixed` holds `ion-fab-button.mob-fab` (the design system's 56 px button). */
+/* A flex box: the button, drawn by Ionic on the text's baseline, would otherwise leave room under it for the letters'
+   tails and sit higher than the holder's place. */
 ion-fab.mob-fab--fixed {
+  display: flex;
   left: auto;
   top: auto;
   margin: 0;
