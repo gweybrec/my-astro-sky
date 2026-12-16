@@ -10,8 +10,16 @@
     >
       {{ t('sharedSky.viewSkies') }}{{ ` (${store.shown.length})` }}
     </button>
-    <DropdownPanel v-model="open" :anchor-el="buttonRef" min-width="240px">
-      <label class="labels-select-all-row">
+    <DropdownPanel
+      v-model="open"
+      :anchor-el="buttonRef"
+      min-width="240px"
+      :mark="{ kind: 'popover', key: 'sharedSky.viewSkies' }"
+    >
+      <label
+        v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+        class="labels-select-all-row"
+      >
         <input
           ref="allRef"
           type="checkbox"
@@ -24,6 +32,7 @@
       <label
         v-for="option in options"
         :key="option.value"
+        v-piece="{ kind: 'pick-row', record: option.value }"
         class="dso-toggle-label labels-select-all-row"
       >
         <input

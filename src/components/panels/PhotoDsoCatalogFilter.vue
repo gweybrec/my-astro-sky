@@ -2,6 +2,7 @@
   <div v-if="modelValue" class="display-controls-mag-row gallery-dso-catalog-row">
     <button
       ref="catalogBtnRef"
+      v-piece="{ kind: 'button', key: 'gallery.filterCatalogs' }"
       type="button"
       class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
       @click.stop="catalogOpen = !catalogOpen"
@@ -13,8 +14,12 @@
       :anchor-el="catalogBtnRef"
       min-width="240px"
       panel-class="gallery-dso-catalog-dropdown"
+      :mark="{ kind: 'popover', key: 'gallery.filterCatalogs' }"
     >
-      <label class="labels-select-all-row">
+      <label
+        v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
+        class="labels-select-all-row"
+      >
         <input
           ref="catalogSelectAllRef"
           type="checkbox"
@@ -26,6 +31,7 @@
       <label
         v-for="cat in DSO_CATALOGS_ALL"
         :key="cat"
+        v-piece="{ kind: 'pick-row', record: cat }"
         class="dso-toggle-label labels-select-all-row"
       >
         <input
@@ -44,6 +50,7 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { DSO_CATALOGS_ALL } from '../../dso-catalog';
 import { useI18n } from '../../composables/useI18n';
 import DropdownPanel from '../base/DropdownPanel.vue';
+import { vPiece } from '../../piece';
 
 // Catalog dropdown for the gallery detail view's "show DSOs" photo overlay. Same
 // markup/logic as DisplayControlsSection.vue's own catalog dropdown, but the selection here is

@@ -4,7 +4,14 @@
       <!-- `w-fit`: the modal is as wide as its widest row, no wider. At `.modal`'s
            default 90vw/960px the name column stretched and left a ~570px void
            between each name and its edit widget. -->
-      <div class="modal !w-fit !min-w-[480px] !max-w-[92vw]" @click.stop>
+      <div
+        v-piece="{
+          kind: 'dialog',
+          key: isLabelMode ? 'gallery.batchEdit.titleLabels' : 'gallery.batchEdit.titleSetups',
+        }"
+        class="modal !w-fit !min-w-[480px] !max-w-[92vw]"
+        @click.stop
+      >
         <!-- Header -->
         <div class="modal-header">
           <h2>
@@ -12,7 +19,12 @@
               isLabelMode ? t('gallery.batchEdit.titleLabels') : t('gallery.batchEdit.titleSetups')
             }}
           </h2>
-          <button class="modal-close" :title="t('gallery.cancelEdit')" @click="requestClose">
+          <button
+            v-piece="'close-button'"
+            class="modal-close"
+            :title="t('gallery.cancelEdit')"
+            @click="requestClose"
+          >
             &times;
           </button>
         </div>
@@ -30,6 +42,7 @@
               }}</span>
               <span
                 ref="infoIconEl"
+                v-piece="{ kind: 'icon-button', key: 'gallery.batchEdit.info' }"
                 class="hints-info-icon"
                 :title="t('gallery.batchEdit.info')"
                 @click.stop="toggleInfo"
@@ -43,7 +56,12 @@
               input-class="!h-[32px] !py-0"
               class="w-full"
             />
-            <select v-else class="dialog-input !w-[240px] !h-[32px] !py-0" v-model="pendingSetupId">
+            <select
+              v-else
+              v-piece="{ kind: 'select', key: 'gallery.batchEdit.setupForChecked' }"
+              class="dialog-input !w-[240px] !h-[32px] !py-0"
+              v-model="pendingSetupId"
+            >
               <option :value="SETUP_NO_CHANGE">{{ t('gallery.batchEdit.noChange') }}</option>
               <option value="">{{ t('modal.metadataGearSetupNone') }}</option>
               <option v-for="s in gearSetups" :key="s.id" :value="s.id">
@@ -52,6 +70,7 @@
             </select>
           </div>
           <input
+            v-piece="{ kind: 'field', key: 'photos.searchPlaceholder' }"
             type="text"
             class="dialog-input !w-[220px] !h-[32px] !py-0 shrink-0"
             :placeholder="t('photos.searchPlaceholder')"
@@ -93,6 +112,7 @@
           >
             <input
               ref="selectAllRef"
+              v-piece="{ kind: 'check-row', key: 'display.selectAll' }"
               type="checkbox"
               :title="t('display.selectAll')"
               :checked="allChecked"
@@ -108,12 +128,17 @@
             class="sticky top-[19px] z-1 bg-[var(--bg-deep)] pt-1 pb-2 border-b border-[var(--border-subtle)] h-full"
           ></span>
 
-          <div v-if="visiblePhotos.length === 0" class="col-span-3 px-6 py-3 text-muted text-base">
+          <div
+            v-if="visiblePhotos.length === 0"
+            v-piece="'empty'"
+            class="col-span-3 px-6 py-3 text-muted text-base"
+          >
             {{ photos.length === 0 ? t('gallery.noPhotos') : t('gallery.noMatches') }}
           </div>
 
           <template v-for="photo in visiblePhotos" :key="photo.id">
             <input
+              v-piece="{ kind: 'pick-row', record: photo.id }"
               type="checkbox"
               class="batch-row-check justify-self-center py-2 border-b border-[var(--border-subtle)] h-full"
               :title="t('gallery.batchEdit.applyToColumn')"
@@ -140,6 +165,7 @@
               />
               <select
                 v-else
+                v-piece="{ kind: 'select', key: 'gallery.batchEdit.setupColumn' }"
                 class="dialog-input !h-[32px] !py-0 !text-base !text-secondary"
                 :value="draftFor(photo).gearSetupId ?? ''"
                 @change="setDraftSetup(photo.id, ($event.target as HTMLSelectElement).value)"
@@ -155,7 +181,12 @@
 
         <!-- Footer -->
         <div class="modal-footer">
-          <button class="btn-confirm" :disabled="saving || edits.length === 0" @click="save">
+          <button
+            v-piece="'button'"
+            class="btn-confirm"
+            :disabled="saving || edits.length === 0"
+            @click="save"
+          >
             {{ saving ? '…' : t('gallery.saveMetadata') }}
           </button>
         </div>
@@ -187,6 +218,7 @@ import { showTextTooltip } from '../../tooltip-utils';
 import { showToast } from '../../toast';
 import { reportUnknownRendererError } from '../../error-reporter';
 import LabelTagInput from '../base/LabelTagInput.vue';
+import { vPiece } from '../../piece';
 
 const props = defineProps<{ mode: BatchEditMode }>();
 const emit = defineEmits<{ close: []; saved: [] }>();

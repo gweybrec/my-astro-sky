@@ -214,3 +214,68 @@ describe('the desktop boards of the photos', () => {
     ).toEqual([null, 'helper', 'button', 'helper', 'empty', 'pick-row', 'button', null, null]);
   });
 });
+
+describe('the desktop boards of the gallery', () => {
+  it('marks a filter menu’s rows to tick, its "tick all", its clear button and its empty line, not the dates’ box', () => {
+    expect(
+      kindsOf(
+        '<div class="dropdown-panel"><div class="labels-select-all-row"><span>Tout afficher</span>' +
+          '<button class="bg-transparent">✕ Effacer</button></div>' +
+          '<label class="dso-toggle-label labels-select-all-row"><div class="flex"><input type="checkbox"></div></label>' +
+          '<label class="labels-select-all-row justify-between"><div class="flex"><input type="checkbox"></div></label>' +
+          '<label class="labels-select-all-row"><input type="checkbox"><span>Tout sélectionner</span></label>' +
+          '<div class="px-6 py-3 text-muted">Aucune étiquette</div><div class="px-6 py-3 text-muted">—</div>' +
+          '<div class="flex gap-4 px-6 py-3"><label>Du<input class="targets-coord-input" type="date"></label></div></div>',
+        '.dropdown-panel, .labels-select-all-row, .labels-select-all-row > button, .px-6, input[type=date]',
+      ),
+    ).toEqual([
+      'popover',
+      null,
+      'button',
+      'pick-row',
+      'pick-row',
+      'check-row',
+      'empty',
+      null,
+      null,
+      'field',
+    ]);
+  });
+
+  it('marks the window for several photos: its photos to tick, "tick all" and nothing to list', () => {
+    expect(
+      kindsOf(
+        '<div class="modal"><div class="modal-form-body--scroll"><label><input type="checkbox"></label>' +
+          '<div class="col-span-3">Aucune photo</div><input class="batch-row-check" type="checkbox"></div></div>',
+        '.modal-form-body--scroll input, .col-span-3',
+      ),
+    ).toEqual(['check-row', 'empty', 'pick-row']);
+  });
+
+  it('marks the panel’s menus, its fold button, a row’s date picker and an exposure’s filter, none under a window', () => {
+    const panel =
+      '<section class="sheet-section"><button class="sheet-fold">Réduire</button>' +
+      '<div class="sheet-pop"><button class="sheet-pop-item">Offset</button></div>' +
+      '<div class="sheet-row"><button class="sheet-icon-btn">✎</button><div class="sheet-pop">' +
+      '<button class="sheet-icon-btn">‹</button><div class="grid"><button>31</button></div>' +
+      '<button class="btn-cancel">Annuler</button><button class="btn-action">Valider</button>' +
+      '<button class="sheet-ok">✓</button></div></div>' +
+      '<div class="sheet-row" data-test="row-exposure"><span class="target-filter-badge">Ha</span></div></section>' +
+      '<div class="rename"><button class="sheet-ok">✓</button><button class="sheet-cancel">✕</button></div>';
+    const selector = 'button, .target-filter-badge';
+    expect(kindsOf(panel, selector)).toEqual([
+      'button',
+      'option',
+      null,
+      'icon-button',
+      'day',
+      'button',
+      'button',
+      null,
+      'badge',
+      'icon-button',
+      'icon-button',
+    ]);
+    expect(kindsOf(panel + '<div class="modal"></div>', '.target-filter-badge')).toEqual([null]);
+  });
+});

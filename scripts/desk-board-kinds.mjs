@@ -54,6 +54,33 @@ const RULES = [
   ['[data-test=photo-facts-filter]', 'badge'],
   ['[data-test=row-no-exposure], [data-test=no-integration]', 'empty'],
   ['.integration-row', 'line'],
+  // The gallery: its filter menus (a stored item to tick, all of them, the button that clears them, none to list), the
+  // window that changes several photos at once, the panel's menus, a row's date picker and an exposure's filter.
+  ['.dropdown-panel', 'popover'],
+  [
+    '.dropdown-panel .dso-toggle-label, .dropdown-panel label.labels-select-all-row:has(> div > input)',
+    'pick-row',
+  ],
+  ['.dropdown-panel label.labels-select-all-row', 'check-row'],
+  ['.dropdown-panel .labels-select-all-row > button', 'button'],
+  [
+    '.dropdown-panel > div.px-6.py-3:not(.flex)',
+    (el) => (el.textContent.trim() === '—' ? null : 'empty'),
+  ],
+  ['.batch-row-check', 'pick-row'],
+  ['.modal-form-body--scroll > label > input[type=checkbox]', 'check-row'],
+  ['.modal-form-body--scroll > .col-span-3', 'empty'],
+  ['.sheet-pop-item', 'option'],
+  ['.sheet-fold', 'button'],
+  ['.sheet-row .sheet-pop .grid > button', 'day'],
+  ['.sheet-row .sheet-pop .sheet-icon-btn', 'icon-button'],
+  ['.sheet-ok, .sheet-cancel', (el) => (el.closest('.sheet-row') ? null : 'icon-button')],
+  ['.sheet-row .sheet-pop .btn-cancel, .sheet-row .sheet-pop .btn-action', 'button'],
+  // Under an open window, the panel is another screen's.
+  [
+    '[data-test=row-exposure] .target-filter-badge',
+    (el) => (el.ownerDocument.querySelector('.modal, .dialog') ? null : 'badge'),
+  ],
   ['.sheet-row', (el) => (el.closest('[data-test=photo-facts-wide]') ? null : 'fact')],
   // A row's pen and ✓ ✕ belong to its fact, as in the app.
   ['.sheet-row button', null],

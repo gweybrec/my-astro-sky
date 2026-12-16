@@ -1,6 +1,12 @@
 <template>
   <Teleport to="body">
-    <div v-if="modelValue" ref="panelRef" :class="['dropdown-panel', panelClass]" @click.stop>
+    <div
+      v-if="modelValue"
+      ref="panelRef"
+      v-piece="mark ?? null"
+      :class="['dropdown-panel', panelClass]"
+      @click.stop
+    >
       <slot />
     </div>
   </Teleport>
@@ -18,6 +24,7 @@ let closeActivePanel: (() => void) | null = null;
 <script setup lang="ts">
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue';
 import { attachAnchoredPanel } from '../../popup-utils';
+import { vPiece, type DeskPieceMark } from '../../piece';
 
 const props = defineProps<{
   modelValue: boolean;
@@ -28,6 +35,8 @@ const props = defineProps<{
    * through automatically here — Vue does not inherit non-prop attributes onto a
    * component whose template root is `<Teleport>` (it warns and drops them). */
   panelClass?: string;
+  /** Its invisible mark (src/piece.ts), when its screen is compared with its board. */
+  mark?: DeskPieceMark;
 }>();
 
 const emit = defineEmits<{ 'update:modelValue': [v: boolean] }>();

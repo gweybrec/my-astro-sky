@@ -10,9 +10,15 @@
       {{ t('gallery.filterPoi') }}{{ selectedCount > 0 ? ` (${selectedCount})` : '' }}
     </button>
 
-    <DropdownPanel v-model="isOpen" :anchor-el="btnRef" :align-right="alignRight" min-width="240px">
+    <DropdownPanel
+      v-model="isOpen"
+      :anchor-el="btnRef"
+      :align-right="alignRight"
+      min-width="240px"
+      :mark="{ kind: 'popover', key: 'gallery.filterPoi' }"
+    >
       <!-- Nothing to list: the line alone, no "Tout afficher ✕ Effacer". -->
-      <div v-if="groups.length === 0" class="px-6 py-3 text-muted text-base">
+      <div v-if="groups.length === 0" v-piece="'empty'" class="px-6 py-3 text-muted text-base">
         {{ t('display.noPoiYet') }}
       </div>
       <div v-else class="labels-select-all-row justify-between">
@@ -22,6 +28,7 @@
             : `${selectedCount} ${t('gallery.selected')}`
         }}</span>
         <button
+          v-piece="'button'"
           type="button"
           class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
           :disabled="selectedCount === 0"
@@ -32,7 +39,10 @@
       </div>
 
       <div v-for="group in groups" :key="group.category.id" class="mb-2">
-        <label class="labels-select-all-row justify-between">
+        <label
+          v-piece="{ kind: 'pick-row', record: `category:${group.category.id}` }"
+          class="labels-select-all-row justify-between"
+        >
           <div class="flex items-center">
             <input
               type="checkbox"
@@ -58,6 +68,7 @@
         <label
           v-for="item in group.names"
           :key="item.name"
+          v-piece="{ kind: 'pick-row', record: `${group.category.id}:${item.name}` }"
           class="dso-toggle-label labels-select-all-row justify-between pl-6"
         >
           <div class="flex items-center">

@@ -3,7 +3,12 @@
        shrinks the input. -->
   <div class="flex flex-col gap-2">
     <div v-if="modelValue.length > 0" class="tag-chips">
-      <span v-for="lbl in modelValue" :key="lbl" class="tag-chip label-chip">
+      <span
+        v-for="lbl in modelValue"
+        :key="lbl"
+        v-piece="{ kind: 'badge', value: lbl }"
+        class="tag-chip label-chip"
+      >
         {{ lbl }}
         <button type="button" class="tag-chip-remove" @click="removeLabel(lbl)">×</button>
       </span>
@@ -11,6 +16,7 @@
     <div class="tag-input-wrap relative w-full">
       <input
         ref="inputEl"
+        v-piece="{ kind: 'field', key: 'modal.metadataLabelsPlaceholder' }"
         type="text"
         class="tag-input"
         :class="inputClass"
@@ -32,6 +38,7 @@
         <div
           v-for="suggestion in suggestions"
           :key="suggestion"
+          v-piece="{ kind: 'option', value: suggestion }"
           class="tag-suggest-item"
           @mousedown.prevent="selectSuggestion(suggestion)"
         >
@@ -47,6 +54,7 @@ import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue';
 import { useI18n } from '../../composables/useI18n';
 import { filterLabelCandidates } from '@myastrosky/core/photo-metadata-draft';
 import { attachAnchoredPanel } from '../../popup-utils';
+import { vPiece } from '../../piece';
 
 const props = defineProps<{
   modelValue: string[];

@@ -36,7 +36,12 @@
         {{ t('gallery.filterSetups')
         }}{{ selectedSetups.length > 0 ? ` (${selectedSetups.length})` : '' }}
       </button>
-      <DropdownPanel v-model="setupOpen" :anchor-el="setupBtnRef" min-width="220px">
+      <DropdownPanel
+        v-model="setupOpen"
+        :anchor-el="setupBtnRef"
+        min-width="220px"
+        :mark="{ kind: 'popover', key: 'gallery.filterSetups' }"
+      >
         <div class="labels-select-all-row justify-between">
           <span class="labels-select-all-label text-muted">{{
             selectedSetups.length === 0
@@ -44,6 +49,7 @@
               : `${selectedSetups.length} ${t('gallery.selected')}`
           }}</span>
           <button
+            v-piece="'button'"
             type="button"
             class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
             :disabled="selectedSetups.length === 0"
@@ -56,6 +62,7 @@
         <label
           v-for="item in availableSetups"
           :key="item.setupId"
+          v-piece="{ kind: 'pick-row', record: item.setupId }"
           class="dso-toggle-label labels-select-all-row justify-between"
         >
           <div class="flex items-center">
@@ -94,9 +101,18 @@
         {{ t('gallery.filterLabels')
         }}{{ selectedLabels.length > 0 ? ` (${selectedLabels.length})` : '' }}
       </button>
-      <DropdownPanel v-model="labelOpen" :anchor-el="labelBtnRef" min-width="220px">
+      <DropdownPanel
+        v-model="labelOpen"
+        :anchor-el="labelBtnRef"
+        min-width="220px"
+        :mark="{ kind: 'popover', key: 'gallery.filterLabels' }"
+      >
         <!-- Nothing to list (no photo at all): the line alone, no "Tout afficher ✕ Effacer". -->
-        <div v-if="availableLabels.length === 0" class="px-6 py-3 text-muted text-base">
+        <div
+          v-if="availableLabels.length === 0"
+          v-piece="'empty'"
+          class="px-6 py-3 text-muted text-base"
+        >
           {{ t('display.noLabelsYet') }}
         </div>
         <div v-else class="labels-select-all-row justify-between">
@@ -106,6 +122,7 @@
               : `${selectedLabels.length} ${t('gallery.selected')}`
           }}</span>
           <button
+            v-piece="'button'"
             type="button"
             class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
             :disabled="selectedLabels.length === 0"
@@ -117,6 +134,7 @@
         <label
           v-for="item in availableLabels"
           :key="item.label"
+          v-piece="{ kind: 'pick-row', record: item.label }"
           class="dso-toggle-label labels-select-all-row justify-between"
         >
           <div class="flex items-center">
@@ -163,7 +181,12 @@
         {{ t('gallery.filterTypes')
         }}{{ selectedTypes.length > 0 ? ` (${selectedTypes.length})` : '' }}
       </button>
-      <DropdownPanel v-model="typeOpen" :anchor-el="typeBtnRef" min-width="240px">
+      <DropdownPanel
+        v-model="typeOpen"
+        :anchor-el="typeBtnRef"
+        min-width="240px"
+        :mark="{ kind: 'popover', key: 'gallery.filterTypes' }"
+      >
         <div class="labels-select-all-row justify-between">
           <span class="labels-select-all-label text-muted">{{
             selectedTypes.length === 0
@@ -171,6 +194,7 @@
               : `${selectedTypes.length} ${t('gallery.selected')}`
           }}</span>
           <button
+            v-piece="'button'"
             type="button"
             class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
             :disabled="selectedTypes.length === 0"
@@ -182,6 +206,7 @@
         <label
           v-for="type in DSO_TYPES_ALL"
           :key="type"
+          v-piece="{ kind: 'pick-row', record: type }"
           class="dso-toggle-label labels-select-all-row"
         >
           <input
@@ -206,7 +231,12 @@
         {{ t('gallery.filterCatalogs')
         }}{{ selectedCatalogs.length > 0 ? ` (${selectedCatalogs.length})` : '' }}
       </button>
-      <DropdownPanel v-model="catalogOpen" :anchor-el="catalogBtnRef" min-width="240px">
+      <DropdownPanel
+        v-model="catalogOpen"
+        :anchor-el="catalogBtnRef"
+        min-width="240px"
+        :mark="{ kind: 'popover', key: 'gallery.filterCatalogs' }"
+      >
         <div class="labels-select-all-row justify-between">
           <span class="labels-select-all-label text-muted">{{
             selectedCatalogs.length === 0
@@ -214,6 +244,7 @@
               : `${selectedCatalogs.length} ${t('gallery.selected')}`
           }}</span>
           <button
+            v-piece="'button'"
             type="button"
             class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
             :disabled="selectedCatalogs.length === 0"
@@ -225,6 +256,7 @@
         <label
           v-for="cat in DSO_CATALOGS_ALL"
           :key="cat"
+          v-piece="{ kind: 'pick-row', record: cat }"
           class="dso-toggle-label labels-select-all-row"
         >
           <input
@@ -248,12 +280,18 @@
       >
         {{ t('gallery.filterDates') }}{{ dateRangeLabel ? ` (${dateRangeLabel})` : '' }}
       </button>
-      <DropdownPanel v-model="dateOpen" :anchor-el="dateBtnRef" min-width="240px">
+      <DropdownPanel
+        v-model="dateOpen"
+        :anchor-el="dateBtnRef"
+        min-width="240px"
+        :mark="{ kind: 'popover', key: 'gallery.filterDates' }"
+      >
         <div class="labels-select-all-row justify-between">
           <span class="labels-select-all-label text-muted">{{
             dateRangeLabel || t('gallery.showingAll')
           }}</span>
           <button
+            v-piece="'button'"
             type="button"
             class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
             :disabled="!dateFrom"
@@ -266,6 +304,7 @@
           <label class="flex flex-col gap-1 text-base text-muted">
             {{ t('gallery.dateFrom') }}
             <input
+              v-piece="{ kind: 'field', key: 'gallery.dateFrom' }"
               type="date"
               class="targets-coord-input !min-w-0 !max-w-none !flex-none w-auto"
               v-model="dateFrom"
@@ -275,6 +314,7 @@
           <label class="flex flex-col gap-1 text-base text-muted">
             {{ t('gallery.dateTo') }}
             <input
+              v-piece="{ kind: 'field', key: 'gallery.dateTo' }"
               type="date"
               class="targets-coord-input !min-w-0 !max-w-none !flex-none w-auto"
               :min="dateFrom || undefined"

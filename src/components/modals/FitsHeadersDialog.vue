@@ -1,9 +1,16 @@
 <template>
   <div class="dialog-overlay" @click="$emit('close')">
-    <div class="dialog !max-w-[720px]" role="dialog" aria-modal="true" @click.stop>
+    <div
+      v-piece="{ kind: 'dialog', key: 'modal.fitsHeadersTitle' }"
+      class="dialog !max-w-[720px]"
+      role="dialog"
+      aria-modal="true"
+      @click.stop
+    >
       <h3>{{ t('modal.fitsHeadersTitle') }}</h3>
       <input
         v-model="query"
+        v-piece="{ kind: 'field', key: 'modal.fitsHeadersFilter' }"
         type="search"
         class="input-base mb-4"
         data-test="fits-headers-filter"
@@ -12,11 +19,11 @@
       />
       <div class="overflow-y-auto max-h-[60vh] mb-6">
         <p v-if="loading" class="dialog-message">…</p>
-        <p v-else-if="shown.length === 0" class="dialog-message">
+        <p v-else-if="shown.length === 0" v-piece="'empty'" class="dialog-message">
           {{ t('modal.fitsHeadersEmpty') }}
         </p>
         <table v-else class="dso-info-table">
-          <tr v-for="(card, i) in shown" :key="i" data-test="fits-header-row">
+          <tr v-for="(card, i) in shown" :key="i" v-piece="'line'" data-test="fits-header-row">
             <td class="font-mono">{{ card.key }}</td>
             <td class="font-mono break-all pr-5">{{ card.value }}</td>
             <td>{{ card.comment ?? '' }}</td>
@@ -28,6 +35,7 @@
              fichier"), never half the width on the left. -->
         <button
           ref="closeBtnEl"
+          v-piece="'button'"
           type="button"
           class="btn-confirm col-span-2"
           @click="$emit('close')"
@@ -43,6 +51,7 @@
 import { computed, ref, onMounted, onUnmounted } from 'vue';
 import { t } from '../../i18n';
 import { filterFitsCards, type FitsCard } from '@myastrosky/core/fits-header';
+import { vPiece } from '../../piece';
 
 /**
  * The raw header cards of the file a photo's data was read from, as written (keyword, value, comment), with a filter
