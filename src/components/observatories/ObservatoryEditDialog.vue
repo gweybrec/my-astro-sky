@@ -325,7 +325,7 @@ import { openManageRegionsModal } from '../../region-overlay';
 import { vPiece } from '../../piece';
 import mapPinSvg from '../../icons/map-pin.svg?raw';
 import telescopeSvg from '../../icons/telescope.svg?raw';
-import refreshSvg from '../../icons/rotate-right-90.svg?raw';
+import refreshSvg from '../../icons/refresh.svg?raw';
 
 const props = defineProps<{ observatoryId: string | null }>();
 const emit = defineEmits<{ done: [id: string | null] }>();
