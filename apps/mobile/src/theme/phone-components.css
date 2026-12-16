@@ -512,14 +512,15 @@ ion-checkbox.mob-lead-check::part(mark) {
 }
 
 /* A choice row with a radio button at its right end: same row and 24 px mark as the tick-box row; the mark is the
-   design system's `.mob-radio` (the accent colour when chosen). */
+   design system's `.mob-radio` (the accent colour when chosen). Ionic's inner box takes the row's minimum height
+   inside the padding, so the row's minimum is the room inside it: the row is the list row's height in all. */
 ion-radio.mob-radio-row {
   display: flex;
   align-items: center;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--mobile-hairline) solid var(--border-subtle);
   box-sizing: border-box;
   width: 100%;
-  min-height: var(--mobile-list-row-min);
+  min-height: var(--mobile-radio-row-inner-min);
   padding: var(--space-4) var(--mobile-gutter-end) var(--space-4) var(--mobile-gutter);
   --color: var(--text-dim);
   --color-checked: var(--accent-color);
