@@ -754,4 +754,12 @@ onBeforeUnmount(() => {
   width: 100%;
   height: 100%;
 }
+/* Landscape (board "Ciel, premier démarrage, paysage"): the first start's prompt keeps a phone's width, centred on the map. */
+@media (orientation: landscape) {
+  .mob-map-prompt {
+    inline-size: min(var(--mobile-map-prompt-width), calc(100% - 2 * var(--mobile-gutter)));
+    box-sizing: border-box;
+    margin-inline: auto;
+  }
+}
 </style>
