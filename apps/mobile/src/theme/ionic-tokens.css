@@ -246,8 +246,9 @@ ion-app > ion-router-outlet > .ion-page:not(.mob-tabs-page):not(:has(ion-footer)
     width: min(100%, var(--mobile-column-max));
     margin: 0 auto;
   }
-  /* A pushed form's footer: the buttons line up with the column, at the right, 200 px each (the mockup of the landscape page). */
-  ion-footer.mob-footer {
+  /* A pushed form's footer: the buttons line up with the column, at the right, 200 px each (the mockup of the landscape page).
+     It outweighs the design system's `.mob-footer.mob-sheet-footer`, whose bottom gap is the portrait one. */
+  ion-footer.mob-footer.mob-sheet-footer {
     display: flex;
     justify-content: flex-end;
     padding: var(--space-4) max(var(--mobile-gutter), calc((100% - var(--mobile-column-max)) / 2));

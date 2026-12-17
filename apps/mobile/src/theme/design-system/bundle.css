@@ -2173,8 +2173,18 @@ svg.mob-icon--sm,
   padding-top: var(--space-4);
 }
 .mob-page:has(
-    > :is(.mob-section-header, .mob-helper, .mob-photo-grid, .mob-empty, .mob-sheet-header, .mob-text, .mob-form-row--title, .mob-section-gap, .mob-search-tabs):first-child
-  ) {
+  > :is(
+      .mob-section-header,
+      .mob-helper,
+      .mob-photo-grid,
+      .mob-empty,
+      .mob-sheet-header,
+      .mob-text,
+      .mob-form-row--title,
+      .mob-section-gap,
+      .mob-search-tabs
+    ):first-child
+) {
   padding-top: 0;
 }
 /* A block set apart from the one above it (a delete row under its form, a second list): 16 px above it. */
@@ -2184,4 +2194,35 @@ svg.mob-icon--sm,
 /* A list: its rows on the panel ground. */
 .mob-list {
   background: var(--bg-panel);
+}
+
+/* ── A photo's own screen: the top bar takes its place above the photo instead of lying over it, as low as its
+   buttons, so that the whole photo is fitted in the area under it. A zoomed photo overflows its area and passes behind
+   the bar. Bars hidden by a tap: the bar keeps its place, so the photo does not move. */
+.mob-photo-stage {
+  display: flex;
+  flex-direction: column;
+}
+.mob-photo-bar {
+  position: relative;
+  flex: none;
+  min-height: calc(var(--mobile-touch-min) + var(--safe-top, 0px));
+}
+.mob-photo-bar--hidden {
+  visibility: hidden;
+}
+.mob-photo-area {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+}
+/* The photo's column of buttons: 8px under the top bar's buttons, as the map's column is under its top row. */
+.mob-map-ribbon.mob-photo-buttons {
+  top: calc(var(--safe-top, 0px) + var(--mobile-touch-min) + var(--space-4));
+}
+/* A map mode without a panel ("Voir une région", "Ciel, voir une cible"): the map, and so its sheet, ends above the
+   navigation bar, which keeps the page's ground. */
+.mob-map-mode--bare {
+  padding-bottom: var(--safe-bottom, 0px);
 }

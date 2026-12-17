@@ -1719,28 +1719,10 @@ ion-modal.mob-sheet-modal.mob-sheet-modal .mob-sheet.mob-sheet--fixed {
   display: flex;
   flex-direction: column;
 }
+/* Its bar above the photo and the photo's area are the design system's (.mob-photo-bar, .mob-photo-area). */
 .mob-photo-stage {
-  display: flex;
-  flex-direction: column;
   touch-action: none;
   user-select: none;
-}
-/* The top bar takes its place above the photo's area instead of lying over it: the whole photo is fitted under the bar.
-   A zoomed photo overflows its area and passes behind the bar, which stays over it. */
-.mob-photo-bar {
-  position: relative;
-  flex: none;
-  /* As low as its buttons: the room goes to the photo. */
-  min-height: calc(var(--mobile-touch-min) + var(--safe-top, 0px));
-}
-/* Bars hidden by a tap: the bar keeps its place, so the photo's area keeps its size and the photo does not move. */
-.mob-photo-bar--hidden {
-  visibility: hidden;
-}
-/* The photo's column of buttons (board "Photo, boutons d'affichage"): 8px under the top bar's buttons, as the map's
-   column is under its top row. */
-.mob-map-ribbon.mob-photo-buttons {
-  top: calc(var(--safe-top, 0px) + var(--mobile-touch-min) + var(--space-4));
 }
 /* The sheet's actions (board "Photo, informations"): the WCS file and the file's headers, then editing and deleting. */
 .mob-photo-actions {
@@ -1762,13 +1744,8 @@ ion-modal.mob-sheet-modal.mob-sheet-modal .mob-sheet.mob-sheet--fixed {
   padding-top: var(--space-4);
   padding-bottom: var(--mobile-gutter);
 }
-.mob-photo-area {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  /* Its size is known to the photo inside (cqw, cqh): a photo shown turned is laid out in the area turned. */
-  container-type: size;
-}
+/* The photo's area (.mob-photo-area, design system) has a known size (cqw, cqh): a photo shown turned is laid out in it
+   turned. */
 .mob-photo-view {
   position: absolute;
   inset: 0;
@@ -1860,11 +1837,6 @@ ion-tab-bar.mob-tabbar-hidden {
 }
 .mob-map-mode > .mob-topbar {
   flex: none;
-}
-/* A mode without a panel ("Voir une région", "Ciel, voir une cible") has no tab bar under the map: the map, and so its
-   sheet, ends above the navigation bar, which keeps the page's background. */
-.mob-sky-frame.mob-map-mode.mob-map-mode--bare {
-  padding-bottom: var(--safe-bottom, 0px);
 }
 /* The photo being placed: moved by its own CSS matrix over the map, under the fingers that hold it. */
 .mob-placing-photo {
