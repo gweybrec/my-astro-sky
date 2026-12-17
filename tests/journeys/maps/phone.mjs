@@ -896,7 +896,7 @@ export const states = [
   },
   {
     id: 'photo.info',
-    title: 'Photo, informations',
+    title: 'Photo, informations, bas de la fiche',
     page: 'photo',
     from: 'photo.buttons',
     // The bottom of the sheet: pointing at its last button scrolls the sheet down to it.
@@ -1151,7 +1151,7 @@ export const states = [
     steps: [{ hover: { text: 'Intégration' } }],
     expect: { text: /60 × 180\s?s/ },
     code: 'apps/mobile/src/pages/gallery/PhotoInfoSheet.vue',
-    when: 'la photo a des poses ; le téléphone montre la fiche entière, comme « Photo, informations »',
+    when: 'la photo a des poses ; le téléphone montre la fiche entière, comme « Photo, informations, bas de la fiche »',
   },
   {
     id: 'photo.edit.exposures',

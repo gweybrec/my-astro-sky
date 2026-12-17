@@ -793,13 +793,15 @@ export function readScreen(page) {
             e.matches('ion-radio.radio-checked, ion-segment-button.segment-button-checked') ||
             e.matches('ion-tab-button.tab-selected'),
         );
-      // Ionic's item and button move `aria-disabled` onto the native element inside their shadow root.
+      // Ionic's item and button move `aria-disabled` onto the native element inside their shadow root. A greyed row
+      // that still answers a tap (its toast says why) carries the app's own `mob-row--disabled`: Ionic drops
+      // `aria-disabled` from an item that is not a button.
       const isOff = (el) =>
         ownElements(el).some(
           (e) =>
             (e.hasAttribute('disabled') && e.getAttribute('disabled') !== 'false') ||
             e.getAttribute('aria-disabled') === 'true' ||
-            e.matches('.item-disabled, .button-disabled'),
+            e.matches('.item-disabled, .button-disabled, .mob-row--disabled'),
         ) || !!el.shadowRoot?.querySelector('[aria-disabled="true"]');
       const step = (el) => `${el.dataset.piece}:${idOf(el, kinds) || '?'}`;
       const out = [];

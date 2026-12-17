@@ -117,7 +117,7 @@ import {
   takeLastViewedPhoto,
 } from '../src/gallery-display';
 
-/** "Photo, détail", "Photo, zoom", "Photo, informations", "Photo, boutons d'affichage", "Photo, barres masquées". */
+/** "Photo, détail", "Photo, zoom", "Photo, informations, bas de la fiche", "Photo, boutons d'affichage", "Photo, barres masquées". */
 
 // One reference point of a solved file.
 const REF = { photoX: 10, photoY: 10, ra: 10.68, dec: 41.27 };
