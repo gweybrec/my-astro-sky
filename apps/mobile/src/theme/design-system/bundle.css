@@ -2226,3 +2226,15 @@ svg.mob-icon--sm,
 .mob-map-mode--bare {
   padding-bottom: var(--safe-bottom, 0px);
 }
+/* A filter's badge: the filter's own colours, which reach it as three variables (a generic band's tokens, or the
+   colours derived from a catalogue filter's own). */
+.mob-badge--filter {
+  color: var(--filter-badge-text);
+  background: var(--filter-badge-bg);
+  border-color: var(--filter-badge-border);
+}
+/* A field button that opens a list, beside its add button, takes the line's room. */
+.mob-add-row > .mob-btn--field {
+  flex: 1 1 auto;
+  min-width: 0;
+}

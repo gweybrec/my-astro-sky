@@ -72,6 +72,10 @@ ion-button.mob-btn--field .mob-btn-content {
 .mob-form-row ion-button.mob-btn--field .mob-btn-content {
   padding: 0 var(--space-7);
 }
+.mob-context ion-button.mob-btn--field {
+  /* the inset is the label's own (`.mob-btn-content`), not the host's: the design system's rule would add it twice */
+  padding: 0;
+}
 .mob-context ion-button.mob-btn--field .mob-btn-content {
   gap: var(--space-2);
   padding: 0 var(--space-4);
@@ -199,10 +203,6 @@ ion-textarea.mob-field .native-textarea {
 }
 /* A readout that opens a list, in the place of the text field of an add row (the capture field to add): it fills the
    row as the field does, with the field's text inset. */
-.mob-add-row > ion-button.mob-btn--field {
-  flex: 1 1 auto;
-  min-width: 0;
-}
 .mob-add-row > ion-button.mob-btn--field .mob-btn-content {
   padding: 0 var(--space-7);
 }
@@ -698,13 +698,6 @@ ion-badge.mob-badge--type {
 }
 ion-badge.mob-badge--const {
   background: var(--target-const-bg);
-}
-/* A filter's badge (`PhoneFilterBadge`): the filter's colours, which the component gives through three variables (a
-   generic band's design-system tokens, or the colours derived from a catalogue filter's own). */
-ion-badge.mob-badge--filter {
-  color: var(--filter-badge-text);
-  background: var(--filter-badge-bg);
-  border-color: var(--filter-badge-border);
 }
 
 /* ── Busy indicator: `ion-spinner` (the small one is the design system's `auto-solve-spinner`, the large its
@@ -1341,6 +1334,16 @@ html.mob-page-swap.mob-page-swap--out ion-app::after {
 /* In landscape the plan's name and the search share one bar: the search keeps a phone width after the name. */
 .mob-topbar > .mob-topbar-title--grow ~ ion-input.mob-search {
   flex: 0 1 var(--mobile-search-width);
+}
+/* The map's top row in landscape (board "Ciel, paysage"): the search keeps a phone width at the left, the map's buttons
+   stay together at the right end. */
+@media (orientation: landscape) {
+  .mob-map-top > ion-input.mob-search {
+    flex: 0 1 var(--mobile-search-width);
+  }
+  .mob-map-top > ion-input.mob-search + .mob-icon-btn {
+    margin-inline-start: auto;
+  }
 }
 .mob-cols2 {
   display: block;
