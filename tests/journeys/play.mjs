@@ -1,7 +1,8 @@
 /* global document, window, getComputedStyle, innerWidth, innerHeight -- used inside the page (--explore, coverage) */
 // Plays a journey map in Chrome: npm run journeys -- <desktop|phone> [options]
 //   --only <id>        this state and those under it (several: comma-separated; a trailing * matches a prefix)
-//   --only =<id>       (or =<prefix>*) these states alone, without those reached through them
+//   --only =<id>       (or =<prefix>*) these states alone, without those reached through them; the `=` goes on each
+//                      name: "=a,=b" is a and b alone, "=a,b" is a alone and b with the states under it
 //   --headed           shows the Chrome window
 //   --shots            saves a picture of each state in .playwright-mcp/journeys/<map>/ (never committed)
 //   --capture          also writes each state as a mockup board in .playwright-mcp/journeys/<map>/capture/ (implies --shots)
@@ -310,6 +311,14 @@ if (only) {
   const alone = wanted.filter((w) => w.startsWith('=')).map((w) => w.slice(1));
   const withNext = wanted.filter((w) => !w.startsWith('='));
   const matches = (s) => named(s, alone) || chain(s).some((c) => named(c, withNext));
+  // The `=` is read name by name: a list with it on some names only ("=a,b") takes `b` with the states under it.
+  if (alone.length && withNext.length)
+    for (const w of withNext) {
+      if (selected.some((s) => !named(s, [w]) && chain(s).some((c) => named(c, [w]))))
+        console.log(
+          `--only: "${w}" has no "=", so the states reached through it come too; write "=${w}" for it alone.`,
+        );
+    }
   selected = selected.filter(matches);
 }
 

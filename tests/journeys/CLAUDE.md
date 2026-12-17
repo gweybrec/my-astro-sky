@@ -4,7 +4,7 @@ Journeys, scenarios and the journey maps: `tests/CLAUDE.md`, Journeys. This file
 
 ## Comparing the app with its boards (`--boards`)
 
-`npm run journeys -- phone --boards phone` (PowerShell, `C:\`; `landscape`: the states held sideways; `--only targets*`: a part)
+`npm run journeys -- phone --boards phone` (PowerShell, `C:\`; `landscape`: the states held sideways; `--only targets*`: a part; `--only "=a,=b"`: these states alone, the `=` on each name, as `"=a,b"` takes b with the states under it)
 opens only the screens that changed since they were last read, 20 at most (`lib/readings.mjs`; `--dry` names them and why), and compares each state with its board in `.boards/<canvas>/` (git-ignored copy; refresh it and check its version with
 `scripts/boards-copy.mjs`). `--boards` also checks the app's marks (`--pieces`: `≠ marques`). No model judges: the same build and boards print the same lines, byte for byte
 (`Math.random` is seeded, `lib/browser.mjs`). A path through other data (`<id>@1`) is not compared.
