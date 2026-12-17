@@ -842,7 +842,8 @@ input:focus-visible {
 .mob-row:disabled .mob-row-lead {
   opacity: 0.4;
 }
-.mob-btn:disabled {
+.mob-btn:disabled,
+.mob-icon-btn:disabled {
   opacity: 0.4;
   cursor: default;
 }
