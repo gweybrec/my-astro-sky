@@ -232,7 +232,7 @@ async function remove() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="mosaic" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="mosaic" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <div class="mob-sheet-header" style="padding-top: var(--space-7)">
           <div class="mob-meta m-secondary">
             <span class="m-mono">{{ geometry }}</span>

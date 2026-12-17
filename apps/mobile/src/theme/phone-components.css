@@ -2078,10 +2078,8 @@ ion-tab-bar.mob-tabbar-hidden {
 .mob-identify-anchor > .mob-pin {
   pointer-events: none;
 }
-/* "Ajouter un point d'intérêt": the Type row has the board's 8px above it. "Types de points d'intérêt": so has the
-   first type. */
-.mob-identify-type,
-.mob-poi-types > .mob-type-row:first-child {
+/* "Ajouter un point d'intérêt": the Type row has the board's 8px above it. */
+.mob-identify-type {
   padding-top: var(--space-4);
 }
 /* Kept in the layout but not shown (and not focusable): what appears later without moving the rest. */

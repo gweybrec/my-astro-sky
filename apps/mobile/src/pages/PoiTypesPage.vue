@@ -112,7 +112,7 @@ async function save() {
       <PhoneInfoButton :title="t('poi.typesTitle')" :message="t('poi.typesHint')" />
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-poi-types">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe mob-poi-types">
         <PhoneHelper v-if="draft.length === 0">{{ t('poi.noTypes') }}</PhoneHelper>
         <div v-for="(type, index) in draft" :key="type.id" v-piece="'line'" class="mob-type-row">
           <PhoneColorButton

@@ -78,10 +78,7 @@ async function remove(region: { id: string; name: string }) {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div
-        class="mob-scroll mob-page-fill mob-page-column mob-page-safe"
-        style="padding-top: var(--space-4)"
-      >
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <div
           role="radiogroup"
           :aria-label="t('targets.skyRegion.label')"

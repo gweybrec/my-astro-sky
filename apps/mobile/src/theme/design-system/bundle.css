@@ -2163,3 +2163,25 @@ svg.mob-icon--sm,
   transform: scaleX(var(--progress, 0));
   transform-origin: left center;
 }
+
+/* ── Pages. A page's body is the scrolling area under its top bar (.mob-page). Vertical spacing between the top bar and
+   the page's first block: one step (space-4) under the bar. A block that carries its own space above starts at once:
+   a section header, a group title, a block set apart, a search that stays at the top while the list scrolls
+   (it holds the gap itself, so that its ground covers the list), a helper line, the photo grid, an empty state, a
+   sheet-like header, a page of text. */
+.mob-page {
+  padding-top: var(--space-4);
+}
+.mob-page:has(
+    > :is(.mob-section-header, .mob-helper, .mob-photo-grid, .mob-empty, .mob-sheet-header, .mob-text, .mob-form-row--title, .mob-section-gap, .mob-search-tabs):first-child
+  ) {
+  padding-top: 0;
+}
+/* A block set apart from the one above it (a delete row under its form, a second list): 16 px above it. */
+.mob-section-gap {
+  padding-top: var(--space-7);
+}
+/* A list: its rows on the panel ground. */
+.mob-list {
+  background: var(--bg-panel);
+}

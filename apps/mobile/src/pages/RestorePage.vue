@@ -90,7 +90,7 @@ async function restore() {
       </div>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="r.preview.value" class="mob-scroll mob-page-fill">
+      <div v-if="r.preview.value" class="mob-scroll mob-page mob-page-fill">
         <IonList v-if="step === 'photos' && r.file.value" class="mob-list" lines="none">
           <PhoneRow data-record="backup" :title="r.file.value.name" />
         </IonList>

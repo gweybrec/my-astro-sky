@@ -362,7 +362,7 @@ async function deletePhoto() {
       </PhoneIconButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="photo" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="photo" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <IonList class="mob-list" lines="none">
           <PhoneRow
             :data-record="photo.id"

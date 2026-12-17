@@ -264,7 +264,7 @@ async function remove() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="photo" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="photo" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <PhotoMetadataForm
           v-model:draft="draft"
           :known-labels="knownLabels"

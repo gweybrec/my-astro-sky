@@ -22,7 +22,7 @@ loadPhotoDisplay();
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <PhoneSectionHeader>{{ t('app.viewModeGallery') }}</PhoneSectionHeader>
         <IonList class="mob-list" lines="none">
           <PhoneToggleRow

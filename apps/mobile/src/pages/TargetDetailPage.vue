@@ -164,7 +164,7 @@ const pickerTarget = computed(() => ({
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="dso" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="dso" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <TargetSummary
           :dso="dso"
           :info="info"

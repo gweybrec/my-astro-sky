@@ -100,7 +100,7 @@ async function clear() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill">
+      <div class="mob-scroll mob-page mob-page-fill">
         <div class="mob-form-row mob-form-row--title mob-form-row--bar">
           <span class="mob-form-label m-secondary">{{ t('settings.astrometryApiKey') }}</span>
           <PhoneInfoButton :title="t('settings.astrometryApiKey')" :message="explanation" />

@@ -154,7 +154,7 @@ async function run() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-pad">
+      <div class="mob-scroll mob-page mob-page-fill">
         <IonList class="mob-list" lines="none">
           <PhoneRow
             v-for="row in importRows"

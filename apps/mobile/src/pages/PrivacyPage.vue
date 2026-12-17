@@ -27,7 +27,7 @@ const blocks = [
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-section-gap-sm">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <p class="mob-text m-body">{{ t('settings.privacyLocal') }}</p>
         <template v-for="block in blocks" :key="block.title">
           <h2 class="mob-text-title m-body-strong">{{ t(block.title) }}</h2>

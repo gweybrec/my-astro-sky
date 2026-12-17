@@ -179,7 +179,7 @@ async function remove() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <PhoneHelper class="mob-status--warn">{{ t('settings.deleteBackupWarning') }}</PhoneHelper>
         <div class="mob-form-row">
           <PhoneButton block :busy="backingUp" @click="backup">{{

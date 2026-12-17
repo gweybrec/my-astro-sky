@@ -220,14 +220,6 @@ ion-app > ion-router-outlet > .ion-page:not(.mob-tabs-page):not(:has(ion-footer)
   padding-bottom: var(--safe-bottom, 0px);
 }
 /* Layout values the boards fix without a token of their own. */
-/* A pushed page's list starts one small gap under the top bar (boards "Réglages, setups", "Équipement, modifier le setup"). */
-.mob-page-pad {
-  padding-top: var(--space-4);
-}
-/* The delete row of a form stands apart from the rows above it (board "Équipement, modifier le setup"). */
-.mob-section-gap {
-  padding-top: var(--space-7);
-}
 /* Spacing the board "Réglages, exporter et importer" sets between its blocks (no token names these gaps). */
 .mob-section-gap-sm {
   padding-top: var(--space-4);

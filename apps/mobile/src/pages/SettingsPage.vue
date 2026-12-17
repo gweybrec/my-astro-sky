@@ -156,7 +156,7 @@ function onRow(row: RowDef) {
       <h1 v-piece="'topbar-title'" class="mob-topbar-title m-title">{{ t('settings.section') }}</h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column">
         <template v-for="section in sections" :key="section.title">
           <PhoneSectionHeader>{{ t(section.title) }}</PhoneSectionHeader>
           <IonList class="mob-list" lines="none">

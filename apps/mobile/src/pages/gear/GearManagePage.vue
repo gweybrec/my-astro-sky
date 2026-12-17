@@ -106,7 +106,7 @@ async function remove(item: GearItem) {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-page-fill mob-page-column mob-page-pad mob-page-stack">
+      <div class="mob-page mob-page-fill mob-page-column mob-page-stack">
         <PhoneField
           v-model="query"
           type="search"

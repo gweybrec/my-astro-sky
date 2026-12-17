@@ -157,8 +157,8 @@ onBeforeUnmount(stop);
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
-        <div class="mob-form-row goto-top">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
+        <div class="mob-form-row">
           <PhoneButton
             variant="field"
             text-style="body"
@@ -275,9 +275,6 @@ onBeforeUnmount(stop);
 </template>
 
 <style scoped>
-.goto-top {
-  padding-top: var(--space-4);
-}
 .goto-clock {
   display: flex;
   flex-direction: column;

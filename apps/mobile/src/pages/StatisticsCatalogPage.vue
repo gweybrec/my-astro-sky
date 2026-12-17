@@ -176,7 +176,7 @@ async function showOnMap(e: CatalogEntry) {
       <span class="stats-catalog-count m-mono">{{ photographedCount }} / {{ all.length }}</span>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-safe mob-page-column">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-safe mob-page-column">
         <div class="mob-search-tabs stats-catalog-tools">
           <div class="mob-form-row stats-catalog-search">
             <PhoneSearch

@@ -354,7 +354,7 @@ async function remove() {
       /></PhoneIconButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="plan" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="plan" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <template v-if="isLive">
           <PlanLiveCard />
           <PlanLiveAlerts />

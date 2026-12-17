@@ -129,7 +129,7 @@ async function save() {
       /></PhoneIconButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div v-if="dso" class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div v-if="dso" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <div class="mob-sheet-header" style="padding-top: var(--space-4)">
           <div class="mob-meta m-secondary">
             <span>{{ dso.catalogs[0] ?? dso.id }}</span>

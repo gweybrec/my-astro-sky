@@ -23,7 +23,7 @@ const sections = dataCreditSections();
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <template v-for="section in sections" :key="section.label">
           <PhoneSectionHeader :data-key="section.labelKey">{{ section.label }}</PhoneSectionHeader>
           <PhoneHelper v-if="section.intro" :data-key="section.introKey">{{

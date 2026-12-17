@@ -103,7 +103,7 @@ async function create() {
       />
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column">
         <!-- Shown only once the backend has answered with no plan at all. -->
         <PhoneEmptyState
           v-if="store.loaded && store.plans.length === 0"
@@ -113,19 +113,13 @@ async function create() {
           @action="create"
         />
         <template v-else>
-          <!-- The page's top gap goes above the switch when there is one, else above the list. -->
-          <div v-if="archivedCount > 0" style="padding-top: var(--space-4)">
-            <PhoneSegmented
-              v-model="scope"
-              :options="scopeOptions"
-              :label="t('mobile.plans.scopeLabel')"
-            />
-          </div>
-          <IonList
-            class="mob-list"
-            lines="none"
-            :style="archivedCount > 0 ? undefined : 'padding-top: var(--space-4)'"
-          >
+          <PhoneSegmented
+            v-if="archivedCount > 0"
+            v-model="scope"
+            :options="scopeOptions"
+            :label="t('mobile.plans.scopeLabel')"
+          />
+          <IonList class="mob-list" lines="none">
             <PhoneRow
               v-for="row in rows"
               :key="row.id"

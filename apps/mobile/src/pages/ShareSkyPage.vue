@@ -100,7 +100,7 @@ async function share() {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-section-gap-sm">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <PhoneField v-model="senderName" :label="t('sharedSky.nameLabel')" />
         <div class="mob-section-gap-sm"></div>
         <IonList class="mob-list" lines="none">

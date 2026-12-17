@@ -195,7 +195,7 @@ const cancel = () => router.back();
       <PhoneButton variant="text" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-safe mob-page-column mob-page-stack">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-safe mob-page-column mob-page-stack">
         <div class="mob-search-tabs">
           <PhoneSegmented v-model="tab" :options="tabs" :label="t('search.section')" />
         </div>

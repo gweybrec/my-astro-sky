@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div
-        class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-page-pad mob-page-stack"
+        class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe mob-page-stack"
       >
         <PhoneField
           v-model="query"

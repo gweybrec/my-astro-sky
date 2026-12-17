@@ -133,7 +133,7 @@ onMounted(() => void load(0, true));
       /></PhoneIconButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <template v-if="submissions.length > 0">
           <PhoneHelper
             :data-key="total === 1 ? 'mobile.reuse.helperOne' : 'mobile.reuse.helperMany'"

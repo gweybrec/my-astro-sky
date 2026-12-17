@@ -75,7 +75,7 @@ async function remove(sky: SharedSky) {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-safe mob-section-gap-sm">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <div class="mob-form-row">
           <PhoneButton
             block

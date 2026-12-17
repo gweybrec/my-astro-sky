@@ -74,7 +74,7 @@ function pct(cat: DSOCatalog): number {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column">
         <IonList class="mob-list" lines="none">
           <PhoneRow
             :title="t('targets.constellationFilter')"

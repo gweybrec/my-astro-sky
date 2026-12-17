@@ -49,7 +49,7 @@ function summary(o: ObservatoryData): string {
       </h1>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page-fill mob-page-column mob-page-pad mob-page-safe">
+      <div class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
         <PhoneField
           v-model="query"
           type="search"
