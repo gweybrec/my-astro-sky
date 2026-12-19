@@ -31,6 +31,7 @@ const model = defineModel<boolean>({ default: false });
   <IonCheckbox
     v-piece="'check-row'"
     class="mob-row mob-check-row"
+    :class="{ 'phone-check-row--trail': $slots.trail }"
     justify="space-between"
     label-placement="start"
     :checked="model"

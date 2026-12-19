@@ -395,8 +395,10 @@ ion-toggle.mob-toggle-row {
 ion-toggle.mob-toggle-row .mob-row-title {
   display: block;
 }
+/* The row's gap (`.mob-row`) between the label and the switch. */
 ion-toggle.mob-toggle-row::part(label) {
   margin: 0;
+  margin-inline-end: var(--space-7);
   white-space: normal;
 }
 ion-toggle.mob-toggle-row {
@@ -463,11 +465,20 @@ ion-checkbox.mob-check-row::part(label) {
   flex: 1;
   min-width: 0;
 }
+/* A button before the box (the bin of a custom item): the gap of a row with a button before its control
+   (`.mob-row--info`). */
+ion-checkbox.mob-check-row.phone-check-row--trail::part(label) {
+  margin-inline-end: var(--space-4);
+}
 ion-checkbox.mob-check-row.checkbox-disabled {
   opacity: 1;
 }
 ion-checkbox.mob-check-row.checkbox-disabled::part(container) {
   opacity: 0.4;
+}
+/* Only the box dims: Ionic's own dimming of the label is undone. */
+ion-checkbox.mob-check-row.checkbox-disabled::part(label) {
+  opacity: 1;
 }
 
 /* A row with its tick box at the start, in the lead holder (PhoneCheckLeadRow): the box is the tick-box row's. The text
@@ -553,6 +564,12 @@ ion-radio.mob-radio-row::part(label) {
   > ion-radio.mob-radio-row:last-of-type {
   border-bottom: 0;
   min-height: calc(var(--mobile-radio-row-inner-min) + var(--mobile-hairline));
+}
+
+/* A field under a radio group: the design system's gap between a row and the form row under it
+   (`.mob-row + .mob-form-row`), the group's last radio being that row. */
+ion-radio-group + .mob-form-row:not(.mob-form-row--title) {
+  padding-top: var(--space-4);
 }
 
 /* ── Floating plus: `ion-fab.mob-fab--fixed` holds `ion-fab-button.mob-fab` (the design system's 56 px button). */
