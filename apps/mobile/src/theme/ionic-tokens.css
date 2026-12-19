@@ -242,6 +242,11 @@ ion-app > ion-router-outlet > .ion-page:not(.mob-tabs-page):not(:has(ion-footer)
 
 /* Landscape, a page of rows or cards: a centred column of at most 680 px (board land--page). */
 @media (orientation: landscape) {
+  /* The tab bar is at the side: a tab's list ends above the navigation bar, as a pushed page's does (the map still
+     runs under it). */
+  .mob-tabs-page .mob-scroll.mob-page-fill {
+    padding-bottom: var(--safe-bottom, 0px);
+  }
   .mob-page-column {
     width: min(100%, var(--mobile-column-max));
     margin: 0 auto;
