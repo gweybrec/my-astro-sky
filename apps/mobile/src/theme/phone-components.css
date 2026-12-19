@@ -164,6 +164,11 @@ ion-input.mob-search .native-input {
 .mob-search-wrap .mob-search-clear {
   z-index: var(--z-panel);
 }
+/* Its icon keeps the design system's 20px: Ionic's own inset (1.1em each side) left it 17px of the 48px box. */
+ion-button.mob-search-clear {
+  --padding-start: 0;
+  --padding-end: 0;
+}
 /* Only the app's clear button: the browser draws its own for a search field, which showed behind it. */
 .mob-search-wrap input::-webkit-search-cancel-button {
   -webkit-appearance: none;
@@ -302,9 +307,11 @@ ion-item.mob-row.mob-row--roomy {
   padding-top: var(--space-6);
   padding-bottom: var(--space-6);
 }
+/* Its larger padding replaces the plain row's, so a one-line roomy row keeps the plain row's minimum height. */
 ion-item.mob-row.mob-row--roomy .mob-row-line {
   padding-top: 0;
   padding-bottom: 0;
+  min-height: calc(var(--mobile-list-row-min) - 2 * var(--space-6) - var(--mobile-hairline));
 }
 /* A target's row (boards "Cibles" and "Ciel, recherche"): the name shares its baseline with the rating's stars at the
    right end, and gives way to them; the figures follow the designation line, inside the row's gutters. */
