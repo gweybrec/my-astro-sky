@@ -17,7 +17,7 @@ import { vPiece } from '../piece';
 // an empty spot of the map and for the back button. It must sit in a PhoneMapSheetHost (outside one it is not drawn: an
 // error in development and in the tests), which slides it out when the page removes it. Its rows have no dividers (the
 // boards of the map's sheets).
-defineProps<{
+const props = defineProps<{
   title: string;
   /** Only the handle and the title are shown (a frame being dragged: board "Ciel, déplacer le cadre"). */
   collapsed?: boolean;
@@ -112,6 +112,43 @@ const modalStyle = computed(() => {
 const sheetStyle = computed(() =>
   stops.value?.max ? { '--sheet-stop-max': `${stops.value.max}px` } : undefined,
 );
+// Collapsed (a frame dragged), the sheet goes down to its title, then back to where it was: a stop of the title only,
+// in its list for that time alone. Ionic snaps a drag of the sheet to the stops it opened with, never to that one.
+const modal = ref<{ $el: HTMLIonModalElement }>();
+const titleStop = ref<number | null>(null);
+const breakpoints = computed(() => {
+  const list = stops.value?.breakpoints ?? [0, 1];
+  return titleStop.value === null ? list : [...list, titleStop.value];
+});
+let before: number | undefined;
+watch(
+  () => props.collapsed,
+  async (collapsed) => {
+    const el = modal.value?.$el;
+    const box = sheet.value;
+    if (!el || !box || !open.value) return;
+    if (collapsed) {
+      const head = box.querySelector('.mob-sheet-header');
+      const wrapper = el.shadowRoot?.querySelector('.modal-wrapper');
+      if (!head || !wrapper) return;
+      const pad = parseFloat(getComputedStyle(box).paddingBottom) || 0;
+      const top = wrapper.getBoundingClientRect().top;
+      const whole = wrapper.getBoundingClientRect().height;
+      const shown = head.getBoundingClientRect().bottom - top + pad + under.value;
+      const stop = Math.round((1000 * shown) / whole) / 1000;
+      before = await el.getCurrentBreakpoint();
+      if (before === undefined || stop >= before) return;
+      titleStop.value = stop;
+      await nextTick();
+      await el.setCurrentBreakpoint(stop);
+    } else if (titleStop.value !== null && before !== undefined) {
+      await el.setCurrentBreakpoint(before);
+      titleStop.value = null;
+    }
+  },
+  // Measured once the body is hidden: a sheet as tall as its content is then its title already.
+  { flush: 'post' },
+);
 function dismissed(event: CustomEvent<{ role?: string }>) {
   if (reopening) {
     reopening = false;
@@ -128,7 +165,8 @@ function dismissed(event: CustomEvent<{ role?: string }>) {
       :id="modalId"
       class="mob-sheet-modal mob-sheet-modal--map"
       :is-open="open"
-      :breakpoints="stops?.breakpoints ?? [0, 1]"
+      ref="modal"
+      :breakpoints="breakpoints"
       :initial-breakpoint="stops?.initial ?? 1"
       :handle="false"
       :show-backdrop="false"
