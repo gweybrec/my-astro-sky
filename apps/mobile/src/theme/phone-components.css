@@ -37,6 +37,10 @@ ion-button.mob-btn {
   min-height: 0;
   padding: 0;
 }
+/* Ionic's minimum height (36 px) is above the design system's 32 px button. */
+ion-button.mob-icon-btn {
+  min-height: 0;
+}
 ion-button.mob-btn::part(native),
 ion-button.mob-icon-btn::part(native) {
   min-height: 0;
@@ -182,8 +186,10 @@ ion-button.mob-search-clear {
 ion-input.mob-field.input-disabled {
   opacity: 0.6;
 }
-/* The notes: `ion-textarea.mob-field` takes the design system's box and its inset; Ionic's own inset is taken out. */
+/* The notes: `ion-textarea.mob-field` takes the design system's box and its inset; Ionic's own inset and minimum
+   height are taken out. */
 ion-textarea.mob-field {
+  min-height: calc(var(--mobile-touch-min) * 2);
   --background: transparent;
   --color: var(--text-primary);
   --placeholder-color: color-mix(in srgb, var(--text-dim) 58%, var(--text-secondary));
