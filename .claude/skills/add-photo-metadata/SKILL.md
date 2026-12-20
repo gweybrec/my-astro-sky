@@ -403,6 +403,7 @@ In `photo-overlay.ts` this is not needed — everything is in one big closure.
 
 ## Checklist
 
+- [ ] Before: `npm run change:find -- <an existing field like the new one>`; after: `npm run change -- --like <new>=<existing>` names the files still without it (skill `follow-change`)
 - [ ] `src/types.ts` — `Photo` and `PlateSolveResult` updated
 - [ ] `packages/core/src/db/schema.ts` — migration + `BASELINE_SCHEMA` + `SCHEMA_VERSION`; `server/db.ts` — prepared statements, CRUD functions, `getAllPhotos()`
 - [ ] `server/routes/photos.ts` (upload and PATCH routes), `server/routes/backup.ts` (import route) — Swagger annotations next to each route

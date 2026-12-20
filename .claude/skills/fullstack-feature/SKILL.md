@@ -174,6 +174,7 @@ Before considering the task done:
 
 - [ ] Unit tests written/updated in `tests/unit/` for any new logic
 - [ ] `npm run test` passes (no failures, no skips for new code)
+- [ ] `npm run change` says "Followed everywhere" on both apps, its reasons told to the user (skill `follow-change`)
 - [ ] `npm run build` passes (zero TypeScript errors)
 - [ ] Ask the user: "Should I run Playwright browser tests to verify the UI, or will you test it yourself?"
   - If yes: `npm run dev`, `browser_navigate` to `http://localhost:5173`, snapshot + screenshot + console check

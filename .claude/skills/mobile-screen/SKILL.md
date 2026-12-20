@@ -64,6 +64,7 @@ Then ask the user whether to test on the real phone with the `mobile-device-test
 
 - `npm run verify` is green: read its test summary line and its exit code.
 - `npm run check:alignment` prints `PASS`.
+- `npm run change` says "Followed everywhere" on both apps, its reasons told to the user (skill `follow-change`).
 
 ## What not to do
 

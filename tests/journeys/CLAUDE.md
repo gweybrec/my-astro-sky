@@ -2,10 +2,16 @@
 
 Journeys, scenarios and the journey maps: `tests/CLAUDE.md`, Journeys. This file: comparing the app with its boards.
 
+## What a change touches
+
+Skill `follow-change`: `npm run change:find` before a change, `npm run change` after it. A change is done when it says "Followed everywhere".
+
+- **A board changed:** `npm run journeys -- phone --boards phone --boards-changed <prepared folder>` (or `landscape`, `desktop`), before the local copy is refreshed: every other board of the three canvases showing the same part, and whether it follows already (`lib/board-parts.mjs`).
+
 ## Comparing the app with its boards (`--boards`)
 
 `npm run journeys -- phone --boards phone` (PowerShell, `C:\`; `landscape`: the states held sideways; `--only targets*`: a part; `--only "=a,=b"`: these states alone, the `=` on each name, as `"=a,b"` takes b with the states under it)
-opens only the screens that changed since they were last read, 20 at most (`lib/readings.mjs`; `--dry` names them and why), and compares each state with its board in `.boards/<canvas>/` (git-ignored copy; refresh it and check its version with
+opens only the screens that changed since they were last read (`lib/readings.mjs`; `--dry` names them and why), and compares each state with its board in `.boards/<canvas>/` (git-ignored copy; refresh it and check its version with
 `scripts/boards-copy.mjs`). `--boards` also checks the app's marks (`--pieces`: `≠ marques`). No model judges: the same build and boards print the same lines, byte for byte
 (`Math.random` is seeded, `lib/browser.mjs`). A path through other data (`<id>@1`) is not compared.
 

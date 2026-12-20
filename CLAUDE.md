@@ -72,6 +72,7 @@ Project-specific skills live in `.claude/skills/`. The harness auto-invokes them
 | `check-alignment`       | Measuring alignment in the phone app with one command (components page and real screens), after any row or theme change |
 | `ui-verify`             | Mandatory visual verification of any UI change before presenting it (enforced by the `ui-verify-guard.js` Stop hook)    |
 | `mockup-boards`         | Proposing or changing a mockup board (desktop, phone portrait or landscape) on the three Claude Design canvases         |
+| `follow-change`         | Any change to what the user sees, or a new field: find every screen, board and file first, prove it followed after      |
 
 ---
 
