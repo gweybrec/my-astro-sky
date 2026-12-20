@@ -53,6 +53,7 @@ function toggleSteppers() {
     <div class="mob-timebar-row">
       <PhoneButton
         variant="field"
+        text-style="body"
         :aria-expanded="String(open)"
         :aria-label="t('mobile.sky.dateField', { value: label })"
         @click="toggleSteppers"
