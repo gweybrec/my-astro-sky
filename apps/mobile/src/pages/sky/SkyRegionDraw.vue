@@ -95,23 +95,26 @@ onBeforeUnmount(() => {
   <Teleport :to="mapEl">
     <div class="mob-map-hint m-caption">{{ t('mobile.targets.regionDrawHint') }}</div>
   </Teleport>
-  <section class="mob-panel mob-scroll" :aria-label="t('targets.skyRegion.label')">
-    <PhoneField
-      v-model="name"
-      :label="t('targets.skyRegion.nameLabel')"
-      :placeholder="t('targets.skyRegion.namePlaceholder')"
-    />
-    <div class="mob-form-row">
-      <PhoneColorButton
-        v-model="color"
-        :label="t('targets.skyRegion.colorLabel')"
-        :field="t('targets.skyRegion.colorLabel')"
+  <section class="mob-panel" :aria-label="t('targets.skyRegion.label')">
+    <!-- The fields scroll when the panel is short; Annuler and Terminer stay under them, as in the photo placement. -->
+    <div class="mob-scroll">
+      <PhoneField
+        v-model="name"
+        :label="t('targets.skyRegion.nameLabel')"
+        :placeholder="t('targets.skyRegion.namePlaceholder')"
       />
-    </div>
-    <div class="mob-form-row">
-      <PhoneButton block :disabled="points.length === 0" @click="clear">
-        {{ t('mobile.targets.regionClear') }}
-      </PhoneButton>
+      <div class="mob-form-row">
+        <PhoneColorButton
+          v-model="color"
+          :label="t('targets.skyRegion.colorLabel')"
+          :field="t('targets.skyRegion.colorLabel')"
+        />
+      </div>
+      <div class="mob-form-row">
+        <PhoneButton block :disabled="points.length === 0" @click="clear">
+          {{ t('mobile.targets.regionClear') }}
+        </PhoneButton>
+      </div>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
       <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>

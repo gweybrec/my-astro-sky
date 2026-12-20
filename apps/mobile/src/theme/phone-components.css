@@ -1911,6 +1911,10 @@ ion-tab-bar.mob-tabbar-hidden {
 .mob-placing-settings {
   min-height: 0;
 }
+/* A first field in a panel's scrolling part keeps the gap it has as the panel's own first child. */
+.mob-panel > .mob-scroll:first-child > .mob-form-row:first-child {
+  padding-top: var(--space-4);
+}
 /* The handle that folds the panel down (portrait); the search row comes right under it. */
 .mob-placing-grab {
   flex: none;
