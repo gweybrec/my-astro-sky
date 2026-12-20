@@ -4,23 +4,23 @@ import { useRouter } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { foldText, foldedWords, includesEveryWord } from '@myastrosky/core/text-fold';
-import { formatDmsHemisphere } from '@myastrosky/core/goto-init';
-import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
+import { mergeFilteredOrder } from '@myastrosky/core/photo-draw-order';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneField from '../components/PhoneField.vue';
-import PhoneRow from '../components/PhoneRow.vue';
+import PhoneReorderList from '../components/PhoneReorderList.vue';
+import ObservatoryRow from '../components/ObservatoryRow.vue';
 import PhoneFab from '../components/PhoneFab.vue';
-import PhoneIconButton from '../components/PhoneIconButton.vue';
-import AppIcon from '../components/AppIcon.vue';
-import telescopeIcon from '@icons/telescope.svg?raw';
+import { useErrorToast } from '../composables/useErrorToast';
 import { vPiece } from '../piece';
 
 // The board "Réglages, observatoires": every observatory with its position and elevation, searchable by name; a tap
-// opens the editor, its telescope button the goto initialisation info, the plus adds one.
+// opens the editor, its telescope button the goto initialisation info, the plus adds one. Dragging a row by its handle
+// changes the order of every list of observatories; a single observatory has no handle.
 const router = useRouter();
 const store = useObservatoriesStore();
+const { showError } = useErrorToast();
 const query = ref('');
 
 void store.load();
@@ -33,10 +33,14 @@ const shown = computed(() => {
     : store.observatories.filter((o) => includesEveryWord(foldText(o.name), words));
 });
 
-function summary(o: ObservatoryData): string {
-  const parts = [formatDmsHemisphere(o.lat, 'N', 'S'), formatDmsHemisphere(o.lon, 'E', 'W')];
-  if (o.elevationM !== null) parts.push(`${o.elevationM} m`);
-  return parts.join(' · ');
+async function onReorder(ids: string[]) {
+  try {
+    // During a search, the observatories not shown keep their places.
+    const all = store.observatories.map((o) => o.id);
+    await store.reorder(mergeFilteredOrder(all, ids, new Set(ids)));
+  } catch (error) {
+    void showError(error);
+  }
 }
 </script>
 
@@ -56,28 +60,19 @@ function summary(o: ObservatoryData): string {
           :placeholder="t('observatory.search')"
           :aria-label="t('observatory.search')"
         />
-        <IonList class="mob-list" lines="none">
-          <PhoneRow
-            v-for="o in shown"
-            :key="o.id"
-            :data-record="o.id"
-            :title="o.name"
-            :subs="[summary(o)]"
-            roomy
-            button
-            chevron
-            @click="router.push(`/settings/observatories/${o.id}`)"
-          >
-            <template #trail>
-              <span @click.stop>
-                <PhoneIconButton
-                  :label="t('observatory.goto')"
-                  @click="router.push(`/settings/observatories/${o.id}/goto`)"
-                  ><AppIcon :svg="telescopeIcon"
-                /></PhoneIconButton>
-              </span>
-            </template>
-          </PhoneRow>
+        <PhoneReorderList
+          v-if="store.observatories.length > 1"
+          :items="
+            shown.map((o) => ({ id: o.id, handleLabel: t('mobile.plans.drag', { name: o.name }) }))
+          "
+          @reorder="onReorder"
+        >
+          <template #row="{ id }">
+            <ObservatoryRow v-if="store.byId.get(id)" :observatory="store.byId.get(id)!" />
+          </template>
+        </PhoneReorderList>
+        <IonList v-else class="mob-list" lines="none">
+          <ObservatoryRow v-for="o in shown" :key="o.id" :observatory="o" />
         </IonList>
       </div>
       <PhoneFab

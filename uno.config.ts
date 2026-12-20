@@ -189,6 +189,13 @@ export default defineConfig({
       'hover:bg-[var(--btn-danger-hover-bg)] hover:border-[var(--btn-danger-hover-border)]',
     ].join(' '),
 
+    // An observatory's row while it is dragged to another place: over the window, as `.zorder-dragging` (the draw
+    // order's rows), on the window's own background.
+    'observatory-row-dragging': [
+      'z-300 bg-modal opacity-95 shadow-[0_4px_12px_var(--shadow-xl)]',
+      'cursor-grabbing pointer-events-none',
+    ].join(' '),
+
     // Pressed/on state for an icon toggle button. Off = plain `btn-icon`
     // (never dim with opacity). On = a strong amber fill (`--accent-bg`, 55%) +
     // accent border + bright icon — deliberately MORE prominent than the 35%

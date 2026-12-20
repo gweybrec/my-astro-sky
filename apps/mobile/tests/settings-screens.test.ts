@@ -859,6 +859,56 @@ describe('the observatories page', () => {
     await flushPromises();
     expect(router.currentRoute.value.path).toBe('/settings/observatories/obs-2/goto');
   });
+
+  /** Releases a drag that leaves the rows shown in the order `ids`. */
+  async function drop(w: ReturnType<typeof mount>, ids: string[]) {
+    w.findComponent({ name: 'PhoneReorderList' }).vm.$emit('reorder', ids);
+    await flushPromises();
+  }
+  const THREE = [
+    { ...OBS[0], position: 0 },
+    { ...OBS[1], position: 1 },
+    { ...OBS[0], id: 'obs-3', name: 'Col de la Schlucht', position: 2 },
+  ];
+
+  it('saves the order the rows are dropped in, each with its handle', async () => {
+    backend.observatories.list.mockResolvedValue(THREE);
+    const { global } = app();
+    const w = mount(ObservatoriesPage, { global });
+    await flushPromises();
+    expect(w.findAll('.mob-drag').map((h) => h.attributes('aria-label'))).toEqual([
+      'Déplacer Jardin',
+      'Déplacer Col du Donon',
+      'Déplacer Col de la Schlucht',
+    ]);
+    await drop(w, ['obs-2', 'obs-1', 'obs-3']);
+    expect(w.findAll('.mob-row')[0].text()).toContain('Col du Donon');
+    expect(backend.observatories.update.mock.calls).toEqual([
+      ['obs-2', { position: 0 }],
+      ['obs-1', { position: 1 }],
+    ]);
+  });
+
+  it('keeps the place of the observatories a search hides', async () => {
+    backend.observatories.list.mockResolvedValue(THREE);
+    const { global } = app();
+    const w = mount(ObservatoriesPage, { global });
+    await flushPromises();
+    await w.find('input').setValue('col');
+    await drop(w, ['obs-3', 'obs-2']);
+    await w.find('input').setValue('');
+    const names = w.findAll('.mob-drag').map((h) => h.attributes('data-record'));
+    expect(names).toEqual(['obs-1', 'obs-3', 'obs-2']);
+  });
+
+  it('has no handle for a single observatory', async () => {
+    backend.observatories.list.mockResolvedValue([OBS[0]]);
+    const { global } = app();
+    const w = mount(ObservatoriesPage, { global });
+    await flushPromises();
+    expect(w.findAll('.mob-row')).toHaveLength(1);
+    expect(w.find('.mob-drag').exists()).toBe(false);
+  });
 });
 
 describe('the observatory editor', () => {

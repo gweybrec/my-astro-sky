@@ -7,8 +7,8 @@ import { vPiece } from '../piece';
 
 // A reorderable list (board "Ciel, ordre d'affichage"): each entry is a drag handle and a row. `items` are the
 // entries' ids in order; releasing a drag emits the new order. With `openable` a tap on a row (not on its handle)
-// emits `open` with the entry's id. The entry whose id is `current` is highlighted (the photo the display order was
-// opened for).
+// emits `open` with the entry's id. The `row` slot replaces the row itself (a `PhoneRow`). The entry whose id is
+// `current` is highlighted (the photo the display order was opened for).
 const props = defineProps<{
   items: { id: string; handleLabel: string }[];
   openable?: boolean;
@@ -39,8 +39,9 @@ function onReorder(event: CustomEvent<ItemReorderEventDetail>) {
           :aria-label="item.handleLabel"
           ><AppIcon :svg="gripIcon"
         /></IonReorder>
+        <slot v-if="$slots.row" :id="item.id" name="row" />
         <IonItem
-          v-if="openable"
+          v-else-if="openable"
           v-piece="'row'"
           :data-record="item.id"
           class="mob-row"

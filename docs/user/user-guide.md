@@ -209,7 +209,7 @@ Below the three gear dropdowns is a **Manage filters** button. Unlike a telescop
 
 ## Observatories
 
-An **observatory** is a place you observe from: a name, a position, an elevation, an eye height, a terrain horizon and an observable sky. Manage them in **Settings → Observatories**: search the list, add one with **+**, click one to edit or delete it (an observatory a plan uses cannot be deleted).
+An **observatory** is a place you observe from: a name, a position, an elevation, an eye height, a terrain horizon and an observable sky. Manage them in **Settings → Observatories**: search the list, add one with **+**, click one to edit or delete it (an observatory a plan uses cannot be deleted), and drag one by its handle to change the order, which every list of observatories follows.
 
 - **Position**: decimal degrees or degrees-minutes-seconds, or _Use my position_.
 - **Elevation**: looked up from the position as soon as you type it or use _Use my position_ (it needs an internet connection); type your own value to keep it, or click _Recompute elevation_. It is the ground's height from open elevation data, good to a few tens of metres.

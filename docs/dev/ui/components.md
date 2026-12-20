@@ -652,7 +652,7 @@ Used for simple affordances (single character, no precise shape required). Assig
 | `↻`       | U+21BB  | Rotate clockwise         | Sky-map rotation control                        |
 | `◎`       | U+25CE  | Reset rotation           | Sky-map rotation reset button                   |
 | `▾`       | U+25BE  | Chevron / expand         | Sidebar section headers                         |
-| `⠿`       | U+28FF  | Drag handle              | Z-order list drag grip                          |
+| `⠿`       | U+28FF  | Drag handle              | Drag grip of `useListDrag` lists                |
 | `−`       | U+2212  | Zoom out                 | Gallery detail viewer                           |
 | `+`       | U+002B  | Zoom in                  | Gallery detail viewer                           |
 | `⟲`       | U+27F2  | Reset zoom               | Gallery detail viewer                           |

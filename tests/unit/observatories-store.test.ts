@@ -180,6 +180,54 @@ describe('observatories store', () => {
     expect(updateObservatory).not.toHaveBeenCalled();
   });
 
+  describe('the order', () => {
+    const three = () => ['a', 'b', 'c'].map((id, position) => obs({ id, name: id, position }));
+    const order = (store: ReturnType<typeof useObservatoriesStore>) =>
+      store.observatories.map((o) => o.id).join('');
+
+    it('shows the new order at once and saves only the places that changed', async () => {
+      vi.mocked(getObservatories).mockResolvedValue(three());
+      const store = useObservatoriesStore();
+      await store.load();
+      const saved = store.reorder(['b', 'a', 'c']);
+      expect(order(store)).toBe('bac');
+      await saved;
+      expect(vi.mocked(updateObservatory).mock.calls).toEqual([
+        ['b', { position: 0 }],
+        ['a', { position: 1 }],
+      ]);
+    });
+
+    it('keeps an observatory the order does not name, after the others', async () => {
+      vi.mocked(getObservatories).mockResolvedValue(three());
+      const store = useObservatoriesStore();
+      await store.load();
+      await store.reorder(['c', 'gone', 'b']);
+      expect(order(store)).toBe('cba');
+    });
+
+    it('saves two orders one after the other', async () => {
+      vi.mocked(getObservatories).mockResolvedValue(three());
+      const store = useObservatoriesStore();
+      await store.load();
+      await Promise.all([store.reorder(['b', 'a', 'c']), store.reorder(['b', 'c', 'a'])]);
+      expect(
+        vi.mocked(updateObservatory).mock.calls.map(([id, c]) => `${id}${c.position}`),
+      ).toEqual(['b0', 'a1', 'c1', 'a2']);
+    });
+
+    it('brings the stored order back when it is not saved, and says so', async () => {
+      vi.mocked(getObservatories).mockImplementation(() => Promise.resolve(three()));
+      vi.mocked(updateObservatory).mockRejectedValueOnce(new Error('disk full'));
+      const store = useObservatoriesStore();
+      await store.load();
+      await expect(store.reorder(['c', 'b', 'a'])).rejects.toThrow('disk full');
+      expect(order(store)).toBe('abc');
+      await store.reorder(['b', 'a', 'c']);
+      expect(order(store)).toBe('bac');
+    });
+  });
+
   it('moves the single location and the plan coordinates to observatories once', async () => {
     storage().set(TARGETS_PREFS_KEY, JSON.stringify({ lat: 48.58, lon: 7.75 }));
     let n = 0;

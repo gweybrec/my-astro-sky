@@ -131,6 +131,33 @@ export const useObservatoriesStore = defineStore('observatories', () => {
     await fillElevation(id, o.lat, o.lon);
   }
 
+  let ordering: Promise<void> = Promise.resolve();
+
+  /**
+   * Puts the observatories in the order of `ids`. The lists show it at once and it is saved after; two orders given
+   * one after the other are saved one after the other. A save that fails brings the stored order back and throws.
+   */
+  function reorder(ids: readonly string[]): Promise<void> {
+    const named = ids.flatMap((id) => byId.value.get(id) ?? []);
+    const others = observatories.value.filter((o) => !ids.includes(o.id));
+    const next = [...named, ...others];
+    const moved = next.flatMap((o, position) =>
+      o.position === position ? [] : [{ id: o.id, position }],
+    );
+    observatories.value = next.map((o, position) => ({ ...o, position }));
+    const save = async () => {
+      try {
+        for (const { id, position } of moved) await updateObservatory(id, { position });
+      } catch (err) {
+        await load();
+        throw err;
+      }
+    };
+    const saved = ordering.then(save);
+    ordering = saved.catch(() => {});
+    return saved;
+  }
+
   async function remove(id: string): Promise<void> {
     await deleteObservatoryAPI(id);
     await load();
@@ -207,6 +234,7 @@ export const useObservatoriesStore = defineStore('observatories', () => {
     create,
     update,
     recomputeElevation,
+    reorder,
     remove,
     setHorizon,
     onChanged,

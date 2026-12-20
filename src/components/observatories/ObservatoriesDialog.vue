@@ -13,7 +13,7 @@
       :placeholder="t('observatory.search')"
       :aria-label="t('observatory.search')"
     />
-    <div class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
+    <div ref="listEl" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto">
       <p
         v-if="store.observatories.length === 0"
         v-piece="'empty'"
@@ -34,6 +34,12 @@
         v-piece="{ kind: 'observatory-row', record: o.id }"
         class="observatory-row flex items-center gap-3 px-4 py-2 rounded-md border border-solid border-[var(--border-input)]"
       >
+        <span
+          v-if="store.observatories.length > 1"
+          class="zorder-grip"
+          @mousedown.prevent="startDrag($event, o.id)"
+          >⠿</span
+        >
         <div class="flex flex-col gap-1 min-w-0 flex-1">
           <span class="text-primary truncate">{{ o.name }}</span>
           <span class="text-small text-[var(--text-dim)] truncate">{{ summary(o) }}</span>
@@ -76,14 +82,20 @@
 </template>
 
 <script setup lang="ts">
-/** Every observatory, searchable by name: each opens its goto info or its editor; "+" adds one. */
+/**
+ * Every observatory, searchable by name and put in the user's order by dragging (the order of every list of
+ * observatories): each opens its goto info or its editor; "+" adds one.
+ */
 import { computed, onMounted, ref } from 'vue';
 import BaseModal from '../base/BaseModal.vue';
 import { useI18n } from '../../composables/useI18n';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { formatDmsHemisphere } from '@myastrosky/core/goto-init';
 import { foldText, foldedWords, includesEveryWord } from '@myastrosky/core/text-fold';
+import { mergeFilteredOrder } from '@myastrosky/core/photo-draw-order';
 import type { ObservatoryData } from '@myastrosky/core/domain/observatories';
+import { useListDrag } from '../../composables/useListDrag';
+import { showErrorToast } from '../../toast';
 import { openGotoInit, openObservatoryEditor } from '../../observatory-ui';
 import { vPiece } from '../../piece';
 import penSvg from '../../icons/pen.svg?raw';
@@ -94,6 +106,7 @@ const emit = defineEmits<{ close: [] }>();
 const { t } = useI18n();
 const store = useObservatoriesStore();
 const query = ref('');
+const listEl = ref<HTMLElement | null>(null);
 
 onMounted(() => {
   void store.ensureLoaded();
@@ -103,6 +116,21 @@ const shown = computed(() => {
   const words = foldedWords(query.value);
   if (words.length === 0) return store.observatories;
   return store.observatories.filter((o) => includesEveryWord(foldText(o.name), words));
+});
+
+const shownIds = () => shown.value.map((o) => o.id);
+const { startDrag } = useListDrag({
+  list: listEl,
+  item: '.observatory-row',
+  dragging: 'observatory-row-dragging',
+  ids: shownIds,
+  onReorder: (ids) => {
+    // During a search, the observatories not shown keep their places.
+    const all = store.observatories.map((o) => o.id);
+    store.reorder(mergeFilteredOrder(all, ids, new Set(ids))).catch((err: unknown) => {
+      showErrorToast(err, 'errors.saveObservatory', { category: 'observatory_order_save_failed' });
+    });
+  },
 });
 
 function summary(o: ObservatoryData): string {
