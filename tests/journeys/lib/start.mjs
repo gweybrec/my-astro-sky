@@ -20,7 +20,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const repo = path.resolve(here, '../../..');
 const node = (...parts) => path.join(repo, ...parts);
 export const scenariosDir = path.join(here, '../scenarios');
-const replayDir = path.join(here, '../replay');
 // The apps are built here, outside the repository, and kept: `reuseBuild` starts on the last build.
 export const BUILD_DIR = path.join(os.tmpdir(), 'myastrosky-journeys-build');
 
@@ -33,10 +32,10 @@ export function scenarioNames() {
     .sort();
 }
 
-export async function loadScenario(name) {
+export async function loadScenario(name, root = repo) {
   if (!scenarioNames().includes(name))
     throw new SetupError(`No scenario "${name}". Scenarios: ${scenarioNames().join(', ')}.`);
-  return import(pathToFileURL(path.join(scenariosDir, `${name}.mjs`)).href);
+  return import(pathToFileURL(path.join(root, 'tests/journeys/scenarios', `${name}.mjs`)).href);
 }
 
 // What a build is made from: the newer any of these files, the older the build.
@@ -55,7 +54,7 @@ const SOURCES = [
 const STAMP = '.journeys-build.json';
 
 /** The newest change among the files under `entries` (node_modules left out). */
-function newestChange(entries) {
+function newestChange(entries, root) {
   let newest = 0;
   const visit = (p) => {
     let st;
@@ -68,7 +67,7 @@ function newestChange(entries) {
       for (const name of fs.readdirSync(p)) if (name !== 'node_modules') visit(path.join(p, name));
     } else newest = Math.max(newest, st.mtimeMs);
   };
-  for (const e of entries) visit(node(e));
+  for (const e of entries) visit(path.join(root, e));
   return newest;
 }
 
@@ -91,7 +90,7 @@ function filesOf(dir) {
  * Why a kept build cannot be used, or null when it can: every file it was made with is still there at its size (the
  * system's clean-up of old temporary files removes some), and no source is newer than it.
  */
-export function staleBuild(dir) {
+export function staleBuild(dir, root = repo) {
   let stamp;
   try {
     stamp = JSON.parse(fs.readFileSync(path.join(dir, STAMP), 'utf8'));
@@ -101,25 +100,29 @@ export function staleBuild(dir) {
   const now = filesOf(dir);
   const lost = Object.entries(stamp.files).filter(([f, size]) => now[f] !== size);
   if (lost.length) return `${lost.length} of its files missing or changed (${lost[0][0]}…)`;
-  if (newestChange(SOURCES) > stamp.builtAt) return 'a source changed since';
+  if (newestChange(SOURCES, root) > stamp.builtAt) return 'a source changed since';
   return null;
 }
 
-/** Whether a kept build is used: asked for, and still whole and up to date (else said, and built again). */
-function keep(reuseBuild, dir, label, log) {
+/**
+ * Whether a kept build is used: asked for, and still whole and up to date (else said, and built again). 'as it is': the
+ * run has just checked it, an edit made meanwhile does not count.
+ */
+function keep(reuseBuild, dir, label, log, root) {
   if (!reuseBuild) return false;
-  const why = staleBuild(dir);
+  if (reuseBuild === 'as it is') return true;
+  const why = staleBuild(dir, root);
   if (why) log(`the kept build of ${label} is not used: ${why}; building it again`);
   return !why;
 }
 
-function build(args, label) {
+function build(args, label, root) {
   const builtAt = Date.now();
   const result = spawnSync(
     process.execPath,
     [node('node_modules/vite/bin/vite.js'), 'build', ...args],
     {
-      cwd: repo,
+      cwd: root,
       stdio: 'pipe',
       windowsHide: true,
       encoding: 'utf8',
@@ -139,9 +142,9 @@ function build(args, label) {
  */
 export async function startScenario(
   name,
-  { phone = false, reuseBuild = false, log = () => {} } = {},
+  { phone = false, reuseBuild = false, log = () => {}, root = repo, buildDir = BUILD_DIR } = {},
 ) {
-  const scenario = await loadScenario(name);
+  const scenario = await loadScenario(name, root);
   const tmp = makeTempFolder('myastrosky-journeys-');
   const handles = [];
   // Windows keeps a killed process's files locked for a moment: the folder is removed again until it is gone.
@@ -153,26 +156,31 @@ export async function startScenario(
     }
   };
   try {
-    const desktopDist = path.join(BUILD_DIR, 'desktop');
-    if (!keep(reuseBuild, desktopDist, 'the desktop app', log)) {
+    const desktopDist = path.join(buildDir, 'desktop');
+    if (!keep(reuseBuild, desktopDist, 'the desktop app', log, root)) {
       log('building the desktop app…');
       // Hidden source maps (not named by the scripts): the code coverage maps the built code back to the sources.
       build(
         ['--outDir', desktopDist, '--emptyOutDir', '--sourcemap', 'hidden', '--logLevel', 'error'],
         'the desktop app',
+        root,
       );
     }
     let phoneDist;
     if (phone) {
       log('building the phone app…');
-      const copy = spawnSync(process.execPath, [node('apps/mobile/scripts/copy-bundled.mjs')], {
-        cwd: repo,
-        stdio: 'pipe',
-        windowsHide: true,
-      });
+      const copy = spawnSync(
+        process.execPath,
+        [path.join(root, 'apps/mobile/scripts/copy-bundled.mjs')],
+        {
+          cwd: root,
+          stdio: 'pipe',
+          windowsHide: true,
+        },
+      );
       if (copy.status !== 0) throw new SetupError('Copying the phone app’s bundled data failed.');
-      phoneDist = path.join(BUILD_DIR, 'phone');
-      if (!keep(reuseBuild, phoneDist, 'the phone app', log))
+      phoneDist = path.join(buildDir, 'phone');
+      if (!keep(reuseBuild, phoneDist, 'the phone app', log, root))
         build(
           [
             'apps/mobile',
@@ -185,11 +193,14 @@ export async function startScenario(
             'error',
           ],
           'the phone app',
+          root,
         );
     }
 
     const apiPort = await freePort();
-    const replay = (scenario.replay ?? []).map((file) => path.join(replayDir, file));
+    const replay = (scenario.replay ?? []).map((file) =>
+      path.join(root, 'tests/journeys/replay', file),
+    );
     const apiUrl = `http://127.0.0.1:${apiPort}`;
     // The server runs on a data folder of its own: a reset starts a new one on the same address.
     let generation = 0;
@@ -207,7 +218,7 @@ export async function startScenario(
           pathToFileURL(path.join(here, 'sandbox.mjs')).href,
           'server/index.ts',
         ],
-        cwd: repo,
+        cwd: root,
         env: {
           PORT: String(apiPort),
           DB_PATH: path.join(data, 'data.db'),
@@ -244,7 +255,7 @@ export async function startScenario(
           String(phonePort),
           '--strictPort',
         ],
-        cwd: repo,
+        cwd: root,
         env: { MOBILE_API_TARGET: apiUrl },
       });
       handles.push(phoneServer);

@@ -31,6 +31,8 @@
     "journeys": "node --import tsx tests/journeys/play.mjs",
     "prepare": "node scripts/install-git-hooks.mjs",
     "journeys:report": "node --import tsx tests/journeys/report.mjs",
+    "change": "node --import tsx tests/journeys/follow.mjs",
+    "change:find": "node --import tsx tests/journeys/find.mjs",
     "mobile:icons": "node apps/mobile/scripts/make-icons.mjs",
     "download-catalog": "bash scripts/download-catalog.sh",
     "typecheck": "npm run typecheck:client && npm run typecheck:server && npm run typecheck:core && npm run typecheck:backend-local && npm run typecheck:backend-http && npm run typecheck:render && npm run typecheck:app-state && npm run typecheck:mobile",

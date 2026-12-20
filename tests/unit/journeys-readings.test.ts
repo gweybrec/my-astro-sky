@@ -2,18 +2,15 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { importersOf } from '../journeys/lib/affected.mjs';
+import { drawnBy, importersOf, keysNamed } from '../journeys/lib/affected.mjs';
 import {
   aboveThePage,
   changedSince,
   changedUnder,
-  chooseToOpen,
   createBoardInputs,
   createInputs,
   createReadings,
-  drawnBy,
   flatTexts,
-  keysNamed,
 } from '../journeys/lib/readings.mjs';
 
 const page = 'apps/mobile/src/pages/TargetsPage.vue';
@@ -22,11 +19,11 @@ const row = 'apps/mobile/src/components/PhoneRow.vue';
 const sort = 'packages/core/src/targets/sort.ts';
 const theme = 'apps/mobile/src/theme/tokens.css';
 const sources: Record<string, string> = {
-  [page]: `<script setup>import PhoneRow from '../components/PhoneRow.vue';</script><template><div>{{ t('targets.title') }}</div></template>`,
-  [sheet]: `<script setup>import { LABELS } from '@myastrosky/core/targets/sort';</script><template><p /></template>`,
+  [page]: `<script setup>import PhoneRow from '../components/PhoneRow.vue';</script><template><IonPage>{{ t('targets.title') }}</IonPage></template>`,
+  [sheet]: `<script setup>import { LABELS } from '@myastrosky/core/targets/sort';</script><template><IonModal /></template>`,
   [row]: `<template><div class="row"></div></template>`,
   [sort]: `export const LABELS = ['targets.sort.name'];`,
-  [theme]: `:root { --a: red; }`,
+  [theme]: `.row { color: red; }`,
   'tests/journeys/scenarios/demo.mjs': `import { api } from '../lib/seed.mjs';\nexport const replay = ['horizon.json'];`,
   'tests/journeys/scenarios/other.mjs': `export const seed = 1;`,
   'tests/journeys/lib/seed.mjs': `export const api = 1;`,
@@ -48,6 +45,7 @@ function inputs(change: { files?: object; texts?: object; states?: typeof states
   const read = (f: string) => now[f];
   const of = createInputs({
     app: 'phone',
+    states: list,
     graph: { files, importers: importersOf(files, read, (f: string) => f in now), read },
     chain: (s: (typeof states)[0]) => (s.from ? [list.find((x) => x.id === s.from)!, s] : [s]),
     exists: (f: string) => f in now,
@@ -80,7 +78,7 @@ describe('what makes a screen read again', () => {
   });
 
   it('a component it uses: the screens that show it, not the sheets over them', () => {
-    const files = { [row]: `<template><div class="line"></div></template>` };
+    const files = { [row]: `<template><p class="row"></p></template>` };
     expect(reopened({ files })).toEqual({ targets: [`code:${row}`] });
     // The sheet knows the page under it changed, and is then compared without it.
     const now = inputs({ files });
@@ -112,7 +110,12 @@ describe('what makes a screen read again', () => {
         states: [{ ...states[0], steps: [{ click: 'Plans' }] }, states[1], states[2]],
       }),
     ).toEqual({ targets: ['way'], 'targets.sort': ['way'] });
-    expect(Object.keys(reopened({ files: { [theme]: ':root { --a: blue; }' } }))).toHaveLength(3);
+    // A style rule: the screens it is on. One on the whole page: all of them.
+    expect(reopened({ files: { [theme]: '.row { color: blue; }' } })).toEqual({
+      targets: ['style'],
+    });
+    const everywhere = `.row { color: red; } body { color: blue; }`;
+    expect(Object.keys(reopened({ files: { [theme]: everywhere } }))).toHaveLength(3);
     expect(Object.keys(reopened({ files: { 'lib/reader.mjs': 'read(2);' } }))).toHaveLength(3);
   });
 
@@ -124,39 +127,6 @@ describe('what makes a screen read again', () => {
 
   it('never read: says so', () => {
     expect(changedSince(before.get('targets'), undefined)).toBeNull();
-  });
-});
-
-describe('which screens a run opens', () => {
-  const screens = (n: number, changed: string[] | null, from = 0) =>
-    Array.from({ length: n }, (_, i) => ({ id: `s${from + i}`, page: `p${i % 5}`, changed }));
-
-  it('every one changed, while they are few', () => {
-    expect(chooseToOpen(screens(12, ['sheet']))).toMatchObject({ later: [], sampled: [] });
-    expect(chooseToOpen(screens(12, ['sheet'])).open).toHaveLength(12);
-  });
-
-  it('a sample on every page for a part used everywhere, once', () => {
-    const { open, later, sampled } = chooseToOpen(screens(150, ['row']));
-    expect(open).toHaveLength(10);
-    expect(new Set(open.map((id) => Number(id.slice(1)) % 5)).size).toBe(5);
-    expect(later).toEqual([]);
-    expect(sampled).toHaveLength(140);
-    // The next run: the ten read since stand for the others.
-    expect(chooseToOpen(screens(140, ['row']), { seen: () => 10 }).open).toEqual([]);
-  });
-
-  it('all the screens of a small change, beside a part used everywhere', () => {
-    const list = [...screens(150, ['row']), ...screens(8, ['row', 'sheet'], 150)];
-    const { open } = chooseToOpen(list, { seen: (c: string) => (c === 'row' ? 10 : 0) });
-    expect(open).toEqual(list.slice(150).map((s) => s.id));
-  });
-
-  it('never more than the limit: the rest is for the next run', () => {
-    const { open, later } = chooseToOpen(screens(50, null));
-    expect(open).toEqual(screens(20, null).map((s) => s.id));
-    expect(later).toHaveLength(30);
-    expect(chooseToOpen(screens(50, null), { most: Infinity }).open).toHaveLength(50);
   });
 });
 

@@ -11,11 +11,13 @@
 //   --reuse-build      starts on the last build of the apps (after a change to the map, not to the app)
 //   --coverage         measures what the run did not explore even with --only (always on a whole run); --no-coverage
 //   --boards <canvas>  compares the screens with their boards. Opens only the ones that changed since they were last
-//                      read, 20 at most (lib/readings.mjs); the others are compared as last read. --dry names them
-//                      with why; --reopen reads them again all the same
+//                      read (lib/readings.mjs); those unchanged are compared as last read. --dry names them with
+//                      why; --reopen reads them again
 //   --boards-from <folder>  with --boards: that canvas's boards as prepared there, before they are published
-//   --changed [ref]    the states a change of the UI can alter, 20 at most; --staged: the next commit's
-//   --all              lifts the limit of 20
+//   --boards-changed <folder>  a canvas's boards as prepared there, against the copy of --boards: what changed on them,
+//                      and every other board of the three canvases showing the same part. Opens nothing
+//   --changed [ref]    the states showing what a change of the UI touches; --staged: the next commit's. Names what it
+//                      cannot place on a screen, which is not checked. Before and after a change: npm run change
 //   --portrait         (phone) leaves out the states held sideways (`<id>~paysage`)
 // Each state is reached from a fresh page of its scenario by playing the steps of the states above it, then its own,
 // checking each expectation on the way. A state that changes the data (`changesData`) is played last and the scenario
@@ -47,21 +49,25 @@ import {
 } from './lib/boards.mjs';
 import * as phonePieces from './lib/pieces.mjs';
 import * as deskPieces from './lib/pieces-desktop.mjs';
-import { changedFiles, keysOfDiff, sourceGraph, statesToReplay } from './lib/affected.mjs';
+import { changedFiles, sourceGraph, statesToReplay } from './lib/affected.mjs';
+import {
+  boardsShowing,
+  loadBoards,
+  namesOn,
+  partsChanged,
+  stylesChanged,
+} from './lib/board-parts.mjs';
 import { execFileSync } from 'node:child_process';
 import { withBoardTimes } from './lib/live.mjs';
 import {
   aboveThePage,
   changedSince,
   changedUnder,
-  chooseToOpen,
   createBoardInputs,
   createInputs,
   createReadings,
-  drawnBy,
   flatTexts,
   inWords,
-  MOST,
 } from './lib/readings.mjs';
 import fr from '../../packages/core/src/i18n/fr.ts';
 import { BOARDS_DIR, CANVASES, readCopy } from '../../scripts/boards-copy.mjs';
@@ -97,6 +103,80 @@ const boardsVersion = (() => {
     : boardsDir;
 })();
 if (boardsVersion) console.log(`Boards: ${boardsVersion}`);
+// The local copies of the canvases there are.
+const copies = Object.fromEntries(
+  Object.keys(CANVASES)
+    .map((c) => [c, path.join(BOARDS_DIR, c, 'project')])
+    .filter(([, dir]) => fs.existsSync(path.join(dir, 'canvas.json'))),
+);
+// --boards-changed <folder>: what changed on the boards prepared there, and the other boards showing the same parts.
+const boardsChanged = option('--boards-changed');
+if (boardsChanged) {
+  if (!(boardsCopy in copies)) {
+    console.error(
+      '--boards-changed needs --boards <phone|landscape|desktop>, with a local copy of that canvas.',
+    );
+    process.exit(2);
+  }
+  const every = loadBoards(copies);
+  const was = new Map(every.filter((b) => b.canvas === boardsCopy).map((b) => [b.file, b]));
+  const now = loadBoards({ [boardsCopy]: boardsChanged });
+  const changed = now.filter((b) => was.get(b.file)?.html !== b.html);
+  // The canvas as it will be, and the two others as they are.
+  const after = [...every.filter((b) => b.canvas !== boardsCopy), ...now];
+  const told = (b) => `« ${b.title} » (${b.canvas}, ${b.file})`;
+  const HOW = {
+    before: 'still drawn as before',
+    otherwise: 'drawn another way',
+    without: 'without it',
+    after: 'already so',
+    key: 'the other app, the same text',
+  };
+  const list = (found) => {
+    for (const [how, words] of Object.entries(HOW)) {
+      const some = found.filter((f) => f.how === how);
+      if (!some.length) continue;
+      console.log(
+        `    ${words} (${some.length}): ${some.map((f) => `« ${f.board.title} »`).join(', ')}`,
+      );
+    }
+    if (!found.length) console.log('    on no other board');
+  };
+  console.log(`${changed.length} board(s) changed.`);
+  // The same part changed on several boards is told once.
+  const parts = new Map();
+  for (const b of changed) {
+    const old = was.get(b.file);
+    if (!old) {
+      console.log(`  new: ${told(b)}`);
+      continue;
+    }
+    const { parts: found, untold } = partsChanged(old.html, b.html);
+    for (const u of untold)
+      console.log(`  ? ${told(b)}: ${u}; which other boards show it is not known`);
+    if (!found.length && !untold.length) console.log(`  ${told(b)}: test data only`);
+    for (const part of found) {
+      const key = JSON.stringify([part.what, part.id, part.holder, part.looks]);
+      parts.set(key, { part, on: [...(parts.get(key)?.on ?? []), b] });
+    }
+  }
+  const WHAT = { order: 'in another order inside', words: 'other words in' };
+  for (const { part, on } of parts.values()) {
+    console.log(
+      `\n  ${WHAT[part.what] ?? part.what} ${part.id}${part.holder && part.holder !== 'screen' ? ` (in ${part.holder})` : ''}, on ${on.map(told).join(', ')}`,
+    );
+    list(boardsShowing(part, on[0].app, after, (b) => on.includes(b)));
+  }
+  for (const { file, rules, untold } of stylesChanged(copies[boardsCopy], boardsChanged)) {
+    for (const u of untold) console.log(`\n  ? ${file}: ${u}; which boards show it is not known`);
+    for (const { name, on } of rules) {
+      const showing = now.filter(on);
+      console.log(`\n  the rule ${name} (${file}): ${showing.length} board(s) of this canvas`);
+      for (const b of showing) console.log(`      ${told(b)}`);
+    }
+  }
+  process.exit(0);
+}
 // --boards-advisory: with --boards, the differences are counted per state but do not fail the run (the git hook,
 // while the boards do not match the app yet).
 const boardsAdvisory = args.includes('--boards-advisory');
@@ -130,6 +210,19 @@ if (problems.length) {
 
 // Each app's screens are read with its own list of kinds.
 const { checkPieces, readPieces, readScreen } = map.app === 'phone' ? phonePieces : deskPieces;
+
+// What each state's board is drawn with, where there is a copy: it tells which components are on the screen.
+const onBoard = new Map();
+for (const b of loadBoards(
+  Object.fromEntries(
+    Object.entries(copies).filter(([c]) => (c === 'desktop') === (map.app === 'desktop')),
+  ),
+))
+  onBoard.set(b.title, b);
+const boardOf = (state) => {
+  const b = onBoard.get(state.title);
+  return b ? (b.on ??= namesOn(b.html)) : null;
+};
 
 const chain = (state) => {
   const list = [];
@@ -233,8 +326,9 @@ if (explore) {
 }
 
 let selected = states;
+// The screens a change shows on: those this run does not reach, for whatever reason, are not checked.
+let concerned = [];
 const only = option('--only');
-const most = args.includes('--all') ? Infinity : MOST;
 const byChange = args.includes('--changed') || args.includes('--staged');
 /** Some names, then how many more. */
 const few = (list, n = 4) =>
@@ -252,52 +346,43 @@ if (byChange) {
       return null;
     }
   };
-  // A change of marks, comments or layout only draws the same screen.
-  const drawsTheSame = (f) => {
-    if (!/\.(vue|ts|css)$/.test(f)) return false;
-    const before = show(`${ref}:${f}`);
-    const full = path.join(repo, f);
-    const after = staged
-      ? show(`:${f}`)
-      : fs.existsSync(full)
-        ? fs.readFileSync(full, 'utf8')
-        : null;
-    if (before === null || after === null) return false;
-    return drawnBy(before, { marks: false }) === drawnBy(after, { marks: false });
-  };
-  const changed = changedFiles(repo, ref, { staged }).filter((f) => !drawsTheSame(f));
-  // The keys a changed text file touches, from its diff.
-  const keysOf = (f) =>
-    keysOfDiff(
-      execFileSync('git', ['diff', ...(staged ? ['--cached'] : []), '-U0', ref, '--', f], {
-        cwd: repo,
-        encoding: 'utf8',
-      }),
-    );
+  const changed = changedFiles(repo, ref, { staged });
+  const graph = sourceGraph(repo, map.app);
   const pick = statesToReplay({
     app: map.app,
-    states: states.filter((s) => !s.of && !s.landscapeOf),
+    // Another path to a state (`also`) shows the same screen.
+    states: states.filter((s) => !s.of),
     byId,
     changed,
-    keysOf,
-    ...sourceGraph(repo, map.app),
+    ...graph,
+    read: staged
+      ? (f) => (changed.includes(f) ? (show(`:${f}`) ?? '') : graph.read(f))
+      : graph.read,
+    before: (f) => show(`${ref}:${f}`),
+    boardOf,
   });
-  console.log(
-    pick.everything
-      ? `Every state: shared style ${pick.why.join(', ')} changed.`
-      : `${pick.ids.length} state(s) reached by the UI files among ${changed.length} changed file(s)` +
-          (pick.unknown.length ? `; ${pick.unknown.length} state(s) name no code.` : '.'),
-  );
-  if (!pick.ids.length) process.exit(0);
-  // Each held both ways; another path to a state (`also`) shows the same screen.
-  const reached = states
-    .filter((s) => !s.of && s.runsOn === 'chrome' && pick.by.has(s.landscapeOf ?? s.id))
-    .map((s) => ({ id: s.id, page: s.page, changed: pick.by.get(s.landscapeOf ?? s.id) }));
-  const { open } = chooseToOpen(reached, { most });
-  if (open.length < reached.length)
+  const on = new Map();
+  for (const [id, names] of pick.by) for (const n of names) on.set(n, [...(on.get(n) ?? []), id]);
+  console.log(`${pick.ids.length} screen(s) show what changed.`);
+  for (const [name, ids] of on) console.log(`  ${name}: ${ids.length} (${few(ids)})`);
+  if (pick.untold.length) {
+    console.log(`Not known to be on any screen, NOT CHECKED (${pick.untold.length}):`);
+    for (const u of pick.untold) console.log(`  ${u}`);
+  }
+  if (pick.logic.length)
     console.log(
-      `${open.length} of these ${reached.length} screens are opened (each change on some of them); --all opens them all.`,
+      `Taken as logic, not followed to a screen: ${pick.logic.length} (${few(pick.logic)}).`,
     );
+  if (pick.unknown.length && pick.ids.length + pick.untold.length)
+    console.log(`Not looked at, they name no code: ${pick.unknown.length} (${few(pick.unknown)}).`);
+  const reached = states
+    .filter((s) => pick.by.has(s.id) && s.runsOn === 'chrome')
+    .map((s) => ({ id: s.id, page: s.page, changed: pick.by.get(s.id) }));
+  const elsewhere = pick.ids.length - reached.length;
+  if (elsewhere) console.log(`Shown in Electron or on the phone only, not opened: ${elsewhere}.`);
+  const open = reached.map((s) => s.id);
+  concerned = open;
+  if (!reached.length) process.exit(0);
   selected = states.filter((s) => open.includes(s.id));
 }
 if (only) {
@@ -354,11 +439,13 @@ const inputsOf = readings
   ? createInputs({
       app: map.app,
       graph: sourceGraph(repo, map.app),
+      states: states.filter((s) => !s.of),
       chain,
       exists: (f) => fs.existsSync(path.join(repo, f)),
       read: readRepo,
       texts: flatTexts(fr),
       readers: READERS,
+      boardOf,
     })
   : null;
 const boardInputsOf = readings ? createBoardInputs(canvas.dir, READERS, readRepo) : null;
@@ -366,20 +453,12 @@ const boardInputs = (state) => boardInputsOf(canvas.byTitle.get(state.title));
 // Only what changed since the last comparison is opened; every screen asked for is compared, as last read.
 const keeping = !!readings && !byChange && !shots && !args.includes('--coverage');
 let scope = [];
-let notRead = [];
 if (keeping) {
   scope = selected.filter((s) => s.runsOn === 'chrome' && onCanvas(s));
-  const every = states.filter((s) => s.runsOn === 'chrome' && onCanvas(s));
-  // On how many screens each part was read as it is now.
-  const seen = new Map();
   const keptInputs = new Map();
-  for (const s of every) {
-    const now = inputsOf(s);
-    inputsNow.set(s.id, now);
-    const kept = readings.get(s.id, 'app')?.inputs;
-    keptInputs.set(s.id, kept);
-    if (kept)
-      for (const k of Object.keys(now)) if (now[k] === kept[k]) seen.set(k, (seen.get(k) ?? 0) + 1);
+  for (const s of scope) {
+    inputsNow.set(s.id, inputsOf(s));
+    keptInputs.set(s.id, readings.get(s.id, 'app')?.inputs);
   }
   const reopen = args.includes('--reopen');
   const stale = scope
@@ -394,7 +473,7 @@ if (keeping) {
           ) ?? null),
     }))
     .filter((s) => !s.changed || s.changed.length);
-  const { open, later, sampled } = chooseToOpen(stale, { most, seen: (c) => seen.get(c) ?? 0 });
+  const open = stale.map((s) => s.id);
   const whyOf = new Map(
     stale.map((s) => [
       s.id,
@@ -406,22 +485,8 @@ if (keeping) {
     `${scope.length} screens to compare: ${open.length} to open, ${scope.length - stale.length} unchanged since they were last read.`,
   );
   for (const id of open) console.log(`  ${id}: ${whyOf.get(id)}`);
-  if (later.length)
-    console.log(
-      `Left for the next run (${most} at most are opened): ${later.length} (${few(later)}).`,
-    );
-  if (sampled.length)
-    console.log(
-      `Not opened, ${sampled.length}: what changed on them is looked at on other screens (${few([
-        ...new Set(
-          stale
-            .filter((s) => sampled.includes(s.id))
-            .flatMap((s) => s.changed.map((c) => inWords(c))),
-        ),
-      ])}). Compared as last read.`,
-    );
+  concerned = open;
   selected = scope.filter((s) => open.includes(s.id));
-  notRead = later.filter((id) => !keptInputs.get(id));
 }
 // --dry: prints the states the run would play, and stops.
 if (args.includes('--dry')) {
@@ -750,7 +815,7 @@ try {
       await run.stop();
     }
   }
-  // Every screen asked for, opened now or not, as it was last read.
+  // Every screen asked for that is as it was when last read, opened now or not.
   if (keeping) {
     console.log('\nComparison');
     for (const state of scope) {
@@ -817,8 +882,6 @@ try {
     }
     const at = new Map(scope.map((s, i) => [s, i]));
     results.sort((a, b) => at.get(a.state) - at.get(b.state));
-    if (notRead.length)
-      console.log(`\nNot compared yet, never read: ${notRead.length} (${few(notRead)}).`);
   }
 } catch (err) {
   console.error(err instanceof SetupError ? err.message : err);
@@ -853,6 +916,10 @@ const failed = results.filter((r) => r.error);
 const played = results.filter((r) => !r.kept);
 console.log(`\n${played.length - failed.length} / ${played.length} states reached in Chrome.`);
 const unsteady = results.filter((r) => r.unsteady).map((r) => r.state.id);
+const reachedNow = new Set(played.filter((r) => !r.error).map((r) => r.state.id));
+const notChecked = concerned.filter((id) => !reachedNow.has(id));
+if (notChecked.length)
+  console.log(`NOT CHECKED, not reached by this run: ${notChecked.length} (${few(notChecked)}).`);
 if (unsteady.length) console.log(`Unsteady (passed on the 2nd try): ${unsteady.join(', ')}`);
 if (elsewhere.length) {
   console.log(

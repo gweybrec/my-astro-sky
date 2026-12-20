@@ -19,6 +19,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import util from 'node:util';
 import { loadReplay } from './replay.mjs';
 
@@ -196,8 +197,8 @@ if (process.env.JOURNEY_SANDBOX === '1') {
   nodeCrypto.randomUUID = uuid;
   syncBuiltinESMExports();
   // No limit of calls a minute: a run opens hundreds of fresh pages from one address. The server's own limiter is
-  // emptied each second (the module the server has loaded: imported once it runs, the same instance).
-  const limiter = new URL('../../../server/routes/shared.ts', import.meta.url).href;
+  // emptied each second (the module the server has loaded, of the version it runs from: imported once it runs, the same instance).
+  const limiter = pathToFileURL(path.resolve('server/routes/shared.ts')).href;
   setInterval(() => {
     import(limiter).then((m) => m.rateLimits.clear()).catch(() => {});
   }, 1000).unref();
