@@ -1557,6 +1557,10 @@ ion-modal.mob-sheet-modal.mob-sheet-modal .mob-sheet.mob-sheet--fixed {
     max-width: calc(100% - 2 * var(--mobile-gutter));
     top: calc(var(--mobile-touch-min) + 2 * var(--mobile-gutter));
   }
+  /* The search row starts below the status bar; a map mode has its title bar there instead. */
+  .mob-sky-frame:not(.mob-map-mode) .mob-map-sheet-room {
+    top: calc(var(--mobile-touch-min) + 2 * var(--mobile-gutter) + var(--safe-top, 0px));
+  }
   ion-modal.mob-sheet-modal--map.modal-sheet {
     --width: 100%;
   }
