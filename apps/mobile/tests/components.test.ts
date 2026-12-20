@@ -318,6 +318,20 @@ describe('the shared phone components', () => {
     expect(same.emitted('update:open')?.[0]).toEqual([false]);
   });
 
+  it('PhoneRadioSheet without a choice ends with its `before` row, as no list follows it', () => {
+    const sheet = (options: { value: string; label: string }[]) =>
+      mount(PhoneRadioSheet, {
+        props: { open: true, value: undefined, title: 'Setup', options },
+        slots: { before: '<button class="mob-row">Ajouter un setup</button>' },
+        global,
+      });
+    // the design system's rule for a sheet's last row (no line under it) reads `:last-child`
+    expect(sheet([]).find('.mob-sheet-body > .mob-row:last-child').exists()).toBe(true);
+    const filled = sheet([{ value: 'a', label: 'Newton 200' }]);
+    expect(filled.find('.mob-sheet-body > .mob-row:last-child').exists()).toBe(false);
+    expect(filled.findAll('[role="radio"]')).toHaveLength(1);
+  });
+
   it('PhoneSheet is Ionic sheet with breakpoints 0 and 1, whose drag down nothing holds back', async () => {
     const w = mount(PhoneSheet, { props: { open: true, title: 'x' }, global });
     const modal = w.find('.mob-sheet-modal');

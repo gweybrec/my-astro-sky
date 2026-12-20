@@ -14,6 +14,13 @@ const value = defineModel<V | undefined>('value', { required: true });
 <template>
   <PhoneSheet v-model:open="open" :title="title" full>
     <slot name="before" />
-    <PhoneRadioGroup v-model="value" :options="options" :label="title" @pick="open = false" />
+    <!-- No group without a choice: the `before` row is then the sheet's last one, which has no line under it. -->
+    <PhoneRadioGroup
+      v-if="options.length"
+      v-model="value"
+      :options="options"
+      :label="title"
+      @pick="open = false"
+    />
   </PhoneSheet>
 </template>
