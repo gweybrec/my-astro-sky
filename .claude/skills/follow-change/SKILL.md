@@ -60,10 +60,12 @@ the report, in plain words: they decide, not you.** Never give a reason to make 
 
 ## 4. The commit
 
-`npm run change -- --gate` refuses a staged change not followed, or different from the one last checked (files or
-boards). It opens nothing: run `npm run change` first, once the approved boards are published and the local copies
-refreshed. The commit hook does not call it yet (`scripts/pre-commit.mjs`): run it before committing. After a commit
-made without it, `npm run change -- --start` takes the boards as they are for the next change's start.
+On `dev`, the commit hook (`scripts/pre-commit.mjs`, which runs `npm run change -- --gate`) refuses a change to the apps,
+or to the journeys' maps and data, that is not followed, or is not the one last checked (files or boards). It opens
+nothing: run `npm run change` first, on both apps, once the approved boards are published and the local copies
+refreshed. A refusal says why; the answer is to finish the change, never to go around the hook (only the user may skip
+it). After a commit they made without it, `npm run change -- --start` takes the boards as they are for the next change's
+start.
 
 ## What it costs
 
