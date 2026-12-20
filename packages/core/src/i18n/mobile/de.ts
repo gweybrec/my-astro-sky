@@ -199,6 +199,7 @@ const de: Translations['mobile'] = {
   nav: { back: 'Zurück' },
   photo: {
     info: 'Informationen zum Foto',
+    share: 'Teilen',
     resetZoom: 'Zoom zurücksetzen',
     display: 'Anzeige',
     edit: 'Bearbeiten',

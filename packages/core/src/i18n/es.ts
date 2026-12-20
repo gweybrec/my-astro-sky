@@ -488,6 +488,10 @@ const es: Translations = {
     privacySharedTitle: 'Cielos compartidos',
     privacyShared:
       '«Compartir mi cielo» crea un archivo en su dispositivo: las fotos elegidas a tamaño completo, su posición en el cielo y su información (objetivos, etiquetas, notas, fecha, exposiciones y, si lo marca, equipo y detalles de captura). Las coordenadas GPS guardadas en las imágenes se eliminan y los encabezados de los archivos FITS/TIFF (que pueden indicar el lugar de captura) no figuran en él; sus observatorios, su horizonte, sus ajustes y sus planes nunca figuran en él. La aplicación no envía este archivo a ningún sitio: usted elige a quién dárselo, y cualquier persona que lo reciba puede ver estas fotos.',
+    // The phone app's alone: the desktop shares no single photo.
+    privacyPhotoShareTitle: 'Compartir una foto',
+    privacyPhotoShare:
+      '«Compartir», en una foto, entrega su imagen a tamaño completo a la aplicación que usted elija. La imagen puede contener los metadatos de su archivo original (cámara, fecha, ajustes de captura, software), pero nunca las coordenadas GPS, que se eliminan. La información introducida en MyAstroSky (objetivos, notas, equipo) no figura en ella.',
     privacyErrorLogTitle: 'Registro de errores',
     privacyErrorLog:
       'Los errores de la aplicación se guardan en un registro en su dispositivo: el mensaje técnico del error, su código y su referencia, la fecha, la versión de la aplicación y el lugar del código donde ocurrió. No contiene ningún dato personal: ni sus fotos, sus nombres de archivo o su contenido, ni sus notas, objetivos, planes o ajustes, ni su posición, ni la ruta de sus carpetas, ni su clave API; solo identificadores internos aleatorios. Las rutas y los nombres de archivo se eliminan de los mensajes: solo se conserva el tipo de un archivo (.fits, .jpg…). No se envía a ningún sitio: usted decide adjuntarlo a un informe de error.',

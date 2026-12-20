@@ -1603,11 +1603,13 @@ describe('the privacy page', () => {
       'Identification des astéroïdes, comètes et supernovae',
       'Horloge précise (info initialisation goto)',
       'Ciels partagés',
+      "Partage d'une photo",
       'Journal des erreurs',
     ]);
     const texts = w.findAll('.mob-text').map((p) => p.text());
-    expect(texts).toHaveLength(7);
-    expect(texts[6]).toContain('Aucune donnée personnelle');
+    expect(texts).toHaveLength(8);
+    expect(texts[6]).toContain('mais jamais les coordonnées GPS');
+    expect(texts[7]).toContain('Aucune donnée personnelle');
     expect(texts[0]).toContain('stockées localement sur votre appareil');
     expect(texts[1]).toContain('nova.astrometry.net');
     expect(texts[2]).toContain("seules fonctions qui envoient la position d'un lieu");

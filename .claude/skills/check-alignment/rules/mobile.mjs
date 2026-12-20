@@ -545,7 +545,25 @@ export const rules = [
     bars: '.mob-fact',
     children: '.mob-fact-label, .mob-fact-value',
   },
-  { id: 'ribbon-edge', type: 'sameStart', bars: '.mob-map-ribbon', children: 'ion-button' },
+  {
+    id: 'ribbon-edge',
+    type: 'sameStart',
+    bars: '.mob-map-ribbon:not(.mob-photo-buttons)',
+    children: 'ion-button',
+  },
+  // A photo's buttons: one column upright, two columns of three sideways.
+  {
+    id: 'ribbon-edge',
+    type: 'sameStart',
+    bars: '.mob-photo-buttons',
+    children: 'ion-button:nth-of-type(-n + 3)',
+  },
+  {
+    id: 'ribbon-edge',
+    type: 'sameStart',
+    bars: '.mob-photo-buttons',
+    children: 'ion-button:nth-of-type(n + 4)',
+  },
   // The gallery's tiles make columns between the same two edges: two in portrait, six in landscape. The first tile of
   // every sixth is in the first column in both, and the sixth of every six in the last.
   {

@@ -2873,8 +2873,9 @@ export const states = [
     title: 'Confidentialité, ciels partagés',
     page: 'ciels-partages',
     from: 'settings.privacy',
-    steps: [{ hover: { text: 'Ciels partagés' } }],
-    expect: { text: /^« Partager mon ciel » crée/ },
+    // The bottom of the page, as the boards show it: the shared skies, sharing a photo, the error log.
+    steps: [{ hover: { text: /^Les erreurs de l'application sont enregistrées/ } }],
+    expect: { text: /^« Partager », sur une photo/ },
     code: 'apps/mobile/src/pages/PrivacyPage.vue',
   },
   // ── Équipement ──

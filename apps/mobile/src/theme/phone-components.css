@@ -1424,6 +1424,21 @@ ion-fab.mob-fab--flush {
   margin-left: 0;
 }
 
+/* ── A photo's buttons, the phone held sideways: two columns of three, the first one under the "Affichage" button, clear of
+   the navigation bar and of the button that resets the zoom. */
+@media (orientation: landscape) {
+  .mob-map-ribbon.mob-photo-buttons {
+    display: grid;
+    grid-template-columns: repeat(2, var(--mobile-touch-min));
+    grid-template-rows: repeat(3, auto);
+    grid-auto-flow: column;
+    direction: rtl;
+  }
+  .mob-photo-buttons > * {
+    direction: ltr;
+  }
+}
+
 /* ── A floating map button that cannot be used now: drawn as the board draws its disabled one (`.mob-icon-btn--float:disabled`),
    but not a disabled button, so its long press still shows the name and the reason. */
 ion-button.mob-icon-btn--unavailable {

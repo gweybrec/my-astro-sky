@@ -22,6 +22,7 @@ import {
   shownQuarterTurns,
   turnsForNextQuarter,
 } from '../photo-display';
+import { sharePhoto } from '../photo-share';
 import { skyPhotoFocus } from '../composables/useSkySelection';
 import {
   galleryFilters,
@@ -46,7 +47,7 @@ import { vPiece } from '../piece';
 // top bar's "Affichage" button opens a column of buttons (board "Photo, boutons d'affichage"): the map, the photo's
 // objects and points of interest drawn over it (board "Photo, objets affichés"), turning it and its information. "Faire
 // pivoter à droite" shows the photo turned a quarter more (as the desktop's photo detail): its file is not changed, and
-// the photo keeps its place on the sky. One tap on the photo hides the bar and the buttons (board "Photo, barres
+// the photo keeps its place on the sky. "Partager" hands the picture to the phone's share sheet. One tap on the photo hides the bar and the buttons (board "Photo, barres
 // masquées"), another brings them back. The sheet's "Charger un fichier WCS" reads the file, then opens the photo's
 // editor with what it found filled in, to be checked and saved there.
 // On the whole photo (not zoomed), swiping sideways goes to the next or previous photo in the gallery's order, with its
@@ -62,6 +63,7 @@ const infoOpen = ref(false);
 const buttonsOpen = ref(false);
 const barsHidden = ref(false);
 const turning = ref(false);
+const sharing = ref(false);
 const { loading: wcsLoading, read: readWcs } = useWcsLoad();
 const { showError } = useErrorToast();
 // The photo as it is shown, turned: the zoom and what is drawn over it work in its pixels. The turn is the photo's own,
@@ -281,6 +283,18 @@ async function rotate() {
   }
 }
 
+async function share() {
+  if (!photo.value || sharing.value) return;
+  sharing.value = true;
+  try {
+    await sharePhoto(photo.value);
+  } catch (error) {
+    await showError(error);
+  } finally {
+    sharing.value = false;
+  }
+}
+
 function edit() {
   if (!photo.value) return;
   infoOpen.value = false;
@@ -377,11 +391,13 @@ async function loadWcs() {
             :can-show-objects="canShowObjects"
             :can-show-pois="canShowPois"
             :turning="!photo || turning"
+            :can-share="!!photo && !turning && !sharing && !brokenPhotos.has(photo.id)"
             :read-only="!!photo?.sharedSkyId"
             @pointerdown.stop
             @touchstart.stop
             @map="showOnMap"
             @rotate="rotate"
+            @share="share"
             @info="infoOpen = true"
           />
           <PhoneIconButton

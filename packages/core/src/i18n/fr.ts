@@ -485,6 +485,10 @@ const fr = {
     privacySharedTitle: 'Ciels partagés',
     privacyShared:
       "« Partager mon ciel » crée un fichier sur votre appareil : les photos choisies en taille réelle, leur position sur le ciel et leurs informations (cibles, étiquettes, notes, date, poses et, si vous le cochez, matériel et détails de prise de vue). Les coordonnées GPS enregistrées dans les images en sont retirées et les en-têtes des fichiers FITS/TIFF (qui peuvent indiquer le lieu de prise de vue) n'y figurent pas ; vos observatoires, leur horizon, vos réglages et vos plans n'y figurent jamais. L'application n'envoie ce fichier nulle part : vous choisissez à qui le donner, et toute personne qui le reçoit peut voir ces photos.",
+    // The phone app's alone: the desktop shares no single photo.
+    privacyPhotoShareTitle: "Partage d'une photo",
+    privacyPhotoShare:
+      "« Partager », sur une photo, remet son image en taille réelle à l'application que vous choisissez. L'image peut contenir les métadonnées de son fichier d'origine (appareil, date, réglages de prise de vue, logiciel), mais jamais les coordonnées GPS, qui en sont retirées. Les informations saisies dans MyAstroSky (cibles, notes, matériel) n'y figurent pas.",
     privacyErrorLogTitle: 'Journal des erreurs',
     privacyErrorLog:
       "Les erreurs de l'application sont enregistrées dans un journal sur votre appareil : le message technique de l'erreur, son code et sa référence, la date, la version de l'application et l'endroit du code concerné. Aucune donnée personnelle n'y figure : ni vos photos, leurs noms de fichiers ou leur contenu, ni vos notes, cibles, plans ou réglages, ni votre position, ni le chemin de vos dossiers, ni votre clé API ; seulement des identifiants internes tirés au hasard. Les chemins et les noms de fichiers sont retirés des messages : seul le type d'un fichier (.fits, .jpg…) est gardé. Il n'est envoyé nulle part : vous choisissez de le joindre à un signalement de bug.",

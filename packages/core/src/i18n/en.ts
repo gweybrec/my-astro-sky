@@ -485,6 +485,10 @@ const en: Translations = {
     privacySharedTitle: 'Shared skies',
     privacyShared:
       '"Share my sky" creates a file on your device: the chosen photos at full size, their position on the sky and their information (targets, labels, notes, date, exposures and, if you tick it, gear and capture details). GPS coordinates stored in the images are removed from it, and the headers of FITS/TIFF files (which may give the shooting site) are not in it; your observatories, their horizon, your settings and your plans are never in it. The app sends this file nowhere: you choose whom to give it to, and anyone who gets it can see these photos.',
+    // The phone app's alone: the desktop shares no single photo.
+    privacyPhotoShareTitle: 'Sharing a photo',
+    privacyPhotoShare:
+      '"Share", on a photo, hands its picture at full size to the app you choose. The picture may contain the metadata of its original file (camera, date, capture settings, software), but never the GPS coordinates, which are removed from it. The information entered in MyAstroSky (targets, notes, gear) is not in it.',
     privacyErrorLogTitle: 'Error log',
     privacyErrorLog:
       "The app's errors are recorded in a log on your device: the technical message of the error, its code and reference, the date, the app version and the place in the code where it happened. No personal data is in it: not your photos, their file names or content, not your notes, targets, plans or settings, not your position, not the paths of your folders, not your API key; only random internal identifiers. The paths and names of files are removed from the messages: only the type of a file (.fits, .jpg…) is kept. It is sent nowhere: you choose to attach it to a bug report.",

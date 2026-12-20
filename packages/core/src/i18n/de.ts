@@ -490,6 +490,10 @@ const de: Translations = {
     privacySharedTitle: 'Geteilte Himmel',
     privacyShared:
       '„Meinen Himmel teilen“ erstellt eine Datei auf Ihrem Gerät: die gewählten Fotos in voller Größe, ihre Position am Himmel und ihre Angaben (Ziele, Etiketten, Notizen, Datum, Belichtungen und, wenn Sie es ankreuzen, Ausrüstung und Aufnahmedetails). In den Bildern gespeicherte GPS-Koordinaten werden daraus entfernt, und die Header von FITS/TIFF-Dateien (die den Aufnahmeort angeben können) sind nicht darin enthalten; Ihre Sternwarten, ihr Horizont, Ihre Einstellungen und Ihre Pläne sind nie darin enthalten. Die App sendet diese Datei nirgendwohin: Sie entscheiden, wem Sie sie geben, und jede Person, die sie erhält, kann diese Fotos sehen.',
+    // The phone app's alone: the desktop shares no single photo.
+    privacyPhotoShareTitle: 'Ein Foto teilen',
+    privacyPhotoShare:
+      '„Teilen“ bei einem Foto übergibt sein Bild in voller Größe an die App, die Sie wählen. Das Bild kann die Metadaten seiner Originaldatei enthalten (Kamera, Datum, Aufnahmeeinstellungen, Software), aber nie die GPS-Koordinaten, die daraus entfernt werden. Die in MyAstroSky eingegebenen Angaben (Ziele, Notizen, Ausrüstung) sind nicht darin enthalten.',
     privacyErrorLogTitle: 'Fehlerprotokoll',
     privacyErrorLog:
       'Die Fehler der App werden in einem Protokoll auf Ihrem Gerät gespeichert: die technische Fehlermeldung, ihr Code und ihre Referenz, das Datum, die App-Version und die Stelle im Code, an der er auftrat. Es enthält keine personenbezogenen Daten: weder Ihre Fotos, deren Dateinamen oder Inhalt, noch Ihre Notizen, Ziele, Pläne oder Einstellungen, noch Ihre Position, die Pfade Ihrer Ordner oder Ihren API-Schlüssel; nur zufällige interne Kennungen. Pfade und Dateinamen werden aus den Meldungen entfernt: nur der Typ einer Datei (.fits, .jpg…) bleibt erhalten. Es wird nirgendwohin gesendet: Sie entscheiden, ob Sie es einer Fehlermeldung beifügen.',

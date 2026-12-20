@@ -6,14 +6,15 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import { vPiece } from '../piece';
 
 // The boards "Réglages, confidentialité" and "Confidentialité, ciels partagés": the desktop's privacy texts, a title
-// and a paragraph for each feature that reaches an outside server, then the shared skies and the error log. The desktop's IP geolocation block is left out: the phone takes its position from the
-// device.
+// and a paragraph for each feature that reaches an outside server, then the shared skies, sharing a photo (the phone's
+// alone) and the error log. The desktop's IP geolocation block is left out: the phone takes its position from the device.
 const blocks = [
   { title: 'settings.privacyAstrometryTitle', text: 'settings.privacyAstrometry' },
   { title: 'settings.privacyHorizonTitle', text: 'settings.privacyHorizon' },
   { title: 'settings.privacyIdentifyTitle', text: 'settings.privacyIdentify' },
   { title: 'settings.privacyClockTitle', text: 'settings.privacyClock' },
   { title: 'settings.privacySharedTitle', text: 'settings.privacyShared' },
+  { title: 'settings.privacyPhotoShareTitle', text: 'settings.privacyPhotoShare' },
   { title: 'settings.privacyErrorLogTitle', text: 'settings.privacyErrorLog' },
 ];
 </script>

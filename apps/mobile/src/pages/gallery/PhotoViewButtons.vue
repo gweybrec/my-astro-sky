@@ -6,21 +6,24 @@ import mapPinIcon from '@icons/map-pin.svg?raw';
 import galaxyIcon from '@icons/dso-galaxy.svg?raw';
 import poiIcon from '@icons/poi-comet.svg?raw';
 import rotateIcon from '@icons/rotate-right-90.svg?raw';
+import shareIcon from '@icons/share.svg?raw';
 import infoIcon from '../../icons/info.svg?raw';
 
 // The board "Photo, boutons d'affichage": the column the top bar's "Affichage" button opens, under it along the right
 // edge, as the map's column of toggles. Showing the photo on the map, drawing its objects (it must be placed on the
-// sky) and its points of interest (one needs a position) over it, turning it a quarter, and its information.
+// sky) and its points of interest (one needs a position) over it, turning it a quarter, sharing its picture, and its
+// information. Held sideways, the buttons are in two columns (board "Photo, boutons d'affichage, paysage").
 defineProps<{
   canShowObjects?: boolean;
   canShowPois?: boolean;
   turning?: boolean;
+  canShare?: boolean;
   /** A visited sky's photo: it is looked at, never changed, so it has no quarter turn. */
   readOnly?: boolean;
 }>();
 const objects = defineModel<boolean>('objects', { default: false });
 const pois = defineModel<boolean>('pois', { default: false });
-const emit = defineEmits<{ map: []; rotate: []; info: [] }>();
+const emit = defineEmits<{ map: []; rotate: []; share: []; info: [] }>();
 </script>
 
 <template>
@@ -58,6 +61,14 @@ const emit = defineEmits<{ map: []; rotate: []; info: [] }>();
       @click="emit('rotate')"
     >
       <AppIcon :svg="rotateIcon" />
+    </PhoneIconButton>
+    <PhoneIconButton
+      float
+      :disabled="!canShare"
+      :label="t('mobile.photo.share')"
+      @click="emit('share')"
+    >
+      <AppIcon :svg="shareIcon" />
     </PhoneIconButton>
     <PhoneIconButton float :label="t('mobile.photo.info')" @click="emit('info')">
       <AppIcon :svg="infoIcon" />

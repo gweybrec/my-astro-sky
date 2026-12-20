@@ -53,6 +53,32 @@ function context2d(canvas: OffscreenCanvas, readBack = false): OffscreenCanvasRe
   return ctx;
 }
 
+/**
+ * A picture turned `quarterTurns` quarters to the right, in its own format (`ext`: the lower-case file extension, with
+ * its dot). Its EXIF orientation is applied first, as a screen shows it.
+ */
+export async function turnPicture(
+  bytes: Uint8Array,
+  ext: string,
+  quarterTurns: 1 | 2 | 3,
+): Promise<Uint8Array> {
+  const mime = MIME_OF_EXT[ext];
+  if (!mime) throw new Error(`Unsupported image format: ${ext}`);
+  const bitmap = await createImageBitmap(asBlob(bytes), { imageOrientation: 'from-image' });
+  try {
+    const { width, height } = bitmap;
+    const sideways = quarterTurns !== 2;
+    const canvas = new OffscreenCanvas(sideways ? height : width, sideways ? width : height);
+    const ctx = context2d(canvas);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((quarterTurns * Math.PI) / 2);
+    ctx.drawImage(bitmap, -width / 2, -height / 2);
+    return await canvasToBytes(canvas, mime, mime === 'image/png' ? undefined : BAKE_QUALITY);
+  } finally {
+    bitmap.close();
+  }
+}
+
 export interface BrowserImageCodecOptions {
   /** The quality of the resize that makes a thumbnail (default 'high'). */
   thumbnailResizeQuality?: 'pixelated' | 'low' | 'medium' | 'high';

@@ -48,6 +48,9 @@ vi.mock('../src/platform-device', () => ({
   WCS_FILE_TYPES: { mimeTypes: [], extensions: ['.fits'] },
 }));
 
+const sharePhoto = vi.fn();
+vi.mock('../src/photo-share', () => ({ sharePhoto: (...a: unknown[]) => sharePhoto(...a) }));
+
 const confirm = vi.fn();
 const confirmWcsWarnings = vi.fn();
 const showError = vi.fn();
@@ -183,6 +186,7 @@ describe("a photo's own screen", () => {
     // The photo is landscape: the tests that are not about it run without the screen's own turn.
     setAutoRotateLandscape(false);
     rotatePhotoAPI.mockReset();
+    sharePhoto.mockReset().mockResolvedValue(undefined);
     vi.unstubAllGlobals();
     setActivePinia(createPinia());
     findDsoPlacementsInImage.mockReset().mockReturnValue([{ dso: { id: 'M31' }, x: 5, y: 5 }]);
@@ -217,6 +221,7 @@ describe("a photo's own screen", () => {
       'Afficher les objets',
       "Afficher les points d'intérêt",
       'Faire pivoter à droite',
+      'Partager',
       'Informations sur la photo',
     ]);
     await button(w, 'Affichage').trigger('click');
@@ -485,6 +490,37 @@ describe("a photo's own screen", () => {
     expect(showError).toHaveBeenCalled();
     expect(w.find('.mob-photo-view').attributes('src')).toBe('/uploads/m31.jpg');
     expect(button(w, 'Faire pivoter à droite').attributes('disabled')).toBeUndefined();
+  });
+
+  it('shares the photo, its button greyed out until the share sheet is closed', async () => {
+    let close = () => {};
+    sharePhoto.mockReturnValue(new Promise<void>((resolve) => (close = resolve)));
+    const w = mountPage();
+    await flushPromises();
+    await button(w, 'Partager').trigger('click');
+    expect(sharePhoto).toHaveBeenCalledWith(expect.objectContaining({ id: 'p1' }));
+    expect(button(w, 'Partager').attributes('disabled')).toBeDefined();
+    close();
+    await flushPromises();
+    expect(button(w, 'Partager').attributes('disabled')).toBeUndefined();
+    expect(showError).not.toHaveBeenCalled();
+  });
+
+  it('says so when the photo cannot be shared, and lets it be tried again', async () => {
+    sharePhoto.mockRejectedValue(new Error('disk'));
+    const w = mountPage();
+    await flushPromises();
+    await button(w, 'Partager').trigger('click');
+    await flushPromises();
+    expect(showError).toHaveBeenCalled();
+    expect(button(w, 'Partager').attributes('disabled')).toBeUndefined();
+  });
+
+  it('cannot share a photo whose picture cannot be read', async () => {
+    const w = mountPage();
+    await flushPromises();
+    await w.find('img.mob-photo-view').trigger('error');
+    expect(button(w, 'Partager').attributes('disabled')).toBeDefined();
   });
 
   it('opens the edit page of the photo from the sheet', async () => {

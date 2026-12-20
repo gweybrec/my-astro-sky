@@ -196,6 +196,7 @@ const fr = {
   nav: { back: 'Retour' },
   photo: {
     info: 'Informations sur la photo',
+    share: 'Partager',
     resetZoom: 'Réinitialiser le zoom',
     display: 'Affichage',
     edit: 'Modifier',
