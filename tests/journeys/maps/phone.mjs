@@ -584,7 +584,7 @@ export const states = [
   },
   {
     id: 'sky.smart-frame',
-    title: 'Ciel, cadre agrandi, taille en premier',
+    title: 'Ciel, cadre, taille en premier',
     page: 'ciel',
     from: 'sky.object',
     steps: [{ click: 'Ajouter un cadre' }, { click: { text: /^Seestar S50/ } }],

@@ -50,7 +50,7 @@ const rotation = computed({
   },
 });
 
-// A smart telescope's frame (board "Ciel, cadre agrandi, taille en premier"): its width and height from the native
+// A smart telescope's frame (board "Ciel, cadre, taille en premier"): its width and height from the native
 // field to the telescope's maximum, and back to the native field (the desktop drags a corner). Under an area cap
 // (Vaonis) the other side gives way to the one moved.
 const smart = computed(() =>
