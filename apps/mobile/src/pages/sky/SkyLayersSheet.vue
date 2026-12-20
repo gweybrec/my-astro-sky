@@ -68,6 +68,7 @@ const observatoryName = computed(
     <div class="mob-form-row">
       <PhoneButton
         variant="field"
+        text-style="body"
         block
         :aria-label="
           t('mobile.format.labelValue', { label: t('observatory.label'), value: observatoryName })
