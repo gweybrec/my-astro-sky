@@ -302,16 +302,14 @@ async function remove() {
       :title="t('targets.plan.panelDetailsTitle')"
       :subtitle="mosaic ? title : ''"
     >
-      <IonList class="mob-list" lines="none">
-        <PhoneRow
-          v-for="p in panels"
-          :key="p.id"
-          :data-record="p.id"
-          :title="p.title"
-          :subs="p.subs"
-          mono
-        />
-      </IonList>
+      <PhoneRow
+        v-for="p in panels"
+        :key="p.id"
+        :data-record="p.id"
+        :title="p.title"
+        :subs="p.subs"
+        mono
+      />
     </PhoneSheet>
     <ObsWindowSheet
       v-model:open="editorOpen"

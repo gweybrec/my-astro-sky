@@ -2255,3 +2255,11 @@ ion-datetime.mob-date-calendar {
   width: 100%;
   max-width: none;
 }
+/* The month and its arrows: Ionic's own grey is made for a light page. */
+ion-datetime.mob-date-calendar::part(month-year-button) {
+  color: var(--text-secondary);
+}
+ion-datetime.mob-date-calendar::part(navigation-button) {
+  --color: var(--text-secondary);
+  color: var(--text-secondary);
+}
