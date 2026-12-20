@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { IonPage, IonContent, onIonViewWillEnter, onIonViewWillLeave } from '@ionic/vue';
+import { IonPage, IonContent, onIonViewWillEnter } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { reportError } from '@myastrosky/core/platform/error-hook';
 import type { Photo } from '@myastrosky/core/types';
@@ -182,9 +182,10 @@ const noMatch = computed(
     !waiting.value.length,
 );
 
-// Whether the tab is shown. Left (another tab chosen), the pictures still loading stop and a reading that ends then is
-// dropped: the next showing reads the photos again.
-const active = ref(true);
+// Whether the tab is shown. Left (another tab chosen, a photo opened over it), the pictures still loading stop and a
+// reading that ends then is dropped: the next showing reads the photos again. Read from the address, not from Ionic's
+// leave and enter hooks: a page pushed over the tabs tells this page it leaves, and nothing tells it it is back.
+const active = computed(() => router.currentRoute.value.path === '/tabs/gallery');
 let running: Promise<void> | null = null;
 /** Reads the photos; a reading already running (the page's first showing) is shared. */
 function load() {
@@ -230,11 +231,7 @@ async function loadPhotos() {
   }
 }
 onMounted(load);
-onIonViewWillEnter(() => {
-  active.value = true;
-  void load();
-});
-onIonViewWillLeave(() => (active.value = false));
+onIonViewWillEnter(() => void load());
 // The solves stopped for want of the network go on as soon as it is back.
 const onOnline = () => {
   void resumePendingSolves();

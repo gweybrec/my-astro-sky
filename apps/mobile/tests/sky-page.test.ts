@@ -44,7 +44,7 @@ const mediumsMade = vi.hoisted(() => ({ settle: (_n: number) => {} }));
 /** The map under the page, for the tests that need one (letting go of a frame); none for the others. */
 const fakeMap = vi.hoisted(() => ({ map: undefined as unknown }));
 /** What the page asks of the map: highlight a selection, go somewhere. */
-const sky = vi.hoisted(() => ({ select: vi.fn(), focus: vi.fn() }));
+const sky = vi.hoisted(() => ({ select: vi.fn(), focus: vi.fn(), setActive: vi.fn() }));
 vi.mock('../src/photo-sizes', () => ({
   photoSizesRepaired: () => new Promise<number>((resolve) => (sizesRepaired.settle = resolve)),
   photoMediumsMade: () => new Promise<number>((resolve) => (mediumsMade.settle = resolve)),
@@ -57,6 +57,7 @@ vi.mock('../src/sky-map-setup', () => ({
     reloadPhotos,
     select: (...a: unknown[]) => sky.select(...a),
     focus: (...a: unknown[]) => sky.focus(...a),
+    setActive: (...a: unknown[]) => sky.setActive(...a),
     showPhoto: () => {},
     refreshLocation: () => {},
     catalogsLoaded: () => {},
@@ -124,6 +125,19 @@ describe('the Ciel page', () => {
     mediumsMade.settle(3);
     await flushPromises();
     expect(reloadPhotos).toHaveBeenCalledOnce();
+  });
+
+  it("stops loading the map's photos while a page is pushed over it, and loads them again once it is gone", async () => {
+    sky.setActive.mockClear();
+    mountPage();
+    await flushPromises();
+    // Ionic tells the map's page it leaves when a page is pushed over the tabs, and nothing when that page is gone.
+    route.current.value = { path: '/sky/search' };
+    await flushPromises();
+    expect(sky.setActive).toHaveBeenLastCalledWith(false);
+    route.current.value = { path: '/tabs/sky' };
+    await flushPromises();
+    expect(sky.setActive).toHaveBeenLastCalledWith(true);
   });
 
   it('shows no time bar with the live sky', async () => {

@@ -63,8 +63,21 @@ vi.mock('@myastrosky/app-state/stores/poi-categories', () => ({
   }),
 }));
 
+// The page's "leaving" hooks, run when a test says Ionic fires them.
+const leaving = vi.hoisted(() => [] as (() => void)[]);
+vi.mock('@ionic/vue', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@ionic/vue')>()),
+  onIonViewWillLeave: (fn: () => void) => leaving.push(fn),
+}));
+
 const push = vi.fn();
-vi.mock('vue-router', () => ({ useRouter: () => ({ push, replace: vi.fn() }) }));
+/** The page shown: the gallery's tab unless a test opens a page above it. */
+const route = vi.hoisted(() => ({ current: null as unknown as { value: { path: string } } }));
+vi.mock('vue-router', async () => {
+  const { ref } = await import('vue');
+  route.current = ref({ path: '/tabs/gallery' });
+  return { useRouter: () => ({ push, replace: vi.fn(), currentRoute: route.current }) };
+});
 
 const pickFiles = vi.fn();
 const pickGalleryPhotos = vi.fn();
@@ -117,6 +130,8 @@ describe('the gallery page', () => {
     clearGalleryFilters();
     galleryFilters.query = '';
     push.mockReset();
+    route.current.value = { path: '/tabs/gallery' };
+    leaving.length = 0;
     pickFiles.mockReset();
     pickGalleryPhotos.mockReset();
     loadServerSettings.mockReset().mockResolvedValue({ apiKeySet: true });
@@ -139,6 +154,43 @@ describe('the gallery page', () => {
     Object.defineProperty(grid, 'clientHeight', { value: 800 });
     await wrapper.find('.mob-scroll').trigger('scroll');
     expect(wrapper.findAll('.mob-photo-card')).toHaveLength(30);
+  });
+
+  it('gives the cards drawn after a photo was opened and closed their pictures, though nothing told the page it is back', async () => {
+    getPhotos.mockResolvedValue(
+      Array.from({ length: 30 }, (_, i) => ({
+        id: `p${i}`,
+        originalName: `${i}.jpg`,
+        filename: `${i}.jpg`,
+      })),
+    );
+    const wrapper = mountPage();
+    await flushPromises();
+    // A photo opened over the tabs, then closed: Ionic tells the gallery it leaves, and nothing when it is back.
+    route.current.value = { path: '/gallery/photo/p0' };
+    leaving.splice(0).forEach((fn) => fn());
+    await flushPromises();
+    route.current.value = { path: '/tabs/gallery' };
+    await flushPromises();
+    const grid = wrapper.find('.mob-scroll').element as HTMLElement;
+    Object.defineProperty(grid, 'scrollHeight', { value: 1000 });
+    Object.defineProperty(grid, 'clientHeight', { value: 800 });
+    await wrapper.find('.mob-scroll').trigger('scroll');
+    const pictures = wrapper.findAll('.mob-photo-picture');
+    expect(pictures).toHaveLength(30);
+    expect(pictures.map((p) => p.attributes('src'))).toEqual(
+      Array.from({ length: 30 }, (_, i) => `/uploads/${i}.jpg`),
+    );
+  });
+
+  it('stops the pictures still loading while a photo is open over the gallery', async () => {
+    getPhotos.mockResolvedValue([{ id: 'p1', originalName: 'M31.jpg', filename: 'a.jpg' }]);
+    const wrapper = mountPage();
+    await flushPromises();
+    route.current.value = { path: '/gallery/photo/p1' };
+    leaving.splice(0).forEach((fn) => fn());
+    await flushPromises();
+    expect(wrapper.find('.mob-photo-picture').attributes('src')).toBeUndefined();
   });
 
   it('marks each card with its photo, so the grid is put back where it was after a photo or another tab', async () => {

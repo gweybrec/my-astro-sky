@@ -23,11 +23,12 @@ import type { DSO } from '@myastrosky/core/types';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import { ionicStubs, mapSheetHost } from './helpers';
 
-// The page's own lifecycle hooks run at once in these tests.
+// The page's own "entered" hooks run at once in these tests; its "leaving" hooks when a test says Ionic fires them.
+const leaving = vi.hoisted(() => [] as (() => void)[]);
 vi.mock('@ionic/vue', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@ionic/vue')>()),
   onIonViewDidEnter: (fn: () => void) => fn(),
-  onIonViewWillLeave: () => {},
+  onIonViewWillLeave: (fn: () => void) => leaving.push(fn),
 }));
 
 import SkyObjectSheet from '../src/pages/sky/SkyObjectSheet.vue';
@@ -304,6 +305,31 @@ describe('the back button with the sheet open', () => {
     const { next } = press();
     expect(close).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledTimes(1);
+    w.unmount();
+  });
+
+  it('closes the sheet again once the page pushed above it is gone, though nothing told the tab it is back', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [{ path: '/:p(.*)*', component: { template: '<div />' } }],
+    });
+    await router.push('/tabs/sky');
+    const close = vi.fn();
+    const w = mount(
+      defineComponent({
+        setup() {
+          useBackClose(() => true, close);
+          return () => h('div');
+        },
+      }),
+      { global: { plugins: [router] } },
+    );
+    // Ionic tells the tab's page it leaves when a page is pushed above the tabs, and nothing when that page is gone.
+    await router.push('/sky/draw-order');
+    leaving.splice(0).forEach((fn) => fn());
+    await router.replace('/tabs/sky');
+    expect(press().next).not.toHaveBeenCalled();
+    expect(close).toHaveBeenCalledTimes(1);
     w.unmount();
   });
 });
