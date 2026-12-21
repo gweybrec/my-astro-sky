@@ -191,8 +191,11 @@ export function setupUI(skyMap: SkyMap, overlay: PhotoOverlay, gallery: Gallery)
     clear: () => usePhotosStore(pinia).selectPhoto(null),
   });
 
-  // Navigate to map when clicking a gallery photo
+  // "Afficher sur la carte" of a gallery photo: the map goes to the photo, selected as a click on it does. The object or
+  // star selected before is let go: its panel would show something off screen.
   gallery.onNavigateToMap = (photo) => {
+    _clearDSOSelection();
+    usePhotosStore(pinia).selectPhoto(photo.id);
     window.dispatchEvent(new CustomEvent('switchToSkymap', {}));
     setTimeout(() => {
       const view = skyMap.getView();
