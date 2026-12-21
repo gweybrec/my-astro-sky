@@ -17,7 +17,7 @@ const showError = vi.fn();
 vi.mock('../src/composables/useErrorToast', () => ({ useErrorToast: () => ({ showError }) }));
 
 import { handleOpenedFiles, startOpenWith } from '../src/open-with';
-import { skyPhotoFocus } from '../src/composables/useSkySelection';
+import { skyPhotoFocus, skySelection } from '../src/composables/useSkySelection';
 
 const placed = {
   id: 'p1',
@@ -43,6 +43,7 @@ describe('files opened from another app', () => {
     vi.clearAllMocks();
     getPhotos.mockResolvedValue([placed, unplaced]);
     skyPhotoFocus.value = null;
+    skySelection.value = null;
   });
 
   it('open "Importer des photos" with a file no photo is named like', async () => {
@@ -67,6 +68,7 @@ describe('files opened from another app', () => {
     await handleOpenedFiles([file('M45.jpg')], asRouter(router));
     expect(chooseExistingOrNew).toHaveBeenCalledWith('M45', true);
     expect(skyPhotoFocus.value).toBe('p1');
+    expect(skySelection.value).toMatchObject({ kind: 'photo', photo: { id: 'p1' } });
     expect(router.replace).toHaveBeenCalledWith('/tabs/sky');
     expect(addImportFiles).not.toHaveBeenCalled();
   });

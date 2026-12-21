@@ -20,7 +20,7 @@ import { reloadTargetsPrefs, targetsPrefs } from '../composables/useTargets';
 import { isPlacedPhoto } from '@myastrosky/core/photo-placement';
 import { useSharedSkiesStore } from '@myastrosky/app-state/stores/shared-skies';
 import { photoTags } from '../photo-tags';
-import { selectSearchResult, skyPhotoFocus, skySelection } from '../composables/useSkySelection';
+import { selectSearchResult, showPhotoOnSky } from '../composables/useSkySelection';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneSearch from '../components/PhoneSearch.vue';
 import PhoneButton from '../components/PhoneButton.vue';
@@ -174,8 +174,7 @@ function choose(result: UnifiedSearchResult) {
 
 /** A photo chosen: the map selects it (its sheet opens) and frames it. */
 function choosePhoto(photo: Photo) {
-  skySelection.value = { kind: 'photo', photo };
-  skyPhotoFocus.value = photo.id;
+  showPhotoOnSky(photo);
   router.back();
 }
 

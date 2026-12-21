@@ -9,7 +9,7 @@ import { reportError } from '@myastrosky/core/platform/error-hook';
 import { addImportFiles } from './composables/usePhotoImport';
 import { chooseExistingOrNew } from './composables/useConfirm';
 import { useErrorToast } from './composables/useErrorToast';
-import { skyPhotoFocus } from './composables/useSkySelection';
+import { showPhotoOnSky } from './composables/useSkySelection';
 
 // Photo files another app hands to MyAstroSky ("Ouvrir avec", "Partager") open "Importer des photos", as if picked with
 // the gallery's plus button. One file named like one of the user's photos asks first (board "Ouvrir avec, nom déjà
@@ -61,7 +61,7 @@ export async function handleOpenedFiles(files: File[], router: Router): Promise<
       if (choice === 'cancel') return;
       if (choice === 'show') {
         if (placed) {
-          skyPhotoFocus.value = existing.id;
+          showPhotoOnSky(existing);
           await router.replace('/tabs/sky');
         } else {
           await router.push(`/gallery/photo/${existing.id}`);

@@ -46,6 +46,12 @@ export function selectSearchResult(result: UnifiedSearchResult) {
   };
 }
 
+/** Shows a placed photo on the map: it is selected (its sheet replaces whatever was selected) and framed. */
+export function showPhotoOnSky(photo: Photo) {
+  skySelection.value = { kind: 'photo', photo };
+  skyPhotoFocus.value = photo.id;
+}
+
 export function clearSkySelection() {
   skySelection.value = null;
 }

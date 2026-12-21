@@ -23,7 +23,7 @@ import {
   turnsForNextQuarter,
 } from '../photo-display';
 import { sharePhoto } from '../photo-share';
-import { skyPhotoFocus } from '../composables/useSkySelection';
+import { showPhotoOnSky } from '../composables/useSkySelection';
 import {
   galleryFilters,
   galleryShownPhotos,
@@ -257,11 +257,12 @@ onIonViewWillEnter(() => void setStatusBarHidden(true));
 onIonViewWillLeave(() => void setStatusBarHidden(false));
 onBeforeUnmount(() => void setStatusBarHidden(false));
 
-// As the desktop does: the viewer closes and the map goes to the photo.
+// As the desktop does: the viewer closes and the map goes to the photo, selected, so its sheet is this photo's and not
+// what the map had selected before.
 function showOnMap() {
   if (!photo.value) return;
   infoOpen.value = false;
-  skyPhotoFocus.value = photo.value.id;
+  showPhotoOnSky(photo.value);
   void router.replace('/tabs/sky');
 }
 

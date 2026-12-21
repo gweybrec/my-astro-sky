@@ -111,7 +111,7 @@ import { useDisplayStore } from '@myastrosky/app-state/stores/display';
 import { createPinia, setActivePinia } from 'pinia';
 import { configureStorage, createMemoryStore } from '@myastrosky/core/platform/storage';
 import { setAutoRotateLandscape } from '../src/photo-display';
-import { skyPhotoFocus } from '../src/composables/useSkySelection';
+import { skyPhotoFocus, skySelection } from '../src/composables/useSkySelection';
 import { pendingWcs } from '../src/composables/useWcsLoad';
 import {
   clearGalleryFilters,
@@ -176,6 +176,7 @@ describe("a photo's own screen", () => {
     push.mockReset();
     solved.value = true;
     skyPhotoFocus.value = null;
+    skySelection.value = null;
     pendingWcs.value = null;
     pickFile.mockReset();
     solveWCS.mockReset();
@@ -400,7 +401,16 @@ describe("a photo's own screen", () => {
     await flushPromises();
     await button(w, 'Voir sur la carte').trigger('click');
     expect(skyPhotoFocus.value).toBe('p1');
+    expect(skySelection.value).toMatchObject({ kind: 'photo', photo: { id: 'p1' } });
     expect(replace).toHaveBeenCalledWith('/tabs/sky');
+  });
+
+  it('"Voir sur la carte" replaces what the map had selected with the photo', async () => {
+    skySelection.value = { kind: 'star', star: { id: 'HIP 1' } as never };
+    const w = mountPage();
+    await flushPromises();
+    await button(w, 'Voir sur la carte').trigger('click');
+    expect(skySelection.value).toMatchObject({ kind: 'photo', photo: { id: 'p1' } });
   });
 
   it('deletes the photo after a confirmation and goes back to the gallery', async () => {
