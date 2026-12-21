@@ -65,13 +65,11 @@
       "PowerShell(git stash *)"
     ],
     "deny": [
-      "Bash(git push *)",
       "Bash(git clean *)",
       "Bash(git add -A*)",
       "Bash(git add --all*)",
       "Bash(git add .)",
       "Bash(git reset --hard*)",
-      "PowerShell(git push *)",
       "PowerShell(git clean *)",
       "PowerShell(git add -A*)",
       "PowerShell(git add --all*)",
@@ -92,6 +90,10 @@
           {
             "type": "command",
             "command": "node .claude/hooks/short-run-foreground-guard.js"
+          },
+          {
+            "type": "command",
+            "command": "node .claude/hooks/push-guard.js"
           }
         ]
       },
