@@ -1557,7 +1557,7 @@ describe('the live plan ("Plan, détail, ce soir", "Plan, en direct")', () => {
     await settle();
     expect(live.state?.planId).toBe('p1');
     expect(button(w, 'Démarrer le plan')).toBeUndefined();
-    expect(w.text()).toContain('En direct');
+    expect(w.text()).toContain('Début à');
     expect(button(w, 'Arrêter')).toBeTruthy();
     expect(port.sync).toHaveBeenCalled();
     const night = w.find('button[aria-label^="Nuit"]');

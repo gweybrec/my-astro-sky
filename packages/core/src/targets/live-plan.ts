@@ -423,12 +423,12 @@ export function formatRemaining(ms: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
-/** The live card's lines (board "Plan, en direct"): a title, the line under it, a progress in [0,1] while a target
- * is imaged, and what comes next. */
+/** The live card's lines: a title, the line under it (none while a target is imaged), the time left and the end of the
+ * target with its progress in [0,1] while one is imaged, and what comes next. */
 export interface LiveCard {
   title: string;
-  /** The clock time inside `title`, drawn in figures (null when the title is a target's name). */
   line: string;
+  time: { remaining: string; until: string } | null;
   progress: number | null;
   next: string;
 }
@@ -447,6 +447,7 @@ export function liveCard(
       return {
         title: t('live.status.startsAt', { time: clock(status.next.startMs) }),
         line: t('live.status.first', { name: targetLabel(status.next) }),
+        time: null,
         progress: null,
         next: '',
       };
@@ -454,10 +455,11 @@ export function liveCard(
       const c = status.current;
       return {
         title: targetLabel(c),
-        line: t('live.untilRemaining', {
-          time: clock(c.endMs),
-          left: formatRemaining(c.endMs - nowMs),
-        }),
+        line: '',
+        time: {
+          remaining: t('live.remaining', { left: formatRemaining(c.endMs - nowMs) }),
+          until: t('live.until', { time: clock(c.endMs) }),
+        },
         progress: Math.min(1, Math.max(0, (nowMs - c.startMs) / (c.endMs - c.startMs))),
         next: next(status.next),
       };
@@ -467,11 +469,20 @@ export function liveCard(
       return {
         title: t('live.status.gap', { time: clock(status.next.startMs) }),
         line: prev ? t('live.prevDone', { name: prev.name }) : '',
+        time: null,
         progress: null,
         next: next(status.next),
       };
     }
     case 'finished':
-      return { title: t('live.status.finished'), line: '', progress: null, next: '' };
+      return { title: t('live.status.finished'), line: '', time: null, progress: null, next: '' };
   }
+}
+
+/** A text cut around its numbers, which are drawn large: "reste 29 min", "reste 2 h 05". */
+export function numberParts(text: string): { text: string; number: boolean }[] {
+  return text
+    .split(/(\d+)/)
+    .filter(Boolean)
+    .map((part) => ({ text: part, number: /^\d+$/.test(part) }));
 }

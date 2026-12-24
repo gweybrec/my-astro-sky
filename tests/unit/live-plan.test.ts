@@ -15,6 +15,7 @@ import {
   liveCard,
   liveStatusAt,
   nextTransitMs,
+  numberParts,
   skipAdjustment,
   type LiveOptions,
 } from '@myastrosky/core/targets/live-plan';
@@ -325,10 +326,20 @@ describe('the live card and the notification buttons', () => {
   it('while a target is imaged: its name, until when, its progress and what comes next', () => {
     expect(liveCard(liveStatusAt(slots, at(15)), slots, at(15), t, clock)).toEqual({
       title: 'A (Ha)',
-      line: 'live.untilRemaining time=60m,left=45 min',
+      line: '',
+      time: { remaining: 'live.remaining left=45 min', until: 'live.until time=60m' },
       progress: 0.25,
       next: 'live.nextAt name=B,time=120m',
     });
+  });
+
+  it('cuts the time left around its numbers', () => {
+    expect(numberParts('reste 2 h 05')).toEqual([
+      { text: 'reste ', number: false },
+      { text: '2', number: true },
+      { text: ' h ', number: false },
+      { text: '05', number: true },
+    ]);
   });
 
   it('before the start, in a break and at the end', () => {
@@ -340,6 +351,7 @@ describe('the live card and the notification buttons', () => {
     expect(liveCard(liveStatusAt(slots, at(90)), slots, at(90), t, clock)).toEqual({
       title: 'live.status.gap time=120m',
       line: 'live.prevDone name=A',
+      time: null,
       progress: null,
       next: 'live.nextAt name=B,time=120m',
     });

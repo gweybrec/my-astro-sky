@@ -5,7 +5,7 @@
 
 import { t } from './i18n';
 import { formatClock24 } from '@myastrosky/core/targets/format';
-import { liveCard, type LiveOptions } from '@myastrosky/core/targets/live-plan';
+import { liveCard, numberParts, type LiveOptions } from '@myastrosky/core/targets/live-plan';
 import type { Plan } from '@myastrosky/core/domain/plans';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
 import { pinia } from './pinia-instance';
@@ -30,11 +30,7 @@ export interface LivePlanPanel {
   refresh(): void;
 }
 
-function button(
-  labelKey: string,
-  onClick: () => void,
-  className = 'display-controls-btn',
-): HTMLButtonElement {
+function button(labelKey: string, onClick: () => void, className: string): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = className;
@@ -125,10 +121,12 @@ export function buildLivePlanPanel(
   let shown: 'start' | 'live' | 'none' | null = null;
   let card: {
     title: HTMLElement;
-    line: HTMLElement;
+    next: HTMLElement;
+    middle: HTMLElement;
+    remaining: HTMLElement;
+    until: HTMLElement;
     bar: HTMLElement;
     track: HTMLElement;
-    next: HTMLElement;
     actions: HTMLElement;
   } | null = null;
 
@@ -141,21 +139,29 @@ export function buildLivePlanPanel(
     live.start(plan.id);
   };
 
+  // One row: what is imaged and what comes next, the time left over its progress, the buttons.
   const buildCard = () => {
     const box = document.createElement('div');
-    box.className =
-      'flex flex-col gap-1.5 rounded-md px-4 py-3 border border-solid border-[var(--border-accent)]';
+    box.className = 'live-strip';
     markPiece(box, { kind: 'form-row', key: 'live.section' });
-    const head = document.createElement('div');
-    head.className = 'text-small text-dim uppercase tracking-wide';
-    markPiece(head, { kind: 'section-header', key: 'live.section' });
-    head.textContent = t('live.section');
+    const names = document.createElement('div');
+    names.className = 'min-w-0';
     const title = document.createElement('div');
-    title.className = 'text-bright text-sub font-medium';
-    const line = document.createElement('div');
-    line.className = 'text-base text-dim';
+    title.className = 'text-bright text-large font-medium truncate';
+    const next = document.createElement('div');
+    next.className = 'text-sub text-secondary tabular-nums truncate';
+    names.append(title, next);
+    const middle = document.createElement('div');
+    middle.className = 'min-w-0 flex flex-col gap-1';
+    const times = document.createElement('div');
+    times.className = 'flex items-baseline justify-between gap-4 text-sub tabular-nums';
+    const remaining = document.createElement('span');
+    remaining.className = 'text-primary';
+    const until = document.createElement('span');
+    until.className = 'text-secondary';
+    times.append(remaining, until);
     const track = document.createElement('div');
-    track.className = 'h-1 rounded-full bg-[var(--border-subtle)] overflow-hidden my-1';
+    track.className = 'h-[var(--space-3)] rounded-pill bg-[var(--accent-fill-md)] overflow-hidden';
     track.setAttribute('role', 'progressbar');
     markPiece(track, { kind: 'progress' });
     track.setAttribute('aria-valuemin', '0');
@@ -163,12 +169,11 @@ export function buildLivePlanPanel(
     const bar = document.createElement('div');
     bar.className = 'h-full bg-[var(--accent-color)] origin-left';
     track.appendChild(bar);
-    const next = document.createElement('div');
-    next.className = 'text-base text-dim';
+    middle.append(times, track);
     const actions = document.createElement('div');
-    actions.className = 'flex flex-wrap gap-2 pt-1';
-    box.append(head, title, line, track, next, actions);
-    card = { title, line, bar, track, next, actions };
+    actions.className = 'flex items-center gap-4';
+    box.append(names, middle, actions);
+    card = { title, next, middle, remaining, until, bar, track, actions };
     return box;
   };
 
@@ -176,24 +181,34 @@ export function buildLivePlanPanel(
     if (!card) return;
     const c = liveCard(live.status, live.slots, live.now, t, clock);
     card.title.textContent = c.title;
-    card.line.textContent = c.line;
-    card.line.hidden = !c.line;
-    card.track.hidden = c.progress === null;
+    card.next.textContent = c.next || c.line;
+    card.next.hidden = !card.next.textContent;
+    card.middle.classList.toggle('invisible', !c.time);
+    card.remaining.replaceChildren(
+      ...numberParts(c.time?.remaining ?? '').map((part) => {
+        const span = document.createElement('span');
+        if (part.number) span.className = 'live-strip-figure';
+        span.textContent = part.text;
+        return span;
+      }),
+    );
+    card.until.textContent = c.time?.until ?? '';
     if (c.progress !== null) {
       card.bar.style.transform = `scaleX(${c.progress})`;
       card.track.setAttribute('aria-valuenow', String(Math.round(c.progress * 100)));
     }
-    card.next.textContent = c.next;
-    card.next.hidden = !c.next;
     const imaging = live.status.kind === 'active';
     const wanted = imaging ? 'skip,extend,stop' : 'stop';
     if (card.actions.dataset.shown !== wanted) {
       card.actions.dataset.shown = wanted;
       card.actions.replaceChildren(
         ...(imaging
-          ? [button('live.skip', () => live.skip()), button('live.extend', () => live.extend())]
+          ? [
+              button('live.skip', () => live.skip(), 'btn-pill'),
+              button('live.extend', () => live.extend(), 'btn-pill'),
+            ]
           : []),
-        button('live.stop', () => live.stop()),
+        button('live.stop', () => live.stop(), 'btn-pill btn-pill--danger'),
       );
     }
   };

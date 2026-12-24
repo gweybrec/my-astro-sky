@@ -183,6 +183,20 @@ export default defineConfig({
       'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
     ].join(' '),
 
+    // Round buttons of the live plan: a soft fill and no border; the destructive one is red words alone.
+    'btn-pill': [
+      'h-[var(--space-11)] [font-family:var(--font-ui)] px-6h py-0 rounded-pill border-none cursor-pointer whitespace-nowrap',
+      'bg-[var(--accent-fill-md)] text-bright text-sub font-medium',
+      'transition-colors duration-150 hover:bg-[var(--accent-fill-lg)]',
+    ].join(' '),
+    'btn-pill--danger':
+      '!bg-transparent !px-4 !text-[var(--color-danger)] hover:!bg-[var(--btn-danger-hover-bg)]',
+
+    // The live plan's strip: names, time left over its progress, buttons, on one row; the large figure of the time left.
+    'live-strip':
+      'grid grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] items-center gap-13 px-7 py-5 rounded-xl bg-[var(--accent-fill-sm)]',
+    'live-strip-figure': 'text-bright font-medium [font-size:var(--font-size-xl)] leading-[1.3]',
+
     'btn-icon--danger': [
       'btn-icon',
       'text-[var(--color-danger)]',

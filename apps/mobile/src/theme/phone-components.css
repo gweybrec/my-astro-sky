@@ -2282,3 +2282,95 @@ ion-datetime.mob-date-calendar::part(navigation-button) {
   --color: var(--text-secondary);
   color: var(--text-secondary);
 }
+
+/* A round button (`PhoneButton pill`): 40 px high with a soft fill and no border; the area that takes the tap reaches the
+   touch size, above and below it. The destructive one is red words alone. */
+ion-button.mob-btn.mob-btn--pill {
+  position: relative;
+  isolation: isolate;
+  height: var(--space-13);
+  min-width: var(--space-13);
+  --border-radius: var(--radius-pill);
+  border-width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-fill-md);
+  color: var(--text-bright);
+}
+ion-button.mob-btn.mob-btn--pill::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-2)) 0;
+}
+ion-button.mob-btn.mob-btn--pill:active {
+  background: var(--accent-fill-lg);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--danger {
+  background: transparent;
+  color: var(--color-danger);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--danger:active {
+  background: var(--status-error-bg);
+}
+
+/* The live block of a started plan (`.mob-live-card`): the target's name, the time left (`.mob-live-remaining`, its
+   numbers large) with its end at the right of the same line, the progress, then what comes next and the buttons. The
+   stop button ends at the gutter, as the hour above it. */
+.mob-live-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--mobile-gutter-end) var(--space-4) var(--mobile-gutter);
+}
+.mob-live-title {
+  color: var(--text-bright);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mob-live-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mob-live-remaining {
+  color: var(--text-primary);
+}
+.mob-live-figure {
+  color: var(--text-bright);
+  font-size: var(--live-figure-size);
+  line-height: var(--live-figure-line);
+  font-weight: 500;
+}
+.mob-live-line {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mob-live-foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+}
+.mob-live-actions {
+  display: flex;
+  gap: var(--space-4);
+}
+.mob-live-actions > ion-button.mob-btn--danger:not(:first-child) {
+  margin-left: auto;
+}
+.mob-live-actions > ion-button.mob-btn--danger .mob-btn-content {
+  padding: 0 0 0 var(--space-4);
+}
+.mob-live-actions > ion-button.mob-btn--danger:first-child .mob-btn-content {
+  padding: 0 var(--space-4) 0 0;
+}
+@media (orientation: landscape) {
+  .mob-live-foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

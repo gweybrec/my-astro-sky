@@ -79,6 +79,9 @@
   --mobile-card-key-width: 9ch;
   /* The stroke of a tick box's mark: about 2 px once Ionic's mark is scaled to three quarters of the box. */
   --checkmark-stroke: 2.6px;
+  /* The time left of the target being imaged, on the live plan: read at a glance. */
+  --live-figure-size: 32px;
+  --live-figure-line: 36px;
   --mobile-hairline: 1px;
   /* A choice row's room inside its padding and bottom line: Ionic's radio gives its inner box the row's own minimum
      height, so the row asks for this, and the row is the list row's height in all. */
