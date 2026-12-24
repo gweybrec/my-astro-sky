@@ -1853,6 +1853,65 @@ ion-modal.mob-sheet-modal.mob-sheet-modal .mob-sheet.mob-sheet--fixed {
   padding-right: var(--mobile-gutter-end);
 }
 
+/* The figures of an object picked on the map: the value in large, its name in small under it. */
+.mob-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-5) var(--mobile-gutter-end) var(--space-5) var(--mobile-gutter);
+}
+.mob-figure {
+  display: flex;
+  flex-direction: column;
+}
+.mob-figure-value {
+  font-size: var(--font-size-head);
+  line-height: var(--figure-line);
+  font-weight: 500;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.mob-figure-label {
+  color: var(--text-secondary);
+}
+
+/* The actions of an object picked on the map: round icons, a word under each, four equal columns. */
+.mob-caption-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: var(--space-2) var(--space-4) var(--space-5);
+}
+ion-button.mob-caption-btn {
+  height: auto;
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --background-activated: transparent;
+  color: var(--text-primary);
+}
+.mob-caption-btn-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+.mob-caption-btn-disc {
+  display: grid;
+  place-items: center;
+  width: var(--space-13);
+  height: var(--space-13);
+  border-radius: 50%;
+  background: var(--accent-fill-md);
+  color: var(--text-bright);
+}
+ion-button.mob-caption-btn:active .mob-caption-btn-disc {
+  background: var(--accent-fill-lg);
+}
+
 /* The photos over the map: a box over the canvas holding one image each, placed by a CSS matrix (the render package's
    photo layer). The images do not take touches: the map's own handling finds a photo from its outline. */
 .mob-photo-layer {

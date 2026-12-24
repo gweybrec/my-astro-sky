@@ -183,6 +183,22 @@ export default defineConfig({
       'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
     ].join(' '),
 
+    // The picked object's panel: figures two to a line, value in large; its actions, a round icon over a word.
+    'info-figures': 'grid grid-cols-[auto_auto] justify-between gap-x-7 gap-y-5 my-5',
+    'info-figure':
+      'whitespace-nowrap text-bright font-medium [font-size:var(--font-size-head)] leading-[1.3] [font-variant-numeric:tabular-nums]',
+    'info-actions': 'grid [grid-template-columns:repeat(3,1fr)] mt-5',
+    'info-action': [
+      'flex flex-col items-center gap-2 p-0 bg-transparent border-none cursor-pointer',
+      '[font-family:var(--font-ui)] text-base text-primary hover:text-bright',
+      '[&:hover>span]:bg-[var(--accent-fill-lg)]',
+    ].join(' '),
+    'info-action-disc': [
+      'grid place-items-center w-[var(--space-11)] h-[var(--space-11)] rounded-pill',
+      'bg-[var(--accent-fill-md)] text-bright transition-colors duration-150',
+      '[&>svg]:w-[16px] [&>svg]:h-[16px]',
+    ].join(' '),
+
     'btn-icon--danger': [
       'btn-icon',
       'text-[var(--color-danger)]',

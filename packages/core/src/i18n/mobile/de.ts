@@ -269,6 +269,7 @@ const de: Translations['mobile'] = {
     searchClear: 'Suche löschen',
     closeSheet: 'Karte schließen',
     objectActions: 'Aktionen für das Objekt',
+    planShort: 'Plan',
     tonight: 'Heute Abend',
     dateField: 'Datum und Uhrzeit, einstellen: {value}',
     timeSlower: 'Zeit verlangsamen oder zurücklaufen lassen',

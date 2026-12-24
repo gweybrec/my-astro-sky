@@ -265,6 +265,7 @@ const es: Translations['mobile'] = {
     searchClear: 'Borrar la búsqueda',
     closeSheet: 'Cerrar la ficha',
     objectActions: 'Acciones sobre el objeto',
+    planShort: 'Plan',
     tonight: 'Esta noche',
     dateField: 'Fecha y hora, ajustar: {value}',
     timeSlower: 'Ralentizar o retroceder el tiempo',

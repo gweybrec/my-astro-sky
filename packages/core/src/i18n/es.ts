@@ -1631,6 +1631,7 @@ const es: Translations = {
     setupNameRequired: 'El nombre es obligatorio',
     selectAll: 'Seleccionar todo',
     addFrame: 'Agregar un marco',
+    frameShort: 'Marco',
     addMosaic: 'Agregar un mosaico',
     moveToPlan: 'Mover a un plan',
     planSetupMismatch: 'Este plan usa una configuración de equipo diferente',

@@ -2,16 +2,20 @@
 import { computed, ref } from 'vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { altitudeAtDeg, transitTonight } from '@myastrosky/core/sky-geometry';
-import { formatAlt, formatSize } from '@myastrosky/core/format-utils';
+import {
+  formatAlt,
+  formatDifficulty,
+  formatRating,
+  formatSize,
+} from '@myastrosky/core/format-utils';
 import { formatClock24 } from '@myastrosky/core/targets/format';
 import { formatMultiplicity } from '@myastrosky/core/targets/multiplicity';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import type { SkySelection } from '../../composables/useSkySelection';
 import PhoneMapSheet from '../../components/PhoneMapSheet.vue';
 import PhoneBadge from '../../components/PhoneBadge.vue';
-import PhoneFacts from '../../components/PhoneFacts.vue';
-import PhoneIconButton from '../../components/PhoneIconButton.vue';
-import AppIcon from '../../components/AppIcon.vue';
+import PhoneCaptionButton from '../../components/PhoneCaptionButton.vue';
+import PhoneFigures from '../../components/PhoneFigures.vue';
 import PlanPickerSheet from '../targets/PlanPickerSheet.vue';
 import addFrameIcon from '@icons/add-frame.svg?raw';
 import addMosaicIcon from '@icons/add-mosaic.svg?raw';
@@ -25,7 +29,8 @@ import editIcon from '@icons/pen.svg?raw';
 // mosaïque" and "Modifier" are handed to the page. The sheet
 // closes by dragging it down from its handle or header, with the handle, with a tap on an empty spot of the map and with the back button. The altitude is the object's now in the map's time
 // (as the desktop shows it, in date mode with a location only), and so is the transit, when it is highest during that
-// date's night at the location. A deep-sky object's size follows its magnitude, when the catalogue has one.
+// date's night at the location. A deep-sky object's size, photo interest and difficulty follow its magnitude, when the
+// catalogue has them.
 const props = defineProps<{ selection: Exclude<SkySelection, { kind: 'photo' }> }>();
 const emit = defineEmits<{ close: []; addFrame: []; addMosaic: []; edit: [] }>();
 const time = useSkyTimeStore();
@@ -44,6 +49,8 @@ const shown = computed(() => {
       dec: d.dec,
       magnitude: d.mag === null ? null : d.mag.toFixed(1),
       size: d.majAxis === null ? null : formatSize(d.majAxis, d.minAxis),
+      rating: formatRating(d.rating ?? null),
+      difficulty: formatDifficulty(d.difficulty ?? null),
     };
   }
   const star = s.star;
@@ -68,6 +75,8 @@ const shown = computed(() => {
     dec: star.dec,
     magnitude: star.mag.toFixed(2),
     size: null,
+    rating: '',
+    difficulty: '',
   };
 });
 
@@ -80,8 +89,8 @@ const planTarget = computed(() => {
     ? { id: s.dso.id, name: shown.value.title, ra: s.dso.ra, dec: s.dso.dec }
     : null;
 });
-const facts = computed(() => {
-  const { ra, dec, magnitude, size } = shown.value;
+const figures = computed(() => {
+  const { ra, dec, magnitude, size, rating, difficulty } = shown.value;
   const out: { label: string; value: string }[] = [];
   if (time.mode === 'date' && located.value) {
     const alt = altitudeAtDeg(ra, dec, time.lat!, time.lon!, time.simDate);
@@ -91,6 +100,8 @@ const facts = computed(() => {
   }
   if (magnitude !== null) out.push({ label: t('stars.magnitude'), value: magnitude });
   if (size !== null) out.push({ label: t('dso.size'), value: size });
+  if (rating) out.push({ label: t('targets.ratingFilter'), value: rating });
+  if (difficulty) out.push({ label: t('targets.sort.difficulty'), value: difficulty });
   return out;
 });
 </script>
@@ -106,26 +117,39 @@ const facts = computed(() => {
         }}</PhoneBadge>
       </div>
     </template>
-    <PhoneFacts :facts="facts" />
+    <PhoneFigures :figures="figures" />
+    <!-- The sheet opens with its actions in view, whatever the lines of figures. -->
     <div
-      class="mob-icon-row"
-      :class="{ 'mob-icon-row--start': selection.kind !== 'dso' }"
+      class="mob-caption-row"
       role="group"
       :aria-label="t('mobile.sky.objectActions')"
+      data-sheet-stop
     >
-      <PhoneIconButton :label="t('fovOverlay.addFrame')" @click="emit('addFrame')"
-        ><AppIcon :svg="addFrameIcon"
-      /></PhoneIconButton>
-      <PhoneIconButton :label="t('fovOverlay.addMosaic')" @click="emit('addMosaic')"
-        ><AppIcon :svg="addMosaicIcon"
-      /></PhoneIconButton>
+      <PhoneCaptionButton
+        :icon="addFrameIcon"
+        :caption="t('fovOverlay.frameShort')"
+        :label="t('fovOverlay.addFrame')"
+        @click="emit('addFrame')"
+      />
+      <PhoneCaptionButton
+        :icon="addMosaicIcon"
+        :caption="t('targets.mosaic')"
+        :label="t('fovOverlay.addMosaic')"
+        @click="emit('addMosaic')"
+      />
       <template v-if="selection.kind === 'dso'">
-        <PhoneIconButton :label="t('targets.plan.pickerTitle')" @click="planPicker = true"
-          ><AppIcon :svg="addToPlanIcon"
-        /></PhoneIconButton>
-        <PhoneIconButton :label="t('dso.edit')" @click="emit('edit')"
-          ><AppIcon :svg="editIcon"
-        /></PhoneIconButton>
+        <PhoneCaptionButton
+          :icon="addToPlanIcon"
+          :caption="t('mobile.sky.planShort')"
+          :label="t('targets.plan.pickerTitle')"
+          @click="planPicker = true"
+        />
+        <PhoneCaptionButton
+          :icon="editIcon"
+          :caption="t('dso.edit')"
+          :label="t('dso.edit')"
+          @click="emit('edit')"
+        />
       </template>
     </div>
     <PlanPickerSheet v-if="planTarget" v-model:open="planPicker" :target="planTarget" />

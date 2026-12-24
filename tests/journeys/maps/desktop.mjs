@@ -109,8 +109,8 @@ export const states = [
       { fill: { label: 'Rechercher étoile ou DSO…', text: 'Sirius' } },
       { click: { text: /^Sirius/ } },
     ],
-    // Only the star's panel has a "Désignation" (an object's has "ID").
-    expect: { text: 'Désignation' },
+    // The designation line of the star's panel (a result of the search has no HIP number).
+    expect: { text: /HIP \d+/ },
     code: 'src/components/panels/StarInfoPanel.vue',
     when: 'par la recherche, ou un clic sur l’étoile sur la carte (un objet sous le clic passe avant)',
     also: [

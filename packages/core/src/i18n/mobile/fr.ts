@@ -264,6 +264,7 @@ const fr = {
     searchClear: 'Effacer la recherche',
     closeSheet: 'Fermer la fiche',
     objectActions: "Actions sur l'objet",
+    planShort: 'Plan',
     tonight: 'Ce soir',
     dateField: 'Date et heure, régler : {value}',
     timeSlower: 'Ralentir ou reculer le temps',

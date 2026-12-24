@@ -8,58 +8,11 @@
     >
       {{ dso.displayName }}
     </div>
-    <table class="dso-info-table">
-      <tbody>
-        <tr v-if="!isOther">
-          <td>ID</td>
-          <td>{{ dso.catalogs[0] ?? dso.id }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('dso.type') }}</td>
-          <td>{{ typeName }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('stars.magnitude') }}</td>
-          <td>{{ magStr }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('dso.size') }}</td>
-          <td>{{ sizeStr }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('dso.raDec') }}</td>
-          <td>{{ raDecStr }}</td>
-        </tr>
-        <tr v-if="showAltitude">
-          <td>{{ t('dso.altitude') }}</td>
-          <td>{{ altitudeStr }}</td>
-        </tr>
-        <tr v-if="transitStr">
-          <td>{{ t('targets.results.bestTime') }}</td>
-          <td>{{ transitStr }}</td>
-        </tr>
-        <tr v-if="dso.rating !== null">
-          <td>{{ t('targets.ratingFilter') }}</td>
-          <td>{{ ratingStr }}</td>
-        </tr>
-        <tr v-if="dso.difficulty !== null">
-          <td>{{ t('targets.sort.difficulty') }}</td>
-          <td>{{ difficultyStr }}</td>
-        </tr>
-        <tr v-if="dso.emissionLines">
-          <td>{{ t('dso.emissionLines') }}</td>
-          <td>{{ dso.emissionLines }}</td>
-        </tr>
-        <tr v-if="crossRefs.length > 0">
-          <td>{{ t('dso.alsoKnownAs') }}</td>
-          <td>
-            <template v-for="(ref, i) in crossRefs" :key="ref">
-              {{ ref }}<br v-if="i < crossRefs.length - 1" />
-            </template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="text-base text-secondary">{{ subtitle }}</div>
+    <InfoFigures :figures="figures" />
+    <div v-for="line in lines" :key="line" class="text-base leading-[1.5] text-secondary">
+      {{ line }}
+    </div>
     <DSOActions :dso="dso" @edit="$emit('edit')" />
   </div>
 </template>
@@ -82,6 +35,7 @@ import { altitudeAtDeg, transitTonight } from '@myastrosky/core/sky-geometry';
 import { formatClock24 } from '@myastrosky/core/targets/format';
 import { useSkyTimeStore } from '@myastrosky/app-state/stores/sky-time';
 import DSOActions from './DSOActions.vue';
+import InfoFigures from './InfoFigures.vue';
 
 const props = defineProps<{ dso: DSO }>();
 defineEmits<{ recenter: []; edit: [] }>();
@@ -91,9 +45,6 @@ const skyTimeStore = useSkyTimeStore();
 // In no named catalogue: the id is only a compact key, the name above is its designation
 const isOther = computed(() => isOtherCatalogDso(props.dso));
 const typeName = computed(() => getDSOTypeName(props.dso.type));
-const magStr = computed(() => (props.dso.mag !== null ? props.dso.mag.toFixed(1) : '—'));
-const sizeStr = computed(() => formatSize(props.dso.majAxis, props.dso.minAxis));
-const raDecStr = computed(() => `${formatRA(props.dso.ra)} / ${formatDec(props.dso.dec)}`);
 const showAltitude = computed(
   () => skyTimeStore.mode === 'date' && skyTimeStore.lat !== null && skyTimeStore.lon !== null,
 );
@@ -120,7 +71,29 @@ const transitStr = computed(() => {
   );
   return transit ? formatClock24(transit) : null;
 });
-const ratingStr = computed(() => formatRating(props.dso.rating));
-const difficultyStr = computed(() => formatDifficulty(props.dso.difficulty));
-const crossRefs = computed(() => props.dso.catalogs.slice(1));
+
+const subtitle = computed(() =>
+  isOther.value ? typeName.value : `${props.dso.catalogs[0] ?? props.dso.id} · ${typeName.value}`,
+);
+const figures = computed(() => {
+  const d = props.dso;
+  const out: { label: string; value: string }[] = [];
+  if (showAltitude.value) out.push({ label: t('dso.altitude'), value: altitudeStr.value });
+  if (transitStr.value) out.push({ label: t('targets.results.bestTime'), value: transitStr.value });
+  if (d.mag !== null) out.push({ label: t('stars.magnitude'), value: d.mag.toFixed(1) });
+  if (d.majAxis !== null)
+    out.push({ label: t('dso.size'), value: formatSize(d.majAxis, d.minAxis) });
+  if (d.rating !== null)
+    out.push({ label: t('targets.ratingFilter'), value: formatRating(d.rating) });
+  if (d.difficulty !== null)
+    out.push({ label: t('targets.sort.difficulty'), value: formatDifficulty(d.difficulty) });
+  return out;
+});
+const lines = computed(() => {
+  const d = props.dso;
+  const out = [`${t('dso.raDec')} ${formatRA(d.ra)} / ${formatDec(d.dec)}`];
+  if (d.emissionLines) out.push(`${t('dso.emissionLines')} ${d.emissionLines}`);
+  if (d.catalogs.length > 1) out.push(`${t('dso.alsoKnownAs')} ${d.catalogs.slice(1).join(', ')}`);
+  return out;
+});
 </script>

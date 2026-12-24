@@ -1637,6 +1637,7 @@ const fr = {
     setupNameRequired: 'Le nom est requis',
     selectAll: 'Tout sélectionner',
     addFrame: 'Ajouter un cadre',
+    frameShort: 'Cadre',
     addMosaic: 'Ajouter une mosaïque',
     moveToPlan: 'Déplacer vers un plan',
     planSetupMismatch: 'Ce plan utilise une autre configuration matériel',

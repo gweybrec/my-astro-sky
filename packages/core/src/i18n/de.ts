@@ -1636,6 +1636,7 @@ const de: Translations = {
     setupNameRequired: 'Name ist erforderlich',
     selectAll: 'Alle auswählen',
     addFrame: 'Rahmen hinzufügen',
+    frameShort: 'Rahmen',
     addMosaic: 'Mosaik hinzufügen',
     moveToPlan: 'Zu einem Plan verschieben',
     planSetupMismatch: 'Dieser Plan verwendet eine andere Ausrüstung',

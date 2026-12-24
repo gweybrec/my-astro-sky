@@ -1,21 +1,27 @@
 <template>
-  <div class="flex gap-2 mt-4">
+  <div class="info-actions">
     <button
       v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      type="button"
+      class="info-action"
       :title="t('fovOverlay.addFrame')"
       :aria-label="t('fovOverlay.addFrame')"
       @click.stop="onAddFrame"
-      v-html="addFrameSvg"
-    ></button>
+    >
+      <span class="info-action-disc" v-html="addFrameSvg"></span>
+      {{ t('fovOverlay.frameShort') }}
+    </button>
     <button
       v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      type="button"
+      class="info-action"
       :title="t('fovOverlay.addMosaic')"
       :aria-label="t('fovOverlay.addMosaic')"
       @click.stop="onAddMosaic"
-      v-html="addMosaicSvg"
-    ></button>
+    >
+      <span class="info-action-disc" v-html="addMosaicSvg"></span>
+      {{ t('targets.mosaic') }}
+    </button>
   </div>
 </template>
 

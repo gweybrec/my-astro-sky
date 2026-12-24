@@ -1,50 +1,11 @@
 <template>
   <div class="dso-info-panel">
     <div class="dso-info-name">{{ headerName }}</div>
-    <table class="dso-info-table">
-      <tbody>
-        <tr v-if="desigStr">
-          <td>{{ t('stars.designation') }}</td>
-          <td>{{ desigStr }}</td>
-        </tr>
-        <tr v-if="flamStr">
-          <td>Flamsteed</td>
-          <td>{{ flamStr }}</td>
-        </tr>
-        <tr>
-          <td>HIP</td>
-          <td>{{ star.hip }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('stars.magnitude') }}</td>
-          <td>{{ star.mag.toFixed(2) }}</td>
-        </tr>
-        <tr v-if="star.multiplicity">
-          <td>{{ t('stars.multiplicity') }}</td>
-          <td>{{ formatMultiplicity(star.multiplicity) }}</td>
-        </tr>
-        <tr v-if="star.constellation">
-          <td>{{ t('stars.constellation') }}</td>
-          <td>{{ star.constellation }}</td>
-        </tr>
-        <tr>
-          <td>RA</td>
-          <td>{{ raStr }}</td>
-        </tr>
-        <tr>
-          <td>{{ t('stars.dec') }}</td>
-          <td>{{ decStr }}</td>
-        </tr>
-        <tr v-if="showAltitude">
-          <td>{{ t('dso.altitude') }}</td>
-          <td>{{ altitudeStr }}</td>
-        </tr>
-        <tr v-if="transitStr">
-          <td>{{ t('targets.results.bestTime') }}</td>
-          <td>{{ transitStr }}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="text-base text-secondary">{{ subtitle }}</div>
+    <InfoFigures :figures="figures" />
+    <div v-for="line in lines" :key="line" class="text-base leading-[1.5] text-secondary">
+      {{ line }}
+    </div>
     <StarActions :star="star" />
   </div>
 </template>
@@ -55,6 +16,7 @@ import { t } from '../../i18n';
 import type { StarSearchResult } from '../../api';
 import { formatMultiplicity } from '../../star-catalog';
 import { formatRA, formatDec, formatAlt } from '@myastrosky/core/format-utils';
+import InfoFigures from './InfoFigures.vue';
 import StarActions from './StarActions.vue';
 import { altitudeAtDeg, transitTonight } from '@myastrosky/core/sky-geometry';
 import { formatClock24 } from '@myastrosky/core/targets/format';
@@ -114,6 +76,23 @@ const flamStr = computed(() => {
   return s.flam && s.constellation ? `${s.flam} ${s.constellation}` : '';
 });
 
-const raStr = computed(() => formatRA(props.star.ra));
-const decStr = computed(() => formatDec(props.star.dec));
+const subtitle = computed(() =>
+  [desigStr.value, `HIP ${props.star.hip}`].filter(Boolean).join(' · '),
+);
+const figures = computed(() => {
+  const out: { label: string; value: string }[] = [];
+  if (showAltitude.value) out.push({ label: t('dso.altitude'), value: altitudeStr.value });
+  if (transitStr.value) out.push({ label: t('targets.results.bestTime'), value: transitStr.value });
+  out.push({ label: t('stars.magnitude'), value: props.star.mag.toFixed(2) });
+  return out;
+});
+const lines = computed(() => {
+  const s = props.star;
+  const out: string[] = [];
+  if (s.multiplicity) out.push(`${t('stars.multiplicity')} ${formatMultiplicity(s.multiplicity)}`);
+  if (flamStr.value) out.push(`Flamsteed ${flamStr.value}`);
+  if (s.constellation) out.push(`${t('stars.constellation')} ${s.constellation}`);
+  out.push(`${t('dso.raDec')} ${formatRA(s.ra)} / ${formatDec(s.dec)}`);
+  return out;
+});
 </script>

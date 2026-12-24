@@ -265,6 +265,7 @@ const en: Translations['mobile'] = {
     searchClear: 'Clear the search',
     closeSheet: 'Close the card',
     objectActions: 'Object actions',
+    planShort: 'Plan',
     tonight: 'Tonight',
     dateField: 'Date and time, set: {value}',
     timeSlower: 'Slow down or reverse time',
