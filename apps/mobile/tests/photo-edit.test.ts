@@ -84,6 +84,7 @@ vi.mock('@myastrosky/core/search', () => ({
 }));
 
 import PhotoEditPage from '../src/pages/PhotoEditPage.vue';
+import PhoneRow from '../src/components/PhoneRow.vue';
 import WcsConflictsSheet from '../src/pages/gallery/WcsConflictsSheet.vue';
 import { deliverPois } from '../src/identify-session';
 import PhoneNativePicker from '../src/components/PhoneNativePicker.vue';
@@ -210,22 +211,27 @@ describe("a photo's edit page", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  // "Supprimer cette photo" is in the footer with Annuler and Enregistrer (first in the markup: the left of the row in
-  // landscape; the style puts it on a row of its own under them in portrait).
-  it('has the delete button in its footer', async () => {
+  /** The delete is in the menu of the top bar (⋮). */
+  async function pressDelete(w: Awaited<ReturnType<typeof mountPage>>) {
+    await byLabel(w, 'button', 'Actions sur la photo').trigger('click');
+    await flushPromises();
+    w.findAllComponents(PhoneRow)
+      .find((r) => r.props('title') === 'Supprimer cette photo')!
+      .vm.$emit('click');
+  }
+
+  it('has the delete button in the menu of its top bar, not in its footer', async () => {
     const w = await mountPage();
     expect(w.findAll('.mob-footer button').map((b) => b.text())).toEqual([
-      'Supprimer cette photo',
       'Annuler',
       'Enregistrer',
     ]);
-    expect(byText(w, 'button', 'Supprimer cette photo').classes()).toContain('mob-footer-delete');
   });
 
   it('deletes the photo once confirmed, closes its sheet on the map and leaves to the gallery', async () => {
     skySelection.value = { kind: 'photo', photo: photo() };
     const w = await mountPage();
-    await byText(w, 'button', 'Supprimer cette photo').trigger('click');
+    await pressDelete(w);
     await flushPromises();
     expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
     expect(deletePhotoAPI).toHaveBeenCalledWith('p1');
@@ -238,7 +244,7 @@ describe("a photo's edit page", () => {
   it('keeps the photo and the page when the delete is not confirmed', async () => {
     confirm.mockResolvedValue(false);
     const w = await mountPage();
-    await byText(w, 'button', 'Supprimer cette photo').trigger('click');
+    await pressDelete(w);
     await flushPromises();
     expect(deletePhotoAPI).not.toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
@@ -248,11 +254,10 @@ describe("a photo's edit page", () => {
   it('shows the red toast and stays when the delete fails', async () => {
     deletePhotoAPI.mockRejectedValue(new Error('boom'));
     const w = await mountPage();
-    await byText(w, 'button', 'Supprimer cette photo').trigger('click');
+    await pressDelete(w);
     await flushPromises();
     expect(showError).toHaveBeenCalled();
     expect(replace).not.toHaveBeenCalled();
-    expect(byText(w, 'button', 'Supprimer cette photo').attributes('disabled')).toBeUndefined();
   });
 
   it('removes an object and adds the typed one, without its spaces', async () => {

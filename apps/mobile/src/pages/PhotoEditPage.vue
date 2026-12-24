@@ -37,7 +37,13 @@ import { skySelection } from '../composables/useSkySelection';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneButton from '../components/PhoneButton.vue';
 import PhoneFooter from '../components/PhoneFooter.vue';
+import AppIcon from '../components/AppIcon.vue';
+import PhoneIconButton from '../components/PhoneIconButton.vue';
+import PhoneRow from '../components/PhoneRow.vue';
+import PhoneSheet from '../components/PhoneSheet.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
+import moreIcon from '../icons/more-vertical.svg?raw';
+import trashIcon from '@icons/trash.svg?raw';
 import PhotoMetadataForm from './gallery/PhotoMetadataForm.vue';
 import WcsConflictsSheet from './gallery/WcsConflictsSheet.vue';
 import { useRowFilterAdd } from '../composables/useRowFilterAdd';
@@ -51,7 +57,7 @@ import { vPiece } from '../piece';
 // that differ from fields already filled for the user to pick (board "Photo, valeurs déjà renseignées"); a file read
 // from the photo's sheet (`pendingWcs`) is handled in the same way when the form opens.
 // The toasts of the form sit above its footer (board "Photo, fichier non résolu"). "Supprimer cette photo" is in the
-// footer, under Annuler and Enregistrer in portrait and at their left in landscape.
+// menu of the top bar (⋮).
 const FOOTER_ID = 'photo-edit-footer';
 const route = useRoute();
 const router = useRouter();
@@ -229,6 +235,11 @@ async function save() {
 
 // Deleting the photo, once confirmed, gives up the changes too. The page goes back: the map's sheet of this photo
 // closes, and the photo's own page, gone, falls back to the gallery.
+const actionsOpen = ref(false);
+function removeFromMenu() {
+  actionsOpen.value = false;
+  void remove();
+}
 async function remove() {
   if (!photo.value || saving.value) return;
   const target = photo.value;
@@ -262,6 +273,9 @@ async function remove() {
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('gallery.metadataTitle') }}
       </h1>
+      <PhoneIconButton :label="t('mobile.photo.actions')" @click="actionsOpen = true"
+        ><AppIcon :svg="moreIcon"
+      /></PhoneIconButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div v-if="photo" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
@@ -280,21 +294,22 @@ async function remove() {
         />
       </div>
     </IonContent>
-    <PhoneFooter :id="FOOTER_ID" class="mob-footer--delete">
-      <PhoneButton
-        variant="danger"
-        size="lg"
-        class="mob-footer-delete"
-        :disabled="!photo || saving"
-        @click="remove"
-      >
-        {{ t('photos.deleteThisPhoto') }}
-      </PhoneButton>
+    <PhoneFooter :id="FOOTER_ID">
       <PhoneButton size="lg" @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!photo || saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>
+    <PhoneSheet v-model:open="actionsOpen" :title="photo?.originalName ?? ''">
+      <PhoneRow
+        :title="t('photos.deleteThisPhoto')"
+        :lead="trashIcon"
+        danger
+        button
+        :disabled="!photo || saving"
+        @click="removeFromMenu"
+      />
+    </PhoneSheet>
     <WcsConflictsSheet
       v-if="pendingConflicts"
       v-model:open="conflictsOpen"

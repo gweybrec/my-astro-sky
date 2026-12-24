@@ -1,0 +1,197 @@
+/* The buttons to try, on every screen: 40 px high and round, a soft fill instead of an outline, one filled main button.
+   The area that takes the tap keeps the touch size. This sheet comes last and only restyles the shared components; the
+   variables under :root are what the three versions tried change. */
+:root {
+  --soft-btn-height: var(--space-13);
+  --soft-btn-radius: var(--radius-pill);
+  --soft-btn-fill: var(--accent-fill-md);
+  --soft-btn-ink: var(--text-bright);
+  --soft-btn-inset: var(--space-7);
+  --soft-field-radius: var(--mobile-card-radius);
+}
+
+/* ── Text buttons */
+ion-button.mob-btn:not(.mob-btn--field) {
+  position: relative;
+  isolation: isolate;
+  height: var(--soft-btn-height);
+  min-width: var(--soft-btn-height);
+  --border-radius: var(--soft-btn-radius);
+  border-width: 0;
+  border-radius: var(--soft-btn-radius);
+  background: var(--soft-btn-fill);
+  color: var(--soft-btn-ink);
+  font-size: var(--font-size-sub);
+  font-weight: 500;
+}
+/* What takes the tap, above and below the button drawn. */
+ion-button.mob-btn:not(.mob-btn--field)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc((var(--soft-btn-height) - var(--mobile-touch-min)) / 2) 0;
+}
+ion-button.mob-btn:not(.mob-btn--field) .mob-btn-content {
+  padding: 0 var(--soft-btn-inset);
+  font-size: var(--font-size-sub);
+  font-weight: 500;
+}
+ion-button.mob-btn:not(.mob-btn--field) svg {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+ion-button.mob-btn:not(.mob-btn--field):active {
+  background: var(--accent-fill-lg);
+}
+ion-button.mob-btn.mob-btn--action.mob-btn--lg:not(.mob-btn--field),
+ion-button.mob-btn[aria-pressed='true'],
+ion-button.mob-btn.mob-btn--pressed {
+  background: var(--accent-bg);
+  color: var(--text-bright);
+}
+ion-button.mob-btn.mob-btn--action.mob-btn--lg:not(.mob-btn--field):active {
+  background: var(--accent-bg-hover);
+}
+ion-button.mob-btn.mob-btn--confirm:not(.mob-btn--field) {
+  background: var(--btn-confirm-bg-hover);
+  color: var(--text-bright);
+}
+ion-button.mob-btn.mob-btn--confirm:not(.mob-btn--field):active {
+  background: var(--btn-confirm-bg);
+}
+ion-button.mob-btn.mob-btn--danger-fill:not(.mob-btn--field) {
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
+}
+/* A delete is red words alone. */
+ion-button.mob-btn.mob-btn--danger:not(.mob-btn--field) {
+  background: transparent;
+  color: var(--color-danger);
+}
+ion-button.mob-btn.mob-btn--danger:not(.mob-btn--field):active {
+  background: var(--status-error-bg);
+}
+ion-button.mob-btn.mob-btn--text:not(.mob-btn--field) {
+  background: transparent;
+}
+ion-button.mob-btn.mob-btn--icon,
+.mob-stepper-row ion-button.mob-btn {
+  justify-self: center;
+  width: var(--soft-btn-height);
+}
+ion-button.mob-btn.mob-btn--icon .mob-btn-content,
+.mob-stepper-row ion-button.mob-btn .mob-btn-content {
+  padding: 0;
+}
+
+/* ── Fields that open a list: a light fill, no outline */
+ion-button.mob-btn.mob-btn--field {
+  --border-radius: var(--soft-field-radius);
+  border-color: transparent;
+  border-radius: var(--soft-field-radius);
+  background: var(--accent-fill-sm);
+}
+
+/* ── Icon buttons: no outline; over the map, a 40 px disc */
+ion-button.mob-icon-btn:not(.mob-icon-btn--float):not(.mob-icon-btn--pressed) {
+  border-color: transparent;
+}
+ion-button.mob-icon-btn.mob-icon-btn--float {
+  position: relative;
+  isolation: isolate;
+  width: var(--soft-btn-height);
+  height: var(--soft-btn-height);
+  --border-radius: var(--soft-btn-radius);
+  border-color: transparent;
+  border-radius: var(--soft-btn-radius);
+}
+ion-button.mob-icon-btn.mob-icon-btn--float::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc((var(--soft-btn-height) - var(--mobile-touch-min)) / 2);
+}
+ion-button.mob-icon-btn.mob-icon-btn--float svg {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.mob-map-top {
+  align-items: center;
+}
+
+/* ── Chips: 32 px, softly cornered */
+ion-chip.mob-chip:not(.mob-chip--compact) {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  height: var(--space-11);
+  min-height: 0;
+  min-width: var(--soft-btn-height);
+  padding: 0 var(--space-6);
+  border-color: transparent;
+  border-radius: var(--radius-lg);
+  background: var(--soft-btn-fill);
+  color: var(--soft-btn-ink);
+  font-size: var(--font-size-sub);
+}
+ion-chip.mob-chip:not(.mob-chip--compact)::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-3)) 0;
+}
+ion-chip.mob-chip[aria-pressed='true']:not(.mob-chip--compact) {
+  background: var(--accent-bg);
+}
+ion-chip.mob-chip.mob-chip--remove {
+  gap: var(--space-3);
+  padding: 0 var(--space-4) 0 var(--space-6);
+}
+.mob-chip-row--wrap {
+  row-gap: var(--space-6);
+  padding-bottom: var(--space-6);
+}
+
+/* ── Dialogs */
+ion-alert.mob-dialog-alert .alert-button-group .alert-button.mob-btn {
+  min-height: var(--soft-btn-height);
+  height: auto;
+  border-width: 0;
+  border-radius: var(--soft-btn-radius);
+  font-size: var(--font-size-sub);
+}
+ion-alert.mob-dialog-alert .alert-button-group .alert-button.mob-btn--confirm {
+  background: var(--btn-confirm-bg-hover);
+  color: var(--text-bright);
+}
+
+/* ── Footers: the buttons as wide as their words, the main one takes the room left */
+.mob-sheet-footer {
+  align-items: center;
+}
+ion-footer.mob-footer.mob-sheet-footer {
+  padding-top: var(--space-6);
+  padding-bottom: calc(var(--space-6) + var(--safe-bottom, 0px));
+}
+
+/* ── Version A: round pills as wide as their words */
+.mob-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+/* In a footer the way out is words alone, the main button takes the room left. */
+.mob-sheet-footer
+  ion-button.mob-btn:not(.mob-btn--confirm, .mob-btn--action, .mob-btn--danger-fill) {
+  flex: none;
+  background: transparent;
+}
+.mob-form-row
+  > ion-button.mob-btn--block:not(
+    .mob-btn--field,
+    .mob-btn--confirm,
+    .mob-btn--danger-fill,
+    .mob-btn--lg
+  ) {
+  width: fit-content;
+}

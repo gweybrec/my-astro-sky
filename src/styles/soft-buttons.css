@@ -1,0 +1,129 @@
+/* The buttons to try, on every screen: 32 px high and round (28 px in dense rows), a soft fill instead of an outline, one
+   filled main button. This sheet comes last and only restyles the shared classes; the variables under :root are what the
+   three versions tried change. */
+:root {
+  --soft-btn-radius: var(--radius-pill);
+  --soft-btn-fill: var(--accent-fill-md);
+  --soft-field-radius: var(--radius-lg);
+}
+
+/* ── Text buttons */
+button:is(
+  .btn-action,
+  .btn-action--full,
+  .btn-confirm,
+  .btn-cancel,
+  .btn-danger,
+  .targets-generate-btn,
+  .targets-loc-btn
+) {
+  min-height: var(--space-11);
+  padding-block: 0;
+  padding-inline: var(--space-7);
+  border-width: 0;
+  border-radius: var(--soft-btn-radius);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sub);
+  font-weight: 500;
+}
+button:is(
+  .btn-action,
+  .btn-action--full,
+  .integration-add-btn,
+  .targets-generate-btn--random,
+  .targets-loc-btn
+) {
+  background: var(--soft-btn-fill);
+  color: var(--text-bright);
+}
+button.btn-confirm {
+  background: var(--btn-confirm-bg-hover);
+  color: var(--text-bright);
+}
+button.btn-cancel {
+  background: transparent;
+  color: var(--text-bright);
+}
+button.btn-danger {
+  background: transparent;
+  color: var(--color-danger);
+}
+/* The red choice of a confirmation stays filled: it is its main button. */
+.dialog-buttons button.btn-danger {
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
+}
+button.integration-add-btn {
+  min-height: var(--space-10);
+  padding-block: 0;
+  padding-inline: var(--space-6);
+  border-width: 0;
+  border-radius: var(--soft-btn-radius);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-body);
+  font-weight: 500;
+}
+
+/* ── Icon buttons */
+button:is(.btn-icon, .btn-icon--danger, .btn-icon--active):not(.obs-window-iconbtn) {
+  min-width: var(--space-11);
+  min-height: var(--space-11);
+  border-color: transparent;
+  border-radius: var(--soft-btn-radius);
+}
+button:is(.btn-icon, .btn-icon--danger):not(.btn-icon--active):not(:hover) {
+  background: var(--accent-fill-sm);
+}
+button.obs-window-add {
+  padding-inline: var(--space-5);
+  font-family: var(--font-ui);
+}
+button.obs-window-iconbtn {
+  border-color: transparent;
+  border-radius: var(--soft-btn-radius);
+}
+
+/* ── Fields: lists have a light fill, fields to type in keep their outline */
+:is(select, input, button):is(
+  .targets-select,
+  .targets-coord-input,
+  .targets-sort-select,
+  .display-controls-btn
+),
+select.dialog-input {
+  min-height: var(--space-10);
+  border-color: transparent;
+  border-radius: var(--soft-field-radius);
+  background-color: var(--accent-fill-sm);
+  font-family: var(--font-ui);
+}
+:is(input, textarea):is(.tag-input, .notes-textarea, .dialog-input) {
+  border-radius: var(--soft-field-radius);
+}
+
+/* ── Chips */
+label.targets-type-chip {
+  border-color: transparent;
+  border-radius: var(--soft-field-radius);
+}
+label.targets-type-chip:not(:has(input:checked)) {
+  background: var(--accent-fill-sm);
+}
+span.tag-chip:not(.poi-chip) {
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  background: var(--soft-btn-fill);
+  color: var(--text-bright);
+}
+
+/* The buttons of a form stay in view under its fields, over the padding at the bottom of its window. */
+.meta-editor-btns {
+  position: sticky;
+  bottom: calc(-1 * var(--space-8h));
+  z-index: 1;
+  align-items: center;
+  margin: 0 calc(-1 * var(--space-9)) calc(-1 * var(--space-8h));
+  padding: var(--space-6) var(--space-9);
+  background: var(--bg-deep);
+  box-shadow: 0 -1px 0 var(--border-panel);
+}

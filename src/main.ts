@@ -46,6 +46,7 @@ import './styles/fonts.css';
 import './styles/tokens.css';
 import './style.css';
 import './styles/canvas.css';
+import './styles/soft-buttons.css';
 
 applyTheme(loadTheme());
 
