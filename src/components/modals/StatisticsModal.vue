@@ -1,9 +1,13 @@
 <template>
   <BaseModal
     :title="t('stats.modalTitle')"
-    :size="openCatalog ? 'default' : 'wide'"
+    size="default"
     :body-class="openCatalog ? 'flex-col !overflow-hidden' : 'modal-form-body'"
-    :modal-class="openCatalog ? 'h-[85vh]' : undefined"
+    :modal-class="
+      openCatalog
+        ? 'h-[90vh] !w-[min(1240px,94vw)] !max-w-none'
+        : '!w-[min(1000px,94vw)] !max-w-none'
+    "
     data-key="stats.modalTitle"
     @close="emit('close')"
   >
@@ -23,8 +27,7 @@
           {{ t('stats.modalTitle') }} · {{ t(`dso.catalogLabels.${openCatalog}`) }}
         </h2>
         <span class="shrink-0 text-body text-label"
-          >{{ catalogStats[openCatalog].photographed }} /
-          {{ catalogStats[openCatalog].total }}</span
+          >{{ opened?.photographed }} / {{ opened?.entries.length }}</span
         >
       </div>
     </template>
@@ -40,28 +43,26 @@
     <template v-else>
       <ConstellationSelector v-model="selectedConstellations" />
 
-      <div class="flex flex-col gap-1">
+      <div class="grid grid-cols-3 gap-x-7 gap-y-9">
         <button
-          v-for="cat in DSO_CATALOGS_ALL"
-          :key="cat"
-          v-piece="{ kind: 'count-row', value: cat }"
+          v-for="cat in catalogs"
+          :key="cat.id"
+          v-piece="{ kind: 'count-row', value: cat.id }"
           type="button"
-          class="flex items-center gap-4 w-full box-border px-4 py-2h rounded-md bg-transparent border-none text-left cursor-pointer hover:bg-[var(--bg-hover)]"
-          :aria-label="t('stats.catalog.open', { catalog: t(`dso.catalogLabels.${cat}`) })"
-          @click="openCatalog = cat"
+          class="flex flex-col min-w-0 p-0 rounded-md bg-transparent border-none text-left cursor-pointer [font-family:var(--font-ui)] hover:opacity-80"
+          :aria-label="t('stats.catalog.open', { catalog: t(`dso.catalogLabels.${cat.id}`) })"
+          @click="openCatalog = cat.id"
         >
-          <span
-            class="w-48 shrink-0 truncate text-body text-secondary"
-            :title="t(`dso.catalogLabels.${cat}`)"
-            >{{ t(`dso.catalogLabels.${cat}`) }}</span
+          <CatalogSkyOval :entries="cat.entries" />
+          <span class="mt-3 max-w-full truncate text-sub text-primary">{{
+            t(`dso.catalogLabels.${cat.id}`)
+          }}</span>
+          <span class="text-body text-secondary tabular-nums"
+            ><span class="text-bright font-medium">{{
+              cat.photographed.toLocaleString(lang)
+            }}</span>
+            / {{ cat.entries.length.toLocaleString(lang) }}</span
           >
-          <span class="progress-track flex-1">
-            <span class="progress-fill" :style="{ width: `${pct(cat)}%` }"></span>
-          </span>
-          <span class="w-20 shrink-0 text-right text-body text-label">
-            {{ catalogStats[cat].photographed }} / {{ catalogStats[cat].total }}
-          </span>
-          <span class="text-dim" aria-hidden="true">›</span>
         </button>
       </div>
     </template>
@@ -72,12 +73,13 @@
 import { ref, computed, onMounted } from 'vue';
 import BaseModal from '../base/BaseModal.vue';
 import ConstellationSelector from '../panels/ConstellationSelector.vue';
+import CatalogSkyOval from '../panels/CatalogSkyOval.vue';
 import StatisticsCatalog from './StatisticsCatalog.vue';
 import { useI18n } from '../../composables/useI18n';
 import {
   DSO_CATALOGS_ALL,
   getDSOById,
-  computeCatalogStats,
+  listCatalogEntries,
   type DSOCatalog,
 } from '../../dso-catalog';
 import { getPhotos } from '../../api';
@@ -89,7 +91,7 @@ import arrowLeftSvg from '../../icons/arrow-left.svg?raw';
 
 const emit = defineEmits<{ close: [] }>();
 
-const { t } = useI18n();
+const { t, lang } = useI18n();
 const uiStore = useUiStore();
 
 const selectedConstellations = ref<string[] | null>(null);
@@ -109,17 +111,17 @@ onMounted(async () => {
   photographedIds.value = ids;
 });
 
-const catalogStats = computed(() =>
-  computeCatalogStats(
-    photographedIds.value,
-    selectedConstellations.value ? new Set(selectedConstellations.value) : null,
-  ),
-);
-
-function pct(cat: DSOCatalog): number {
-  const { photographed, total } = catalogStats.value[cat];
-  return total > 0 ? Math.round((photographed / total) * 100) : 0;
-}
+/** Every catalogue with its objects in the chosen constellations. */
+const catalogs = computed(() => {
+  const constellations = selectedConstellations.value
+    ? new Set(selectedConstellations.value)
+    : null;
+  return DSO_CATALOGS_ALL.map((id) => {
+    const entries = listCatalogEntries(id, photographedIds.value, constellations);
+    return { id, entries, photographed: entries.filter((e) => e.photographed).length };
+  });
+});
+const opened = computed(() => catalogs.value.find((c) => c.id === openCatalog.value));
 
 /** The map, on the object, with its information panel open (as a click on it). */
 function showOnMap(dso: DSO) {

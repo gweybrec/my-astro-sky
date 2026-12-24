@@ -5,24 +5,22 @@ import { IonPage, IonContent, IonList } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import {
   DSO_CATALOGS_ALL,
-  computeCatalogStats,
   getDSOById,
-  type DSOCatalog,
+  listCatalogEntries,
 } from '@myastrosky/core/catalog/dso-registry';
 import { getPhotos } from '@myastrosky/app-state/api';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneRow from '../components/PhoneRow.vue';
-import PhoneProgressRow from '../components/PhoneProgressRow.vue';
+import PhoneSkyCard from '../components/PhoneSkyCard.vue';
 import SkyCheckSheet from './sky/SkyCheckSheet.vue';
 import { catalogsReady } from '../catalogs';
 import { useStatisticsConstellations } from '../composables/useStatisticsFilter';
 import { vPiece } from '../piece';
 
-// The board "Réglages, statistiques": the desktop's catalog-completion tracker (the 🏆 button), with the same
-// constellation filter. One row per DSO catalog family: the name and the "N / M" count of photographed objects,
-// then the bar; a row opens the catalogue's objects (board "Réglages, statistiques, un catalogue"), in the same
-// constellations.
+// The desktop's statistics (the 🏆 button), with the same constellation filter: each catalogue as a picture of the whole
+// sky, its objects lit once photographed, with the "photographed / total" count under it. A tap opens the catalogue's
+// map and objects, in the same constellations.
 const router = useRouter();
 const photographedIds = ref<Set<string>>(new Set());
 const constellationsOpen = ref(false);
@@ -44,25 +42,24 @@ onMounted(async () => {
     }
   }
   photographedIds.value = ids;
+  ready.value = true;
 });
 
 const countOf = (n: number, total: number) => t('mobile.targets.countOf', { n, total });
 const countAria = (label: string, n: number, total: number) =>
   t('mobile.targets.countAria', { label, n, total });
 
-const catalogStats = computed(() =>
-  computeCatalogStats(
-    photographedIds.value,
+const ready = ref(false);
+const catalogs = computed(() => {
+  const constellations =
     selectedConstellations.value.length === constellationOptions.value.length
       ? null
-      : new Set(selectedConstellations.value),
-  ),
-);
-
-function pct(cat: DSOCatalog): number {
-  const { photographed, total } = catalogStats.value[cat];
-  return total > 0 ? Math.round((photographed / total) * 100) : 0;
-}
+      : new Set(selectedConstellations.value);
+  return DSO_CATALOGS_ALL.map((id) => ({
+    id,
+    entries: ready.value ? listCatalogEntries(id, photographedIds.value, constellations) : [],
+  }));
+});
 </script>
 
 <template>
@@ -91,17 +88,15 @@ function pct(cat: DSOCatalog): number {
             @click="constellationsOpen = true"
           />
         </IonList>
-        <div class="mob-progress-list">
-          <PhoneProgressRow
-            v-for="cat in DSO_CATALOGS_ALL"
-            :key="cat"
-            :data-key="`dso.catalogLabels.${cat}`"
-            :title="t(`dso.catalogLabels.${cat}`)"
-            :value="`${catalogStats[cat].photographed} / ${catalogStats[cat].total}`"
-            :percent="pct(cat)"
-            button
-            :label="t('stats.catalog.open', { catalog: t(`dso.catalogLabels.${cat}`) })"
-            @click="router.push(`/settings/statistics/${cat}`)"
+        <div class="mob-sky-cards">
+          <PhoneSkyCard
+            v-for="cat in catalogs"
+            :key="cat.id"
+            :data-key="`dso.catalogLabels.${cat.id}`"
+            :title="t(`dso.catalogLabels.${cat.id}`)"
+            :entries="cat.entries"
+            :label="t('stats.catalog.open', { catalog: t(`dso.catalogLabels.${cat.id}`) })"
+            @click="router.push(`/settings/statistics/${cat.id}`)"
           />
         </div>
       </div>

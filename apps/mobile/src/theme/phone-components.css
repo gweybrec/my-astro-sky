@@ -2282,3 +2282,99 @@ ion-datetime.mob-date-calendar::part(navigation-button) {
   --color: var(--text-secondary);
   color: var(--text-secondary);
 }
+
+/* The statistics' catalogues as pictures of the sky (PhoneSkyCard): one a row in portrait, two in landscape. */
+.mob-sky-cards {
+  display: grid;
+  gap: var(--space-9) var(--space-7);
+  padding: var(--space-7) var(--mobile-gutter-end) calc(var(--space-9) + var(--safe-bottom))
+    var(--mobile-gutter);
+}
+.mob-sky-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  text-align: start;
+}
+.mob-sky-card:active {
+  opacity: 0.7;
+}
+.mob-sky-oval {
+  width: 100%;
+  aspect-ratio: 2;
+  margin-bottom: var(--space-3);
+}
+.mob-sky-count {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mob-sky-count strong {
+  color: var(--text-bright);
+  font-weight: 500;
+}
+/* The map of one catalogue (PhoneCatalogSky): its size comes from the page. */
+.mob-catalog-sky {
+  display: block;
+  cursor: grab;
+}
+/* The panel under a map (PhonePullPanel), as a sheet looks but part of the page. */
+.mob-pull-panel {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border-panel);
+  border-radius: var(--mobile-sheet-radius) var(--mobile-sheet-radius) 0 0;
+  transition: height 0.2s ease-out;
+}
+.mob-pull-panel--low {
+  height: calc(var(--pull-panel-low) + var(--safe-bottom));
+}
+.mob-pull-panel--half {
+  height: var(--pull-panel-half);
+}
+.mob-pull-panel--tall {
+  height: var(--pull-panel-tall);
+}
+/* One object alone ends above the gesture bar. */
+.mob-pull-panel--fit {
+  padding-bottom: var(--safe-bottom);
+}
+.mob-pull-grab {
+  flex: none;
+  touch-action: none;
+}
+button.phone-object-select {
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: start;
+}
+@media (orientation: landscape) {
+  .mob-sky-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mob-pull-panel,
+  .mob-pull-panel--fit {
+    width: var(--mobile-sheet-width);
+    height: 100%;
+    padding-bottom: 0;
+    border-top: 0;
+    border-right: 1px solid var(--border-panel);
+    border-radius: 0;
+  }
+  .mob-pull-grab {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mob-pull-panel {
+    transition: none;
+  }
+}

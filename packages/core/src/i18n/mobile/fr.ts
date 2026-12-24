@@ -185,6 +185,8 @@ const fr = {
       "Quand le téléphone est tenu en portrait, une photo en paysage est tournée d'un quart de tour pour occuper tout l'écran, sauf si vous l'avez pivotée vous-même. La photo elle-même n'est pas modifiée.",
   },
   stats: {
+    growList: 'Agrandir la liste',
+    shrinkList: 'Réduire la liste',
     constellationsValue: '{n} constellations',
     constellationsValueOne: '1 constellation',
     sortShort: {

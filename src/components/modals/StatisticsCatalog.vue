@@ -47,91 +47,132 @@
       </div>
     </div>
 
-    <!-- One fold per constellation -->
-    <div class="flex-1 min-h-0 overflow-y-auto flex flex-col px-7 pt-4 pb-7">
-      <p v-if="groups.length === 0" v-piece="'empty'" class="text-body text-dim">
-        {{ t('stats.catalog.empty') }}
-      </p>
-      <template v-for="g in groups" :key="g.constellation ?? ''">
-        <button
-          v-piece="{ kind: 'count-row', value: g.constellation ?? 'none' }"
-          type="button"
-          class="flex items-center gap-4 w-full box-border px-4 py-3 rounded-md bg-transparent border-none text-left text-primary text-body cursor-pointer hover:bg-[var(--bg-hover)]"
-          :aria-expanded="isOpen(g)"
-          @click="toggle(g)"
-        >
-          <span class="w-4 text-secondary" aria-hidden="true">{{ isOpen(g) ? '▾' : '▸' }}</span>
-          <span class="flex-1 min-w-0 truncate">{{ groupName(g) }}</span>
-          <span class="progress-track w-30 shrink-0">
-            <span class="progress-fill" :style="{ width: `${groupPct(g)}%` }"></span>
-          </span>
-          <span class="w-20 text-right text-base text-secondary font-mono"
-            >{{ g.photographed }} / {{ g.total }}</span
+    <div class="flex-1 min-h-0 grid grid-cols-[380px_minmax(0,1fr)]">
+      <!-- One fold per constellation -->
+      <div class="min-h-0 overflow-y-auto flex flex-col px-5 pt-4 pb-7">
+        <p v-if="groups.length === 0" v-piece="'empty'" class="text-body text-dim">
+          {{ t('stats.catalog.empty') }}
+        </p>
+        <template v-for="g in groups" :key="g.constellation ?? ''">
+          <button
+            v-piece="{ kind: 'count-row', value: g.constellation ?? 'none' }"
+            type="button"
+            class="flex items-center gap-4 w-full shrink-0 box-border px-4 py-3 rounded-md bg-transparent border-none text-left text-primary text-body cursor-pointer hover:bg-[var(--bg-hover)]"
+            :aria-expanded="isOpen(g)"
+            @click="toggle(g)"
           >
-        </button>
-        <table v-if="isOpen(g)" class="w-full border-collapse mb-4 text-body">
-          <thead>
-            <tr class="text-small text-label text-left">
-              <th class="font-normal py-2 px-4">{{ t('stats.catalog.designation') }}</th>
-              <th class="font-normal py-2 px-4">{{ t('stats.catalog.name') }}</th>
-              <th class="font-normal py-2 px-4">{{ t('stats.catalog.type') }}</th>
-              <th class="font-normal py-2 px-4">{{ t('stats.catalog.mag') }}</th>
-              <th class="font-normal py-2 px-4">{{ t('targets.sort.rating') }}</th>
-              <th class="w-10"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
+            <span class="w-4 text-secondary" aria-hidden="true">{{ isOpen(g) ? '▾' : '▸' }}</span>
+            <span class="flex-1 min-w-0 truncate">{{ groupName(g) }}</span>
+            <span class="progress-track w-10 shrink-0">
+              <span class="progress-fill" :style="{ width: `${groupPct(g)}%` }"></span>
+            </span>
+            <span class="w-16 text-right text-base text-secondary font-mono"
+              >{{ g.photographed }} / {{ g.total }}</span
+            >
+          </button>
+          <ul v-if="isOpen(g)" class="list-none m-0 mb-4 p-0">
+            <li
               v-for="e in g.entries"
               :key="e.dso.id"
-              class="border-t border-solid border-0 border-[var(--border-subtle)]"
+              :data-object="e.dso.id"
+              class="flex items-center gap-2 rounded-md"
+              :class="picked?.dso.id === e.dso.id ? 'bg-[var(--accent-fill-md)]' : ''"
             >
-              <td class="py-2 px-4 whitespace-nowrap">
-                <span class="text-bright">{{ formatCatalogId(e.designation, e.dso) }}</span>
-                <span v-if="e.photographed" class="bw-chip--ok border-solid ml-4">{{
-                  t('stats.catalog.photographed')
-                }}</span>
-              </td>
-              <td class="py-2 px-4 text-secondary">{{ properName(e) }}</td>
-              <td class="py-2 px-4">
-                <span class="bw-chip border-solid border-[var(--border-input)] text-secondary">{{
-                  t(`dso.types.${e.dso.type}`)
-                }}</span>
-              </td>
-              <td class="py-2 px-4 text-secondary">{{ e.dso.mag?.toFixed(1) ?? '' }}</td>
-              <td
-                class="py-2 px-4 whitespace-nowrap tracking-wide text-[var(--target-rating-text)]"
-                :aria-label="
-                  e.dso.rating !== null ? t('stats.catalog.ratingAria', { n: e.dso.rating }) : ''
-                "
+              <button
+                type="button"
+                class="flex-1 min-w-0 flex flex-col px-4 py-2 rounded-md bg-transparent border-none text-left cursor-pointer [font-family:var(--font-ui)] hover:bg-[var(--bg-hover)]"
+                @click="goTo(e)"
               >
-                {{ formatRating(e.dso.rating) }}
-              </td>
-              <td class="py-1 px-2 text-right">
-                <button
-                  type="button"
-                  class="btn-icon"
-                  :title="
-                    t('stats.catalog.showOnMap', { name: formatCatalogId(e.designation, e.dso) })
-                  "
-                  :aria-label="
-                    t('stats.catalog.showOnMap', { name: formatCatalogId(e.designation, e.dso) })
-                  "
-                  @click="emit('showOnMap', e.dso)"
-                >
-                  <span v-html="mapPinSvg" class="inline-flex w-4 h-4" aria-hidden="true"></span>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </template>
+                <span class="flex items-center gap-4 w-full">
+                  <span class="text-body text-bright">{{
+                    formatCatalogId(e.designation, e.dso)
+                  }}</span>
+                  <span v-if="e.photographed" class="bw-chip--ok border-solid">{{
+                    t('stats.catalog.photographed')
+                  }}</span>
+                  <span
+                    class="ml-auto text-base whitespace-nowrap text-[var(--target-rating-text)]"
+                    :aria-label="ratingAria(e)"
+                    >{{ formatRating(e.dso.rating) }}</span
+                  >
+                </span>
+                <span class="text-base text-secondary truncate max-w-full">{{ details(e) }}</span>
+              </button>
+              <button
+                type="button"
+                class="btn-icon shrink-0"
+                :title="
+                  t('stats.catalog.showOnMap', { name: formatCatalogId(e.designation, e.dso) })
+                "
+                :aria-label="
+                  t('stats.catalog.showOnMap', { name: formatCatalogId(e.designation, e.dso) })
+                "
+                @click="emit('showOnMap', e.dso)"
+              >
+                <span v-html="mapPinSvg" class="inline-flex w-4 h-4" aria-hidden="true"></span>
+              </button>
+            </li>
+          </ul>
+        </template>
+      </div>
+
+      <!-- The catalogue on the sky -->
+      <div
+        class="relative min-w-0 min-h-0 overflow-hidden border-l border-l-solid border-[var(--border-subtle)]"
+      >
+        <CatalogSkyMap
+          ref="sky"
+          :entries="shown"
+          :selected="picked?.dso.id ?? null"
+          :label="t('stats.catalog.sky', { catalog: catalogLabel })"
+          @pick="picked = $event"
+        />
+        <div
+          v-if="picked"
+          class="absolute left-7 bottom-7 flex items-center gap-6 px-7 py-6 rounded-xl bg-panel border border-solid border-[var(--border-white-md)] text-body"
+        >
+          <div class="flex flex-col">
+            <span class="flex items-center gap-4">
+              <span class="text-title font-medium text-bright">{{
+                formatCatalogId(picked.designation, picked.dso)
+              }}</span>
+              <span v-if="picked.photographed" class="bw-chip--ok border-solid">{{
+                t('stats.catalog.photographed')
+              }}</span>
+              <span
+                class="text-base text-[var(--target-rating-text)]"
+                :aria-label="ratingAria(picked)"
+                >{{ formatRating(picked.dso.rating) }}</span
+              >
+            </span>
+            <span class="text-secondary">{{ details(picked) }}</span>
+          </div>
+          <button
+            type="button"
+            class="btn-icon shrink-0"
+            :title="
+              t('stats.catalog.showOnMap', {
+                name: formatCatalogId(picked.designation, picked.dso),
+              })
+            "
+            :aria-label="
+              t('stats.catalog.showOnMap', {
+                name: formatCatalogId(picked.designation, picked.dso),
+              })
+            "
+            @click="emit('showOnMap', picked.dso)"
+          >
+            <span v-html="mapPinSvg" class="inline-flex w-4 h-4" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, shallowRef, watch } from 'vue';
+import CatalogSkyMap from '../panels/CatalogSkyMap.vue';
 import ConstellationSelector from '../panels/ConstellationSelector.vue';
 import { useI18n } from '../../composables/useI18n';
 import {
@@ -204,9 +245,22 @@ const counts = computed(() => {
   };
 });
 
+const shown = computed(() => filterCatalogEntries(all.value, show.value, query.value));
+
+/** The object ringed on the map, with its card. */
+const picked = shallowRef<CatalogEntry | null>(null);
+const sky = ref<{ goTo(id: string): void }>();
+function goTo(e: CatalogEntry) {
+  picked.value = e;
+  sky.value?.goTo(e.dso.id);
+}
+watch(shown, (entries) => {
+  if (picked.value && !entries.some((e) => e.dso.id === picked.value!.dso.id)) picked.value = null;
+});
+
 const groups = computed(() =>
   groupCatalogEntries(
-    sortCatalogEntries(filterCatalogEntries(all.value, show.value, query.value), sort.value),
+    sortCatalogEntries(shown.value, sort.value),
     all.value,
     (c) => constellationNames.get(c) ?? c,
     lang,
@@ -233,6 +287,20 @@ function toggle(g: CatalogGroup) {
   else next.add(g.constellation);
   opened.value = next;
 }
+
+/** Its name, its type and its magnitude on one line. */
+function details(e: CatalogEntry): string {
+  return [
+    properName(e),
+    t(`dso.types.${e.dso.type}`),
+    e.dso.mag !== null ? t('stats.catalog.magValue', { mag: e.dso.mag.toFixed(1) }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+const ratingAria = (e: CatalogEntry) =>
+  e.dso.rating !== null ? t('stats.catalog.ratingAria', { n: e.dso.rating }) : '';
 
 /** The object's name in the language, when it is not just its designation again. */
 function properName(e: CatalogEntry): string {

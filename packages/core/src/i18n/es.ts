@@ -298,6 +298,8 @@ const es: Translations = {
     title: 'Estadísticas',
     modalTitle: 'Estadísticas',
     catalog: {
+      sky: 'Mapa del cielo: {catalog}',
+      count: '{catalog}: {n} fotografiados de {total}',
       open: 'Abrir {catalog}',
       back: 'Volver a los catálogos',
       search: 'Buscar en {catalog}…',

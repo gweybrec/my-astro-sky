@@ -376,3 +376,26 @@ export const FRAME = {
   /** Hide the frame's name label when its longest edge is shorter than this (px). */
   labelMinEdgePx: 48,
 } as const;
+
+/** The maps of a catalogue in the statistics: every object of it as a mark, the photographed ones lit. */
+export const CATALOG_SKY = {
+  background: '#070b12',
+  ovalFill: 'rgba(14, 26, 48, 0.55)',
+  ovalStroke: 'rgba(120, 150, 200, 0.55)',
+  milkyWay: 'rgba(150, 175, 215, 0.07)',
+  line: 'rgba(111, 148, 207, 0.32)',
+  star: 'rgba(233, 240, 251, 0.75)',
+  missing: 'rgba(159, 179, 207, 0.5)',
+  missingOutline: 'rgba(139, 157, 184, 0.75)',
+  photographed: '#8cc0ff',
+  photographedHalo: 'rgba(27, 79, 156, 0.55)',
+  photographedFill: 'rgba(110, 175, 255, 0.42)',
+  photographedOutline: '#9ccaff',
+  selected: '#ffffff',
+  constellationName: '#7f9cc9',
+  missingLabel: '#9aabc4',
+  photographedLabel: '#cfe4ff',
+  constellationFont: '11px Outfit, sans-serif',
+  missingFont: '12px Outfit, sans-serif',
+  photographedFont: '500 13px Outfit, sans-serif',
+} as const;

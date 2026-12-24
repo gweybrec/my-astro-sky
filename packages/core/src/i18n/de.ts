@@ -299,6 +299,8 @@ const de: Translations = {
     title: 'Statistiken',
     modalTitle: 'Statistiken',
     catalog: {
+      sky: 'Himmelskarte: {catalog}',
+      count: '{catalog}: {n} von {total} fotografiert',
       open: '{catalog} öffnen',
       back: 'Zurück zu den Katalogen',
       search: 'In {catalog} suchen…',

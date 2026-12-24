@@ -188,6 +188,8 @@ const de: Translations['mobile'] = {
       'Wenn das Telefon hochkant gehalten wird, wird ein Querformatfoto um eine Vierteldrehung gedreht, damit es den ganzen Bildschirm füllt, außer Sie haben es selbst gedreht. Das Foto selbst wird nicht verändert.',
   },
   stats: {
+    growList: 'Liste vergrößern',
+    shrinkList: 'Liste verkleinern',
     constellationsValue: '{n} Sternbilder',
     constellationsValueOne: '1 Sternbild',
     sortShort: {
