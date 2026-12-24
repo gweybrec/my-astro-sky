@@ -50,6 +50,7 @@ import PhoneRow from '../components/PhoneRow.vue';
 import PhoneBadge from '../components/PhoneBadge.vue';
 import PhoneButton from '../components/PhoneButton.vue';
 import PhoneDateSheet from '../components/PhoneDateSheet.vue';
+import PhoneFooter from '../components/PhoneFooter.vue';
 import PhoneFab from '../components/PhoneFab.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
 import PlanActionsSheet from './plans/PlanActionsSheet.vue';
@@ -363,58 +364,58 @@ async function remove() {
           <PhoneSectionHeader>{{ t('targets.plan.pdf.summary') }}</PhoneSectionHeader>
           <PhoneFacts :facts="summary" />
         </template>
-        <div class="mob-form-row" style="padding-bottom: var(--space-4)">
-          <PhoneButton
-            variant="field"
-            block
-            text-style="body"
-            :unavailable="isLive"
-            :aria-label="
-              t('mobile.targets.fieldAria', {
-                name: t('mobile.targets.fieldNight'),
-                value: nightLabel.toLowerCase(),
-              })
-            "
-            @click="openNight"
-          >
-            <span class="mob-btn-key">{{ t('mobile.targets.fieldNight') }}</span>
-            <span class="mob-btn-value mob-btn-value--swatch">{{ nightLabel }}</span>
-            <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
-          </PhoneButton>
-        </div>
-        <IonList v-if="overdue" class="mob-list" lines="none" style="margin-bottom: var(--space-4)">
-          <PhoneRow
-            data-key="targets.plan.datePassedHint"
-            :subs="[t('targets.plan.datePassedHint')]"
-          >
-            <template #badges>
-              <PhoneBadge kind="warn">{{ t('targets.plan.datePassed') }}</PhoneBadge>
-            </template>
-            <template #actions>
-              <PhoneButton @click="setArchived(true)">{{
-                t('targets.plan.archiveShort')
-              }}</PhoneButton>
-              <PhoneButton @click="setNight(tonightISO())">{{
-                t('targets.plan.moveToTonight')
-              }}</PhoneButton>
-            </template>
-          </PhoneRow>
-        </IonList>
-        <PlanSetupField
-          :plan="plan"
-          bare
-          :locked="isLive"
-          @new-setup="router.push('/settings/setups/new')"
-        />
-        <PlanObservatoryField :plan="plan" :locked="isLive" />
-        <template v-if="canStart">
-          <div class="mob-form-row" style="padding-bottom: var(--space-4)">
-            <PhoneButton variant="confirm" size="lg" block @click="start">{{
-              t('live.start')
-            }}</PhoneButton>
+        <div class="mob-line-fields">
+          <div class="mob-form-row">
+            <PhoneButton
+              variant="field"
+              block
+              text-style="body"
+              :unavailable="isLive"
+              :aria-label="
+                t('mobile.targets.fieldAria', {
+                  name: t('mobile.targets.fieldNight'),
+                  value: nightLabel.toLowerCase(),
+                })
+              "
+              @click="openNight"
+            >
+              <span class="mob-btn-key">{{ t('mobile.targets.fieldNight') }}</span>
+              <span class="mob-btn-value mob-btn-value--swatch">{{ nightLabel }}</span>
+              <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+            </PhoneButton>
           </div>
-          <PlanLiveAlerts />
-        </template>
+          <IonList
+            v-if="overdue"
+            class="mob-list"
+            lines="none"
+            style="margin-bottom: var(--space-4)"
+          >
+            <PhoneRow
+              data-key="targets.plan.datePassedHint"
+              :subs="[t('targets.plan.datePassedHint')]"
+            >
+              <template #badges>
+                <PhoneBadge kind="warn">{{ t('targets.plan.datePassed') }}</PhoneBadge>
+              </template>
+              <template #actions>
+                <PhoneButton @click="setArchived(true)">{{
+                  t('targets.plan.archiveShort')
+                }}</PhoneButton>
+                <PhoneButton @click="setNight(tonightISO())">{{
+                  t('targets.plan.moveToTonight')
+                }}</PhoneButton>
+              </template>
+            </PhoneRow>
+          </IonList>
+          <PlanSetupField
+            :plan="plan"
+            bare
+            :locked="isLive"
+            @new-setup="router.push('/settings/setups/new')"
+          />
+          <PlanObservatoryField :plan="plan" :locked="isLive" />
+        </div>
+        <PlanLiveAlerts v-if="canStart" />
         <PhoneSectionHeader>{{
           t('targets.plan.itemCount', { n: planItemCount(plan) })
         }}</PhoneSectionHeader>
@@ -440,6 +441,11 @@ async function remove() {
         @click="router.push(`/plans/${planId}/targets`)"
       />
     </IonContent>
+    <PhoneFooter v-if="canStart">
+      <PhoneButton variant="confirm" size="lg" block @click="start">{{
+        t('live.start')
+      }}</PhoneButton>
+    </PhoneFooter>
     <PlanActionsSheet
       v-if="plan"
       v-model:open="actionsOpen"
