@@ -13,10 +13,9 @@ import PhoneSheet from '../../components/PhoneSheet.vue';
 import AppIcon from '../../components/AppIcon.vue';
 import caretIcon from '../../icons/chevron-down.svg?raw';
 import plusIcon from '@icons/plus.svg?raw';
-import telescopeIcon from '@icons/telescope.svg?raw';
 
 // A plan's observatory on "Détail du plan" (board "Plan, détail"): the field opens the choice of an observatory (its
-// position becomes the plan's), then "Info initialisation goto" of the chosen one. `locked` while the plan is live, as
+// position becomes the plan's). `locked` while the plan is live, as
 // the setup field.
 const props = defineProps<{ plan: Plan; locked?: boolean }>();
 const router = useRouter();
@@ -67,16 +66,6 @@ function newObservatory() {
       <span class="mob-btn-key">{{ t('observatory.label') }}</span>
       <span class="mob-btn-value mob-btn-value--swatch">{{ name }}</span>
       <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
-    </PhoneButton>
-  </div>
-  <div class="mob-form-row mob-form-row--field">
-    <PhoneButton
-      variant="action"
-      block
-      :disabled="!observatory"
-      @click="router.push(`/settings/observatories/${observatory?.id}/goto`)"
-    >
-      <AppIcon :svg="telescopeIcon" />{{ t('observatory.goto') }}
     </PhoneButton>
   </div>
   <PhoneSheet v-model:open="pickOpen" :title="t('observatory.label')">

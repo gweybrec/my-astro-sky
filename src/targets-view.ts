@@ -90,6 +90,7 @@ import {
   OBS_WINDOW_FILTERS,
 } from '@myastrosky/core/observation-windows';
 import type { ObservationWindow } from './api';
+import moreSvg from './icons/more-horizontal.svg?raw';
 import exportSvg from './icons/export.svg?raw';
 import trashSvg from './icons/trash.svg?raw';
 import archiveSvg from './icons/archive.svg?raw';
@@ -177,6 +178,12 @@ import {
   type PlanTargetInfo,
 } from '@myastrosky/core/targets/plan';
 import { altChartScale } from '@myastrosky/core/targets/alt-chart';
+import {
+  LANE_HEIGHT,
+  LANE_WIDTH,
+  timetableHours,
+  timetableLane,
+} from '@myastrosky/core/targets/timetable';
 import {
   presetForSetupId,
   resolveSetupById,
@@ -296,6 +303,28 @@ function moonPhaseIconSvg(phaseIndex: number): string {
 }
 
 // ─── DSO type labels ──────────────────────────────────────────────────────────
+
+/** What a line of a plan's timetable shows of its target; `windows` reads its observation windows as they are now. */
+interface PlanLineItem {
+  title: string;
+  sub: string;
+  windows: () => readonly ObservationWindow[];
+}
+
+/** A lane's drawing, stretched to its box (`plan-lane`). */
+function laneSvg(...paths: { d: string; class: string; fill?: string }[]): SVGSVGElement {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${LANE_WIDTH} ${LANE_HEIGHT}`);
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const p of paths) {
+    const path = document.createElementNS(ns, 'path');
+    for (const [name, value] of Object.entries(p)) path.setAttribute(name, value);
+    svg.appendChild(path);
+  }
+  return svg;
+}
 
 function dsoTypeLabel(type: string): string {
   return t(`dso.types.${type}`) || type;
@@ -3522,6 +3551,7 @@ export class TargetsView {
     });
     const deleteBtn = this.iconActionBtn(trashSvg, 'targets.plan.delete');
     deleteBtn.classList.add('shrink-0', 'btn-icon--danger');
+    const more = this.buildPlanMore(details, [renameBtn, exportBtn, archiveBtn, deleteBtn]);
 
     summary.appendChild(nameWrap);
     // An archived plan is not offered for adding targets or framing on the map.
@@ -3529,10 +3559,7 @@ export class TargetsView {
       summary.appendChild(findTargetsBtn);
       summary.appendChild(showOnMapBtn);
     }
-    summary.appendChild(renameBtn);
-    summary.appendChild(exportBtn);
-    summary.appendChild(archiveBtn);
-    summary.appendChild(deleteBtn);
+    summary.appendChild(more);
     details.appendChild(summary);
 
     // Focus signal from the FOV popup's "open plan details": expand + scroll here.
@@ -3549,7 +3576,7 @@ export class TargetsView {
     // Compact layout: each input hugs its label, with a wide gap between the two
     // groups for a clear separation (the shared form-row min-widths are dropped).
     const controls = document.createElement('div');
-    controls.className = 'flex flex-wrap items-center gap-x-12 gap-y-2';
+    controls.className = 'flex flex-wrap items-center gap-x-8 gap-y-2';
 
     const dateRow = document.createElement('div');
     dateRow.className = 'flex items-center gap-2';
@@ -3625,7 +3652,11 @@ export class TargetsView {
     );
     controls.appendChild(locRow);
 
-    body.appendChild(controls);
+    // The night, the gear and the place, then the alerts and the start button, on one line when they fit.
+    const bar = document.createElement('div');
+    bar.className = 'flex flex-wrap items-center gap-x-8 gap-y-3';
+    bar.appendChild(controls);
+    body.appendChild(bar);
 
     // The night has passed: archive the plan, or move it to tonight (the date control
     // moves it to any other night, and clears this line too).
@@ -3669,7 +3700,7 @@ export class TargetsView {
     const livePanel = buildLivePlanPanel(plan, controls, () => [
       ...trajWrap.querySelectorAll<HTMLElement>('[data-item-id]'),
     ]);
-    body.insertBefore(livePanel.el, controls);
+    bar.appendChild(livePanel.el);
     this.livePanels.push(livePanel);
     details.appendChild(body);
 
@@ -3679,6 +3710,8 @@ export class TargetsView {
     // Latest computed targets/window — read by the PDF export button.
     let currentInfos: PlanTargetInfo[] = [];
     let currentWin: { start: Date; end: Date } | null = null;
+    /** The targets whose details are open under their lane, kept when the list is drawn again. */
+    const opened = new Set<string>();
 
     const renderTrajectories = (): void => {
       trajWrap.innerHTML = '';
@@ -3711,19 +3744,25 @@ export class TargetsView {
       currentInfos = infos;
       currentWin = win;
 
-      // Sort dropdown (left) and the chart overlay toggles (right) share one row to
-      // save space, using the same wide inter-group gap as the date/setup/location
-      // row above.
-      const controlsRow = document.createElement('div');
-      controlsRow.className = 'flex flex-wrap items-center gap-x-12 gap-y-2 mb-[var(--space-6h)]';
-      controlsRow.append(
-        this.buildPlanSortBar(plan, renderTrajectories),
-        this.buildChartToggles(renderTrajectories),
+      // The plan as a timetable: a line per target, its altitude over the hours written once above them all. A press
+      // on a line opens the target's details under it (its figures, the chart with the Moon, its windows).
+      trajWrap.appendChild(
+        this.buildTimetableHead(this.buildPlanSortBar(plan, renderTrajectories), win),
       );
-      trajWrap.appendChild(controlsRow);
-      trajWrap.appendChild(this.buildTimelineHeader(win, observer.loc, moon));
       const list = document.createElement('div');
-      list.className = 'flex flex-col divide-y divide-[var(--border-input)]';
+      list.className = 'flex flex-col';
+      const addLine = (info: PlanTargetInfo, row: HTMLElement, item: PlanLineItem): void => {
+        const line = this.buildTimetableLine(info, win, item, opened);
+        const inside = document.createElement('div');
+        inside.className = 'plan-line-details';
+        inside.append(
+          this.buildChartToggles(renderTrajectories),
+          this.buildTimelineHeader(win, observer.loc, moon),
+          row,
+        );
+        line.appendChild(inside);
+        list.appendChild(line);
+      };
       const fillers: Array<(p: GearPreset | null) => void> = [];
       for (const info of infos) {
         // A mosaic is an item of the plan's order like a target, drawn with its own row.
@@ -3743,8 +3782,14 @@ export class TargetsView {
             },
           );
           fillers.push(applyPreset);
-          row.dataset.itemId = info.entryId;
-          list.appendChild(row);
+          addLine(info, row, {
+            title: `${info.dso.displayName ?? info.dso.id} · ${t('targets.plan.mosaicLabel')}`,
+            sub: `${plan.entries.filter((e) => e.mosaicId === mosaic.id).length} ${t('fovOverlay.mosaicPanels')}`,
+            windows: () =>
+              plan.mosaics.find((m) => m.id === mosaic.id)?.observationWindows ??
+              mosaic.observationWindows ??
+              [],
+          });
           continue;
         }
         const entryName = info.dso.displayName ?? info.dso.catalogs[0] ?? info.dso.id;
@@ -3763,7 +3808,7 @@ export class TargetsView {
               {
                 onRemoved: () => {
                   // In-place removal — must NOT collapse or rebuild the whole plan.
-                  rowEl.remove();
+                  (rowEl.closest('[data-item-id]') ?? rowEl).remove();
                   plan.entries = plan.entries.filter((e) => e.id !== info.entryId);
                   currentInfos = currentInfos.filter((i) => i.entryId !== info.entryId);
                   setCount(itemCount());
@@ -3783,8 +3828,18 @@ export class TargetsView {
           },
         );
         fillers.push(applyPreset);
-        row.dataset.itemId = info.entryId;
-        list.appendChild(row);
+        const { dso } = info;
+        addLine(info, row, {
+          title: entryName,
+          sub: [
+            dso.displayName ? dso.catalogs[0] || dso.id : '',
+            dsoTypeLabel(dso.type),
+            dso.constellation?.toUpperCase() ?? '',
+          ]
+            .filter(Boolean)
+            .join(' · '),
+          windows: () => plan.entries.find((e) => e.id === info.entryId)?.observationWindows ?? [],
+        });
       }
       trajWrap.appendChild(list);
       livePanel.refresh();
@@ -3900,6 +3955,156 @@ export class TargetsView {
     });
 
     return details;
+  }
+
+  /**
+   * The plan's actions used less often: icons at the end of a folded plan, behind one ⋮ button with their words once
+   * the plan is open.
+   */
+  private buildPlanMore(details: HTMLDetailsElement, actions: HTMLButtonElement[]): HTMLElement {
+    const wrap = document.createElement('span');
+    wrap.className = 'relative flex items-center gap-2 shrink-0';
+    const toggle = this.iconActionBtn(moreSvg, 'mobile.plans.actions');
+    const menu = document.createElement('span');
+    markPiece(menu, { kind: 'popover', key: 'mobile.plans.actions' });
+    for (const b of actions) {
+      const word = document.createElement('span');
+      word.className = 'plan-more-word';
+      word.textContent = b.title;
+      b.appendChild(word);
+      menu.appendChild(b);
+    }
+    let shown = false;
+    const show = (open: boolean) => {
+      toggle.classList.toggle('!hidden', !details.open);
+      toggle.setAttribute('aria-expanded', String(details.open && open));
+      shown = open;
+      if (!details.open) menu.className = 'flex items-center gap-2';
+      else menu.className = open ? 'plan-more-menu sheet-pop' : 'hidden';
+      if (details.open && open) document.addEventListener('mousedown', onPress);
+      else document.removeEventListener('mousedown', onPress);
+    };
+    const onPress = (e: MouseEvent) => {
+      if (!wrap.contains(e.target as Node)) show(false);
+    };
+    toggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      show(!shown);
+    });
+    menu.addEventListener('click', () => show(false));
+    details.addEventListener('toggle', () => show(false));
+    show(false);
+    wrap.append(toggle, menu);
+    return wrap;
+  }
+
+  /** The line over a plan's timetable: the sort, the hours of the night, and the name of the last column. */
+  private buildTimetableHead(sort: HTMLElement, win: { start: Date; end: Date }): HTMLElement {
+    const head = document.createElement('div');
+    head.className = 'plan-line-grid py-2';
+    const first = document.createElement('div');
+    first.appendChild(sort);
+    const hours = document.createElement('div');
+    hours.className = 'plan-hours';
+    for (const h of timetableHours(win, 2, 0.06)) {
+      const el = document.createElement('span');
+      el.style.left = `${h.x}%`;
+      el.textContent = formatClock24(h.time);
+      hours.appendChild(el);
+    }
+    const last = document.createElement('span');
+    last.className = 'text-base text-label';
+    markPiece(last, { kind: 'helper', key: 'targets.results.bestTime' });
+    last.textContent = t('targets.results.bestTime');
+    head.append(first, hours, last);
+    return head;
+  }
+
+  /**
+   * A target's line of a plan's timetable: its name, its lane and its highest altitude; its details go inside. The lane
+   * is drawn again when its windows change in the details.
+   */
+  private buildTimetableLine(
+    info: PlanTargetInfo,
+    win: { start: Date; end: Date },
+    item: PlanLineItem,
+    opened: Set<string>,
+  ): HTMLDetailsElement {
+    const line = document.createElement('details');
+    line.className = 'plan-line';
+    line.dataset.itemId = info.entryId;
+    line.open = opened.has(info.entryId);
+    const head = document.createElement('summary');
+    head.className = 'plan-line-grid plan-line-head';
+    markPiece(head, { kind: 'stored-row', record: info.entryId });
+    const name = document.createElement('div');
+    name.className = 'min-w-0';
+    const title = document.createElement('div');
+    title.className = 'text-sub text-bright font-medium';
+    title.textContent = item.title;
+    const sub = document.createElement('div');
+    sub.className = 'text-base text-dim truncate';
+    sub.textContent = item.sub;
+    name.append(title, sub);
+    const lane = document.createElement('div');
+    lane.className = 'plan-lane';
+    const best = document.createElement('div');
+    best.className = 'plan-line-best';
+    const alt = document.createElement('div');
+    alt.className = 'text-head text-bright font-medium';
+    alt.textContent = formatAlt(info.maxAltDeg);
+    const when = document.createElement('div');
+    when.className = 'text-base text-dim';
+    when.textContent = formatClock24(info.bestTimeUtc);
+    best.append(alt, when);
+    head.append(name, lane, best);
+    line.appendChild(head);
+
+    let drawn = '';
+    const draw = () => {
+      const windows = item.windows();
+      const state = JSON.stringify(windows);
+      if (state === drawn) return;
+      drawn = state;
+      const style = getComputedStyle(document.documentElement);
+      const {
+        line: curve,
+        area,
+        windows: bands,
+      } = timetableLane(info.curve, win, windows, (w) =>
+        toBandFill(
+          resolveWindowColor(w, (v) => style.getPropertyValue(v), catalogFilterColor),
+          0.6,
+        ),
+      );
+      lane.replaceChildren(
+        laneSvg(
+          { d: area, class: 'plan-lane-area' },
+          ...bands.map((b) => ({ d: b.path, class: 'plan-lane-window', fill: b.color })),
+          { d: curve, class: 'plan-lane-line' },
+        ),
+        ...bands
+          .filter((b) => b.label)
+          .map((b) => {
+            const label = document.createElement('span');
+            label.className = 'plan-lane-label';
+            label.style.left = `${b.labelX}%`;
+            label.style.bottom = `${b.labelY}%`;
+            label.textContent = b.label;
+            return label;
+          }),
+      );
+    };
+    draw();
+    line.addEventListener('toggle', (e) => {
+      if (e.target !== line) return;
+      if (line.open) opened.add(info.entryId);
+      else opened.delete(info.entryId);
+    });
+    for (const type of ['click', 'change', 'input', 'pointerup'])
+      line.addEventListener(type, () => requestAnimationFrame(draw));
+    return line;
   }
 
   /** Width of the plan-row left column (DSO name/chips/details), kept in sync with the header spacer. */
@@ -4252,7 +4457,7 @@ export class TargetsView {
     left.className = `${TargetsView.PLAN_INFO_COL} shrink-0 flex flex-col gap-1`;
     const title = document.createElement('div');
     // A long name wraps inside the column rather than being cut: a mosaic's name is often longer than a catalogue id.
-    title.className = 'text-sub text-bright break-words max-w-full';
+    title.className = 'plan-mosaic-title text-sub text-bright break-words max-w-full';
     title.textContent = `${name} · ${t('targets.plan.mosaicLabel')}`;
     title.title = title.textContent;
 

@@ -13,6 +13,8 @@ const props = withDefaults(
     block?: boolean;
     /** A 48 px square button that holds only an icon (the magnifier beside a field). */
     icon?: boolean;
+    /** A round button 40 px high, its tap area 48 px: a soft fill instead of a border; `danger` is red words alone. */
+    pill?: boolean;
     disabled?: boolean;
     /** A toggle that is on (the selected fill; Ionic keeps aria-pressed off the host, so the class carries it). */
     pressed?: boolean;
@@ -67,6 +69,7 @@ const typeClass = computed(() => {
         'mob-btn--lg': size === 'lg',
         'mob-btn--block': block,
         'mob-btn--icon': icon,
+        'mob-btn--pill': pill,
         'mob-btn--busy': busy,
         'mob-btn--unavailable': unavailable,
       },

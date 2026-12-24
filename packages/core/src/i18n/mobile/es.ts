@@ -105,7 +105,6 @@ const es: Translations['mobile'] = {
     searchPlaceholder: 'Buscar un plan…',
     searchLabel: 'Buscar un plan',
     scopeLabel: 'Planes mostrados',
-    moon: 'Luna',
     noObsWindow: 'Aún no hay ventana de observación',
     phase0: 'Luna nueva',
     phase1: 'Creciente',

@@ -183,6 +183,36 @@ export default defineConfig({
       'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
     ].join(' '),
 
+    // A plan as a timetable: the pills over it, then one line per target on three columns (its name, its lane over the
+    // night's hours, its highest altitude). A press on a line opens the target's details under it.
+    'plan-pill': [
+      'inline-flex items-center gap-3 h-[var(--space-11)] px-6h rounded-pill border-none cursor-pointer select-none whitespace-nowrap',
+      '[font-family:var(--font-ui)] text-sub text-secondary bg-[var(--accent-fill-md)]',
+      'transition-colors duration-150 hover:bg-[var(--accent-fill-lg)] [&::-webkit-details-marker]:hidden',
+    ].join(' '),
+    'plan-pill--start':
+      '!text-bright font-medium !bg-[var(--btn-confirm-bg-hover)] hover:!bg-[var(--btn-confirm-bg)]',
+    'plan-more-menu':
+      'right-0 top-full mt-1 [&>button]:(!flex w-full justify-start gap-4 border-none px-5 py-3)',
+    'plan-more-word': 'hidden [.plan-more-menu_&]:inline whitespace-nowrap text-body',
+    'plan-line-grid': 'grid grid-cols-[264px_minmax(0,1fr)_96px] items-center gap-x-8',
+    'plan-line': 'border-0 border-t border-solid border-[var(--border-input)]',
+    'plan-line-head': [
+      'h-[72px] cursor-pointer list-none [&::-webkit-details-marker]:hidden',
+      'transition-colors duration-150 hover:bg-[var(--bg-hover)]',
+    ].join(' '),
+    // The name is on the line already.
+    'plan-line-details':
+      'flex flex-col gap-3 pt-6 pb-4 [&_.target-card-title]:hidden [&_.plan-mosaic-title]:hidden',
+    'plan-line-best': '[font-variant-numeric:tabular-nums]',
+    'plan-hours':
+      'relative self-end h-[var(--space-8)] text-base text-dim [font-variant-numeric:tabular-nums] [&>span]:(absolute -translate-x-1/2 whitespace-nowrap) [&>span:first-child]:translate-x-0 [&>span:last-child]:-translate-x-full',
+    'plan-lane': 'relative self-end h-[64px] [&>svg]:(block w-full h-full)',
+    'plan-lane-area': 'fill-[var(--accent-fill-md)]',
+    'plan-lane-line':
+      'fill-none stroke-[var(--accent-color)] stroke-[1.5px] [vector-effect:non-scaling-stroke]',
+    'plan-lane-label': 'absolute -translate-x-1/2 pb-1 text-base text-bright',
+
     'btn-icon--danger': [
       'btn-icon',
       'text-[var(--color-danger)]',

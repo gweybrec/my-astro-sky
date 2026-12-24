@@ -333,22 +333,27 @@ describe('the Plans page', () => {
 });
 
 describe('the plan detail page', () => {
-  it("shows the night, the Moon, the plan's equipment and the targets with their window", async () => {
+  /** The windows of a row's target, as its lane says them aloud. */
+  const windowsOf = (row: { find: ReturnType<typeof mount>['find'] }) =>
+    row.find('.mob-lane').attributes('aria-label');
+
+  it("shows the night's hours, the plan's equipment and the targets on their lanes with their windows", async () => {
     const { w } = await show(PlanDetailPage, '/plans/p1');
     const text = w.text();
     expect(text).toContain('Nuit du 2026-10-03');
-    expect(text).toContain('Début de nuit');
-    expect(text).toContain('Fin de nuit');
-    expect(text).toContain('Lune');
-    expect(text).toMatch(/\d+ %/);
-    expect(text).toContain('2 objets');
-    const rows = w.findAll('.mob-list .mob-row:not(.mob-toggle-row)');
+    const hours = w.findAll('.mob-lane-hours span').map((h) => h.text());
+    expect(hours.length).toBeGreaterThan(2);
+    expect(hours.every((h) => /^\d\d:\d\d$/.test(h))).toBe(true);
+    const rows = w.findAll('.mob-lane-row');
     expect(rows).toHaveLength(2);
     const names = rows.map((r) => r.text());
     expect(names.some((n) => n.includes("Nébuleuse de l'Amérique du Nord"))).toBe(true);
     expect(names.some((n) => n.includes("Galaxie d'Andromède"))).toBe(true);
     const withWindow = rows.find((r) => r.text().includes("Nébuleuse de l'Amérique"))!;
-    expect(withWindow.text()).toMatch(/\d\d:\d\d – \d\d:\d\d/);
+    expect(windowsOf(withWindow)).toMatch(/\d\d:\d\d – \d\d:\d\d/);
+    expect(withWindow.findAll('.mob-lane-window')).toHaveLength(1);
+    // its highest altitude and when that is
+    expect(withWindow.text()).toMatch(/\d+° · \d\d:\d\d/);
     // the equipment is the plan's: a field, no longer repeated on each target
     expect(withWindow.text()).not.toContain('Équipement 1');
     const field = w.find('button[aria-label^="Équipement : "]');
@@ -365,7 +370,7 @@ describe('the plan detail page', () => {
 
   it('opens a target on a tap', async () => {
     const { w, router } = await show(PlanDetailPage, '/plans/p1');
-    await w.find('.mob-list .mob-row:not(.mob-toggle-row)').trigger('click');
+    await w.find('.mob-lane-row').trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.path).toMatch(/^\/plans\/p1\/e[12]$/);
   });
@@ -399,16 +404,15 @@ describe('the plan detail page', () => {
   };
   const mosaicRow = (w: ReturnType<typeof mount>) =>
     w
-      .findAll('.mob-list .mob-row:not(.mob-toggle-row)')
+      .findAll('.mob-lane-row')
       .find((r) => r.text().includes("Nébuleuse de l'Amérique du Nord · Mosaïque"))!;
 
   it('lists a mosaic as an item like the targets, and opens its page on a tap', async () => {
     withMosaic();
     const { w, router } = await show(PlanDetailPage, '/plans/p1');
-    expect(w.text()).toContain('2 objets');
-    expect(mosaicRow(w).text()).toContain("Pas encore de fenêtre d'observation · 2 tuiles");
+    expect(windowsOf(mosaicRow(w))).toBe("Pas encore de fenêtre d'observation · 2 tuiles");
     // one item for the mosaic, none for its tiles
-    expect(w.findAll('.mob-list .mob-row:not(.mob-toggle-row)')).toHaveLength(2);
+    expect(w.findAll('.mob-lane-row')).toHaveLength(2);
     await mosaicRow(w).trigger('click');
     await settle();
     expect(router.currentRoute.value.path).toBe('/plans/p1/mosaics/m1');
@@ -418,8 +422,7 @@ describe('the plan detail page', () => {
   it("gives a mosaic's row its windows, then its number of tiles", async () => {
     withMosaic([window1]);
     const { w } = await show(PlanDetailPage, '/plans/p1');
-    expect(mosaicRow(w).text()).toMatch(/\d\d:\d\d – \d\d:\d\d · 2 tuiles/);
-    expect(mosaicRow(w).text()).not.toContain('Pas encore');
+    expect(windowsOf(mosaicRow(w))).toMatch(/\d\d:\d\d – \d\d:\d\d · 2 tuiles/);
   });
 
   it("spans a target's row from the start of its first window to the end of its last", async () => {
@@ -428,8 +431,7 @@ describe('the plan detail page', () => {
       plan('p1', 'Nuit', [entry('e1', 'M31', { observationWindows: [late, window1] })]),
     ]);
     const one = await show(PlanDetailPage, '/plans/p1');
-    const [start] = one.w.text().match(/\d\d:\d\d(?= – )/)!;
-    const [end] = one.w.text().match(/(?<= – )\d\d:\d\d/)!;
+    const [start, end] = windowsOf(one.w)!.split(' – ');
     backend.plans.list.mockImplementation(async () => [
       plan('p1', 'Nuit', [entry('e1', 'M31', { observationWindows: [window1] })]),
     ]);
@@ -438,14 +440,14 @@ describe('the plan detail page', () => {
       plan('p1', 'Nuit', [entry('e1', 'M31', { observationWindows: [late] })]),
     ]);
     const last = await show(PlanDetailPage, '/plans/p1');
-    expect(first.w.text()).toContain(`${start} – `);
-    expect(last.w.text()).toContain(` – ${end}`);
+    expect(windowsOf(first.w)).toMatch(new RegExp(`^${start} – `));
+    expect(windowsOf(last.w)).toMatch(new RegExp(` – ${end}$`));
   });
 
   it('says a target has no window yet instead of an empty line', async () => {
     backend.plans.list.mockImplementation(async () => [plan('p1', 'Nuit', [entry('e1', 'M31')])]);
     const { w } = await show(PlanDetailPage, '/plans/p1');
-    expect(w.find('.mob-list .mob-row:not(.mob-toggle-row)').text()).toContain(
+    expect(w.find('.mob-lane').attributes('aria-label')).toBe(
       "Pas encore de fenêtre d'observation",
     );
   });
@@ -660,7 +662,7 @@ describe('the plan detail page', () => {
     ];
     backend.plans.list.mockResolvedValue(byWindow(0.5));
     const { w } = await show(PlanDetailPage, '/plans/p1');
-    const first = () => w.findAll('.mob-list .mob-row:not(.mob-toggle-row)')[0].text();
+    const first = () => w.findAll('.mob-lane-row')[0].text();
     expect(first()).toContain("Nébuleuse de l'Amérique du Nord");
     // the window of M31 moved before NGC 7000's on its own page, then back here
     backend.plans.list.mockResolvedValue(byWindow(0.05));
@@ -791,8 +793,11 @@ describe('the plan detail page', () => {
     reloadTargetsPrefs();
     backend.plans.list.mockResolvedValue([{ ...PLANS[0], lat: null, lon: null }]);
     const { w } = await show(PlanDetailPage, '/plans/p1');
-    expect(w.text()).not.toContain('Début de nuit');
-    expect(w.findAll('.mob-list .mob-row:not(.mob-toggle-row)')).toHaveLength(2);
+    // no hours and no lanes: a list, with what is known of the windows
+    expect(w.find('.mob-lane-hours').exists()).toBe(false);
+    expect(w.find('.mob-lane').exists()).toBe(false);
+    const names = w.findAll('.mob-list .mob-row').map((r) => r.text());
+    expect(names.filter((n) => /Amérique|Andromède/.test(n))).toHaveLength(2);
   });
 });
 

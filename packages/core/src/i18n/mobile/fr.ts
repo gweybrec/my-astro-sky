@@ -104,7 +104,6 @@ const fr = {
     searchPlaceholder: 'Rechercher un plan…',
     searchLabel: 'Rechercher un plan',
     scopeLabel: 'Plans affichés',
-    moon: 'Lune',
     noObsWindow: "Pas encore de fenêtre d'observation",
     phase0: 'Nouvelle Lune',
     phase1: 'Premier croissant',

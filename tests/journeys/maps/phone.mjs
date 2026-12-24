@@ -2251,7 +2251,7 @@ export const states = [
       ['Moins de minutes', '5'],
     ].map(([click, minutes]) => ({
       from: 'plans.detail',
-      steps: [{ click }],
+      steps: [{ click: { text: 'Alertes' } }, { click }],
       expect: { text: minutes },
       when: `« ${click} » avant le méridien (10 au départ)`,
     })),

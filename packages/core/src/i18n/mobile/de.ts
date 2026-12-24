@@ -107,7 +107,6 @@ const de: Translations['mobile'] = {
     searchPlaceholder: 'Plan suchen…',
     searchLabel: 'Plan suchen',
     scopeLabel: 'Angezeigte Pläne',
-    moon: 'Mond',
     noObsWindow: 'Noch kein Beobachtungsfenster',
     phase0: 'Neumond',
     phase1: 'Zunehmende Sichel',

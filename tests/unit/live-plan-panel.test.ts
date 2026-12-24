@@ -121,6 +121,17 @@ describe('the live panel of a desktop plan section', () => {
     expect(panel.el.querySelectorAll('input[type=checkbox]')).toHaveLength(2);
   });
 
+  it('keeps the alerts behind one button, with how many are on', () => {
+    const { panel } = setup();
+    const head = panel.el.querySelector('details > summary')!;
+    expect(head.textContent).toContain('Alertes1');
+    const meridian = panel.el.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1];
+    meridian.click();
+    expect(head.textContent).toContain('Alertes2');
+    meridian.click();
+    expect(head.textContent).toContain('Alertes1');
+  });
+
   it('started: the live card, the locked controls and the lit row', () => {
     const { live, panel, lockedBtn, lockedClick, row, locked } = setup();
     [...panel.el.querySelectorAll('button')]

@@ -4,6 +4,8 @@
 :root {
   color-scheme: dark;
   --rail-width: 80px;
+  /* The height of a target's lane in a plan's timetable. */
+  --lane-height: 36px;
   /* The system bars as insets. The design system only defines these on its board frame (`#root`), and its top bar's
      `min-height` reads `--safe-top` without a fallback; a browser run overrides them on `<html>`. */
   --safe-top: env(safe-area-inset-top, 0px);

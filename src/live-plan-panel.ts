@@ -100,6 +100,42 @@ function buildAlerts(): HTMLElement {
   return wrap;
 }
 
+/** Before the plan starts, the alerts are behind one button: "Alertes" and how many are on. */
+function buildAlertsMenu(): HTMLElement {
+  const live = useLivePlanStore(pinia);
+  const menu = document.createElement('details');
+  menu.className = 'relative';
+  const head = document.createElement('summary');
+  head.className = 'plan-pill list-none';
+  markPiece(head, { kind: 'button', key: 'live.alerts' });
+  const count = document.createElement('span');
+  count.className = 'text-bright';
+  const caret = document.createElement('span');
+  caret.className = 'text-micro';
+  caret.setAttribute('aria-hidden', 'true');
+  caret.textContent = '▼';
+  head.append(t('live.alerts'), count, caret);
+  const showCount = () => {
+    const o = live.state?.options ?? live.lastOptions;
+    count.textContent = String(Number(o.remindBeforeEnd) + Number(o.meridianFlip));
+  };
+  showCount();
+  const panel = buildAlerts();
+  panel.classList.add('sheet-pop', 'w-max', 'left-0', 'top-full', 'mt-1', '!p-6');
+  panel.addEventListener('change', showCount);
+  // A press elsewhere closes it; the listener goes with the menu.
+  const onPress = (e: MouseEvent) => {
+    if (!menu.isConnected) document.removeEventListener('mousedown', onPress);
+    else if (!menu.contains(e.target as Node)) menu.open = false;
+  };
+  menu.addEventListener('toggle', () => {
+    if (menu.open) document.addEventListener('mousedown', onPress);
+    else document.removeEventListener('mousedown', onPress);
+  });
+  menu.append(head, panel);
+  return menu;
+}
+
 /**
  * The live panel of a plan section. `locked` are the controls frozen while the plan runs (night, setup, location): a
  * click or a key on them says why instead. `rows` finds the plan's rows by their item id (`data-item-id`).
@@ -111,7 +147,6 @@ export function buildLivePlanPanel(
 ): LivePlanPanel {
   const live = useLivePlanStore(pinia);
   const el = document.createElement('div');
-  el.className = 'flex flex-col gap-3';
 
   const sayLocked = (e: Event) => {
     if (live.state?.planId !== plan.id) return;
@@ -206,8 +241,14 @@ export function buildLivePlanPanel(
       card = null;
       if (want === 'live') el.replaceChildren(buildCard(), buildAlerts());
       else if (want === 'start')
-        el.replaceChildren(button('live.start', start, 'btn-confirm self-start'), buildAlerts());
+        el.replaceChildren(
+          buildAlertsMenu(),
+          button('live.start', start, 'plan-pill plan-pill--start ml-auto'),
+        );
       else el.replaceChildren();
+      // Beside the plan's night and gear before it starts, over them once it runs.
+      el.className =
+        want === 'live' ? 'basis-full order-first flex flex-col gap-3' : 'flex-1 flex items-center';
       el.hidden = want === 'none';
     }
     fillCard();

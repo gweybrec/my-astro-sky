@@ -4,11 +4,10 @@ import { IonList } from '@ionic/vue';
 import { t } from '@myastrosky/core/i18n/index';
 import type { LiveOptions } from '@myastrosky/core/targets/live-plan';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
-import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneToggleRow from '../../components/PhoneToggleRow.vue';
 import PhoneStepperRow from '../../components/PhoneStepperRow.vue';
 
-// The section "Alertes" of tonight's plan (boards "Plan, détail, ce soir" and "Plan, en direct"): the reminder before
+// The sheet "Alertes" of tonight's plan: the reminder before
 // the end of each target and the alert before the meridian, with its minutes. The same for every plan, remembered
 // between nights; a change while the plan runs moves the alerts to come at once.
 const live = useLivePlanStore();
@@ -19,7 +18,6 @@ function set<K extends keyof LiveOptions>(key: K, value: LiveOptions[K]) {
 </script>
 
 <template>
-  <PhoneSectionHeader>{{ t('live.alerts') }}</PhoneSectionHeader>
   <IonList class="mob-list" lines="none">
     <PhoneToggleRow
       :title="t('live.remind')"
