@@ -32,6 +32,8 @@ vi.mock('@ionic/vue', async (importOriginal) => ({
 }));
 
 import SkyObjectSheet from '../src/pages/sky/SkyObjectSheet.vue';
+import PlanPickerSheet from '../src/pages/targets/PlanPickerSheet.vue';
+import PhoneRow from '../src/components/PhoneRow.vue';
 import type { SkySelection } from '../src/composables/useSkySelection';
 import { useBackClose } from '../src/composables/useBackClose';
 
@@ -69,8 +71,8 @@ const mountSheet = (
   });
 const factsOf = (w: ReturnType<typeof mount>) =>
   w
-    .findAll('.mob-fact')
-    .map((f) => [f.find('.mob-fact-label').text(), f.find('.mob-fact-value').text()]);
+    .findAll('.mob-figure')
+    .map((f) => [f.find('.mob-figure-label').text(), f.find('.mob-figure-value').text()]);
 
 describe('the object sheet', () => {
   beforeEach(() => {
@@ -99,11 +101,12 @@ describe('the object sheet', () => {
     expect(factsOf(mountSheet({ kind: 'dso', dso: noSize }))).toEqual([['Magnitude', '3.4']]);
   });
 
-  it('lists its facts without cards, each as wide as its text, values in body text', () => {
-    const w = mountSheet();
-    expect(w.find('.mob-facts').classes()).toEqual(['mob-facts']);
-    expect(w.find('.mob-fact-value').classes()).toContain('m-body');
-    expect(w.find('.mob-fact-value').classes()).not.toContain('m-body-strong');
+  it('adds the photo interest and the difficulty the catalogue has', () => {
+    const rated = { ...M31, rating: 5, difficulty: 1 } as unknown as DSO;
+    expect(factsOf(mountSheet({ kind: 'dso', dso: rated })).slice(2)).toEqual([
+      ['Intérêt DSO', '★★★★★'],
+      ['Difficulté', '◆◇◇◇◇'],
+    ]);
   });
 
   it('adds the altitude and the transit in date mode with a location, local sky or not', () => {
@@ -122,40 +125,49 @@ describe('the object sheet', () => {
     expect(factsOf(mountSheet())).toEqual(date);
   });
 
-  it('has the four actions of the board, all usable; no details button, the facts are in the sheet', () => {
-    const labels = mountSheet()
-      .findAll('.mob-icon-row button')
-      .map((b) => b.attributes('aria-label'));
-    expect(labels).toEqual([
-      'Ajouter un cadre',
-      'Ajouter une mosaïque',
-      'Ajouter au plan',
-      'Modifier',
-    ]);
-    expect(mountSheet().findAll('.mob-icon-row button[aria-disabled="true"]')).toHaveLength(0);
+  /** The buttons over the menu, by their words (the ⋮ button by its name). */
+  const actionsOf = (w: ReturnType<typeof mountSheet>) =>
+    w.findAll('.mob-object-actions button').map((b) => b.text() || b.attributes('aria-label'));
+  const press = (w: ReturnType<typeof mountSheet>, name: string) =>
+    w
+      .findAll('.mob-object-actions button')
+      .find((b) => (b.text() || b.attributes('aria-label')) === name)!
+      .trigger('click');
+  const pressRow = async (w: ReturnType<typeof mountSheet>, title: string) => {
+    await press(w, "Actions sur l'objet");
+    w.findAllComponents(PhoneRow)
+      .find((r) => r.props('title') === title)!
+      .vm.$emit('click');
+    await w.vm.$nextTick();
+  };
+
+  it('has the plan and the frame as buttons, the mosaic and the edit in the menu', () => {
+    const w = mountSheet();
+    expect(actionsOf(w)).toEqual(['Ajouter au plan', 'Ajouter un cadre', "Actions sur l'objet"]);
+    expect(
+      w
+        .findAllComponents(PhoneRow)
+        .map((r) => r.props('title'))
+        .slice(0, 2),
+    ).toEqual(['Ajouter une mosaïque', 'Modifier']);
   });
 
   it("asks the page for the object's corrections page, and opens the plan picker for the object", async () => {
     const w = mountSheet();
-    await w.find('.mob-icon-row button[aria-label="Modifier"]').trigger('click');
+    const picker = () => w.findComponent(PlanPickerSheet);
+    await pressRow(w, 'Modifier');
     expect(w.emitted('edit')).toHaveLength(1);
-    expect(w.find('.mob-sheet-modal:not(.mob-sheet-modal--map)').attributes('is-open')).toBe(
-      'false',
-    );
-    await w.find('.mob-icon-row button[aria-label="Ajouter au plan"]').trigger('click');
-    expect(w.find('.mob-sheet-modal:not(.mob-sheet-modal--map)').attributes('is-open')).toBe(
-      'true',
-    );
-    expect(w.find('.mob-sheet-modal:not(.mob-sheet-modal--map)').text()).toContain(
-      "Galaxie d'Andromède",
-    );
+    expect(picker().props('open')).toBe(false);
+    await press(w, 'Ajouter au plan');
+    expect(picker().props('open')).toBe(true);
+    expect(picker().props('target')).toMatchObject({ name: "Galaxie d'Andromède" });
   });
 
   it('asks the page for "Créer un cadre" and "Créer une mosaïque"', async () => {
     const w = mountSheet();
-    await w.find('.mob-icon-row button[aria-label="Ajouter un cadre"]').trigger('click');
+    await press(w, 'Ajouter un cadre');
     expect(w.emitted('addFrame')).toHaveLength(1);
-    await w.find('.mob-icon-row button[aria-label="Ajouter une mosaïque"]').trigger('click');
+    await pressRow(w, 'Ajouter une mosaïque');
     expect(w.emitted('addMosaic')).toHaveLength(1);
   });
 
@@ -211,17 +223,12 @@ describe('the sheet of a star', () => {
 
   it('has the desktop actions of a star: a frame and a mosaic (the desktop has no star editor)', () => {
     const labels = mountSheet(star())
-      .findAll('.mob-icon-row button')
-      .map((b) => b.attributes('aria-label'));
+      .findAll('.mob-object-actions button')
+      .map((b) => b.text());
     expect(labels).toEqual(['Ajouter un cadre', 'Ajouter une mosaïque']);
     expect(mountSheet(star()).find('.mob-sheet-modal:not(.mob-sheet-modal--map)').exists()).toBe(
       false,
     );
-  });
-
-  it('keeps its few actions at the start of the row, where the four of an object are spread', () => {
-    expect(mountSheet(star()).find('.mob-icon-row').classes()).toContain('mob-icon-row--start');
-    expect(mountSheet().find('.mob-icon-row').classes()).not.toContain('mob-icon-row--start');
   });
 
   it('shows the altitude and the transit in date mode with a location, like an object; no size', () => {

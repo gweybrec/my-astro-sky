@@ -50,6 +50,8 @@
 
   /* Sizes the boards fix and the design system has no token for (board "…Landscape"). */
   --rail-button-height: 64px;
+  /* The line of a large figure of a picked object (`.mob-figure-value`). */
+  --figure-line: 24px;
   --mobile-column-max: 680px;
   /* The settings column beside the map of a map mode in landscape (boards "…Landscape" of the map modes). */
   --mobile-side-panel: 400px;

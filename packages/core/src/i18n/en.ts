@@ -1611,6 +1611,7 @@ const en: Translations = {
     setupNameRequired: 'Name is required',
     selectAll: 'Select all',
     addFrame: 'Add a frame',
+    frameShort: 'Frame',
     addMosaic: 'Add a mosaic',
     moveToPlan: 'Move to a plan',
     planSetupMismatch: 'This plan uses a different gear setup',

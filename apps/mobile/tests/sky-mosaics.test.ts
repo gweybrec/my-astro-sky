@@ -50,6 +50,7 @@ import SkyFrameSheet from '../src/pages/sky/SkyFrameSheet.vue';
 import SkyFramesSheet from '../src/pages/sky/SkyFramesSheet.vue';
 import SkyFramePicker from '../src/pages/sky/SkyFramePicker.vue';
 import SkyMosaicSheet from '../src/pages/sky/SkyMosaicSheet.vue';
+import PhoneRow from '../src/components/PhoneRow.vue';
 import SkyObjectSheet from '../src/pages/sky/SkyObjectSheet.vue';
 import PhoneStepperRow from '../src/components/PhoneStepperRow.vue';
 
@@ -240,7 +241,7 @@ describe('Créer une mosaïque', () => {
     expect(star.emitted('free')).toHaveLength(1);
   });
 
-  it('is opened by the object sheet', async () => {
+  it('is opened by the object sheet', () => {
     const dso = {
       id: 'M31',
       ra: 10.7,
@@ -253,10 +254,10 @@ describe('Créer une mosaïque', () => {
       props: { selection: { kind: 'dso', dso } },
       global: { stubs: ionicStubs, provide: mapSheetHost },
     });
-    const mosaic = w
-      .findAll('ion-button, button')
-      .find((b) => b.attributes('aria-label') === 'Ajouter une mosaïque')!;
-    await mosaic.trigger('click');
+    // In the menu of the object's actions (⋮).
+    w.findAllComponents(PhoneRow)
+      .find((r) => r.props('title') === 'Ajouter une mosaïque')!
+      .vm.$emit('click');
     expect(w.emitted('addMosaic')).toHaveLength(1);
   });
 });

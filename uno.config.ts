@@ -183,6 +183,24 @@ export default defineConfig({
       'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
     ].join(' '),
 
+    // The picked object's panel: figures two to a line, value in large; its actions, a round icon over a word.
+    'info-figures': 'grid grid-cols-[auto_auto] justify-between gap-x-7 gap-y-5 my-5',
+    'info-figure':
+      'whitespace-nowrap text-bright font-medium [font-size:var(--font-size-head)] leading-[1.3] [font-variant-numeric:tabular-nums]',
+    'info-actions': 'flex items-center gap-3 mt-5',
+    'info-pill': [
+      'inline-flex items-center gap-3 h-[var(--space-10)] px-5 rounded-pill border-none cursor-pointer whitespace-nowrap',
+      '[font-family:var(--font-ui)] text-body font-medium text-bright',
+      'bg-[var(--accent-fill-md)] transition-colors duration-150 hover:bg-[var(--accent-fill-lg)]',
+      '[&_svg]:w-[15px] [&_svg]:h-[15px]',
+    ].join(' '),
+    'info-pill--main': 'info-pill !bg-[var(--accent-bg)] hover:!bg-[var(--accent-bg-hover)]',
+    'info-more': [
+      'grid place-items-center w-[var(--space-10)] h-[var(--space-10)] p-0 rounded-pill border-none cursor-pointer',
+      'bg-transparent text-primary transition-colors duration-150 hover:bg-[var(--accent-fill-md)] hover:text-bright',
+      '[&>svg]:w-[16px] [&>svg]:h-[16px] [&>svg]:rotate-90',
+    ].join(' '),
+
     'btn-icon--danger': [
       'btn-icon',
       'text-[var(--color-danger)]',

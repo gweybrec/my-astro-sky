@@ -1,33 +1,58 @@
 <template>
-  <div class="flex gap-2 mt-4">
+  <div class="info-actions">
     <button
-      v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      v-piece="'button'"
+      type="button"
+      class="info-pill--main"
       :title="t('fovOverlay.addFrame')"
       :aria-label="t('fovOverlay.addFrame')"
       @click.stop="onAddFrame"
-      v-html="addFrameSvg"
-    ></button>
+    >
+      <span class="contents" v-html="addFrameSvg"></span>{{ t('fovOverlay.frameShort') }}
+    </button>
     <button
-      v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      v-piece="'button'"
+      type="button"
+      class="info-pill"
       :title="t('fovOverlay.addMosaic')"
       :aria-label="t('fovOverlay.addMosaic')"
       @click.stop="onAddMosaic"
-      v-html="addMosaicSvg"
-    ></button>
-    <button
-      v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
-      :title="t('dso.edit')"
-      :aria-label="t('dso.edit')"
-      @click.stop="$emit('edit')"
-      v-html="penSvg"
-    ></button>
+    >
+      <span class="contents" v-html="addMosaicSvg"></span>{{ t('targets.mosaic') }}
+    </button>
+    <div ref="menuEl" class="relative ml-auto">
+      <button
+        v-piece="'icon-button'"
+        type="button"
+        class="info-more"
+        :title="t('mobile.sky.objectActions')"
+        :aria-label="t('mobile.sky.objectActions')"
+        :aria-expanded="menuOpen"
+        @click.stop="menuOpen = !menuOpen"
+        v-html="moreSvg"
+      ></button>
+      <div
+        v-if="menuOpen"
+        v-piece="{ kind: 'popover', key: 'mobile.sky.objectActions' }"
+        class="sheet-pop right-0 bottom-full mb-1 min-w-[140px]"
+        role="menu"
+      >
+        <button
+          v-piece="'option'"
+          type="button"
+          class="sheet-pop-item"
+          role="menuitem"
+          @click.stop="onEdit"
+        >
+          {{ t('dso.edit') }}
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { t } from '../../i18n';
 import { vPiece } from '../../piece';
 import type { DSO } from '@myastrosky/core/types';
@@ -35,14 +60,27 @@ import { useUiStore } from '../../stores/ui';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { useCanvasStore } from '../../stores/canvas';
 import { openFramePicker, openNewMosaicDialog } from '../../fov-overlay';
-import penSvg from '../../icons/pen.svg?raw';
+import moreSvg from '../../icons/more-horizontal.svg?raw';
 import addFrameSvg from '../../icons/add-frame.svg?raw';
 import addMosaicSvg from '../../icons/add-mosaic.svg?raw';
 
 // `pinsTooltip` is set when these actions live inside the floating sky tooltip:
 // `revealOnMap` hides it before switching to the sky map.
 const props = defineProps<{ dso: DSO; pinsTooltip?: boolean }>();
-defineEmits<{ edit: [] }>();
+const emit = defineEmits<{ edit: [] }>();
+
+// "Modifier", behind the ⋮ button; a press elsewhere closes the menu.
+const menuOpen = ref(false);
+const menuEl = ref<HTMLElement>();
+function onDocMouseDown(e: MouseEvent) {
+  if (!menuEl.value?.contains(e.target as Node)) menuOpen.value = false;
+}
+onMounted(() => document.addEventListener('mousedown', onDocMouseDown));
+onBeforeUnmount(() => document.removeEventListener('mousedown', onDocMouseDown));
+function onEdit() {
+  menuOpen.value = false;
+  emit('edit');
+}
 
 const uiStore = useUiStore();
 const fovStore = useFovFramesStore();

@@ -510,7 +510,7 @@ export const states = [
     title: 'Objet, modifier',
     page: 'ciel',
     from: 'sky.object',
-    steps: [{ click: 'Modifier' }],
+    steps: [{ click: "Actions sur l'objet" }, { click: 'Modifier' }],
     expect: { url: /^\/sky\/object\/.+\/edit$/ },
     code: 'apps/mobile/src/pages/sky/ObjectEditPage.vue',
     also: [
@@ -537,7 +537,7 @@ export const states = [
     also: [
       {
         from: 'sky.object',
-        steps: [{ click: 'Ajouter une mosaïque' }],
+        steps: [{ click: "Actions sur l'objet" }, { click: 'Ajouter une mosaïque' }],
         expect: { text: 'Créer une mosaïque' },
         when: 'le même choix pour une mosaïque',
       },
@@ -598,7 +598,11 @@ export const states = [
     title: 'Ciel, nouvelle mosaïque',
     page: 'ciel',
     from: 'sky.object',
-    steps: [{ click: 'Ajouter une mosaïque' }, { click: { text: 'Celestron C8 + ZWO ASI183MC' } }],
+    steps: [
+      { click: "Actions sur l'objet" },
+      { click: 'Ajouter une mosaïque' },
+      { click: { text: 'Celestron C8 + ZWO ASI183MC' } },
+    ],
     expect: { role: 'button', name: 'Plus de colonnes' },
     code: 'apps/mobile/src/pages/sky/SkyMosaicSheet.vue',
     changesData: true,
@@ -2039,7 +2043,7 @@ export const states = [
       {
         from: 'sky.object',
         steps: [{ click: 'Ajouter au plan' }],
-        when: 'l’icône « Ajouter au plan » de la fiche d’un objet du ciel profond',
+        when: 'le bouton « Ajouter au plan » de la fiche d’un objet du ciel profond',
       },
     ],
   },

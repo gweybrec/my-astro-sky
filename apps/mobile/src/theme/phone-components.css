@@ -1853,6 +1853,48 @@ ion-modal.mob-sheet-modal.mob-sheet-modal .mob-sheet.mob-sheet--fixed {
   padding-right: var(--mobile-gutter-end);
 }
 
+/* The figures of an object picked on the map: the value in large, its name in small under it. */
+.mob-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-5) var(--mobile-gutter-end) var(--space-5) var(--mobile-gutter);
+}
+.mob-figure {
+  display: flex;
+  flex-direction: column;
+}
+.mob-figure-value {
+  font-size: var(--font-size-head);
+  line-height: var(--figure-line);
+  font-weight: 500;
+  color: var(--text-bright);
+  font-variant-numeric: tabular-nums;
+}
+.mob-figure-label {
+  color: var(--text-secondary);
+}
+
+/* The actions of an object picked on the map: one filled button, a soft one, and a menu at the right. */
+.mob-object-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--mobile-gutter-end) var(--space-5) var(--mobile-gutter);
+}
+/* The buttons go to a second line when their words are long (German); the menu stays at the right. */
+.mob-object-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.mob-object-actions > .mob-icon-btn {
+  border-color: transparent;
+  margin-right: calc(-1 * var(--space-6));
+}
+
 /* The photos over the map: a box over the canvas holding one image each, placed by a CSS matrix (the render package's
    photo layer). The images do not take touches: the map's own handling finds a photo from its outline. */
 .mob-photo-layer {
@@ -2281,4 +2323,52 @@ ion-datetime.mob-date-calendar::part(month-year-button) {
 ion-datetime.mob-date-calendar::part(navigation-button) {
   --color: var(--text-secondary);
   color: var(--text-secondary);
+}
+
+/* A round button (`PhoneButton pill`): 40 px high with a soft fill and no border; the area that takes the tap reaches the
+   touch size, above and below it. The destructive one is red words alone. */
+ion-button.mob-btn.mob-btn--pill {
+  position: relative;
+  isolation: isolate;
+  height: var(--space-13);
+  min-width: var(--space-13);
+  --border-radius: var(--radius-pill);
+  border-width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-fill-md);
+  color: var(--text-bright);
+}
+ion-button.mob-btn.mob-btn--pill::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-2)) 0;
+}
+ion-button.mob-btn.mob-btn--pill:active {
+  background: var(--accent-fill-lg);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--danger {
+  background: transparent;
+  color: var(--color-danger);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--danger:active {
+  background: var(--status-error-bg);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--action {
+  background: var(--accent-bg);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--action:active {
+  background: var(--accent-bg-hover);
+}
+.mob-object-actions ion-button.mob-btn.mob-btn--pill,
+.mob-object-actions ion-button.mob-btn.mob-btn--pill .mob-btn-content {
+  font-size: var(--font-size-sub);
+  font-weight: 500;
+}
+.mob-object-actions ion-button.mob-btn.mob-btn--pill .mob-btn-content {
+  padding: 0 var(--space-6);
+}
+ion-button.mob-btn.mob-btn--pill svg {
+  width: var(--space-8);
+  height: var(--space-8);
 }
