@@ -18,6 +18,7 @@ import { useSkyRegionsStore } from '@myastrosky/app-state/stores/sky-regions';
 import { useHorizonProfileStore } from '@myastrosky/app-state/stores/horizon-profile';
 import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
+import { useUnsavedChanges } from '../composables/useUnsavedChanges';
 import { updateTargetsPrefs } from '../composables/useTargets';
 import {
   getCurrentPosition,
@@ -306,6 +307,7 @@ async function save() {
     }
     const planId = typeof route.query.plan === 'string' ? route.query.plan : null;
     if (saved && planId) await plans.setPlanObservatory(planId, saved);
+    mark();
     router.back();
   } catch (error) {
     void showError(error);
@@ -350,7 +352,25 @@ async function load() {
   skyMode.value = o.skyRegionId ? 'region' : 'whole';
   regionId.value = o.skyRegionId ?? regions.regions[0]?.id;
 }
-void load();
+// The arrow asks before losing what was typed. The position is compared as it would be saved: showing it in degrees,
+// minutes and seconds is no change.
+const { mark, mayLeave } = useUnsavedChanges(
+  () => t(savedId.value ? 'observatory.edit' : 'observatory.new'),
+  () => {
+    const read = readPosition();
+    return [
+      name.value,
+      read ? positionToSave(read) : [lat.value, lon.value, latDms, lonDms],
+      elevation.value,
+      eyeHeight.value,
+      timeZone.value,
+      skyMode.value,
+      skyMode.value === 'region' ? regionId.value : null,
+    ];
+  },
+  () => router.back(),
+);
+void load().then(mark);
 onIonViewWillEnter(() => void regions.load());
 
 // Choosing "Région" without a region picks the first saved one, as the desktop does.
@@ -362,7 +382,7 @@ watch(skyMode, (mode) => {
 <template>
   <IonPage>
     <PhoneTopBar>
-      <PhoneBackButton fallback="/settings/observatories" />
+      <PhoneBackButton fallback="/settings/observatories" :before="mayLeave" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t(savedId ? 'observatory.edit' : 'observatory.new') }}
       </h1>
@@ -571,8 +591,7 @@ watch(skyMode, (mode) => {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="saving" @click="save">
+      <PhoneButton variant="confirm" size="lg" block :disabled="saving" @click="save">
         {{ t('observatory.save') }}
       </PhoneButton>
     </PhoneFooter>

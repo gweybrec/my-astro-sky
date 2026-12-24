@@ -234,7 +234,7 @@ function setCoordinates(index: number) {
   };
 }
 
-// ── Annuler, Valider ─────────────────────────────────────────────────────────────────────────────
+// ── Leaving, Valider ─────────────────────────────────────────────────────────────────────────────
 
 // The photo stays as it was; its page "Photo à ajouter" opens again (this page may have been opened again by the map,
 // so going back is not always going to that page).
@@ -315,7 +315,7 @@ async function validate() {
           </div>
         </PhonePhotoStage>
         <section class="mob-panel mob-identify-panel" :aria-label="t('mobile.identify.points')">
-          <!-- The points scroll when the panel is short (landscape, keyboard); Annuler and Valider stay under them. -->
+          <!-- The points scroll when the panel is short (landscape, keyboard); Valider stays under them. -->
           <div class="mob-identify-points mob-scroll">
             <div
               v-show="suggesting !== null"
@@ -461,11 +461,11 @@ async function validate() {
             }}</PhoneHelper>
           </div>
           <div v-show="suggesting === null" v-piece="'sheet-footer'" class="mob-sheet-footer">
-            <PhoneButton size="lg" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
             <PhoneButton
               data-key="modal.validate"
               variant="confirm"
               size="lg"
+              block
               :disabled="!enoughNamed || !size || saving"
               @click="validate"
             >

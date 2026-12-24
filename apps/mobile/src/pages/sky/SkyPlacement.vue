@@ -34,7 +34,7 @@ import PhoneToggleRow from '../../components/PhoneToggleRow.vue';
 // for the waiting photo, with three points of the sky taken from it and the objects that fall in it (`placed`): its page
 // "Photo à ajouter" stores it.
 // A photo already placed is moved again the same way (the desktop's `startRepositioning`): it starts where it is, at
-// "Zoom photo" 100 %, hidden on the map meanwhile; Valider stores its new placement, Annuler leaves it as it was.
+// "Zoom photo" 100 %, hidden on the map meanwhile; Valider stores its new placement, the back arrow leaves it as it was.
 const props = defineProps<{
   map: SkyMap;
   /** The map's box: the photo is drawn in it, over the canvas. */
@@ -397,7 +397,7 @@ async function reposition(photo: Photo) {
         @click="toggleFold"
       />
     </div>
-    <!-- The settings scroll when the panel is short (landscape); Annuler and Valider stay under them. -->
+    <!-- The settings scroll when the panel is short (landscape); Valider stays under them. -->
     <!-- Folding slides the settings away under the handle (their height goes to the map). -->
     <div
       class="mob-placing-fold"
@@ -441,11 +441,11 @@ async function reposition(photo: Photo) {
       </div>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('manual.cancel') }}</PhoneButton>
       <PhoneButton
         data-key="manual.validate"
         variant="confirm"
         size="lg"
+        block
         :disabled="!size || saving"
         @click="validate"
       >

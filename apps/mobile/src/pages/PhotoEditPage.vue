@@ -51,7 +51,7 @@ import { vPiece } from '../piece';
 // that differ from fields already filled for the user to pick (board "Photo, valeurs déjà renseignées"); a file read
 // from the photo's sheet (`pendingWcs`) is handled in the same way when the form opens.
 // The toasts of the form sit above its footer (board "Photo, fichier non résolu"). "Supprimer cette photo" is in the
-// footer, under Annuler and Enregistrer in portrait and at their left in landscape.
+// footer, at the left of Enregistrer; the back arrow is the way out without saving.
 const FOOTER_ID = 'photo-edit-footer';
 const route = useRoute();
 const router = useRouter();
@@ -290,7 +290,6 @@ async function remove() {
       >
         {{ t('photos.deleteThisPhoto') }}
       </PhoneButton>
-      <PhoneButton size="lg" @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
       <PhoneButton variant="confirm" size="lg" :disabled="!photo || saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>

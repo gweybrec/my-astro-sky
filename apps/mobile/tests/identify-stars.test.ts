@@ -303,23 +303,12 @@ describe('identifying the stars of a waiting photo', () => {
     w.unmount();
   });
 
-  it('gives the identification up from the back arrow of its bar, as Annuler does', async () => {
+  it('gives the identification up from the back arrow of its bar', async () => {
     const { w } = await mountPage();
     await w.find('header.mob-topbar [aria-label="Retour"]').trigger('click');
     await flushPromises();
     expect(replace).toHaveBeenCalledWith('/tabs/gallery');
     expect(push).toHaveBeenCalledWith(`/gallery/pending/${pendingPhotos.value[0].id}`);
-    expect(pendingPhotos.value).toHaveLength(1);
-    w.unmount();
-  });
-
-  it('keeps the photo waiting when the identification is given up', async () => {
-    const { w } = await mountPage();
-    await w
-      .findAll('.mob-sheet-footer button')
-      .find((b) => b.text() === 'Annuler')!
-      .trigger('click');
-    expect(replace).toHaveBeenCalledWith('/tabs/gallery');
     expect(uploadPhoto).not.toHaveBeenCalled();
     expect(pendingPhotos.value).toHaveLength(1);
     w.unmount();

@@ -250,10 +250,7 @@ describe('placing a photo by hand', () => {
     await grab().trigger('click');
     expect(shown()).toBe(false);
     expect(grab().attributes('aria-label')).toBe('Afficher les réglages');
-    expect(w.findAll('.mob-sheet-footer button').map((b) => b.text())).toEqual([
-      'Annuler',
-      'Valider',
-    ]);
+    expect(w.findAll('.mob-sheet-footer button').map((b) => b.text())).toEqual(['Valider']);
     await grab().trigger('click');
     expect(shown()).toBe(true);
     // A drag down from the handle folds it; the click that ends the drag does not open it again.
@@ -280,16 +277,6 @@ describe('placing a photo by hand', () => {
     await handle.trigger('pointermove', { clientY: 170 });
     expect(shown()).toBe(false);
     window.matchMedia = media;
-  });
-
-  it('gives up with Annuler', async () => {
-    const { w } = await mountPlacement();
-    await w
-      .findAll('button')
-      .find((b) => b.text() === 'Annuler')!
-      .trigger('click');
-    expect(w.emitted('cancel')).toHaveLength(1);
-    expect(uploadPhoto).not.toHaveBeenCalled();
   });
 });
 
@@ -398,7 +385,7 @@ describe('repositioning a placed photo', () => {
     expect(layer.unhidePhoto).toHaveBeenCalledWith('p1');
   });
 
-  it('leaves the photo as it was with Annuler, or when it cannot be stored', async () => {
+  it('leaves the photo as it was when it is left, or when it cannot be stored', async () => {
     updatePhotoManualPlacement.mockRejectedValue(new Error('offline'));
     const { w } = await mountReposition();
     await click(w, 'Valider');
@@ -406,8 +393,6 @@ describe('repositioning a placed photo', () => {
     expect(showError).toHaveBeenCalled();
     expect(layer.replacePhoto).not.toHaveBeenCalled();
     expect(w.emitted('repositioned')).toBeUndefined();
-    await click(w, 'Annuler');
-    expect(w.emitted('cancel')).toHaveLength(1);
     w.unmount();
     expect(layer.unhidePhoto).toHaveBeenCalledWith('p1');
   });

@@ -299,6 +299,22 @@ describe('the setup page’s gear buttons', () => {
     expect(router.currentRoute.value.path).toBe('/settings/gear/filter');
   });
 
+  it('asks before its arrow leaves a changed setup, or a filled new item', async () => {
+    for (const [page, path] of [
+      [SetupEditPage, '/settings/setups/s1'],
+      [GearAddPage, '/settings/gear/telescope/new'],
+    ] as const) {
+      confirm.mockReset().mockResolvedValue(false);
+      const { w, router } = await open(page, path);
+      await w.find('input').setValue('autre');
+      await button(w, 'Retour').trigger('click');
+      await flushPromises();
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(router.currentRoute.value.path).toBe(path);
+      await button(w, 'Retour').trigger('click');
+    }
+  });
+
   it('leaves hidden telescopes out of the picker, except the setup’s own', async () => {
     setHiddenGearIds('telescope', new Set(['t1', 't2']));
     const { w } = await open(SetupEditPage, '/settings/setups/s1');

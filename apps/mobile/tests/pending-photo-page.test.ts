@@ -335,7 +335,7 @@ describe('the page "Photo à ajouter"', () => {
     const again = await mountPage('w3');
     expect(rowWith(again, 'M33').find('.mob-row-sub').text()).toBe('✓ Placée à la main');
     confirm.mockResolvedValueOnce(true);
-    await button(again, 'Annuler').trigger('click');
+    await again.find('button[aria-label="Retour"]').trigger('click');
     await flushPromises();
     expect(confirm).toHaveBeenCalledTimes(1);
     expect(pendingPhotos.value.find((p) => p.id === 'w3')!.state).toBe('toPlace');

@@ -11,7 +11,7 @@ import PhoneButton from '../../components/PhoneButton.vue';
 // (`enterPickingMode`): a tap on the map takes the closest star. On the phone the tapped star is marked on the map and
 // named under it, and Valider gives it to the point; a tap elsewhere takes another star.
 const props = defineProps<{ map: SkyMap; point: number }>();
-const emit = defineEmits<{ cancel: []; picked: [star: Star] }>();
+const emit = defineEmits<{ picked: [star: Star] }>();
 
 const star = shallowRef<Star | null>(null);
 
@@ -43,8 +43,7 @@ function validate() {
       }}</span>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!star" @click="validate">
+      <PhoneButton variant="confirm" size="lg" block :disabled="!star" @click="validate">
         {{ t('modal.validate') }}
       </PhoneButton>
     </div>

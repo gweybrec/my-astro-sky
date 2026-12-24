@@ -52,18 +52,4 @@ describe('choosing a star on the map', () => {
     expect(map.exitPickingMode).toHaveBeenCalled();
     expect(map.setHighlightedStar).toHaveBeenLastCalledWith(null);
   });
-
-  it('gives nothing back on Annuler', async () => {
-    const map = mockMap();
-    const w = mount(SkyStarPick, {
-      props: { map: map as never, point: 1 },
-      global: { stubs: ionicStubs },
-    });
-    await w
-      .findAll('button')
-      .find((b) => b.text() === 'Annuler')!
-      .trigger('click');
-    expect(w.emitted('cancel')).toHaveLength(1);
-    expect(w.emitted('picked')).toBeUndefined();
-  });
 });

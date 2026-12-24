@@ -161,12 +161,10 @@ describe('drawing a sky region', () => {
     w.unmount();
   });
 
-  it('leaves the map in local sky when it was already, and gives up on Annuler', async () => {
+  it('leaves the map in local sky when it was already', async () => {
     const map = mockMap({ localSky: true });
     const w = mountDraw(map);
     expect(map.setLocalSkyMode).not.toHaveBeenCalled();
-    await button(w, 'Annuler').trigger('click');
-    expect(w.emitted('cancel')).toHaveLength(1);
     w.unmount();
     expect(map.setLocalSkyMode).not.toHaveBeenCalled();
     expect(create).not.toHaveBeenCalled();

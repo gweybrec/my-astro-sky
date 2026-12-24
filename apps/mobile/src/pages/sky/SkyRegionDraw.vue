@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
     <div class="mob-map-hint m-caption">{{ t('mobile.targets.regionDrawHint') }}</div>
   </Teleport>
   <section class="mob-panel" :aria-label="t('targets.skyRegion.label')">
-    <!-- The fields scroll when the panel is short; Annuler and Terminer stay under them, as in the photo placement. -->
+    <!-- The fields scroll when the panel is short; Terminer stays under them, as in the photo placement. -->
     <div class="mob-scroll">
       <PhoneField
         v-model="name"
@@ -117,8 +117,7 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="finish">
+      <PhoneButton variant="confirm" size="lg" block :disabled="!canSave" @click="finish">
         {{ t('mobile.targets.regionFinish') }}
       </PhoneButton>
     </div>

@@ -793,8 +793,7 @@ function raiseError() {
       <PhoneFab label="Ajouter" />
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg">Annuler</PhoneButton>
-      <PhoneButton variant="confirm" size="lg">Valider</PhoneButton>
+      <PhoneButton variant="confirm" size="lg" block>Valider</PhoneButton>
     </PhoneFooter>
     <PhoneProgressDialog
       :open="progressOpen"

@@ -947,6 +947,30 @@ describe('the observatory editor', () => {
     );
   });
 
+  it('leaves by its arrow at once without changes, other coordinates shown included, and asks first with changes', async () => {
+    const { w, router } = await editor('obs-1');
+    const leave = async () => {
+      await w.find('button[aria-label="Retour"]').trigger('click');
+      await flushPromises();
+    };
+    expect(w.findAll('.mob-footer button').map((b) => b.text())).toEqual(['Enregistrer']);
+    await w
+      .findAll('[role="radio"]')
+      .find((b) => b.text().startsWith('DMS'))!
+      .trigger('click');
+    await flushPromises();
+    await w.find('input').setValue('Autre nom');
+    confirm.mockReset().mockResolvedValue(false);
+    await leave();
+    expect(confirm).toHaveBeenCalledWith(expect.objectContaining({ destructive: true }));
+    expect(router.currentRoute.value.path).toBe('/settings/observatories/obs-1');
+    await w.find('input').setValue(OBS[0].name);
+    confirm.mockReset();
+    await leave();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(router.currentRoute.value.path).toBe('/settings/observatories');
+  });
+
   it('makes a new observatory made from Cibles the one the search uses', async () => {
     const { w } = await editor('new?targets=1');
     const [name, lat, lon] = w.findAll('input');

@@ -568,7 +568,7 @@ describe('the types of points of interest', () => {
     ).toEqual(['Comète', 'Astéroïde', 'Supernova', 'Météore', '']);
 
     confirm.mockResolvedValue(false);
-    await byText(w, 'footer button', 'Annuler').trigger('click');
+    await byLabel(w, 'button', 'Retour').trigger('click');
     await flushPromises();
     expect(confirm).toHaveBeenCalledOnce();
     expect(replace).not.toHaveBeenCalled();

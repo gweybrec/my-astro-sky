@@ -62,9 +62,12 @@ const showNotice = vi.fn();
 vi.mock('../src/composables/useErrorToast', () => ({
   useErrorToast: () => ({ showError, showNotice }),
 }));
+const confirm = vi.fn();
+vi.mock('../src/composables/useConfirm', () => ({ useConfirm: () => ({ confirm }) }));
 const back = vi.fn();
+const replace = vi.fn();
 vi.mock('vue-router', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back }),
+  useRouter: () => ({ push: vi.fn(), replace, back }),
   useRoute: () => ({ params: { id: 'M31' }, fullPath: '/sky/object/M31/edit' }),
 }));
 
@@ -120,6 +123,20 @@ describe('the object editor', () => {
     expect((field(w, 'Nom en français').element as HTMLInputElement).value).toBe('');
     expect(w.text()).toContain('GxS — Galaxie spirale (défaut)');
     expect(w.text()).toContain('Andromède (And) (défaut)');
+  });
+
+  it('asks before its arrow leaves typed corrections, not without any', async () => {
+    const w = await mountPage();
+    await button(w, 'Retour').trigger('click');
+    await flushPromises();
+    expect(confirm).not.toHaveBeenCalled();
+    replace.mockReset();
+    await field(w, 'Nom en français').setValue('Andromède');
+    confirm.mockResolvedValue(false);
+    await button(w, 'Retour').trigger('click');
+    await flushPromises();
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it("shows the catalogue's hints and choices when the page opens before the catalogue is loaded", async () => {

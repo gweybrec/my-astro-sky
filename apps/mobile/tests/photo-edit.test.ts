@@ -210,13 +210,12 @@ describe("a photo's edit page", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 
-  // "Supprimer cette photo" is in the footer with Annuler and Enregistrer (first in the markup: the left of the row in
-  // landscape; the style puts it on a row of its own under them in portrait).
+  // "Supprimer cette photo" is in the footer, at the left of Enregistrer; the back arrow is the only way out
+  // without saving.
   it('has the delete button in its footer', async () => {
     const w = await mountPage();
     expect(w.findAll('.mob-footer button').map((b) => b.text())).toEqual([
       'Supprimer cette photo',
-      'Annuler',
       'Enregistrer',
     ]);
     expect(byText(w, 'button', 'Supprimer cette photo').classes()).toContain('mob-footer-delete');
@@ -475,7 +474,7 @@ describe("a photo's edit page", () => {
 
   it('leaves at once without changes, and asks first with changes', async () => {
     const w = await mountPage();
-    await byText(w, 'button', 'Annuler').trigger('click');
+    await byLabel(w, 'button', 'Retour').trigger('click');
     await flushPromises();
     expect(confirm).not.toHaveBeenCalled();
     expect(replace).toHaveBeenCalledTimes(1);
@@ -484,7 +483,7 @@ describe("a photo's edit page", () => {
     replace.mockReset();
     await byLabel(changed, 'input', 'Notes').setValue('autre');
     confirm.mockResolvedValue(false);
-    await byText(changed, 'button', 'Annuler').trigger('click');
+    await byLabel(changed, 'button', 'Retour').trigger('click');
     await flushPromises();
     expect(confirm).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -618,7 +617,7 @@ describe("a photo's edit page", () => {
       expect(pendingWcs.value).toBeNull();
       expect(showNotice).toHaveBeenCalledWith('Métadonnées chargées depuis le fichier');
       confirm.mockResolvedValueOnce(false);
-      await byText(w, 'button', 'Annuler').trigger('click');
+      await byLabel(w, 'button', 'Retour').trigger('click');
       await flushPromises();
       expect(confirm).toHaveBeenCalled();
       expect(back).not.toHaveBeenCalled();

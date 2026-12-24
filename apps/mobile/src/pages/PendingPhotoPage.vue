@@ -138,7 +138,7 @@ onMounted(async () => {
       return;
     }
     original.value = copy(saved);
-    // Annuler gives up what this page changed, the placement methods' results included.
+    // Leaving gives up what this page changed, the placement methods' results included.
     beginPendingEdit(id);
     Object.assign(draft, copy(unsavedDrafts.get(id) ?? saved));
     const photos = stored ?? (await getPhotos());
@@ -294,7 +294,7 @@ async function mayLeave(): Promise<boolean> {
 async function cancel() {
   if (await mayLeave()) goBack();
 }
-// The phone's back button leaves as Annuler does: it asks when something changed, and gives up what this page changed.
+// The phone's back button leaves as the arrow does: it asks when something changed, and gives up what this page changed.
 useBackClose(
   () => !leaving,
   () => void cancel(),
@@ -461,8 +461,7 @@ async function deletePhoto() {
       </div>
     </IonContent>
     <PhoneFooter :id="FOOTER_ID">
-      <PhoneButton size="lg" @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!photo || saving" @click="save">
+      <PhoneButton variant="confirm" size="lg" block :disabled="!photo || saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>

@@ -13,6 +13,7 @@ import {
 } from '@myastrosky/core/gear-custom-fields';
 import { createCustomGear } from '@myastrosky/app-state/api';
 import { useErrorToast } from '../../composables/useErrorToast';
+import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import AppIcon from '../../components/AppIcon.vue';
 import PhoneTopBar from '../../components/PhoneTopBar.vue';
 import PhoneBackButton from '../../components/PhoneBackButton.vue';
@@ -68,6 +69,13 @@ function choose(f: CustomGearField) {
   choiceOpen.value = true;
 }
 
+// The arrow asks before losing what was typed.
+const { mark, mayLeave } = useUnsavedChanges(
+  () => t(KIND_TEXTS[kind.value].add),
+  () => values.value,
+  () => router.back(),
+);
+
 async function save() {
   if (!canSave.value) return;
   saving.value = true;
@@ -78,6 +86,7 @@ async function save() {
     );
     invalidateGearCache(kind.value);
     gearAdded(kind.value, id);
+    mark();
     router.back();
   } catch (error) {
     void showError(error);
@@ -90,7 +99,7 @@ async function save() {
 <template>
   <IonPage>
     <PhoneTopBar>
-      <PhoneBackButton fallback="/settings/setups" />
+      <PhoneBackButton fallback="/settings/setups" :before="mayLeave" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t(KIND_TEXTS[kind].add) }}
       </h1>
@@ -154,8 +163,14 @@ async function save() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" :busy="saving" @click="save">
+      <PhoneButton
+        variant="confirm"
+        size="lg"
+        block
+        :disabled="!canSave"
+        :busy="saving"
+        @click="save"
+      >
         {{ t('targets.gear.save') }}
       </PhoneButton>
     </PhoneFooter>

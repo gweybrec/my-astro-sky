@@ -35,6 +35,7 @@ import { usePlansStore } from '@myastrosky/app-state/stores/plans';
 import { catalogsReady } from '../catalogs';
 import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
+import { useUnsavedChanges } from '../composables/useUnsavedChanges';
 import AppIcon from '../components/AppIcon.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
 import PhoneBackButton from '../components/PhoneBackButton.vue';
@@ -78,6 +79,13 @@ const query = ref('');
 /** The gear list opened from this page (its pen, or the picker's add row), until the page shows again. */
 const away = ref<Kind | 'filter' | null>(null);
 
+// The arrow asks before losing what was chosen.
+const { mark, mayLeave } = useUnsavedChanges(
+  () => t(setupId.value ? 'fovOverlay.editModalTitle' : 'fovOverlay.modalTitle'),
+  () => [name.value, choice.value, enabled.value],
+  () => router.back(),
+);
+
 async function loadGear() {
   [telescopes.value, cameras.value, accessories.value] = await Promise.all([
     getTelescopes().then(sortCustomFirst),
@@ -106,6 +114,7 @@ onMounted(async () => {
       telescopes.value,
       cameras.value,
     );
+    mark();
   } catch (error) {
     void showError(error);
   }
@@ -287,6 +296,7 @@ async function save() {
     };
     if (setupId.value) await updateGearSetup(setupId.value, data);
     else await createGearSetup(data);
+    mark();
     router.back();
   } catch (error) {
     void showError(error);
@@ -316,7 +326,7 @@ async function remove() {
 <template>
   <IonPage>
     <PhoneTopBar>
-      <PhoneBackButton fallback="/settings/setups" />
+      <PhoneBackButton fallback="/settings/setups" :before="mayLeave" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t(setupId ? 'fovOverlay.editModalTitle' : 'fovOverlay.modalTitle') }}
       </h1>
@@ -449,8 +459,7 @@ async function remove() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="save">
+      <PhoneButton variant="confirm" size="lg" block :disabled="!canSave" @click="save">
         {{ t('targets.gear.save') }}
       </PhoneButton>
     </PhoneFooter>

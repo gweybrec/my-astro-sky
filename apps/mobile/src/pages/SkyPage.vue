@@ -189,7 +189,7 @@ useBackClose(
 );
 
 // Placing a waiting photo by hand (board "Placer la photo"): the map takes the whole screen with the photo over it and
-// its settings under it. Annuler and the back button go back to where the placement was asked; Valider opens the photo's
+// its settings under it. The back arrow and the back button go back to where the placement was asked; Valider opens the photo's
 // page "Photo à ajouter" again. Repositionner of a photo's sheet moves a placed photo again on the same screen: once done or given up, the
 // photo's sheet opens again.
 const placing = computed(() => skyPlacement.value);
@@ -233,7 +233,7 @@ function photoPlaced(pendingId: string) {
 useBackClose(() => placing.value !== null, cancelPlacement);
 
 // Choosing a star on the map for a point of the identification (board "Identifier les étoiles, choisir sur la carte"):
-// the map takes the screen with the chosen star under it. Valider, Annuler and the back button open the photo again.
+// the map takes the screen with the chosen star under it. Valider, the back arrow and the back button open the photo again.
 const picking = computed(() => skyStarPick.value);
 watch(picking, (now) => {
   if (now) clearSkySelection();
@@ -254,7 +254,7 @@ useBackClose(
 );
 
 // Drawing a sky region (board "Dessiner une région") and showing a saved one (board "Voir une région"), asked by the
-// regions page of Cibles: the map takes the screen in local sky. Terminer, Annuler and the back button open that page
+// regions page of Cibles: the map takes the screen in local sky. Terminer, the back arrow and the back button open that page
 // again.
 const regionDrawing = computed(() => skyRegionDraw.value);
 const regionShown = computed(() => skyRegionView.value);
@@ -692,7 +692,6 @@ onBeforeUnmount(() => {
           v-else-if="picking && skyMap"
           :map="skyMap"
           :point="picking.point"
-          @cancel="endPick(null)"
           @picked="endPick"
         />
         <SkyRegionDraw

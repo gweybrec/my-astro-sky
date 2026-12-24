@@ -21,6 +21,7 @@ import {
 import { deleteDsoOverride, upsertDsoOverride } from '@myastrosky/app-state/api';
 import { catalogsReady } from '../../catalogs';
 import { useErrorToast } from '../../composables/useErrorToast';
+import { useUnsavedChanges } from '../../composables/useUnsavedChanges';
 import { skySelection } from '../../composables/useSkySelection';
 import AppIcon from '../../components/AppIcon.vue';
 import PhoneTopBar from '../../components/PhoneTopBar.vue';
@@ -50,12 +51,20 @@ const form = ref<DsoOverrideForm>(dsoOverrideForm(getUserOverride(dsoId.value), 
 const constellations = ref<{ id: string; name: string }[]>([]);
 const saving = ref(false);
 
+// The arrow asks before losing what was typed.
+const { mark, mayLeave } = useUnsavedChanges(
+  () => t('dso.editModalTitle'),
+  () => form.value,
+  () => router.back(),
+);
+
 onMounted(async () => {
   try {
     await catalogsReady();
     dso.value = getDSOById(dsoId.value);
     base.value = getDSOCatalogBaseValues(dsoId.value);
     form.value = dsoOverrideForm(getUserOverride(dsoId.value), base.value);
+    mark();
     constellations.value = dsoConstellationOptions(getConstellationInfos());
   } catch (error) {
     void showError(error);
@@ -108,6 +117,7 @@ async function save() {
       skySelection.value = { kind: 'dso', dso: d };
     }
     void showNotice(t('dso.editSaved'));
+    mark();
     router.back();
   } catch (error) {
     void showError(error);
@@ -120,7 +130,7 @@ async function save() {
 <template>
   <IonPage>
     <PhoneTopBar>
-      <PhoneBackButton fallback="/tabs/sky" />
+      <PhoneBackButton fallback="/tabs/sky" :before="mayLeave" />
       <h1 v-piece="'topbar-title'" class="mob-topbar-title mob-topbar-title--grow m-title">
         {{ t('dso.editModalTitle') }}
       </h1>
@@ -217,8 +227,7 @@ async function save() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="saving || !dso" @click="save">
+      <PhoneButton variant="confirm" size="lg" block :disabled="saving || !dso" @click="save">
         {{ t('dso.save') }}
       </PhoneButton>
     </PhoneFooter>

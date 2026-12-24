@@ -1325,10 +1325,10 @@ export const states = [
         steps: [
           { click: { text: 'Placer à la main' } },
           { settle: true },
-          { click: 'Annuler' },
+          { click: 'Retour' },
           { settle: true },
         ],
-        when: '« Annuler » du placement à la main rouvre la page',
+        when: 'la flèche du placement à la main rouvre la page',
       },
       // Each row of the import list opens its page.
       ...[
@@ -1541,8 +1541,8 @@ export const states = [
     also: [
       {
         from: 'import.stars.map',
-        steps: [{ click: 'Annuler' }, { settle: true }],
-        when: '« Annuler » du choix sur la carte rouvre la page',
+        steps: [{ click: 'Retour' }, { settle: true }],
+        when: 'la flèche du choix sur la carte rouvre la page',
       },
       {
         from: 'import.stars.search',
