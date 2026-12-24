@@ -406,15 +406,12 @@ async function remove() {
           :locked="isLive"
           @new-setup="router.push('/settings/setups/new')"
         />
-        <PlanObservatoryField :plan="plan" :locked="isLive" />
-        <template v-if="canStart">
-          <div class="mob-form-row" style="padding-bottom: var(--space-4)">
-            <PhoneButton variant="confirm" size="lg" block @click="start">{{
-              t('live.start')
-            }}</PhoneButton>
-          </div>
-          <PlanLiveAlerts />
-        </template>
+        <PlanObservatoryField :plan="plan" :locked="isLive">
+          <PhoneButton v-if="canStart" variant="confirm" @click="start">{{
+            t('live.start')
+          }}</PhoneButton>
+        </PlanObservatoryField>
+        <PlanLiveAlerts v-if="canStart" />
         <PhoneSectionHeader>{{
           t('targets.plan.itemCount', { n: planItemCount(plan) })
         }}</PhoneSectionHeader>

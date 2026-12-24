@@ -69,15 +69,15 @@ function newObservatory() {
       <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
     </PhoneButton>
   </div>
-  <div class="mob-form-row mob-form-row--field">
+  <div class="mob-form-row mob-form-row--field mob-pill-row">
     <PhoneButton
-      variant="action"
-      block
       :disabled="!observatory"
       @click="router.push(`/settings/observatories/${observatory?.id}/goto`)"
     >
       <AppIcon :svg="telescopeIcon" />{{ t('observatory.goto') }}
     </PhoneButton>
+    <!-- The plan's own button beside it ("Démarrer le plan"). -->
+    <slot />
   </div>
   <PhoneSheet v-model:open="pickOpen" :title="t('observatory.label')">
     <PhoneRadioGroup v-model="chosen" :options="options" :label="t('observatory.label')" />
