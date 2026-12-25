@@ -128,10 +128,10 @@ describe('turnPicture', () => {
 describe('bakeOrientation', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // Chromium applies the EXIF orientation of a JPEG but not of a WebP: the codec decodes the picture without it, and
+  // Chromium applies the EXIF orientation of a JPEG or a PNG but not of a WebP: the codec decodes the picture without it, and
   // turns it itself.
   it.each(
-    (['jpeg', 'webp'] as const).flatMap((format) =>
+    (['jpeg', 'png', 'webp'] as const).flatMap((format) =>
       [2, 3, 4, 5, 6, 7, 8].map((orientation) => ({ format, orientation })),
     ),
   )('turns a $format of orientation $orientation as a screen shows it', async (c) => {

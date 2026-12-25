@@ -123,6 +123,28 @@ describe('createSharpImageCodec', () => {
     expect((await pixels(baked)).equals(await pixels(source))).toBe(true);
   });
 
+  it.each(['srgb', 'p3'])(
+    'turns a 16-bit PNG with a %s profile without changing its colours',
+    async (profile) => {
+      const source = new Uint8Array(
+        await sharp({
+          create: { width: 40, height: 20, channels: 3, background: { r: 230, g: 60, b: 19 } },
+        })
+          .toColourspace('rgb16')
+          .withIccProfile(profile)
+          .withMetadata({ orientation: 6 })
+          .png()
+          .toBuffer(),
+      );
+      const baked = await codec.bakeOrientation(source, '.png');
+      expect(await sharp(baked).metadata()).toMatchObject({ depth: 'ushort', width: 20 });
+      const shown = async (b: Uint8Array) => [
+        ...(await sharp(b).toColourspace('srgb').raw().toBuffer()).subarray(0, 3),
+      ];
+      expect(await shown(baked)).toEqual(await shown(source));
+    },
+  );
+
   it("turns a WebP with less loss than sharp's default quality", async () => {
     const source = new Uint8Array(
       await sharp(await jpeg())

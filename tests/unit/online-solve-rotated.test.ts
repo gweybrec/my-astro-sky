@@ -86,7 +86,7 @@ const reply = (body: unknown): HttpResponse => ({
 });
 
 /** The service on a fake astrometry.net; `solvedAs`: the turn of a picture solved before, for a solution reused. */
-function setup(orientation: number, solvedAs = 1) {
+function setup(orientation: number, solvedAs = 1, withWcs = true) {
   let turn = solvedAs;
   const sent: Uint8Array[] = [];
   const http = async (req: HttpRequest): Promise<HttpResponse> => {
@@ -99,9 +99,13 @@ function setup(orientation: number, solvedAs = 1) {
     }
     if (req.url.endsWith('/submissions/7')) return reply({ jobs: [70] });
     if (req.url.includes('wcs_file')) {
+      if (!withWcs) return reply('');
       return reply(wcsOfPicture(turn, turn >= 5 ? H : W, turn >= 5 ? W : H));
     }
     if (req.url.endsWith('/objects_in_field/')) return reply({ objects_in_field: [] });
+    if (req.url.endsWith('/calibration/')) {
+      return reply({ ra: RA0, dec: DEC0, pixscale: DEG_PER_PX * 3600, orientation: 0, parity: 1 });
+    }
     if (req.url.endsWith('/jobs/70')) return reply({ status: 'success' });
     if (req.url.endsWith('/jobs/70/info/')) return reply({ original_filename: 'm42.jpg' });
     throw new Error(`Unexpected request: ${req.url}`);
@@ -184,10 +188,45 @@ describe('a photo with an EXIF orientation solved by astrometry.net', () => {
     await service.submit({ fileName: 'm42.jpg', bytes });
     // Not stored yet: the size is read from the file. Stored meanwhile: it is the stored picture's.
     const stored = o >= 5 ? { width: H, height: W } : { width: W, height: H };
-    for (const size of [await pictureSize(new Blob([bytes as BlobPart])), stored]) {
-      expect(placementError(await solved(await service.resume(size, 7)), o)).toBeLessThan(0.1);
-    }
+    // A wrong size places the photo right all the same with a WCS file, with points outside it: it is checked itself.
+    expect(await pictureSize(new Blob([bytes as BlobPart]))).toEqual(stored);
+    const points = await solved(await service.resume(stored, 7));
+    expect(placementError(points, o)).toBeLessThan(0.1);
+    expect(points.every((c) => c.photoX <= stored.width && c.photoY <= stored.height)).toBe(true);
   });
+
+  it('is centred on its calibration when astrometry.net gives no WCS file', async () => {
+    const { service, solved } = setup(6, 1, false);
+    const id = await service.submit({ fileName: 'm42.jpg', bytes: await photo(6) });
+    const points = await solved(id);
+    const model = fitPhotoSkyModel(
+      points.map((c) => ({ x: c.photoX, y: c.photoY })),
+      points.map((c) => ({ ra: c.starRa!, dec: c.starDec! })),
+      H,
+      W,
+    );
+    const centre = model.toSky(H / 2, W / 2);
+    expect(centre.ra).toBeCloseTo(RA0, 1);
+    expect(centre.dec).toBeCloseTo(DEC0, 1);
+    expect(points.every((c) => c.photoX <= H && c.photoY <= W)).toBe(true);
+    expect(points.some((c) => c.photoY > H)).toBe(true);
+  });
+
+  it.each(['avif', 'tiff'] as const)(
+    'goes as a PNG without its metadata when it is a %s, whatever its name',
+    async (format) => {
+      const { service, sent } = setup(1);
+      const bytes = await sharp(await photo(1))
+        .withExif({ IFD0: { Artist: 'TESTOWNER' } })
+        .toFormat(format)
+        .toBuffer();
+      await service.submit({ fileName: 'm42.jpg', bytes: new Uint8Array(bytes) });
+      const meta = await sharp(sent[0]).metadata();
+      expect(meta).toMatchObject({ format: 'png', width: W, height: H });
+      expect([meta.exif, meta.xmp]).toEqual([undefined, undefined]);
+      expect(Buffer.from(sent[0]).includes('TESTOWNER')).toBe(false);
+    },
+  );
 
   it.each([5, 6, 7, 8])(
     'is placed by a solution reused, solved as stored or as shown (orientation %i)',

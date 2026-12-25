@@ -70,7 +70,7 @@ function context2d(canvas: OffscreenCanvas, readBack = false): OffscreenCanvasRe
 
 /**
  * A picture turned `quarterTurns` quarters to the right, in its own format (`ext`: the lower-case file extension, with
- * its dot). Its EXIF orientation is applied first, as a screen shows it.
+ * its dot). A stored photo has no EXIF orientation left: it was applied at import.
  */
 export async function turnPicture(
   bytes: Uint8Array,
@@ -117,7 +117,7 @@ export function createBrowserImageCodec(options: BrowserImageCodecOptions = {}):
       const { orientation } = readImageHeader(bytes);
       // Nothing to apply: the phone keeps the original file.
       if (!orientation || orientation === 1) return bytes;
-      // Chromium applies the EXIF orientation of a JPEG, not of a PNG or WebP: the picture is decoded without its
+      // Chromium applies the EXIF orientation of a JPEG or a PNG, not of a WebP: the picture is decoded without its
       // metadata, as it is stored, and turned here, the same for every format.
       const bitmap = await createImageBitmap(asBlob(stripMetadata(bytes)));
       try {

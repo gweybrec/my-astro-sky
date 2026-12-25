@@ -196,4 +196,81 @@ describe('stripGps', () => {
     const without = withPngChunk(plain, type, chunk('<x:xmpmeta dc:title="M42"/>'));
     expect(stripGps(without)).toBe(without);
   });
+
+  const NS = 'http://ns.adobe.com';
+
+  it('cleans what a phone adds after the end of a JPEG: its pictures, and a video, wiped', async () => {
+    const plain = await plainJpeg();
+    const second = concat(
+      plain.subarray(0, 2),
+      app1(concat(text('Exif\0\0'), exifWithGps())),
+      plain.subarray(2),
+    );
+    const source = concat(plain, second, text('ftypmp42 +48.8583+002.2945/'));
+    const stripped = stripGps(source);
+    expect(includes(stripped, latitudeBytes())).toBe(false);
+    expect(includes(stripped, text('+48.8583'))).toBe(false);
+    expect(stripped).toHaveLength(source.length);
+    // Both pictures are still there.
+    expect(stripped.subarray(0, plain.length)).toEqual(plain);
+    const kept = stripped.subarray(plain.length, plain.length + second.length);
+    expect((await pixelsOf(kept)).equals(await pixelsOf(plain))).toBe(true);
+    expect(stripGps(stripped)).toBe(stripped);
+    const withoutPosition = concat(plain, plain);
+    expect(stripGps(withoutPosition)).toBe(withoutPosition);
+  });
+
+  it('finds the position after stray bytes, and in an XMP text cut over two segments', async () => {
+    const plain = await plainJpeg();
+    const part = (content: string) =>
+      app1(text(`${NS}/xmp/extension/\0${'A'.repeat(32)}\0\0\0\0\0\0\0\0${content}`));
+    const source = concat(
+      plain.subarray(0, 2),
+      part('<rdf:Description exif:GP'),
+      part('SLatitude="48,51.5N"/>'),
+      new Uint8Array([0, 0]),
+      app1(concat(text('Exif\0\0'), exifWithGps())),
+      plain.subarray(2),
+    );
+    const stripped = stripGps(source);
+    expect(includes(stripped, text('48,51.5N'))).toBe(false);
+    expect(includes(stripped, latitudeBytes())).toBe(false);
+    expect(stripGps(stripped)).toBe(stripped);
+  });
+
+  it('blanks the position a maker writes under its own name, and keeps the namespaces', async () => {
+    const plain = await plainJpeg();
+    const xmp =
+      '<rdf:Description xmlns:gps="urn:x" drone-dji:GpsLatitude="+48.85" drone-dji:Model="M3">' +
+      '<drone-dji:GpsLongtitude>+2.29</drone-dji:GpsLongtitude></rdf:Description>';
+    const source = concat(
+      plain.subarray(0, 2),
+      app1(text(`${NS}/xap/1.0/\0${xmp}`)),
+      plain.subarray(2),
+    );
+    const stripped = stripGps(source);
+    expect(includes(stripped, text('+48.85'))).toBe(false);
+    expect(includes(stripped, text('+2.29'))).toBe(false);
+    expect(includes(stripped, text('xmlns:gps="urn:x"'))).toBe(true);
+    expect(includes(stripped, text('drone-dji:Model="M3"'))).toBe(true);
+  });
+
+  it.each([
+    ['tEXt', 'exif:GPSLatitude\x0048/1, 51/1, 2999/100', '2999/100'],
+    ['tEXt', 'Raw profile type exif\0\nexif\n 12\n4578696600', '4578696600'],
+    ['zTXt', 'Raw profile type APP1\0\0PACKED', 'PACKED'],
+  ])('wipes a PNG text (%s) made from the EXIF data of a picture', async (type, content, value) => {
+    const plain = new Uint8Array(
+      await sharp(await plainJpeg())
+        .png()
+        .toBuffer(),
+    );
+    const source = withPngChunk(withPngChunk(plain, type, content), 'tEXt', 'Title\0M42');
+    const stripped = stripGps(source);
+    expect(includes(source, text(value))).toBe(true);
+    expect(includes(stripped, text(value))).toBe(false);
+    expect(includes(stripped, text('Title\0M42'))).toBe(true);
+    expect((await pixelsOf(stripped)).equals(await pixelsOf(plain))).toBe(true);
+    expect(stripGps(stripped)).toBe(stripped);
+  });
 });

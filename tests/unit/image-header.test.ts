@@ -31,6 +31,18 @@ describe('readImageHeader', () => {
     expect(readImageHeader(b)).toEqual({ format: 'png', width: 24, height: 12 });
   });
 
+  it('reads the orientation of a PNG written before its picture data, and not one after it', async () => {
+    const plain = await (await raw(24, 12)).png().toBuffer();
+    const turned = await (await raw(24, 12)).withMetadata({ orientation: 6 }).png().toBuffer();
+    expect(readImageHeader(bytes(turned))).toMatchObject({ width: 24, height: 12, orientation: 6 });
+
+    const at = turned.indexOf('eXIf') - 4;
+    const exif = turned.subarray(at, at + 12 + turned.readUInt32BE(at));
+    const late = Buffer.concat([plain.subarray(0, -12), exif, plain.subarray(-12)]);
+    expect(readImageHeader(bytes(late)).orientation).toBeUndefined();
+    expect((await sharp(late).metadata()).orientation).toBeUndefined();
+  });
+
   it('reads a lossy WebP size', async () => {
     const b = bytes(await (await raw(33, 17)).webp().toBuffer());
     expect(readImageHeader(b)).toMatchObject({ format: 'webp', width: 33, height: 17 });

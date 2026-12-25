@@ -1,6 +1,6 @@
 /**
  * Takes every piece of metadata (EXIF with the position and the camera, XMP, IPTC, comments, texts, dates) out of a
- * JPEG, PNG or WebP before it is sent to an outside service. The picture is not decoded nor re-encoded: its data and
+ * JPEG, PNG or WebP before it is sent to an outside service or put in a shared sky. The picture is not decoded nor re-encoded: its data and
  * what its colours need (ICC profile, gamma, transparency) are copied as they are. The EXIF orientation goes with the
  * rest, so the picture is the one stored in the file, before any rotation, as `ImageCodec.probe` measures it.
  */
@@ -27,10 +27,9 @@ function keepsSegment(b: Uint8Array, marker: number, data: number): boolean {
   return !(marker >= 0xe1 && marker <= 0xef) && marker !== 0xfe;
 }
 
-/** Where the compressed data that starts at `pos` ends: at the next marker that is not part of it. */
-function endOfScan(b: Uint8Array, pos: number): number {
-  for (let i = pos; i + 1 < b.length; i++) {
-    if (b[i] !== 0xff) continue;
+/** Where the compressed data of a JPEG that starts at `pos` ends: at the next marker that is not part of it. */
+export function endOfScan(b: Uint8Array, pos: number): number {
+  for (let i = b.indexOf(0xff, pos); i >= 0 && i + 1 < b.length; i = b.indexOf(0xff, i + 1)) {
     const next = b[i + 1];
     if (next !== 0x00 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) return i;
   }

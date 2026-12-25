@@ -33,10 +33,9 @@ nothing on another device, so none is written.
 **Never in a package:** the observing site, the horizon profile, settings, API keys, plans, sky
 regions, thumbnails and medium-sized copies, and any id that points at another table.
 
-**Position tags.** `stripGps` (`packages/core/src/strip-gps.ts`) takes the position out of each picture
-before it is written: the GPS directory of the EXIF data and the GPS values of the XMP text, in JPEG,
-PNG and WebP. The picture is not decoded nor re-encoded and the file keeps its length; only those
-bytes change. The compressed XMP text of a PNG is wiped whole when it holds a position.
+**Metadata.** `stripMetadata` (`packages/core/src/strip-metadata.ts`) takes all the metadata out of each picture
+before it is written (position, camera and its serial number, owner's name, comments), in JPEG, PNG and WebP: the
+gear is shared only when it is ticked. The picture is not decoded nor re-encoded; its colour profile is kept.
 
 ## A visit
 

@@ -17,6 +17,7 @@ import { createServices } from '@myastrosky/core/services/create-services';
 import { createBetterSqliteDb } from '../../server/sqlite-adapter';
 import { fakeImageCodec, memoryBlobStore } from '../helpers/fake-image-io';
 import { SQL_ADAPTERS } from '../helpers/sql-adapters';
+import { METADATA_MARKS, pictureWithMetadata } from '../fixtures/picture-metadata';
 
 const text = (s: string): Uint8Array => new TextEncoder().encode(s);
 const parse = (b: Uint8Array | undefined): any => JSON.parse(new TextDecoder().decode(b));
@@ -174,6 +175,21 @@ describe.each(SQL_ADAPTERS)('shared sky service on the %s adapter', (_name, wrap
   }
 
   describe('writing a package', () => {
+    it('takes the position, the camera and its owner out of the pictures, gear shared or not', async () => {
+      const a = await sender();
+      const stored = await pictureWithMetadata('jpeg');
+      await a.blobs.put('p1.jpg', stored);
+      for (const includeGear of [true, false]) {
+        const files = await packageOf(a, { includeGear });
+        const [, sent] = files.find(([name]) => name === 'images/p1.jpg')!;
+        for (const mark of METADATA_MARKS.jpeg) {
+          expect(Buffer.from(stored).includes(mark)).toBe(true);
+          expect(Buffer.from(sent).includes(mark)).toBe(false);
+        }
+        expect(parse(files.at(-1)![1]).photos[0].bytes).toBe(sent.length);
+      }
+    });
+
     it('writes the pictures, then a manifest with what places and describes each photo', async () => {
       const a = await sender();
       const files = await packageOf(a);

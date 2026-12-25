@@ -92,7 +92,8 @@ beforeEach(() => {
   service = createNovaSolveService({
     http: fetchMock,
     settings: { get: getSetting },
-    images: { probe } as never,
+    // The pictures of these tests are any bytes: converting them gives them back.
+    images: { probe, bakeOrientation: async (bytes: Uint8Array) => bytes } as never,
     now: () => clock,
     newId: () => `job-${++ids}`,
   });

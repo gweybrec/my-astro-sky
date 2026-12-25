@@ -44,9 +44,10 @@ export function createSharpImageCodec(): ImageCodec {
         return bytes;
       }
       let img = sharp(bytes).rotate();
-      // Without this, sharp brings a 16-bit picture down to 8 bits.
+      // Without this, sharp brings a 16-bit picture down to 8 bits. Its values stay those of its colour profile, which
+      // is then needed to read them.
       if (meta.depth === 'ushort') {
-        img = img.toColourspace((meta.channels ?? 3) < 3 ? 'grey16' : 'rgb16');
+        img = img.toColourspace((meta.channels ?? 3) < 3 ? 'grey16' : 'rgb16').keepIccProfile();
       }
       return toBytes(await img.toFormat(format, BAKE_OPTIONS[format]).toBuffer());
     },

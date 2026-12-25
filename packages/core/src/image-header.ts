@@ -83,7 +83,18 @@ function readPng(b: Uint8Array): ImageHeader {
   const width = view.getUint32(16);
   const height = view.getUint32(20);
   if (!width || !height) throw unreadable();
-  return { format: 'png', width, height };
+  let orientation: number | undefined;
+  // EXIF data after the picture data is ignored, as browsers and sharp do.
+  for (let pos = 8; pos + 12 <= b.length && !ascii(b, pos + 4, 'IDAT');) {
+    const data = pos + 8;
+    const end = data + view.getUint32(pos);
+    if (ascii(b, pos + 4, 'eXIf')) {
+      orientation = orientationOfTiff(b, data, Math.min(end, b.length));
+      break;
+    }
+    pos = end + 4;
+  }
+  return { format: 'png', width, height, ...(orientation ? { orientation } : {}) };
 }
 
 function readWebp(b: Uint8Array): ImageHeader {

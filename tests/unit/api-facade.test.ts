@@ -293,6 +293,11 @@ describe('special cases', () => {
       width: 4,
       height: 9,
     });
+    const turnedPng = await sharp(png).withMetadata({ orientation: 6 }).png().toBuffer();
+    expect(await api.pictureSize(new Blob([new Uint8Array(turnedPng)]))).toEqual({
+      width: 5,
+      height: 7,
+    });
     // A WebP keeps its EXIF data at its end, past the start read.
     const noise = Buffer.alloc(700 * 500 * 3).map((_, i) => (i * i * 31 + (i >> 3)) % 256);
     const webp = await sharp(noise, { raw: { width: 700, height: 500, channels: 3 } })

@@ -8,8 +8,8 @@ export interface ImageCodec {
   probe(bytes: Uint8Array): Promise<ImageInfo>;
   /**
    * The picture with its EXIF orientation applied to the pixels, re-encoded in the same format at high quality. A
-   * picture without one comes back as the bytes given, never re-encoded. `ext` is the lower-case file extension, with
-   * its dot.
+   * picture without one comes back as the bytes given, not re-encoded (the server also re-encodes one whose content is
+   * not the format of `ext`). `ext` is the lower-case file extension, with its dot.
    */
   bakeOrientation(bytes: Uint8Array, ext: string): Promise<Uint8Array>;
   /** A JPEG no larger than `maxSize` on its longer side (never enlarged), at the given quality. */

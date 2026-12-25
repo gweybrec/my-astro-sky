@@ -63,7 +63,8 @@ function setup(
   const service = createNovaSolveService({
     http,
     settings,
-    images: { probe } as never,
+    // The pictures of these tests need no turning nor converting.
+    images: { probe, bakeOrientation: async (bytes: Uint8Array) => bytes } as never,
     now: () => clock,
     newId: () => `job-${++ids}`,
     log,

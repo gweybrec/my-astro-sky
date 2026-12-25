@@ -253,8 +253,10 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
   ): Promise<Uint8Array | ByteSource> {
     if (isFitsFile(file.fileName)) return file.bytes;
     const bytes = await readAll(file.bytes);
-    const ext = orientation ? extensionOf(bytes) : undefined;
-    return stripMetadata(ext ? await images.bakeOrientation(bytes, ext) : bytes);
+    const ext = extensionOf(bytes);
+    // Another format (a TIFF, a HEIC or AVIF file named `.jpg`…) goes as a PNG: its metadata cannot be taken out.
+    if (!ext) return stripMetadata(await images.bakeOrientation(bytes, '.png'));
+    return stripMetadata(orientation ? await images.bakeOrientation(bytes, ext) : bytes);
   }
 
   /** The size of a picture as it is shown: its own, else the one a FITS header reports. 0 when unknown. */
@@ -267,8 +269,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
       const bytes = await readAll(file.bytes);
       const { width, height, ...info } = await images.probe(bytes);
       // The codec's own reading of the orientation: the one it applies to the photo the app stores.
-      const turned = (info.orientation ?? 1) > 1 && extensionOf(bytes) !== undefined;
-      const orientation = turned ? info.orientation : undefined;
+      const orientation = (info.orientation ?? 1) > 1 ? info.orientation : undefined;
       return { ...shownSize({ width: width || 0, height: height || 0, orientation }), orientation };
     } catch {
       return { width: 0, height: 0 };

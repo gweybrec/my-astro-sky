@@ -37,7 +37,7 @@ import { isSafeBlobName, type BlobStore } from '../ports/blob-store';
 import type { BundleReader, BundleWriter } from '../ports/bundle';
 import type { ImageCodec } from '../ports/image-codec';
 import type { SqlDb, SqlStatement, SqlValue } from '../ports/sql-db';
-import { stripGps } from '../strip-gps';
+import { stripMetadata } from '../strip-metadata';
 import type { Photo } from '../types';
 import type { GearService } from './gear';
 import {
@@ -357,7 +357,8 @@ export function createSharedSkyService(deps: SharedSkyServiceDeps): SharedSkySer
         if (!isSafeBlobName(photo.filename)) continue;
         const stored = await blobs.get(photo.filename);
         if (!stored) continue;
-        const picture = stripGps(stored);
+        // Neither the position nor the camera, its serial number or its owner's name: the gear is shared only when asked.
+        const picture = stripMetadata(stored);
         await writer.add(`images/${photo.filename}`, picture);
         for (const poi of photo.pointsOfInterest) usedCategories.add(poi.categoryId);
         const photoGear = photo.gearSetupId ? gearOf.get(photo.gearSetupId) : undefined;

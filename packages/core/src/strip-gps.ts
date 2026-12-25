@@ -1,10 +1,12 @@
 /**
  * Removes the position a camera or a phone wrote into a picture file (JPEG, PNG or WebP) before the file is shared.
  * The picture itself is not decoded nor re-encoded: only the GPS entries of its EXIF data are wiped and the GPS values
- * of its XMP text blanked, in place, so every other byte of the file is the one it had. A PNG's compressed XMP text
- * that holds a position is wiped whole.
+ * of its XMP text blanked, in place, so every other byte of the file is the one it had. Wiped whole when they hold a
+ * position: an XMP text in several parts or compressed, a PNG text made from EXIF data, and what follows a JPEG's end
+ * that is not a picture.
  */
 import { unzlibSync } from 'fflate';
+import { endOfScan } from './strip-metadata';
 import { crc32 } from './zip-writer';
 
 const ascii = (b: Uint8Array, at: number, text: string): boolean => {
@@ -18,7 +20,17 @@ const TYPE_SIZES = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
 /** The entry of the first directory that points at the GPS directory. */
 const GPS_POINTER_TAG = 0x8825;
 const XMP_JPEG_HEADER = 'http://ns.adobe.com/xap/1.0/\0';
+/** An XMP text too long for one segment: each part follows the text's id (32 bytes), its length and the part's place. */
+const XMP_EXTENSION_HEADER = 'http://ns.adobe.com/xmp/extension/\0';
+const XMP_EXTENSION_FIELDS = 40;
 const XMP_PNG_KEYWORD = 'XML:com.adobe.xmp\0';
+/** PNG texts in which ImageMagick and others write the EXIF or XMP data of the picture a PNG was made from. */
+const PNG_METADATA_TEXTS = [
+  'exif:GPS',
+  'Raw profile type exif\0',
+  'Raw profile type APP1\0',
+  'Raw profile type xmp\0',
+];
 
 /**
  * Wipes the GPS directory of a TIFF structure (the content of an EXIF block) between `start` and `end`, and takes
@@ -71,22 +83,43 @@ function clearGpsOfTiff(b: Uint8Array, start: number, end: number): boolean {
 const isNameChar = (c: number): boolean =>
   (c >= 0x41 && c <= 0x5a) || (c >= 0x61 && c <= 0x7a) || (c >= 0x30 && c <= 0x39);
 
+/** Whether a GPS property name starts at `i`, on the colon after its prefix: `exif:GPSLatitude`, `drone-dji:GpsLatitude`… */
+const isGpsName = (b: Uint8Array, i: number): boolean =>
+  b[i] === 0x3a &&
+  (b[i + 1] | 0x20) === 0x67 &&
+  (b[i + 2] | 0x20) === 0x70 &&
+  (b[i + 3] | 0x20) === 0x73 &&
+  !ascii(b, i - 5, 'xmlns');
+
+/** Whether an XMP text names a GPS property. */
+function namesGps(b: Uint8Array): boolean {
+  for (let i = b.indexOf(0x3a); i >= 0; i = b.indexOf(0x3a, i + 1))
+    if (isGpsName(b, i)) return true;
+  return false;
+}
+
 /**
- * Replaces by spaces the value of every `exif:GPS…` attribute or element of an XMP text between `start` and `end`
- * (the text keeps its length). Returns whether any value was blanked.
+ * Replaces by spaces the value of every GPS attribute or element of an XMP text between `start` and `end` (the text
+ * keeps its length). Returns whether any value was blanked.
  */
 function blankGpsOfXmp(b: Uint8Array, start: number, end: number): boolean {
   let changed = false;
-  for (let i = start; i + 8 <= end; i++) {
-    if (!ascii(b, i, 'exif:GPS')) continue;
-    let at = i + 8;
+  for (let i = start; i + 4 <= end; i++) {
+    if (!isGpsName(b, i)) continue;
+    let name = i;
+    while (
+      name > start &&
+      (isNameChar(b[name - 1]) || b[name - 1] === 0x2d || b[name - 1] === 0x5f)
+    )
+      name--;
+    let at = i + 4;
     while (at < end && isNameChar(b[at])) at++;
     let until: number;
     if (b[at] === 0x3d && (b[at + 1] === 0x22 || b[at + 1] === 0x27)) {
       // name="value"
       until = b[at + 1];
       at += 2;
-    } else if (b[at] === 0x3e && b[i - 1] === 0x3c) {
+    } else if (b[at] === 0x3e && b[name - 1] === 0x3c) {
       // <name>value</name>
       until = 0x3c;
       at += 1;
@@ -104,13 +137,33 @@ function blankGpsOfXmp(b: Uint8Array, start: number, end: number): boolean {
   return changed;
 }
 
-function stripJpeg(b: Uint8Array): boolean {
+/** Wipes the parts of an extended XMP text (one text cut over several segments) when it names a GPS property. */
+function clearExtendedXmp(b: Uint8Array, parts: readonly (readonly [number, number])[]): boolean {
+  const text = new Uint8Array(parts.reduce((sum, [from, to]) => sum + to - from, 0));
+  let at = 0;
+  for (const [from, to] of parts) {
+    text.set(b.subarray(from, to), at);
+    at += to - from;
+  }
+  if (!namesGps(text)) return false;
+  for (const [from, to] of parts) b.fill(0x20, from, to);
+  return true;
+}
+
+/**
+ * Cleans the JPEG that starts at `start`. `end`: where it ends, after its end marker; -1 when it is cut or damaged.
+ */
+function stripOneJpeg(b: Uint8Array, start: number): { changed: boolean; end: number } {
   let changed = false;
-  let pos = 2;
-  while (pos + 4 <= b.length) {
-    if (b[pos] !== 0xff) break;
+  let end = -1;
+  const extended: [number, number][] = [];
+  let pos = start + 2;
+  while (pos + 2 <= b.length) {
     const marker = b[pos + 1];
-    if (marker === 0xff) {
+    // Stray bytes between two segments are skipped, as a decoder does; after the first picture, they tell that what was
+    // found is not one.
+    if (b[pos] !== 0xff && start > 0) break;
+    if (b[pos] !== 0xff || marker === 0xff || marker === 0x00) {
       pos++;
       continue;
     }
@@ -118,19 +171,54 @@ function stripJpeg(b: Uint8Array): boolean {
       pos += 2;
       continue;
     }
-    // The picture data starts: no metadata after it.
-    if (marker === 0xd9 || marker === 0xda) break;
+    if (marker === 0xd9) {
+      end = pos + 2;
+      break;
+    }
+    if (pos + 4 > b.length) break;
     const length = (b[pos + 2] << 8) | b[pos + 3];
     if (length < 2) break;
     const data = pos + 4;
-    const end = Math.min(pos + 2 + length, b.length);
+    const next = pos + 2 + length;
+    const dataEnd = Math.min(next, b.length);
     if (marker === 0xe1) {
-      if (ascii(b, data, 'Exif\0\0')) changed = clearGpsOfTiff(b, data + 6, end) || changed;
+      if (ascii(b, data, 'Exif\0\0')) changed = clearGpsOfTiff(b, data + 6, dataEnd) || changed;
       else if (ascii(b, data, XMP_JPEG_HEADER)) {
-        changed = blankGpsOfXmp(b, data + XMP_JPEG_HEADER.length, end) || changed;
+        changed = blankGpsOfXmp(b, data + XMP_JPEG_HEADER.length, dataEnd) || changed;
+      } else if (ascii(b, data, XMP_EXTENSION_HEADER)) {
+        const text = data + XMP_EXTENSION_HEADER.length + XMP_EXTENSION_FIELDS;
+        if (text < dataEnd) extended.push([text, dataEnd]);
       }
     }
-    pos += 2 + length;
+    pos = marker === 0xda ? endOfScan(b, next) : next;
+  }
+  return { changed: clearExtendedXmp(b, extended) || changed, end };
+}
+
+/**
+ * Cleans a JPEG and what a phone or a camera adds after its end: the other pictures (a preview, a gain map) are cleaned
+ * as the first one, and anything else (the video of a motion photo, which holds its own position) is wiped.
+ */
+function stripJpeg(b: Uint8Array): boolean {
+  let { changed, end: pos } = stripOneJpeg(b, 0);
+  if (pos < 0) return changed;
+  const wipe = (from: number, to: number) => {
+    if (b.subarray(from, to).some((v) => v !== 0)) {
+      b.fill(0, from, to);
+      changed = true;
+    }
+  };
+  while (pos < b.length) {
+    let next = b.indexOf(0xff, pos);
+    while (next >= 0 && !(b[next + 1] === 0xd8 && b[next + 2] === 0xff)) {
+      next = b.indexOf(0xff, next + 1);
+    }
+    wipe(pos, next < 0 ? b.length : next);
+    if (next < 0) break;
+    const picture = stripOneJpeg(b, next);
+    changed = picture.changed || changed;
+    if (picture.end < 0) wipe(next, next + 3);
+    pos = picture.end < 0 ? next + 3 : picture.end;
   }
   return changed;
 }
@@ -138,9 +226,7 @@ function stripJpeg(b: Uint8Array): boolean {
 /** Whether the compressed XMP text of a PNG chunk may hold a position: it does, or it cannot be read. */
 function compressedXmpHasGps(b: Uint8Array, start: number, end: number): boolean {
   try {
-    const xmp = unzlibSync(b.subarray(start, end));
-    for (let i = 0; i + 8 <= xmp.length; i++) if (ascii(xmp, i, 'exif:GPS')) return true;
-    return false;
+    return namesGps(unzlibSync(b.subarray(start, end)));
   } catch {
     return true;
   }
@@ -159,6 +245,11 @@ function compressedXmpStart(b: Uint8Array, pos: number, end: number): number {
   return text < 0 || text >= end ? end : text + 1;
 }
 
+/** Whether the PNG chunk at `pos` is a text that holds the EXIF or XMP data of another picture, or its position. */
+const isMetadataText = (b: Uint8Array, pos: number): boolean =>
+  ['tEXt', 'zTXt', 'iTXt'].some((type) => ascii(b, pos + 4, type)) &&
+  PNG_METADATA_TEXTS.some((keyword) => ascii(b, pos + 8, keyword));
+
 function stripPng(b: Uint8Array): boolean {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let changed = false;
@@ -170,13 +261,11 @@ function stripPng(b: Uint8Array): boolean {
     if (end + 4 > b.length) break;
     let touched = false;
     const compressed = compressedXmpStart(b, pos, end);
-    if (compressed >= 0) {
-      // A compressed text cannot be blanked in place: the chunk becomes an empty private one, which readers skip.
-      if (compressedXmpHasGps(b, compressed, end)) {
-        b.set([0x76, 0x6f, 0x49, 0x64], pos + 4); // voId
-        b.fill(0, data, end);
-        touched = true;
-      }
+    if (isMetadataText(b, pos) || (compressed >= 0 && compressedXmpHasGps(b, compressed, end))) {
+      // Such a text cannot be blanked in place: the chunk becomes an empty private one, which readers skip.
+      b.set([0x76, 0x6f, 0x49, 0x64], pos + 4); // voId
+      b.fill(0, data, end);
+      touched = true;
     } else if (ascii(b, pos + 4, 'eXIf')) {
       touched = clearGpsOfTiff(b, data, end);
     } else if (ascii(b, pos + 4, 'iTXt') && ascii(b, data, XMP_PNG_KEYWORD)) {
