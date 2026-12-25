@@ -73,6 +73,8 @@ solve-field reads the JPEG raw pixel data **without** applying EXIF rotation. It
 
 `rawToBrowserCoords` (`packages/core/src/exif-utils.ts`, called from `server/routes/local-solve.ts`) bridges the gap, converting raw pixel coords to browser-display coords after solving.
 
+**astrometry.net** gets the picture already turned: `sentBytesOf` (`packages/core/src/services/nova-solve.ts`) applies the orientation before sending, so the solution is in browser-display coordinates, also when it comes after the photo is stored (the stored file has no orientation left). A **reused** solution may come from the unturned file (sent on the website, or by an earlier version): for orientations 5 to 8 its size tells, and `rawToBrowserCoords` moves its points. For 2, 3, 4 and square pictures the size cannot tell: the solution is taken as made on the picture as it is shown.
+
 ### Orientation formulas
 
 For raw image dimensions `rawW × rawH` (0-indexed):

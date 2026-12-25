@@ -39,3 +39,14 @@ export function rawToBrowserCoords(
       return { x: rawX, y: rawY }; // orientation 1 or unknown
   }
 }
+
+/** The size the picture is shown at: the browser applies its EXIF rotation, and orientations 5 to 8 swap width and height. */
+export function shownSize(info: { width: number; height: number; orientation?: number }): {
+  width: number;
+  height: number;
+} {
+  const swap = !!info.orientation && info.orientation >= 5 && info.orientation <= 8;
+  return swap
+    ? { width: info.height, height: info.width }
+    : { width: info.width, height: info.height };
+}

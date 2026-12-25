@@ -267,14 +267,14 @@ describe('special cases', () => {
     });
   });
 
-  it('pictureSize reads the size from the header, before any EXIF rotation, and 0 × 0 for no picture', async () => {
+  it('pictureSize reads the size shown from the header, EXIF rotation applied, and 0 × 0 for no picture', async () => {
     const png = await sharp({
       create: { width: 7, height: 5, channels: 3, background: { r: 0, g: 0, b: 0 } },
     })
       .png()
       .toBuffer();
     expect(await api.pictureSize(new Blob([new Uint8Array(png)]))).toEqual({ width: 7, height: 5 });
-    // The size stored in the file, before its EXIF rotation; and a header longer than the start read: five 64 KB
+    // The size shown, its EXIF rotation applied; and a header longer than the start read: five 64 KB
     // segments come before the size.
     const jpeg = await sharp({
       create: { width: 9, height: 4, channels: 3, background: { r: 0, g: 0, b: 0 } },
@@ -286,12 +286,23 @@ describe('special cases', () => {
     const long = Buffer.concat([jpeg.subarray(0, 2), ...Array(5).fill(segment), jpeg.subarray(2)]);
     expect(long.length).toBeGreaterThan(256 * 1024);
     expect(await api.pictureSize(new Blob([new Uint8Array(jpeg)]))).toEqual({
-      width: 9,
-      height: 4,
+      width: 4,
+      height: 9,
     });
     expect(await api.pictureSize(new Blob([new Uint8Array(long)]))).toEqual({
-      width: 9,
-      height: 4,
+      width: 4,
+      height: 9,
+    });
+    // A WebP keeps its EXIF data at its end, past the start read.
+    const noise = Buffer.alloc(700 * 500 * 3).map((_, i) => (i * i * 31 + (i >> 3)) % 256);
+    const webp = await sharp(noise, { raw: { width: 700, height: 500, channels: 3 } })
+      .withMetadata({ orientation: 6 })
+      .webp({ quality: 100 })
+      .toBuffer();
+    expect(webp.length).toBeGreaterThan(256 * 1024);
+    expect(await api.pictureSize(new Blob([new Uint8Array(webp)]))).toEqual({
+      width: 500,
+      height: 700,
     });
     expect(await api.pictureSize(new Blob(['not a picture']))).toEqual({ width: 0, height: 0 });
   });

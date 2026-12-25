@@ -224,9 +224,10 @@ write their upload to `INCOMING_DIR` the same way (`uploadSolve`), since a stack
 hundreds of megabytes. The size is read from the start of the file. ASTAP and solve-field get the file moved
 into their temporary folder (`server/solver-input.ts`), and a 32-bit TIFF is written as FITS strip by strip.
 astrometry.net gets a FITS file as it is, streamed from disk through `fs.openAsBlob`: `NovaSolveFile.bytes` and
-the HTTP form part take a `ByteSource`, read only as needed. A JPEG, PNG or WebP is read whole and sent without
-its metadata (`stripMetadata`, `packages/core/src/strip-metadata.ts`), as the privacy page says. The upload is removed when the solve ends, or when the route
-refuses it.
+the HTTP form part take a `ByteSource`, read only as needed. A JPEG, PNG or WebP is read whole and sent as
+it is shown (its EXIF orientation applied), without its metadata (`stripMetadata`,
+`packages/core/src/strip-metadata.ts`), as the privacy page says. The upload is removed when the solve ends, or
+when the route refuses it.
 
 `unzipper` is only used by the tests, to check the archives the server writes with a second reader.
 It is CommonJS-only, so they load it via `createRequire(import.meta.url)`.

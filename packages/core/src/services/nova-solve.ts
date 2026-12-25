@@ -31,6 +31,8 @@ import type { ImageCodec } from '../ports/image-codec';
 import { fitsImageSize, parseFITSHeader, wcsToCorrespondences } from '../wcs';
 import { isFitsFile } from '../photo-formats';
 import { stripMetadata } from '../strip-metadata';
+import { rawToBrowserCoords, shownSize } from '../exif-utils';
+import { readImageHeader } from '../image-header';
 
 const API_BASE = 'https://nova.astrometry.net/api';
 const WCS_FILE_BASE = 'https://nova.astrometry.net/wcs_file';
@@ -76,7 +78,8 @@ export interface NovaSolveService {
   /** Forgets the session; the next call logs in again. Call it when the API key changed. */
   resetSession(): void;
   /**
-   * Uploads the picture (without its metadata; a FITS file as it is) and starts solving in the background; returns the local job id. A
+   * Uploads the picture (as it is shown, without its metadata; a FITS file as it is) and starts solving in the
+   * background; returns the local job id. A
    * rejected or failed upload is not an error: the job is `failed` and carries the message.
    * Throws `invalid` (`ASTROMETRY_NOT_CONFIGURED`) without a key, `invalid`
    * (`CANNOT_DETERMINE_DIMENSIONS`) when the size of the picture cannot be read; a login that
@@ -87,7 +90,7 @@ export interface NovaSolveService {
   getJob(localId: string): Promise<NovaJobStatus>;
   /**
    * Follows again a submission sent earlier (the jobs are lost when the app restarts): a new local job polls it
-   * in the background; returns its id. `size` is the picture's (the solution is mapped onto it): nothing is sent, so
+   * in the background; returns its id. `size` is the picture's as it is shown (the solution is mapped onto it): nothing is sent, so
    * the picture itself is not needed. `options.fits`: the picture sent was a FITS file (its rows count from the
    * bottom). `options.budgetMs`: how long the job is followed, 15 minutes by default; 0 asks where it stands once
    * (the submission, then its job) and ends `timeout` when astrometry.net has not finished. The first questions go
@@ -148,12 +151,22 @@ async function readHead(bytes: Uint8Array | ByteSource, length: number): Promise
     : new Uint8Array(await bytes.slice(0, length).arrayBuffer());
 }
 
-/**
- * What is sent of a file: a FITS file as it is, read as it goes; a picture without its metadata (position, camera,
- * date), as the privacy page says.
- */
-async function sentBytesOf(file: NovaSolveFile): Promise<Uint8Array | ByteSource> {
-  return isFitsFile(file.fileName) ? file.bytes : stripMetadata(await readAll(file.bytes));
+/** The size of a picture as it is shown, and what tells how its file stores it. */
+interface PictureSize {
+  /** The size shown and stored by the app: the EXIF orientation applied. */
+  width: number;
+  height: number;
+  /** The EXIF orientation (2 to 8) of a picture its file stores turned; absent when it is stored as it is shown. */
+  orientation?: number;
+}
+
+/** The file extension of a JPEG, PNG or WebP, from its content; undefined for any other picture. */
+function extensionOf(bytes: Uint8Array): string | undefined {
+  try {
+    return `.${readImageHeader(bytes).format}`;
+  } catch {
+    return undefined;
+  }
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -229,15 +242,34 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
     return sessionKey ?? login();
   }
 
-  /** The size of a picture: its own, else the one a FITS header reports. 0 when unknown. */
-  async function dimensionsOf(file: NovaSolveFile): Promise<{ width: number; height: number }> {
+  /**
+   * What is sent of a file: a FITS file as it is, read as it goes; a picture as it is shown (its EXIF orientation
+   * applied, so that its solution is in the pixels of the photo the app stores) and without its metadata (position,
+   * camera, date), as the privacy page says.
+   */
+  async function sentBytesOf(
+    file: NovaSolveFile,
+    orientation?: number,
+  ): Promise<Uint8Array | ByteSource> {
+    if (isFitsFile(file.fileName)) return file.bytes;
+    const bytes = await readAll(file.bytes);
+    const ext = orientation ? extensionOf(bytes) : undefined;
+    return stripMetadata(ext ? await images.bakeOrientation(bytes, ext) : bytes);
+  }
+
+  /** The size of a picture as it is shown: its own, else the one a FITS header reports. 0 when unknown. */
+  async function dimensionsOf(file: NovaSolveFile): Promise<PictureSize> {
     // A FITS file is not an image the codec reads: its header gives the size, plate solution or not.
     // NAXIS1 and NAXIS2 are among the first cards of the first 2880-byte block: the start of the file is enough.
     if (isFitsFile(file.fileName))
       return fitsImageSize(await readHead(file.bytes, FITS_HEAD_BYTES));
     try {
-      const info = await images.probe(await readAll(file.bytes));
-      return { width: info.width || 0, height: info.height || 0 };
+      const bytes = await readAll(file.bytes);
+      const { width, height, ...info } = await images.probe(bytes);
+      // The codec's own reading of the orientation: the one it applies to the photo the app stores.
+      const turned = (info.orientation ?? 1) > 1 && extensionOf(bytes) !== undefined;
+      const orientation = turned ? info.orientation : undefined;
+      return { ...shownSize({ width: width || 0, height: height || 0, orientation }), orientation };
     } catch {
       return { width: 0, height: 0 };
     }
@@ -281,7 +313,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
 
   async function submit(file: NovaSolveFile, hints?: NovaSolveHints): Promise<string> {
     await requireConfigured();
-    const { width: imageWidth, height: imageHeight } = await requireDimensions(file);
+    const { width: imageWidth, height: imageHeight, orientation } = await requireDimensions(file);
 
     const session = await getSession();
     const localId = newId();
@@ -329,7 +361,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
               name: 'file',
               fileName: file.fileName,
               type: 'application/octet-stream',
-              bytes: await sentBytesOf(file),
+              bytes: await sentBytesOf(file, orientation),
             },
           ],
         },
@@ -631,8 +663,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
 
   async function reuseSolved(
     jobId: number,
-    imageWidth: number,
-    imageHeight: number,
+    { width: imageWidth, height: imageHeight, orientation }: PictureSize,
     pictureIsFits: boolean,
   ): Promise<NovaReuseResult> {
     try {
@@ -660,13 +691,15 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
           const originalHeight =
             (parsed.IMAGEH as number) || (parsed.NAXIS2 as number) || imageHeight;
 
+          const original = { width: originalWidth, height: originalHeight };
+          const shown = { width: imageWidth, height: imageHeight };
+          // A quarter-turned picture solved as its file stores it (on the website, or by an earlier version of the
+          // app): its solution is in the stored pixels, which its size tells.
+          const stored = shownSize({ ...shown, orientation });
+          const solvedAsStored =
+            !solutionFitsPicture(original, shown) && solutionFitsPicture(original, stored);
           // A solution that does not fit the picture belongs to another image.
-          if (
-            !solutionFitsPicture(
-              { width: originalWidth, height: originalHeight },
-              { width: imageWidth, height: imageHeight },
-            )
-          ) {
+          if (!solvedAsStored && !solutionFitsPicture(original, shown)) {
             return {
               success: false,
               error: `Selected astrometry solution appears to be for a different image (solution ${originalWidth}x${originalHeight}, current ${imageWidth}x${imageHeight}).`,
@@ -676,14 +709,20 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
 
           // The points are taken on the solved picture, then moved onto this one: the solution's pixel scale and
           // distortion are in the solved picture's pixels.
-          const scaleX = imageWidth / originalWidth;
-          const scaleY = imageHeight / originalHeight;
+          const target = solvedAsStored ? stored : shown;
+          const scaleX = target.width / originalWidth;
+          const scaleY = target.height / originalHeight;
           const correspondences = wcsToCorrespondences(
             solutionToWcs(parsed, originalWidth, originalHeight),
             originalWidth,
             originalHeight,
             solvedFits,
-          ).map((c) => ({ ...c, photoX: c.photoX * scaleX, photoY: c.photoY * scaleY }));
+          ).map((c) => {
+            const [x, y] = [c.photoX * scaleX, c.photoY * scaleY];
+            if (!solvedAsStored || !orientation) return { ...c, photoX: x, photoY: y };
+            const at = rawToBrowserCoords(x, y, stored.width, stored.height, orientation);
+            return { ...c, photoX: at.x, photoY: at.y };
+          });
           if (correspondences.length >= 3) {
             return { success: true, correspondences, dsoIds: await fetchObjectsInField(jobId) };
           }
@@ -748,8 +787,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
       if (typeof jobId !== 'number' || !jobId || Number.isNaN(jobId)) {
         throw new DomainError('invalid', 'Invalid job ID', { code: 'INVALID_JOB_ID' });
       }
-      const { width, height } = await requireDimensions(file);
-      return reuseSolved(jobId, width, height, isFitsFile(file.fileName));
+      return reuseSolved(jobId, await requireDimensions(file), isFitsFile(file.fileName));
     },
   };
 }

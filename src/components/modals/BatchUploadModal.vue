@@ -979,7 +979,7 @@ async function fetchOnline(item: BatchItem) {
   startTimer(item);
   item.solveAbort = new AbortController();
   try {
-    // The size of the picture sent, as stored in its file (a FITS file has its PNG's), read from its header: nothing
+    // The size of the picture sent, as it is shown (a FITS file has its PNG's), read from its header: nothing
     // is sent again.
     const size = await pictureSize(item.file);
     const { jobId } = await resumePlateSolve(size, submissionId, { fits: item.online!.fits });

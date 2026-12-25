@@ -34,6 +34,7 @@ import type {
 } from '../types';
 import { sanitizeCaptureDetails } from '../wcs';
 import { stripGps } from '../strip-gps';
+import { shownSize } from '../exif-utils';
 import { integrationRowHasData } from '../integration-rows';
 import { sanitizeFitsCards, type FitsCard } from '../fits-header';
 
@@ -1180,14 +1181,6 @@ export async function makeMissingMediumsIn(
     made++;
   }
   return made;
-}
-
-/** The size the picture is shown at: the browser applies its EXIF rotation, and orientations 5 to 8 swap width and height. */
-function shownSize(info: ImageInfo): { width: number; height: number } {
-  const swap = !!info.orientation && info.orientation >= 5 && info.orientation <= 8;
-  return swap
-    ? { width: info.height, height: info.width }
-    : { width: info.width, height: info.height };
 }
 
 /** A width or height a picture can have: a whole number of pixels, at least one. */

@@ -14,6 +14,7 @@ import type {
 } from '@myastrosky/core/types';
 import { t } from '@myastrosky/core/i18n/index';
 import { getBackend } from './backend';
+import { shownSize } from '@myastrosky/core/exif-utils';
 import { readImageHeader } from '@myastrosky/core/image-header';
 import type { HorizonProfile } from '@myastrosky/core/horizon-io';
 import type { SkybotCandidate } from '@myastrosky/core/asteroid-identify';
@@ -440,8 +441,8 @@ export async function resumePlateSolve(
 const PICTURE_HEAD_BYTES = 256 * 1024;
 
 /**
- * The size of a JPEG, PNG or WebP picture as its file stores it (before any EXIF rotation: the size a solver reads),
- * from its header, without decoding it: the start of the file, or the whole file when the header is longer. 0 × 0
+ * The size of a JPEG, PNG or WebP picture as it is shown (its EXIF rotation applied: the way it is sent to
+ * astrometry.net), from its header, without decoding it: the start of the file, or the whole file when the header is longer. 0 × 0
  * when it is none of these.
  */
 export async function pictureSize(file: Blob): Promise<{ width: number; height: number }> {
@@ -449,7 +450,9 @@ export async function pictureSize(file: Blob): Promise<{ width: number; height: 
   for (const part of parts) {
     try {
       const header = readImageHeader(new Uint8Array(await part.arrayBuffer()));
-      return { width: header.width, height: header.height };
+      // A WebP has its EXIF data after its picture: the start of the file does not show its rotation.
+      if (header.format === 'webp' && !header.orientation && part !== file) continue;
+      return shownSize(header);
     } catch {
       // A header longer than the start read, or not a picture.
     }
