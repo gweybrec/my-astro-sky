@@ -30,6 +30,7 @@ import type { ByteSource, HttpClient, HttpResponse } from '../ports/http-client'
 import type { ImageCodec } from '../ports/image-codec';
 import { fitsImageSize, parseFITSHeader, wcsToCorrespondences } from '../wcs';
 import { isFitsFile } from '../photo-formats';
+import { stripMetadata } from '../strip-metadata';
 
 const API_BASE = 'https://nova.astrometry.net/api';
 const WCS_FILE_BASE = 'https://nova.astrometry.net/wcs_file';
@@ -75,7 +76,7 @@ export interface NovaSolveService {
   /** Forgets the session; the next call logs in again. Call it when the API key changed. */
   resetSession(): void;
   /**
-   * Uploads the picture and starts solving in the background; returns the local job id. A
+   * Uploads the picture (without its metadata; a FITS file as it is) and starts solving in the background; returns the local job id. A
    * rejected or failed upload is not an error: the job is `failed` and carries the message.
    * Throws `invalid` (`ASTROMETRY_NOT_CONFIGURED`) without a key, `invalid`
    * (`CANNOT_DETERMINE_DIMENSIONS`) when the size of the picture cannot be read; a login that
@@ -145,6 +146,14 @@ async function readHead(bytes: Uint8Array | ByteSource, length: number): Promise
   return bytes instanceof Uint8Array
     ? bytes.subarray(0, length)
     : new Uint8Array(await bytes.slice(0, length).arrayBuffer());
+}
+
+/**
+ * What is sent of a file: a FITS file as it is, read as it goes; a picture without its metadata (position, camera,
+ * date), as the privacy page says.
+ */
+async function sentBytesOf(file: NovaSolveFile): Promise<Uint8Array | ByteSource> {
+  return isFitsFile(file.fileName) ? file.bytes : stripMetadata(await readAll(file.bytes));
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -320,7 +329,7 @@ export function createNovaSolveService(deps: NovaSolveServiceDeps): NovaSolveSer
               name: 'file',
               fileName: file.fileName,
               type: 'application/octet-stream',
-              bytes: file.bytes,
+              bytes: await sentBytesOf(file),
             },
           ],
         },

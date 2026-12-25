@@ -9,7 +9,7 @@ import { logServerError } from '../logger.js';
 import { msg, parseServerLang } from '../messages.js';
 
 /**
- * The upload on disk, read only as it is needed: astrometry.net gets it streamed from the file, and the service
+ * The upload on disk, read only as it is needed: astrometry.net gets a FITS file streamed from it, and the service
  * reads only the start of a FITS file for its size. A stack of several hundred megabytes never sits in memory.
  */
 function uploadedFile(filePath: string): Promise<Blob> {

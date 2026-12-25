@@ -14,6 +14,7 @@ import type { HttpRequest, HttpResponse } from '@myastrosky/core/ports/http-clie
 import { createNovaSolveService, POLL_BUDGET_MS } from '@myastrosky/core/services/nova-solve';
 import { fovScaleHints, onlineSolveHints } from '@myastrosky/core/domain/solve';
 import { buildFits } from '../fixtures/fits-builders';
+import { pictureWithMetadata, METADATA_MARKS } from '../fixtures/picture-metadata';
 
 const FIXTURES = path.join(__dirname, '../fixtures/astrometry');
 const WCS_TEXT = fs.readFileSync(path.join(FIXTURES, '10796000-wcs.fits'), 'latin1');
@@ -240,6 +241,29 @@ describe('submit()', () => {
     // No Content-Type: the client sets the form's own, with its boundary.
     expect(t.calls[1].headers).toEqual({ 'User-Agent': 'MyAstroSky' });
   });
+
+  it.each(['jpeg', 'png', 'webp'] as const)(
+    'sends a %s without its metadata, held in memory or read from disk',
+    async (format) => {
+      const source = await pictureWithMetadata(format);
+      const t = setup({
+        route: (r) => loginOk(r.url) ?? json({ status: 'success', subid: 5 }),
+      });
+      await t.service.submit({ fileName: `m13.${format}`, bytes: source });
+      await t.service.submit({ fileName: `m13.${format}`, bytes: new Blob([source as BlobPart]) });
+      const uploads = t.calls.filter((c) => c.url === `${API}/upload`);
+      expect(uploads).toHaveLength(2);
+      for (const upload of uploads) {
+        const [, part] = (upload.body as { form: { bytes: Uint8Array }[] }).form;
+        const sent = Buffer.from(part.bytes);
+        for (const mark of METADATA_MARKS[format]) {
+          expect(Buffer.from(source).includes(mark)).toBe(true);
+          expect(sent.includes(mark)).toBe(false);
+        }
+        expect(sent.length).toBeGreaterThan(100);
+      }
+    },
+  );
 
   it('sends a file read on demand as it is, reading only the start of a FITS for its size', async () => {
     const fits = buildFits({

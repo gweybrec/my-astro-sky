@@ -123,6 +123,25 @@ describe('createSharpImageCodec', () => {
     expect((await pixels(baked)).equals(await pixels(source))).toBe(true);
   });
 
+  it("turns a WebP with less loss than sharp's default quality", async () => {
+    const source = new Uint8Array(
+      await sharp(await jpeg())
+        .withMetadata({ orientation: 6 })
+        .webp({ quality: 100 })
+        .toBuffer(),
+    );
+    const shown = await sharp(source).rotate().raw().toBuffer();
+    const loss = async (b: Uint8Array) => {
+      const pixels = await sharp(b).raw().toBuffer();
+      expect(pixels.length).toBe(shown.length);
+      return shown.reduce((sum, v, i) => sum + (v - pixels[i]) ** 2, 0);
+    };
+    const baked = await codec.bakeOrientation(source, '.webp');
+    expect(await sharp(baked).metadata()).toMatchObject({ format: 'webp', width: 30, height: 60 });
+    const byDefault = await loss(await sharp(source).rotate().webp().toBuffer());
+    expect(await loss(baked)).toBeLessThan(byDefault);
+  });
+
   it.each([
     ['JPEG', () => jpeg(), '.jpg'],
     ['PNG', () => png16(), '.png'],

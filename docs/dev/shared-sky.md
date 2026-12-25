@@ -36,7 +36,7 @@ regions, thumbnails and medium-sized copies, and any id that points at another t
 **Position tags.** `stripGps` (`packages/core/src/strip-gps.ts`) takes the position out of each picture
 before it is written: the GPS directory of the EXIF data and the GPS values of the XMP text, in JPEG,
 PNG and WebP. The picture is not decoded nor re-encoded and the file keeps its length; only those
-bytes change.
+bytes change. The compressed XMP text of a PNG is wiped whole when it holds a position.
 
 ## A visit
 

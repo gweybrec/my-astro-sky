@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import { readImageHeader } from '@myastrosky/core/image-header';
 import { stripGps } from '@myastrosky/core/strip-gps';
 import { crc32 } from '@myastrosky/core/zip-writer';
+import { deflateSync } from 'node:zlib';
+import { withPngChunk } from '../fixtures/picture-metadata';
 
 const LATITUDE = [48, 1, 51, 1, 2999, 100];
 const XMP =
@@ -170,5 +172,28 @@ describe('stripGps', () => {
       new Uint8Array([0xff, 0xd9]),
     );
     expect(() => stripGps(cut)).not.toThrow();
+  });
+
+  it.each([
+    ['zTXt', 'XML:com.adobe.xmp\0\0'],
+    ['iTXt', 'XML:com.adobe.xmp\0\x01\0en\0\0'],
+  ])('wipes the compressed XMP text of a PNG that holds a position (%s)', async (type, start) => {
+    const plain = new Uint8Array(
+      await sharp(await plainJpeg())
+        .png()
+        .toBuffer(),
+    );
+    const chunk = (xmp: string) => concat(text(start), new Uint8Array(deflateSync(xmp)));
+
+    const source = withPngChunk(plain, type, chunk(XMP));
+    const stripped = stripGps(source);
+    expect(includes(stripped, text('XML:com.adobe.xmp'))).toBe(false);
+    expect(includes(stripped, chunk(XMP).subarray(start.length))).toBe(false);
+    expect(stripped).toHaveLength(source.length);
+    expect((await pixelsOf(stripped)).equals(await pixelsOf(plain))).toBe(true);
+    expect(stripGps(stripped)).toBe(stripped);
+
+    const without = withPngChunk(plain, type, chunk('<x:xmpmeta dc:title="M42"/>'));
+    expect(stripGps(without)).toBe(without);
   });
 });

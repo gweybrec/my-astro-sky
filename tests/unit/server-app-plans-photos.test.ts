@@ -1307,6 +1307,21 @@ describe('POST /api/photos', () => {
     expect(photo.originalName).toBe('PHOTO.PNG');
   });
 
+  it('stores a photo with no rotation as the very file sent', async () => {
+    const pixels = Buffer.alloc(60 * 30 * 3).map((_, i) => (i * 7) % 256);
+    const raw = { width: 60, height: 30, channels: 3 as const };
+    const jpeg = await sharp(pixels, { raw }).jpeg({ quality: 97 }).toBuffer();
+    const samples = new Uint16Array(60 * 30 * 3).map((_, i) => (i * 37) % 65536);
+    const png16 = await sharp(samples, { raw }).toColourspace('rgb16').png().toBuffer();
+    for (const [name, type, buffer] of [
+      ['m42.jpg', 'image/jpeg', jpeg],
+      ['m42.png', 'image/png', png16],
+    ] as const) {
+      const photo = await upload({ name, type, buffer });
+      expect(fs.readFileSync(path.join(uploadsDir, photo.filename)).equals(buffer)).toBe(true);
+    }
+  });
+
   it('rejects correspondences that are not JSON', async () => {
     expect(await call('POST', '/api/photos', await photoForm({ corr: 'not json' }))).toEqual({
       status: 400,

@@ -1,8 +1,10 @@
 /**
  * Removes the position a camera or a phone wrote into a picture file (JPEG, PNG or WebP) before the file is shared.
  * The picture itself is not decoded nor re-encoded: only the GPS entries of its EXIF data are wiped and the GPS values
- * of its XMP text blanked, in place, so every other byte of the file is the one it had.
+ * of its XMP text blanked, in place, so every other byte of the file is the one it had. A PNG's compressed XMP text
+ * that holds a position is wiped whole.
  */
+import { unzlibSync } from 'fflate';
 import { crc32 } from './zip-writer';
 
 const ascii = (b: Uint8Array, at: number, text: string): boolean => {
@@ -133,6 +135,30 @@ function stripJpeg(b: Uint8Array): boolean {
   return changed;
 }
 
+/** Whether the compressed XMP text of a PNG chunk may hold a position: it does, or it cannot be read. */
+function compressedXmpHasGps(b: Uint8Array, start: number, end: number): boolean {
+  try {
+    const xmp = unzlibSync(b.subarray(start, end));
+    for (let i = 0; i + 8 <= xmp.length; i++) if (ascii(xmp, i, 'exif:GPS')) return true;
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+/** Where the compressed XMP text of the PNG chunk at `pos` starts; -1 when the chunk holds none. */
+function compressedXmpStart(b: Uint8Array, pos: number, end: number): number {
+  const after = pos + 8 + XMP_PNG_KEYWORD.length;
+  if (!ascii(b, pos + 8, XMP_PNG_KEYWORD)) return -1;
+  // zTXt: a compression method, then the text.
+  if (ascii(b, pos + 4, 'zTXt')) return after + 1;
+  // iTXt: a compression flag, a method, the language and the translated keyword, then the text.
+  if (!ascii(b, pos + 4, 'iTXt') || b[after] !== 1) return -1;
+  const language = b.indexOf(0, after + 2);
+  const text = language < 0 ? -1 : b.indexOf(0, language + 1);
+  return text < 0 || text >= end ? end : text + 1;
+}
+
 function stripPng(b: Uint8Array): boolean {
   const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
   let changed = false;
@@ -143,7 +169,15 @@ function stripPng(b: Uint8Array): boolean {
     const end = data + length;
     if (end + 4 > b.length) break;
     let touched = false;
-    if (ascii(b, pos + 4, 'eXIf')) {
+    const compressed = compressedXmpStart(b, pos, end);
+    if (compressed >= 0) {
+      // A compressed text cannot be blanked in place: the chunk becomes an empty private one, which readers skip.
+      if (compressedXmpHasGps(b, compressed, end)) {
+        b.set([0x76, 0x6f, 0x49, 0x64], pos + 4); // voId
+        b.fill(0, data, end);
+        touched = true;
+      }
+    } else if (ascii(b, pos + 4, 'eXIf')) {
       touched = clearGpsOfTiff(b, data, end);
     } else if (ascii(b, pos + 4, 'iTXt') && ascii(b, data, XMP_PNG_KEYWORD)) {
       // After the keyword: a compression flag (0 = plain text), a method, then the language and the translated keyword.
