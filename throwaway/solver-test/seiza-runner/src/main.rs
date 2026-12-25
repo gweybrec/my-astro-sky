@@ -32,6 +32,11 @@ fn info(path: &Path) -> Res<()> {
             }
         };
         prior = seiza_image_io::read_solve_prior(path)?;
+        for (name, key) in [("telescope", "TELESCOP"), ("image_type", "IMAGETYP")] {
+            if let Some(text) = header.cards.iter().find(|(k, _)| k == key).and_then(|(_, v)| v.as_str()) {
+                println!("{name}={}", text.trim());
+            }
+        }
     } else {
         (width, height) = image::image_dimensions(path)?;
         prior = Default::default();
@@ -310,6 +315,10 @@ fn main() {
         }
         _ => Err("usage: info FILE | prepare D05_DIR OUT | solve FILE DATA RA DEC RADIUS SCALE".into()),
     };
+    let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+    if let Some(peak) = status.lines().find_map(|l| l.strip_prefix("VmHWM:")) {
+        println!("peak_kb={}", peak.trim_end_matches("kB").trim());
+    }
     if let Err(e) = result {
         println!("solved=0\nerror={}", e.to_string().replace('\n', " "));
         std::process::exit(1);

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- THROWAWAY app comparing two plate solvers. D05 is in the app; INTERNET is only for ASTAP's two optional star databases; photos stay on the phone. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.gweybrec.solvertest" android:versionCode="2" android:versionName="2">
+    package="com.gweybrec.solvertest" android:versionCode="3" android:versionName="3">
     <uses-sdk android:minSdkVersion="30" android:targetSdkVersion="36" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- extractNativeLibs: the two solvers are programs, and Android runs programs only from the native library folder. -->
