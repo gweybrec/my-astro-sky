@@ -32,6 +32,10 @@ cp "$out/cargo/$target/release/seiza-runner" "$stage/lib/arm64-v8a/libseiza_runn
 echo "$astap_sha  $out/astap.zip" | sha256sum -c --quiet
 unzip -p "$out/astap.zip" astap_cli > "$stage/lib/arm64-v8a/libastap_cli.so"
 
+# ASTAP's star database, which both solvers use: in the APK, so the app needs no network.
+stars=$("$here/fetch-stars.sh")
+cp "$stars" "$stage/assets/d05.zip"
+
 # The positions of the objects a file name can give.
 node -e '
 const rows = JSON.parse(require("fs").readFileSync(process.argv[1])).data;
@@ -42,7 +46,8 @@ console.log([...seen.values()].join("\n"));' "$here/../../public/data/dso.json" 
 
 javac -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$android_jar" -d "$stage/classes" $(find "$here/app/java" -name '*.java')
 dalvik-exchange --dex --min-sdk-version=26 --output="$stage/classes.dex" "$stage/classes"
-aapt package -f -M "$here/app/AndroidManifest.xml" -I "$android_jar" -A "$stage/assets" -F "$stage/app.apk"
+# -0 zip: the database is compressed already.
+aapt package -f -0 zip -M "$here/app/AndroidManifest.xml" -I "$android_jar" -A "$stage/assets" -F "$stage/app.apk"
 (cd "$stage" && aapt add app.apk classes.dex lib/arm64-v8a/libseiza_runner.so lib/arm64-v8a/libastap_cli.so > /dev/null)
 zipalign -f 4 "$stage/app.apk" "$stage/aligned.apk"
 [ -f "$out/debug.keystore" ] || keytool -genkeypair -keystore "$out/debug.keystore" -storepass android -keypass android \

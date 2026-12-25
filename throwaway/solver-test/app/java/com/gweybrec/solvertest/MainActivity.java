@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.res.AssetFileDescriptor;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -45,7 +46,8 @@ import java.util.zip.ZipInputStream;
 
 /**
  * THROWAWAY: solves the photos picked with Seiza, ASTAP or both, with the same hint and the same star data (ASTAP's D05),
- * and lists time, memory and result. Nothing is sent anywhere: the network is used only to download the star data.
+ * and lists time, memory and result. Nothing is sent anywhere: D05 is in the app, and the network is used only for
+ * ASTAP's two optional databases.
  */
 public class MainActivity extends Activity {
     private static final int PICK = 1;
@@ -99,13 +101,13 @@ public class MainActivity extends Activity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(pad, 0, pad, 0);
-        form.addView(button("1. Download star data (102 MB)", new Runnable() {
-            public void run() { getStars("d05", new String[] {"d05_star_database.zip"}); }
+        form.addView(button("1. Prepare the star data (no network needed)", new Runnable() {
+            public void run() { getStars("d05", new String[0]); }
         }));
-        form.addView(button("ASTAP extra: fields under 0.6° (400 MB)", new Runnable() {
+        form.addView(button("ASTAP extra, download: fields under 0.6° (400 MB)", new Runnable() {
             public void run() { getStars("d20", new String[] {"d20_star_database.zip"}); }
         }));
-        form.addView(button("ASTAP extra: fields over 6° (102 MB)", new Runnable() {
+        form.addView(button("ASTAP extra, download: fields over 6° (102 MB)", new Runnable() {
             public void run() {
                 getStars("wide", new String[] {"g05_star_database.zip", "w08_star_database_mag08_astap.zip"});
             }
@@ -231,7 +233,7 @@ public class MainActivity extends Activity {
         background(new Job() {
             public void run() throws Exception {
                 if (ready(set)) {
-                    say("Already downloaded.");
+                    say("Already done.");
                     return;
                 }
                 stars().mkdirs();
@@ -240,6 +242,10 @@ public class MainActivity extends Activity {
                     download(SF + zip + "/download");
                 }
                 if (set.equals("d05")) {
+                    say("Unpacking the star data…");
+                    try (AssetFileDescriptor zip = getAssets().openFd("d05.zip")) {
+                        unpack(zip.createInputStream(), zip.getLength());
+                    }
                     say("Preparing Seiza's files from the same stars…");
                     Map<String, String> out = runSeiza("prepare", stars().getPath(), seizaData().getPath());
                     if (!out.containsKey("total_ms")) throw new IOException("prepare failed: " + (out.containsKey("error") ? out.get("error") : lastWords(out)));
@@ -252,7 +258,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /** Unpacks the star files of a zip while it downloads, so that the zip itself is never stored. */
     private void download(String address) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(address).openConnection();
         // SourceForge answers a browser with a waiting page, and a plain client with the file.
@@ -263,40 +268,45 @@ public class MainActivity extends Activity {
             if (c.getResponseCode() != 200) throw new IOException("HTTP " + c.getResponseCode());
             String length = c.getHeaderField("Content-Length");
             final long total = length == null ? 0 : Long.parseLong(length);
-            final long[] seen = {0, 0};
-            InputStream counted = new FilterInputStream(c.getInputStream()) {
-                public int read() throws IOException {
-                    int v = super.read();
-                    if (v >= 0) count(1);
-                    return v;
-                }
-                public int read(byte[] b, int o, int l) throws IOException {
-                    int n = super.read(b, o, l);
-                    if (n > 0) count(n);
-                    return n;
-                }
-                private void count(int n) throws IOException {
-                    if (cancelled) throw new IOException("stopped");
-                    seen[0] += n;
-                    long step = seen[0] / 20000000;
-                    if (step > seen[1]) {
-                        seen[1] = step;
-                        say("  " + seen[0] / 1000000 + " of " + total / 1000000 + " MB");
-                    }
-                }
-            };
-            int files = 0;
-            ZipInputStream zip = new ZipInputStream(counted);
-            for (ZipEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
-                String name = new File(e.getName()).getName();
-                if (e.isDirectory() || !name.matches("[a-z0-9_]+\\.\\d{3,4}")) continue;
-                copy(zip, new File(stars(), name));
-                files++;
-            }
-            if (files == 0) throw new IOException("no star file in the answer of SourceForge");
+            unpack(c.getInputStream(), total);
         } finally {
             c.disconnect();
         }
+    }
+
+    /** Unpacks the star files of a zip while it is read, so that the zip itself is never stored. */
+    private void unpack(InputStream from, final long total) throws IOException {
+        final long[] seen = {0, 0};
+        InputStream counted = new FilterInputStream(from) {
+            public int read() throws IOException {
+                int v = super.read();
+                if (v >= 0) count(1);
+                return v;
+            }
+            public int read(byte[] b, int o, int l) throws IOException {
+                int n = super.read(b, o, l);
+                if (n > 0) count(n);
+                return n;
+            }
+            private void count(int n) throws IOException {
+                if (cancelled) throw new IOException("stopped");
+                seen[0] += n;
+                long step = seen[0] / 20000000;
+                if (step > seen[1]) {
+                    seen[1] = step;
+                    say("  " + seen[0] / 1000000 + " of " + total / 1000000 + " MB");
+                }
+            }
+        };
+        int files = 0;
+        ZipInputStream zip = new ZipInputStream(counted);
+        for (ZipEntry e = zip.getNextEntry(); e != null; e = zip.getNextEntry()) {
+            String name = new File(e.getName()).getName();
+            if (e.isDirectory() || !name.matches("[a-z0-9_]+\\.\\d{3,4}")) continue;
+            copy(zip, new File(stars(), name));
+            files++;
+        }
+        if (files == 0) throw new IOException("no star file in the zip");
     }
 
     private void copy(InputStream in, File to) throws IOException {
@@ -313,7 +323,7 @@ public class MainActivity extends Activity {
 
     private void pick() {
         if (!ready("d05")) {
-            say("Download the star data first.");
+            say("Prepare the star data first: 1.");
             return;
         }
         Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
