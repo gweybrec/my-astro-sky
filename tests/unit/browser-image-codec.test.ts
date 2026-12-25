@@ -1,5 +1,7 @@
 // @vitest-environment node
 /** The phone codec's `convertToBlob` workaround: an animation-frame loop runs during the call, then stops. */
+import sharp from 'sharp';
+import { rawToBrowserCoords } from '@myastrosky/core/exif-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createBrowserImageCodec,
@@ -120,5 +122,60 @@ describe('turnPicture', () => {
 
   it('refuses a format it cannot write', async () => {
     await expect(turnPicture(new Uint8Array([1]), '.gif', 1)).rejects.toThrow('.gif');
+  });
+});
+
+describe('bakeOrientation', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // Chromium applies the EXIF orientation of a JPEG but not of a WebP: the codec decodes the picture without it, and
+  // turns it itself.
+  it.each(
+    (['jpeg', 'webp'] as const).flatMap((format) =>
+      [2, 3, 4, 5, 6, 7, 8].map((orientation) => ({ format, orientation })),
+    ),
+  )('turns a $format of orientation $orientation as a screen shows it', async (c) => {
+    const [W, H] = [40, 20];
+    const source = await sharp({
+      create: { width: W, height: H, channels: 3, background: { r: 9, g: 9, b: 9 } },
+    })
+      .withMetadata({ orientation: c.orientation })
+      .toFormat(c.format)
+      .toBuffer();
+    let size: number[] = [];
+    let transform: number[] = [];
+    let decoded = new Blob();
+    class Canvas extends FakeCanvas {
+      getContext() {
+        size = [this.width, this.height];
+        return {
+          putImageData: () => undefined,
+          setTransform: (...m: number[]) => (transform = m),
+          drawImage: () => undefined,
+        };
+      }
+    }
+    vi.stubGlobal('requestAnimationFrame', undefined);
+    vi.stubGlobal('OffscreenCanvas', Canvas);
+    vi.stubGlobal('createImageBitmap', async (blob: Blob) => {
+      decoded = blob;
+      return { width: W, height: H, close: () => undefined };
+    });
+    await createBrowserImageCodec().bakeOrientation(new Uint8Array(source), `.${c.format}`);
+
+    const stored = Buffer.from(await decoded.arrayBuffer());
+    expect((await sharp(stored).metadata()).orientation).toBeUndefined();
+    expect(size).toEqual(c.orientation >= 5 ? [H, W] : [W, H]);
+    const [a, b, cc, d, e, f] = transform;
+    for (const [x, y] of [
+      [0, 0],
+      [W - 1, 0],
+      [7, H - 1],
+    ]) {
+      // The transform maps the centre of a pixel to the centre of the pixel it is shown at.
+      const at = rawToBrowserCoords(x, y, W, H, c.orientation);
+      const [cx, cy] = [x + 0.5, y + 0.5];
+      expect([a * cx + cc * cy + e, b * cx + d * cy + f]).toEqual([at.x + 0.5, at.y + 0.5]);
+    }
   });
 });

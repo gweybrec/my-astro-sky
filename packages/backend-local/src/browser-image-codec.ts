@@ -8,6 +8,8 @@
  * Every bitmap is closed as soon as it has been drawn, and canvases are released (size 0) after use.
  */
 import { readImageHeader } from '@myastrosky/core/image-header';
+import { shownSize } from '@myastrosky/core/exif-utils';
+import { stripMetadata } from '@myastrosky/core/strip-metadata';
 import type { ImageCodec } from '@myastrosky/core/ports/image-codec';
 
 const MIME_OF_EXT: Record<string, string> = {
@@ -15,6 +17,20 @@ const MIME_OF_EXT: Record<string, string> = {
   '.jpeg': 'image/jpeg',
   '.png': 'image/png',
   '.webp': 'image/webp',
+};
+
+/** The canvas transform that shows a `w` x `h` picture stored with this EXIF orientation the right way up. */
+const TURN_OF: Record<
+  number,
+  (w: number, h: number) => [number, number, number, number, number, number]
+> = {
+  2: (w) => [-1, 0, 0, 1, w, 0],
+  3: (w, h) => [-1, 0, 0, -1, w, h],
+  4: (_w, h) => [1, 0, 0, -1, 0, h],
+  5: () => [0, 1, 1, 0, 0, 0],
+  6: (_w, h) => [0, 1, -1, 0, h, 0],
+  7: (w, h) => [0, -1, -1, 0, h, w],
+  8: (w) => [0, -1, 1, 0, 0, w],
 };
 
 /** The JPEG quality of a re-encoded picture. */
@@ -101,11 +117,16 @@ export function createBrowserImageCodec(options: BrowserImageCodecOptions = {}):
       const { orientation } = readImageHeader(bytes);
       // Nothing to apply: the phone keeps the original file.
       if (!orientation || orientation === 1) return bytes;
-      // 'from-image' makes the browser apply the EXIF orientation to the pixels it hands back.
-      const bitmap = await createImageBitmap(asBlob(bytes), { imageOrientation: 'from-image' });
+      // Chromium applies the EXIF orientation of a JPEG, not of a PNG or WebP: the picture is decoded without its
+      // metadata, as it is stored, and turned here, the same for every format.
+      const bitmap = await createImageBitmap(asBlob(stripMetadata(bytes)));
       try {
-        const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
-        context2d(canvas).drawImage(bitmap, 0, 0);
+        const { width, height } = bitmap;
+        const shown = shownSize({ width, height, orientation });
+        const canvas = new OffscreenCanvas(shown.width, shown.height);
+        const ctx = context2d(canvas);
+        ctx.setTransform(...TURN_OF[orientation](width, height));
+        ctx.drawImage(bitmap, 0, 0);
         return await canvasToBytes(canvas, mime, mime === 'image/png' ? undefined : BAKE_QUALITY);
       } finally {
         bitmap.close();
