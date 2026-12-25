@@ -1,7 +1,6 @@
 // @vitest-environment node
 /**
- * The two server adapters of the image and file ports, on real small images. The byte-identity
- * cases compare them with the `sharp` calls the upload route made before the ports existed.
+ * The two server adapters of the image and file ports, on real small images.
  */
 import fs from 'fs';
 import os from 'os';
@@ -73,38 +72,65 @@ describe('createSharpImageCodec', () => {
     await expect(codec.bakeOrientation(await jpeg(), '.gif')).rejects.toThrow();
   });
 
+  /** A 40x20 PNG of 16 bits per sample, with the given EXIF orientation. */
+  async function png16(orientation?: number): Promise<Uint8Array> {
+    const samples = new Uint16Array(40 * 20 * 3).map((_, i) => (i * 37) % 65536);
+    const img = sharp(samples, { raw: { width: 40, height: 20, channels: 3 } });
+    return new Uint8Array(
+      await (orientation ? img.withMetadata({ orientation }) : img)
+        .toColourspace('rgb16')
+        .png()
+        .toBuffer(),
+    );
+  }
+
+  const webp = async () =>
+    new Uint8Array(
+      await sharp(await jpeg())
+        .webp()
+        .toBuffer(),
+    );
+
   it.each([
-    ['without orientation', undefined, '.jpg'],
-    ['with EXIF orientation 6', 6, '.jpg'],
-    ['a PNG', 0, '.png'],
-  ])(
-    'makes the same stored image and the same thumbnail as the old route (%s)',
-    async (_label, orientation, ext) => {
-      const source = ext === '.png' ? await png() : await jpeg(orientation);
+    ['a JPEG', () => jpeg(), '.jpg'],
+    ['a JPEG whose orientation is 1', () => jpeg(1), '.jpg'],
+    ['a PNG', png, '.png'],
+    ['a 16-bit PNG', () => png16(), '.png'],
+    ['a WebP', webp, '.webp'],
+  ])('keeps %s with no rotation byte for byte', async (_label, make, ext) => {
+    const source = await make();
+    expect(same(await codec.bakeOrientation(source, ext), source)).toBe(true);
+  });
 
-      // The old route: toFile for the image, then a thumbnail made from the saved file.
-      const oldImage = path.join(dir, `old-${_label.replace(/\W/g, '')}${ext}`);
-      const oldThumb = oldImage.replace(/\.\w+$/, '_thumb.jpg');
-      const meta = await sharp(source).metadata();
-      const swap = !!meta.orientation && meta.orientation >= 5 && meta.orientation <= 8;
-      const newWidth = swap ? meta.height! : meta.width!;
-      const newHeight = swap ? meta.width! : meta.height!;
-      await sharp(source).rotate().toFile(oldImage);
-      const scale = Math.min(1, 400 / Math.max(newWidth, newHeight));
-      await sharp(oldImage)
-        .resize(
-          Math.max(1, Math.round(newWidth * scale)),
-          Math.max(1, Math.round(newHeight * scale)),
-        )
-        .jpeg({ quality: 75 })
-        .toFile(oldThumb);
+  it("turns a JPEG with a fraction of the loss of sharp's default quality", async () => {
+    const source = await jpeg(6);
+    const shown = await sharp(source).rotate().raw().toBuffer();
+    const loss = async (b: Uint8Array) => {
+      const pixels = await sharp(b).raw().toBuffer();
+      expect(pixels.length).toBe(shown.length);
+      return Math.sqrt(shown.reduce((sum, v, i) => sum + (v - pixels[i]) ** 2, 0) / shown.length);
+    };
+    const byDefault = await loss(await sharp(source).rotate().jpeg().toBuffer());
+    expect(await loss(await codec.bakeOrientation(source, '.jpg'))).toBeLessThan(byDefault / 3);
+  });
 
-      const baked = await codec.bakeOrientation(source, ext);
-      const thumb = await codec.thumbnail(baked, 400, 75);
-      expect(same(baked, new Uint8Array(fs.readFileSync(oldImage)))).toBe(true);
-      expect(same(thumb, new Uint8Array(fs.readFileSync(oldThumb)))).toBe(true);
-    },
-  );
+  it('turns a 16-bit PNG without losing any of its depth', async () => {
+    const source = await png16(6);
+    const baked = await codec.bakeOrientation(source, '.png');
+    expect(await sharp(baked).metadata()).toMatchObject({ width: 20, height: 40, depth: 'ushort' });
+    const pixels = (b: Uint8Array) =>
+      sharp(b).rotate().toColourspace('rgb16').raw({ depth: 'ushort' }).toBuffer();
+    expect((await pixels(baked)).equals(await pixels(source))).toBe(true);
+  });
+
+  it.each([
+    ['JPEG', () => jpeg(), '.jpg'],
+    ['PNG', () => png16(), '.png'],
+  ])('refuses a %s cut in the middle', async (_label, make, ext) => {
+    const source = await make();
+    const cut = source.subarray(0, Math.floor(source.length * 0.7));
+    await expect(codec.bakeOrientation(cut, ext)).rejects.toThrow();
+  });
 
   it('shrinks a large picture to the longer side and never enlarges a small one', async () => {
     const big = new Uint8Array(

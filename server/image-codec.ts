@@ -8,13 +8,20 @@ const FORMAT_OF_EXT: Record<string, 'jpeg' | 'png' | 'webp'> = {
   '.webp': 'webp',
 };
 
+/** How a picture that must be re-encoded is written: as close to the original as its format allows. */
+const BAKE_OPTIONS = {
+  jpeg: { quality: 95, chromaSubsampling: '4:4:4' },
+  webp: { quality: 95 },
+  png: {},
+} as const;
+
 // No libvips cache, for the whole process and from start-up: a cached file handle would make Windows refuse to
 // overwrite that file (an import writing over a photo sharp has read).
 sharp.cache(false);
 
 const toBytes = (b: Buffer): Uint8Array => new Uint8Array(b.buffer, b.byteOffset, b.byteLength);
 
-/** The image codec of the server: the `sharp` calls the upload route made before the port existed. */
+/** The image codec of the server, over `sharp`. */
 export function createSharpImageCodec(): ImageCodec {
   return {
     async probe(bytes) {
@@ -30,7 +37,18 @@ export function createSharpImageCodec(): ImageCodec {
     async bakeOrientation(bytes, ext) {
       const format = FORMAT_OF_EXT[ext];
       if (!format) throw new Error(`Unsupported image format: ${ext}`);
-      return toBytes(await sharp(bytes).rotate().toFormat(format).toBuffer());
+      const meta = await sharp(bytes).metadata();
+      if ((meta.orientation ?? 1) === 1 && meta.format === format) {
+        // Nothing to apply: the original file is kept. It is still decoded once, so that a cut file is refused.
+        await sharp(bytes).resize(1, 1).raw().toBuffer();
+        return bytes;
+      }
+      let img = sharp(bytes).rotate();
+      // Without this, sharp brings a 16-bit picture down to 8 bits.
+      if (meta.depth === 'ushort') {
+        img = img.toColourspace((meta.channels ?? 3) < 3 ? 'grey16' : 'rgb16');
+      }
+      return toBytes(await img.toFormat(format, BAKE_OPTIONS[format]).toBuffer());
     },
 
     async thumbnail(bytes, maxSize, quality) {

@@ -3,7 +3,6 @@
  *
  * Differences from the server's `sharp` codec (accepted):
  * - `probe` reads the file's header (`image-header.ts`) and decodes nothing.
- * - `bakeOrientation` returns the original bytes when the orientation is absent or 1 (the server re-encodes).
  * - `decode` always gives 4 channels (a canvas has no other form); the horizon service reads the channel
  *   count it is given.
  * Every bitmap is closed as soon as it has been drawn, and canvases are released (size 0) after use.

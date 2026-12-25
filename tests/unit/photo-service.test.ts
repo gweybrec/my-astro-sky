@@ -4,6 +4,7 @@ import { configureErrorReporter } from '@myastrosky/core/platform/error-hook';
  * The photo service, data part, on a private in-memory database, on both SQL adapters.
  */
 import Database from 'better-sqlite3';
+import sharp from 'sharp';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { initSchema } from '@myastrosky/core/db/schema';
 import { DomainError, isDomainError } from '@myastrosky/core/domain/errors';
@@ -963,6 +964,30 @@ describe.each(SQL_ADAPTERS)('PhotoService (%s)', (_adapter, wrap) => {
     it('names the copy after the image, and makes it 2048 px at quality 85', () => {
       expect(mediumNameOf('abc.png')).toBe('abc_medium.jpg');
       expect([MEDIUM_SIZE, MEDIUM_QUALITY]).toEqual([2048, 85]);
+    });
+
+    it('stores the picture without the GPS position of its metadata, and changes nothing else', async () => {
+      const source = new Uint8Array(
+        await sharp({ create: { width: 60, height: 30, channels: 3, background: '#468' } })
+          .jpeg()
+          .withExif({
+            IFD0: { Model: 'CAMERA' },
+            IFD3: { GPSLatitudeRef: 'N', GPSLatitude: '48/1 51/1 2999/100' },
+          })
+          .toBuffer(),
+      );
+      const { photo } = await svc.upload({ name: 'm42.jpg', bytes: source }, validFields());
+      const stored = (await blobs.get(photo.filename))!;
+      // The EXIF tag 0x8825 points at the GPS directory (either byte order).
+      const hasGps = async (b: Uint8Array) => {
+        const exif = (await sharp(b).metadata()).exif!;
+        return exif.includes(Buffer.from([0x88, 0x25])) || exif.includes(Buffer.from([0x25, 0x88]));
+      };
+      expect([await hasGps(source), await hasGps(stored)]).toEqual([true, false]);
+      expect(stored).toHaveLength(source.length);
+      expect(Buffer.from(stored).includes('CAMERA')).toBe(true);
+      const pixels = (b: Uint8Array) => sharp(b).raw().toBuffer();
+      expect((await pixels(stored)).equals(await pixels(source))).toBe(true);
     });
 
     it('makes one on upload for a picture over 3072 px on its longer side', async () => {

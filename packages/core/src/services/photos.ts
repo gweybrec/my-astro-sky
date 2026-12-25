@@ -33,6 +33,7 @@ import type {
   QuarterTurns,
 } from '../types';
 import { sanitizeCaptureDetails } from '../wcs';
+import { stripGps } from '../strip-gps';
 import { integrationRowHasData } from '../integration-rows';
 import { sanitizeFitsCards, type FitsCard } from '../fits-header';
 
@@ -141,7 +142,7 @@ export interface PhotoService {
   readUploadMetadata(fileName: string, fields: UploadFields): UploadMetadata;
   /**
    * The whole of `POST /api/photos`, in order: the checks that need no image, the probe (`INVALID_IMAGE`), the
-   * orientation baked into the stored image `<id><ext>` (`INVALID_IMAGE`), the thumbnail `<id>_thumb.jpg` (a failure
+   * orientation baked into the stored image `<id><ext>`, without its GPS position (`INVALID_IMAGE`), the thumbnail `<id>_thumb.jpg` (a failure
    * is a warning in the result, the upload goes on), the medium-sized copy `<id>_medium.jpg` of a large picture (a
    * failure leaves the photo without one, for `makeMissingMediums`), then the insert. Files are written outside any transaction and
    * are not removed when the insert fails.
@@ -671,7 +672,8 @@ export function createPhotoService(deps: PhotoServiceDeps): PhotoService {
       const filename = `${id}${fileExt || '.jpg'}`;
       let baked: Uint8Array;
       try {
-        baked = await images.bakeOrientation(file.bytes, fileExt || '.jpg');
+        // The file keeps its metadata, except the position a camera or a phone wrote in it.
+        baked = stripGps(await images.bakeOrientation(file.bytes, fileExt || '.jpg'));
         await blobs.put(filename, baked);
       } catch {
         throw invalidUpload(

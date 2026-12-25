@@ -6,7 +6,7 @@ import { createSharpImageCodec } from '../../server/image-codec';
 import { describeImageCodecConformance } from '../helpers/image-codec-conformance';
 
 describeImageCodecConformance('server sharp codec', createSharpImageCodec, {
-  keepsOriginalWithoutOrientation: false,
+  keepsOriginalWithoutOrientation: true,
 });
 
 it('loading the server codec turns the libvips cache off, before any import', () => {

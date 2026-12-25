@@ -27,8 +27,8 @@ export interface ImageCodecFixtures {
 
 export interface ImageCodecConformanceOptions {
   /**
-   * True when `bakeOrientation` returns the original bytes for a picture without orientation (the phone's
-   * codec); false for a codec that re-encodes (the server's). Not tested when undefined.
+   * True when `bakeOrientation` returns the original bytes for a picture without orientation (both
+   * the phone's codec and the server's); false for a codec that re-encodes. Not tested when undefined.
    */
   keepsOriginalWithoutOrientation?: boolean;
 }
