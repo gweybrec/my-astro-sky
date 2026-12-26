@@ -238,7 +238,16 @@ The solver is a small Rust program around the [Seiza](https://github.com/theatru
 
 - `npm run solver:build` builds the program for this computer, and `npm run solver:build -- android` the phone's, with a copy of the star file. Both need [Rust](https://rustup.rs) (the version is in `rust-toolchain.toml`); the phone's also needs [zig](https://ziglang.org), in the `PATH` or given as `ZIG`.
 - `cargo test`, run in `native/seiza-solver/`, tests the reading of the star file and of the arguments.
-- `native/seiza-solver/make-star-file.py` makes the star file again from ESA's Gaia archive (it takes hours).
+
+The star file is not a public download. To build the apps with Seiza, either contact the owner of this repository, or make your own from ESA's Gaia archive (it needs Python with numpy, about 1 GB of disk, and hours of download):
+
+```bash
+python native/seiza-solver/make-star-file.py fetch gaia-areas
+mkdir -p build/solver
+python native/seiza-solver/make-star-file.py pack gaia-areas build/solver/gaia-stars.bin
+```
+
+Put it in `build/solver/` before `npm run solver:build -- android`, which copies it for the phone.
 
 The star file is derived from ESA Gaia data under CC BY-NC 3.0 IGO: it is credited in the apps' data credits (ESA/Gaia/DPAC), and it may only be shared free of charge.
 
