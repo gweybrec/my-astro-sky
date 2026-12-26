@@ -11,6 +11,7 @@
 !index.html
 !vite.config.ts
 !uno.config.ts
+!scripts/vue-piece-keys.mjs
 !tsconfig.json
 !tsconfig.server.json
 !src/

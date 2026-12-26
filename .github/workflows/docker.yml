@@ -27,6 +27,7 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'uno.config.ts'
+      - 'scripts/vue-piece-keys.mjs'
       - 'tsconfig*.json'
       - '.github/workflows/docker.yml'
   pull_request:
@@ -45,6 +46,7 @@ on:
       - 'package-lock.json'
       - 'vite.config.ts'
       - 'uno.config.ts'
+      - 'scripts/vue-piece-keys.mjs'
       - 'tsconfig*.json'
       - '.github/workflows/docker.yml'
 

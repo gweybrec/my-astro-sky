@@ -25,12 +25,15 @@ import { pathToFileURL } from 'node:url';
 import util from 'node:util';
 import { loadReplay } from './replay.mjs';
 
+/** The file name of a program, its path written the Windows way or not, on any system. */
+const programName = (cmd) => path.win32.basename(String(cmd));
+
 /** Seiza's program (its file in a scenario's solver folder is empty: lib/start.mjs). */
-const isSeiza = (cmd) => /^seiza-solver(\.exe)?$/i.test(path.basename(String(cmd)));
+const isSeiza = (cmd) => /^seiza-solver(\.exe)?$/i.test(programName(cmd));
 
 /** True for the path of a fake solver (lib/sandbox.mjs answers it). */
 export const isFakeSolver = (cmd) =>
-  isSeiza(cmd) || /^journeys-fake-(astap|solve-field)(\.exe)?$/i.test(path.basename(String(cmd)));
+  isSeiza(cmd) || /^journeys-fake-(astap|solve-field)(\.exe)?$/i.test(programName(cmd));
 
 /** A FITS header with another number on the card `key` (columns 11 to 30). */
 const moveTo = (header, key, value) => {

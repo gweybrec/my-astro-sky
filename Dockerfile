@@ -20,6 +20,8 @@ RUN npm ci --ignore-scripts
 
 # Everything Vite needs to build the frontend bundle.
 COPY index.html vite.config.ts uno.config.ts tsconfig.json ./
+# Imported by vite.config.ts.
+COPY scripts/vue-piece-keys.mjs scripts/vue-piece-keys.mjs
 COPY src/ src/
 COPY public/ public/
 
