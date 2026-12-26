@@ -196,6 +196,17 @@ describe('classifyToggleChange (the toggle sweep)', () => {
 });
 
 describe('the fake local solvers', () => {
+  it('answers for Seiza as the scenario says, without starting it', async () => {
+    // @ts-expect-error: a plain JavaScript module of the journeys (no types)
+    const { isFakeSolver, seizaAnswer } = await import('../journeys/lib/sandbox.mjs');
+    expect(isFakeSolver('C:\\data\\solver\\seiza-solver.exe')).toBe(true);
+    const args = (dec: string) => ['a.jpg', 's.bin', 'tmp', '259.3', dec, '0.24,0.48'];
+    expect(seizaAnswer(args('43.1')).stdout).toMatch(/^solved=1\n[\s\S]*crval1=259.3\n/);
+    expect(seizaAnswer(args('43.1'), 'unsolved').stdout).toMatch(/^solved=0/);
+    expect(seizaAnswer(args('36.5'), 'running')).toBeNull();
+    expect(seizaAnswer(args('43.1'), 'running').stdout).toMatch(/^solved=1/);
+  });
+
   it('answers only programs named journeys-fake-astap / -solve-field', async () => {
     // @ts-expect-error: a plain JavaScript module of the journeys (no types)
     const { isFakeSolver } = await import('../journeys/lib/sandbox.mjs');
@@ -220,6 +231,12 @@ describe('the fake local solvers', () => {
       fakeSolverAnswer('journeys-fake-astap', ['-f', picture, '-wcs'], wcs);
       expect(fs.readFileSync(path.join(dir, 'input.wcs'), 'utf8')).toBe('WCS');
       fs.rmSync(path.join(dir, 'input.wcs'));
+      // ASTAP answers around the position it is asked for.
+      fs.writeFileSync(wcs, `${'CRVAL1  = '}${'18.88'.padStart(20)} / RA`);
+      fakeSolverAnswer('journeys-fake-astap', ['-f', picture, '-ra', '5.5', '-spd', '112'], wcs);
+      expect(fs.readFileSync(path.join(dir, 'input.wcs'), 'utf8')).toBe(
+        `CRVAL1  = ${'82.5000000000'.padStart(20)} / RA`,
+      );
       fakeSolverAnswer('journeys-fake-solve-field', [picture, '--overwrite'], wcs);
       expect(fs.existsSync(path.join(dir, 'input.wcs'))).toBe(true);
     } finally {

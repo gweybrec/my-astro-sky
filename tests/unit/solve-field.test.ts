@@ -216,15 +216,15 @@ describe('solveWithSolveField()', () => {
       '.jpg',
       4096,
       3000,
-      { ra: 84.05, dec: -1.2, fov: 2, radius: 1.5 },
+      { ra: 84.05, dec: -1.2, scales: [1, 2], radius: 1.5 },
       'en',
     );
 
     expect(mockWrapExecForWSL).toHaveBeenCalledOnce();
     const args = mockWrapExecForWSL.mock.calls[0][1] as string[];
 
-    expect(args).toContain('--scale-low');
-    expect(args).toContain('--scale-high');
+    expect(Number(args[args.indexOf('--scale-low') + 1])).toBeCloseTo(0.8);
+    expect(Number(args[args.indexOf('--scale-high') + 1])).toBeCloseTo(2.4);
     expect(args).toContain('--scale-units');
     expect(args).toContain('arcsecperpix');
     expect(args).toContain('--ra');

@@ -877,8 +877,10 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
   add('settings: read, change, set and remove the API key', async () => {
     const { backend: b } = await makeBackend();
     const read = async () => {
-      const { isWindows, ...rest } = await b.settings.readPublic();
+      // Both depend on the computer, not on the backend.
+      const { isWindows, seizaIncluded, ...rest } = await b.settings.readPublic();
       expectEqual(typeof isWindows, 'boolean', 'isWindows is a boolean');
+      expectEqual(typeof seizaIncluded, 'boolean', 'seizaIncluded is a boolean');
       return rest;
     };
     const blank = {

@@ -25,6 +25,7 @@ import {
   type PhotoMetadataDraft,
 } from '@myastrosky/core/photo-metadata-draft';
 import {
+  getPhotoFitsHeaders,
   setPhotoFitsHeaders,
   setPhotoOnlineSolve,
   setPhotoPlacement,
@@ -70,11 +71,13 @@ export interface PendingPhoto {
   fits?: boolean;
   /** Why the solve did not succeed. */
   error?: string;
+  /** The solve that did not succeed ran on the phone: its target object, focal length and pixel size are to check. */
+  onPhone?: boolean;
   /** In the list of "Importer des photos": stored with the others by Importer. */
   inImport?: boolean;
   /** The stored photo this record stands for (a gallery photo "À résoudre"); Enregistrer saves it again. */
   storedId?: string;
-  /** A raw file read without a plate solution: only its capture data was taken. */
+  /** A raw file read without a plate solution, not placed since: only its capture data was taken. */
   noSolution?: boolean;
   /** How the held placement was found (state `placed`). */
   placedBy?: PlacedBy;
@@ -227,8 +230,10 @@ const recordOf = ({
 }: PendingRecord): PendingPhoto => {
   const { placedBy: _placedBy, starCount: _starCount, ...rest } = record;
   if (!placement) return rest;
+  // Placed since: its file without a solution is not worth saying any more. Kept in the record, for Annuler.
+  const { noSolution: _noSolution, ...placed } = rest;
   return {
-    ...rest,
+    ...placed,
     placedBy: placement.by,
     ...(placement.by === 'stars' ? { starCount: placement.correspondences.length } : {}),
   };
@@ -365,6 +370,13 @@ export async function setPendingFitsHeaders(id: string, cards: FitsCard[]): Prom
   await keep(found);
 }
 
+/** The header cards of the photo's file, when it was one with a header (a FITS, TIFF or XISF). */
+export async function pendingCards(id: string): Promise<FitsCard[]> {
+  const found = records.get(id);
+  if (found?.capture?.fitsHeaders) return found.capture.fitsHeaders;
+  return found?.stored?.hasFitsHeaders ? getPhotoFitsHeaders(found.stored.id) : [];
+}
+
 /** The placement held for a photo; null when it has none. */
 export async function pendingPlacement(id: string): Promise<HeldPlacement | null> {
   return records.get(id)?.placement ?? null;
@@ -377,6 +389,7 @@ export async function holdPendingPlacement(id: string, placement: HeldPlacement)
   delete found.jobId;
   delete found.submissionId;
   delete found.error;
+  delete found.onPhone;
   delete found.sentAt;
   found.state = 'placed';
   found.placement = plain(placement);
@@ -447,6 +460,7 @@ export async function setPendingState(
     error?: string;
     sentAt?: string;
     fits?: boolean;
+    onPhone?: boolean;
   } = {},
 ): Promise<void> {
   const found = records.get(id);
@@ -454,6 +468,7 @@ export async function setPendingState(
   delete found.jobId;
   delete found.submissionId;
   delete found.error;
+  delete found.onPhone;
   // A placement is held only while the photo is `placed`.
   if (state !== 'placed') delete found.placement;
   Object.assign(found, { state }, details);
@@ -469,7 +484,7 @@ export async function setPendingState(
 /** Where a photo stood when its page opened: its state, its solve and its held placement. */
 type StandingFields = Pick<
   PendingRecord,
-  'state' | 'jobId' | 'submissionId' | 'sentAt' | 'fits' | 'error' | 'placement'
+  'state' | 'jobId' | 'submissionId' | 'sentAt' | 'fits' | 'error' | 'onPhone' | 'placement'
 >;
 const STANDING_KEYS = [
   'state',
@@ -478,6 +493,7 @@ const STANDING_KEYS = [
   'sentAt',
   'fits',
   'error',
+  'onPhone',
   'placement',
 ] as const satisfies readonly (keyof StandingFields)[];
 const standingOf = (found: PendingRecord): StandingFields =>

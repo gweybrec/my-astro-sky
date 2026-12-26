@@ -1,10 +1,12 @@
 import { describe, it, expect, vi } from 'vitest';
 import type { BatchItem } from '../../src/batch-types';
+import { emptySolveHint } from '@myastrosky/core/solve-hint';
 import type { PlateSolveResult } from '@myastrosky/core/types';
 
 const mockFindDSOIds = vi.fn(() => ['DERIVED_DSO']);
 vi.mock('@myastrosky/core/catalog/dso-registry', () => ({
   findDSOIdsFromCorrespondences: (...args: unknown[]) => mockFindDSOIds(...args),
+  getDSOs: () => [],
 }));
 
 const { applyWcsResultToItem, applyWcsMetadataToItem } = await import('../../src/batch-wcs');
@@ -17,9 +19,7 @@ function makeItem(overrides: Partial<BatchItem> = {}): BatchItem {
     convertProgress: 1,
     thumbBlobUrl: null,
     solver: 'astap',
-    hintCoords: null,
-    hintTargetName: '',
-    fovDeg: null,
+    hint: emptySolveHint(),
     wcsResult: null,
     solveCorrespondences: null,
     status: 'converting',

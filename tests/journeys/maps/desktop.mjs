@@ -9,6 +9,13 @@ const close = { press: 'Escape' };
 // The confirm button of a question ("Supprimer le plan … ?"): not its "Annuler".
 const CONFIRM = { selector: '.dialog-buttons button:not(.btn-cancel)' };
 
+// A photo of M1 added, then its equipment, which gives the focal length and the pixel size.
+const PICK_M1 = {
+  files: '+ Ajouter des photos',
+  generate: [{ name: 'M1_2026-11-28.jpg', width: 1200, height: 800 }],
+};
+const WITH_NEWTON = { select: { label: 'Équipement', option: 'Newton 200 + ASI 183' } };
+
 export const states = [
   // ── Fenêtre principale ────────────────────────────────────────────────────────────────────────────────────────────
   {
@@ -764,7 +771,7 @@ export const states = [
     ],
     expect: { dialog: 'Ajouter des photos' },
     code: 'src/components/modals/BatchUploadModal.vue',
-    when: 'aucun solveur (clé API, ASTAP, solve-field) : « Résoudre » grisé « Aucun solveur configuré »',
+    when: 'ni la focale ni la taille des pixels connues : « Résoudre » grisé',
     also: [
       { from: 'import.leave', steps: [{ click: 'Revenir' }], when: 'sans quitter la fenêtre' },
     ],
@@ -951,8 +958,9 @@ export const states = [
         files: '+ Ajouter des photos',
         generate: [{ name: 'M1_2026-11-28.jpg', width: 1200, height: 800 }],
       },
+      { select: { label: 'Solveur', option: 'ASTAP' } },
     ],
-    expect: { hidden: { text: /^Chemin non configuré/ } },
+    expect: { role: 'button', name: 'Résoudre 1 photo', disabled: false },
     code: 'src/components/modals/BatchPhotoDetail.vue',
     when: 'ASTAP ou solve-field configuré dans Paramètres des solveurs',
   },
@@ -974,6 +982,79 @@ export const states = [
         when: 'le bouton du bas : toutes les photos à résoudre',
       },
     ],
+  },
+  // Seiza, the solver shipped with the app: it needs the target object, the focal length and the pixel size.
+  {
+    id: 'import.seiza.missing',
+    title: 'Bureau, ajouter des photos, Seiza, indice incomplet',
+    page: 'importer',
+    scenario: 'local-solver',
+    from: 'main',
+    steps: [PICK_M1],
+    expect: { text: 'Indiquez l’objet cible, la focale et la taille des pixels' },
+    code: 'src/components/modals/BatchPhotoDetail.vue',
+    when: 'l’objet cible, la focale ou la taille des pixels manque : « Résoudre » grisé',
+  },
+  {
+    id: 'import.seiza',
+    title: 'Bureau, ajouter des photos, résoudre avec Seiza',
+    page: 'importer',
+    from: 'import.seiza.missing',
+    steps: [WITH_NEWTON],
+    expect: { role: 'button', name: 'Résoudre 1 photo', disabled: false },
+    code: 'src/components/modals/BatchPhotoDetail.vue',
+    when: 'l’équipement choisi donne la focale et la taille des pixels',
+  },
+  {
+    id: 'import.seiza.failed',
+    title: 'Bureau, ajouter des photos, Seiza, résolution échouée',
+    page: 'importer',
+    scenario: 'seiza-failure',
+    from: 'main',
+    steps: [
+      PICK_M1,
+      WITH_NEWTON,
+      { click: { near: "Résoudre sur l'ordinateur", name: 'Résoudre' } },
+      { wait: /^Échec :/, timeout: 20_000 },
+    ],
+    expect: { text: /^Échec : Seiza/ },
+    code: 'server/seiza.ts',
+  },
+  {
+    id: 'import.seiza.no-stars',
+    title: "Bureau, ajouter des photos, Seiza, sans fichier d'étoiles",
+    page: 'importer',
+    scenario: 'seiza-absent',
+    from: 'main',
+    steps: [PICK_M1, WITH_NEWTON],
+    expect: { text: 'Le fichier d’étoiles n’est pas inclus dans cette version' },
+    code: 'server/seiza.ts',
+    when: 'une copie de l’app faite sans le fichier d’étoiles, et aucun autre solveur : « Aucun solveur configuré »',
+  },
+  {
+    id: 'import.seiza.batch',
+    title: 'Bureau, ajouter des photos, Seiza, plusieurs photos',
+    page: 'importer',
+    scenario: 'seiza-running',
+    from: 'main',
+    steps: [
+      {
+        files: '+ Ajouter des photos',
+        generate: ['M13', 'M92', 'M57'].map((name) => ({
+          name: `${name}_2026-11-28.jpg`,
+          width: 1200,
+          height: 800,
+        })),
+      },
+      { click: { role: 'checkbox', name: 'Tout sélectionner' } },
+      { select: { selector: '[data-test="multi-setup"]', option: 'Newton 200 + ASI 183' } },
+      { click: 'Annuler la sélection' },
+      { click: 'Résoudre 3 photos' },
+      { wait: /objets détectés|✓ Résolue/, timeout: 20_000 },
+    ],
+    expect: { role: 'button', name: 'Annuler la résolution' },
+    code: 'src/components/modals/BatchUploadModal.vue',
+    changesData: true,
   },
   {
     id: 'import.online',
@@ -2365,7 +2446,7 @@ export const states = [
   },
   {
     id: 'settings.credits',
-    title: 'Bureau, réglages, crédits des données',
+    title: 'Bureau, réglages, crédits, solveur et étoiles',
     page: 'reglages',
     from: 'settings',
     steps: [{ click: 'Crédits des données' }],

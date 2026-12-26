@@ -1,5 +1,14 @@
 import type { PhotoIntegration } from '@myastrosky/core/types';
-import type { BatchItem } from './batch-types';
+import { isSolveHintComplete } from '@myastrosky/core/solve-hint';
+import type { BatchItem, SolverType } from './batch-types';
+
+/** The solvers' names, as written on screen. */
+export const SOLVER_NAMES: Record<SolverType, string> = {
+  seiza: 'Seiza',
+  'solve-field': 'solve-field',
+  astap: 'ASTAP',
+  astrometry: 'astrometry.net',
+};
 
 export const DEFAULT_INTEGRATION_FILTERS = ['L', 'R', 'G', 'B', 'Ha', 'OIII', 'SII', 'RGB'];
 
@@ -45,6 +54,11 @@ export function isItemPlaced(item: BatchItem): boolean {
 /** A run of "Résoudre N photos" takes it: never placed, or failed or canceled; not being read, solved or waited for. */
 export function isSolvable(item: BatchItem): boolean {
   return item.status === 'pending' || item.status === 'failed' || item.status === 'canceled';
+}
+
+/** Its solver has what it needs: Seiza needs the target object, the focal length and the pixel size. */
+export function isReadyToSolve(item: BatchItem): boolean {
+  return item.solver !== 'seiza' || isSolveHintComplete(item.hint);
 }
 
 /** "Enregistrer N photos" takes it: never saved, or changed since; not while it is being solved or saved. */

@@ -44,6 +44,9 @@ const config: ForgeConfig = {
         },
       ],
     },
+    // The Seiza solver and its star file, next to the asar (a program cannot run from inside it), when they were put
+    // there: without them the app builds, and its solver is greyed out (docs/dev/distribution.md).
+    extraResource: fs.existsSync('build/solver') ? ['build/solver'] : [],
     // Remove devDependencies before packaging to avoid copying large dev-only modules.
     prune: true,
     // Ensure packager uses npm (consistent with CI/dev environment)

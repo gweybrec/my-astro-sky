@@ -41,25 +41,17 @@ import {
   reusePendingSolution,
   solvePendingOnline,
   solvedPhotoCount,
-  hintFovDeg,
+  solveHints,
+  solvePendingOnPhone,
 } from '../src/pending-solve';
+import { setPhoneSolver, type PhoneSolver } from '../src/seiza-native';
+import { emptySolveHint } from '@myastrosky/core/solve-hint';
 
 const corr = [{ pointIndex: 0, photoX: 1, photoY: 2, starHip: 0, starName: '' }];
 const nextPoll = () => vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
 /** An error as the API facade throws it: the message, and the code of a refused call. */
 const refused = (message: string, code?: string) => Object.assign(new Error(message), { code });
 const setOnline = (online: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(online);
-
-describe('the field width of the solve hint', () => {
-  it('reads a width typed with a comma or a point, and nothing outside 0.1 to 180 degrees', () => {
-    expect(hintFovDeg('2,5')).toBe(2.5);
-    expect(hintFovDeg(' 1.2 ')).toBe(1.2);
-    expect(hintFovDeg('')).toBeNull();
-    expect(hintFovDeg('abc')).toBeNull();
-    expect(hintFovDeg('0')).toBeNull();
-    expect(hintFovDeg('200')).toBeNull();
-  });
-});
 
 describe('solving a waiting photo online', () => {
   beforeEach(() => {
@@ -420,5 +412,69 @@ describe('reusing a solution of the astrometry.net account', () => {
     await reusePendingSolution(photo.id, 7);
     expect(pendingPhotos.value[0].state).toBe('failed');
     expect(showError).toHaveBeenLastCalledWith('offline');
+  });
+});
+
+describe('solving a waiting photo on the phone', () => {
+  const solve = vi.fn<PhoneSolver['solve']>();
+  const waiting = async (inImport = true) => {
+    const photo = await addPendingPhoto(new Blob(['x']), 'M45.jpg', undefined, undefined, {
+      inImport,
+    });
+    const target = { ra: 56.6, dec: 24.1 };
+    solveHints.set(photo.id, { ...emptySolveHint(), target, focal: '1000', pixel: '5' });
+    return photo;
+  };
+  beforeEach(() => {
+    localStorage.setItem('lang', 'fr');
+    resetPendingPhotos();
+    solveHints.clear();
+    vi.clearAllMocks();
+    findDsoIds.mockReturnValue(['M45']);
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 300, height: 200, close: vi.fn() })),
+    );
+    setPhoneSolver({ isAvailable: async () => true, solve });
+  });
+  afterEach(() => {
+    setPhoneSolver(null);
+    vi.unstubAllGlobals();
+  });
+
+  it('gives the solver the object and the scales, holds the placement, and sends nothing', async () => {
+    solve.mockResolvedValue({ kind: 'solved', correspondences: corr });
+    const photo = await waiting();
+    await solvePendingOnPhone(photo.id);
+    const [file, hints] = solve.mock.calls[0];
+    expect(file.name).toBe('M45.jpg');
+    expect(hints).toMatchObject({ ra: 56.6, dec: 24.1 });
+    // 206.265 × 5 µm ÷ 1000 mm, then the same with a binning the file does not tell.
+    expect(hints.scales[0]).toBeCloseTo(1.031, 3);
+    expect(hints.scales[1]).toBeCloseTo(2.063, 3);
+    expect(pendingPhotos.value[0].state).toBe('placed');
+    expect(submitPlateSolve).not.toHaveBeenCalled();
+    expect(uploadPhoto).not.toHaveBeenCalled();
+  });
+
+  it('is not taken for a stopped solve when the app comes back to the front', async () => {
+    let answer!: (a: Awaited<ReturnType<PhoneSolver['solve']>>) => void;
+    solve.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const photo = await waiting();
+    const run = solvePendingOnPhone(photo.id);
+    await vi.waitFor(() => expect(solve).toHaveBeenCalled());
+    await resumePendingSolves();
+    expect(pendingPhotos.value[0].state).toBe('solving');
+    answer({ kind: 'unsolved' });
+    await run;
+    expect(pendingPhotos.value[0]).toMatchObject({ state: 'failed', onPhone: true });
+  });
+
+  it('asks to check the fields only when the sky was not found, not when the solver failed', async () => {
+    solve.mockResolvedValue({ kind: 'error', detail: 'no such file' });
+    const photo = await waiting();
+    await solvePendingOnPhone(photo.id);
+    expect(pendingPhotos.value[0].state).toBe('failed');
+    expect(pendingPhotos.value[0].onPhone).toBeUndefined();
   });
 });

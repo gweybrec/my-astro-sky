@@ -54,6 +54,14 @@ export const upload = multer({
   },
 });
 
+/** The scales of a plate-solve request (`scales`: arcseconds per pixel, the likeliest first, separated by commas). */
+export function scalesOf(field: unknown): number[] {
+  return String(field ?? '')
+    .split(',')
+    .map(Number)
+    .filter((scale) => Number.isFinite(scale) && scale > 0);
+}
+
 /**
  * The plate-solve routes take a picture or a raw astro file (FITS, TIFF, XISF), which arrives as
  * `application/octet-stream`: the extension admits it, the solver then reads what it supports.

@@ -129,6 +129,9 @@ const EXPECTED_API_ROUTES = [
   'POST /api/photos/make-mediums',
   'POST /api/solve-wcs',
   'POST /api/photos/convert',
+  'POST /api/solve-seiza',
+  'GET /api/solve-seiza/:jobId',
+  'DELETE /api/solve-seiza/:jobId',
   'POST /api/solve-astap',
   'GET /api/solve-astap/:jobId',
   'DELETE /api/solve-astap/:jobId',
@@ -226,10 +229,10 @@ describe('route table', () => {
     ]);
   });
 
-  it('registers exactly the 105 documented /api routes', () => {
+  it('registers exactly the 108 documented /api routes', () => {
     const all = listRoutes(app);
     const api = all.filter((r) => r.split(' ')[1].startsWith('/api/'));
-    expect(EXPECTED_API_ROUTES).toHaveLength(105);
+    expect(EXPECTED_API_ROUTES).toHaveLength(108);
     expect([...api].sort()).toEqual([...EXPECTED_API_ROUTES].sort());
   });
 
@@ -293,6 +296,7 @@ describe('lists on an empty database', () => {
     expect({ ...r.body, isWindows: undefined }).toEqual({
       apiKeySet: false,
       apiKeyUnreadable: false,
+      seizaIncluded: expect.any(Boolean),
       isWindows: undefined,
       ASTAP_PATH: '',
       SOLVE_FIELD_PATH: '',

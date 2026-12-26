@@ -905,6 +905,161 @@
         }
       }
     },
+    "/api/solve-seiza": {
+      "post": {
+        "summary": "Submit a Seiza plate solve job",
+        "description": "The solver shipped with the app. It needs the target object's position and the picture's scale.\n",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photo",
+                  "ra",
+                  "dec",
+                  "scales"
+                ],
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  },
+                  "ra": {
+                    "type": "number",
+                    "description": "Right ascension of the target object, in degrees"
+                  },
+                  "dec": {
+                    "type": "number",
+                    "description": "Declination of the target object, in degrees"
+                  },
+                  "scales": {
+                    "type": "string",
+                    "description": "Possible scales in arcseconds per pixel, the likeliest first, separated by commas",
+                    "example": "1.04,2.08"
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "fr",
+                      "en",
+                      "es",
+                      "de"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job accepted, poll GET /api/solve-seiza/:jobId for result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing file (MISSING_FILE), unsupported format (UNSUPPORTED_FORMAT), or missing hint (SOLVE_HINT_MISSING)"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
+    "/api/solve-seiza/{jobId}": {
+      "get": {
+        "summary": "Get Seiza solve job status and result",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Job ID returned from POST /api/solve-seiza"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job status retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "jobId": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "success",
+                        "failed",
+                        "canceled"
+                      ]
+                    },
+                    "result": {
+                      "type": "object",
+                      "description": "Plate solve result (present when status is success or failed)"
+                    },
+                    "error": {
+                      "type": "string",
+                      "description": "Error message when status is failed"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Job not found (JOB_NOT_FOUND)"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel an in-progress Seiza solve job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Job ID returned from POST /api/solve-seiza"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job canceled successfully"
+          },
+          "404": {
+            "description": "Job not found (JOB_NOT_FOUND)"
+          },
+          "500": {
+            "description": "Server error"
+          }
+        }
+      }
+    },
     "/api/poi-categories": {
       "get": {
         "summary": "Get all Points-of-Interest categories",

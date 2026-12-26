@@ -2,7 +2,7 @@ import express from 'express';
 import sharp from 'sharp';
 import path from 'path';
 import { promises as fsp } from 'fs';
-import { ALLOWED_PHOTO_EXTENSIONS, removeUpload, uploadSolve } from './shared.js';
+import { ALLOWED_PHOTO_EXTENSIONS, removeUpload, scalesOf, uploadSolve } from './shared.js';
 import { solveWithASTAP } from '../astap.js';
 import { solveWithSolveField } from '../solve-field.js';
 import { createJob, getJob, updateJob, cancelJob } from '../solve-queue.js';
@@ -39,6 +39,15 @@ async function sizeOf(filePath: string, ext: string) {
   }
   const meta = await sharp(filePath).metadata();
   return { width: meta.width ?? 0, height: meta.height ?? 0, orientation: meta.orientation };
+}
+
+/** The hints of a request: the numbers it gives, and the scales the photo may have, the likeliest first. */
+function hintsOf(body: Record<string, string | undefined>) {
+  const hints: { ra?: number; dec?: number; radius?: number } = {};
+  if (body.ra !== undefined) hints.ra = parseFloat(body.ra);
+  if (body.dec !== undefined) hints.dec = parseFloat(body.dec);
+  if (body.radius !== undefined) hints.radius = parseFloat(body.radius);
+  return { ...hints, scales: scalesOf(body.scales) };
 }
 
 /**
@@ -130,13 +139,10 @@ localSolveRouter.post('/api/solve-astap', uploadSolve.single('photo'), async (re
       return;
     }
 
-    const hints: { ra?: number; dec?: number; fov?: number; radius?: number } = {};
-    if (req.body.ra !== undefined) hints.ra = parseFloat(req.body.ra);
-    if (req.body.dec !== undefined) hints.dec = parseFloat(req.body.dec);
-    if (req.body.fov !== undefined) hints.fov = parseFloat(req.body.fov);
-    if (req.body.radius !== undefined) hints.radius = parseFloat(req.body.radius);
+    const { scales, ...hints } = hintsOf(req.body);
 
     const upload = req.file;
+    const copy = `${upload.path}.copy`;
     const originalName = req.file.originalname;
     const orientation = meta.orientation;
     const job = createJob();
@@ -146,16 +152,28 @@ localSolveRouter.post('/api/solve-astap', uploadSolve.single('photo'), async (re
     void (async () => {
       updateJob(job.id, { status: 'running' });
       try {
-        const result = await solveWithASTAP(
-          upload.path,
-          ext,
-          width,
-          height,
-          Object.keys(hints).length > 0 ? hints : undefined,
-          lang,
-          job.abortController.signal,
-          originalName,
-        );
+        const solve = (input: string, fov?: number) =>
+          solveWithASTAP(
+            input,
+            ext,
+            width,
+            height,
+            fov !== undefined || Object.keys(hints).length > 0 ? { ...hints, fov } : undefined,
+            lang,
+            job.abortController.signal,
+            originalName,
+          );
+        // ASTAP is told one field height: the scales the photo may have are tried one after the other.
+        const fovs = scales.map((scale) => (scale * height) / 3600);
+        const last = fovs.pop();
+        let result: Awaited<ReturnType<typeof solve>> | null = null;
+        for (const fov of fovs) {
+          // A solve takes its file away: the upload is kept for the last one.
+          await fsp.copyFile(upload.path, copy);
+          result = await solve(copy, fov);
+          if (result.success) break;
+        }
+        if (!result?.success) result = await solve(upload.path, last);
         if (job.abortController.signal.aborted) {
           updateJob(job.id, { status: 'canceled' });
           return;
@@ -179,6 +197,7 @@ localSolveRouter.post('/api/solve-astap', uploadSolve.single('photo'), async (re
           updateJob(job.id, { status: 'failed', error: err.message || 'Unknown ASTAP error' });
         }
       } finally {
+        await fsp.rm(copy, { force: true });
         await removeUpload(upload);
       }
     })();
@@ -373,11 +392,7 @@ localSolveRouter.post('/api/solve-field', uploadSolve.single('photo'), async (re
       return;
     }
 
-    const hints: { ra?: number; dec?: number; fov?: number; radius?: number } = {};
-    if (req.body.ra !== undefined) hints.ra = parseFloat(req.body.ra);
-    if (req.body.dec !== undefined) hints.dec = parseFloat(req.body.dec);
-    if (req.body.fov !== undefined) hints.fov = parseFloat(req.body.fov);
-    if (req.body.radius !== undefined) hints.radius = parseFloat(req.body.radius);
+    const { scales, ...hints } = hintsOf(req.body);
 
     const upload = req.file;
     const originalName = req.file.originalname;
@@ -394,7 +409,7 @@ localSolveRouter.post('/api/solve-field', uploadSolve.single('photo'), async (re
           ext,
           width,
           height,
-          Object.keys(hints).length > 0 ? hints : undefined,
+          { ...hints, scales },
           lang,
           job.abortController.signal,
           originalName,

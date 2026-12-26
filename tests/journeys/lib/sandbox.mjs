@@ -8,6 +8,8 @@
 //   - the limit of API calls a minute: emptied every second (a run opens hundreds of pages);
 //   - the local solvers: a program named journeys-fake-astap or journeys-fake-solve-field is not started; it answers
 //     its version, and a solve writes the WCS file JOURNEY_FAKE_WCS next to the picture, as the real ones do;
+//   - Seiza, the solver shipped with the app: its program is never started either; it answers as JOURNEY_SEIZA says
+//     (`seizaAnswer`);
 //   - the random ids (crypto.randomUUID, which the uuid package also calls): counted from 1, so a seed gives its records
 //     the same ids on every run, and a board can name a row by its record;
 //   - with JOURNEY_TIMER_SCALE (0.01): the server's waits of a second or more are that much shorter, so that what
@@ -23,9 +25,20 @@ import { pathToFileURL } from 'node:url';
 import util from 'node:util';
 import { loadReplay } from './replay.mjs';
 
+/** Seiza's program (its file in a scenario's solver folder is empty: lib/start.mjs). */
+const isSeiza = (cmd) => /^seiza-solver(\.exe)?$/i.test(path.basename(String(cmd)));
+
 /** True for the path of a fake solver (lib/sandbox.mjs answers it). */
 export const isFakeSolver = (cmd) =>
-  /^journeys-fake-(astap|solve-field)(\.exe)?$/i.test(path.basename(String(cmd)));
+  isSeiza(cmd) || /^journeys-fake-(astap|solve-field)(\.exe)?$/i.test(path.basename(String(cmd)));
+
+/** A FITS header with another number on the card `key` (columns 11 to 30). */
+const moveTo = (header, key, value) => {
+  const at = header.indexOf(key.padEnd(8) + '= ');
+  return at < 0
+    ? header
+    : header.slice(0, at + 10) + value.toFixed(10).padStart(20) + header.slice(at + 30);
+};
 
 /**
  * What a fake solver answers to `args`: its version (ASTAP run with no argument, solve-field --version), or a solve:
@@ -37,12 +50,43 @@ export function fakeSolverAnswer(cmd, args, wcs) {
   const picture = astap ? args[args.indexOf('-f') + 1] : args[0];
   if (!args.length || !picture) return { stdout: 'ASTAP (journeys) 2025.01\n', stderr: '' };
   if (!wcs) throw new Error('JOURNEY_FAKE_WCS is not set: the fake solver has no answer');
-  fs.copyFileSync(wcs, path.join(path.dirname(picture), 'input.wcs'));
+  let solution = fs.readFileSync(wcs, 'latin1');
+  // Around the position it is asked for (hours, and degrees from the south pole), which the app checks.
+  const asked = (option) => (args.includes(option) ? Number(args[args.indexOf(option) + 1]) : null);
+  if (astap && asked('-ra') !== null && asked('-spd') !== null) {
+    solution = moveTo(solution, 'CRVAL1', asked('-ra') * 15);
+    solution = moveTo(solution, 'CRVAL2', asked('-spd') - 90);
+  }
+  fs.writeFileSync(path.join(path.dirname(picture), 'input.wcs'), solution, 'latin1');
   return { stdout: 'Solution found (journeys)\n', stderr: '' };
 }
 
+/**
+ * What Seiza answers to its arguments (photo, stars, folder, RA, Dec, scales): `solved`, the photo is centred on its
+ * target object at the first scale; `unsolved`; `running`, it never ends, but for a target north of 42° (of the photos of
+ * M13, M92 and M57, M92 is solved while the others go on).
+ */
+export function seizaAnswer(args, mode = 'solved') {
+  const [ra, dec, scale] = [args[3], args[4], args[5].split(',')[0]].map(Number);
+  if (mode === 'unsolved') return { stdout: 'solved=0\nerror=no match\n', stderr: '' };
+  if (mode === 'running' && dec < 42) return null;
+  const [width, height, cd] = [1200, 800, scale / 3600];
+  const values = {
+    solved: 1,
+    width,
+    height,
+    crpix1: width / 2,
+    crpix2: height / 2,
+    crval1: ra,
+    crval2: dec,
+  };
+  Object.assign(values, { cd1_1: -cd, cd1_2: 0, cd2_1: 0, cd2_2: -cd });
+  const lines = Object.entries(values).map(([key, value]) => `${key}=${value}\n`);
+  return { stdout: lines.join(''), stderr: '' };
+}
+
 /** `execFile` that answers a fake solver itself and passes anything else to `real`. */
-export function sandboxExecFile(real, wcs) {
+export function sandboxExecFile(real, wcs, seiza) {
   function execFile(cmd, ...rest) {
     if (!isFakeSolver(cmd)) return real.call(this, cmd, ...rest);
     const args = Array.isArray(rest[0]) ? rest[0] : [];
@@ -60,8 +104,12 @@ export function sandboxExecFile(real, wcs) {
     });
     return child;
   }
-  execFile[util.promisify.custom] = (cmd, args = [], opts) =>
-    isFakeSolver(cmd)
+  execFile[util.promisify.custom] = (cmd, args = [], opts) => {
+    if (isSeiza(cmd)) {
+      const answer = seizaAnswer(args, seiza);
+      return answer ? Promise.resolve(answer) : new Promise(() => {});
+    }
+    return isFakeSolver(cmd)
       ? new Promise((resolve, reject) => {
           try {
             resolve(fakeSolverAnswer(cmd, args, wcs));
@@ -70,6 +118,7 @@ export function sandboxExecFile(real, wcs) {
           }
         })
       : real[util.promisify.custom](cmd, args, opts);
+  };
   return execFile;
 }
 
@@ -190,7 +239,11 @@ if (process.env.JOURNEY_SANDBOX === '1') {
       realSetTimeout(fn, ms >= 1000 ? Math.max(10, ms * scale) : ms, ...rest);
   }
   // The server imports `execFile` by name: the module's own export is replaced, then synced to its named export.
-  childProcess.execFile = sandboxExecFile(childProcess.execFile, process.env.JOURNEY_FAKE_WCS);
+  childProcess.execFile = sandboxExecFile(
+    childProcess.execFile,
+    process.env.JOURNEY_FAKE_WCS,
+    process.env.JOURNEY_SEIZA || undefined,
+  );
   // One counter for both: the global crypto (the uuid package) and node:crypto's named export (the server's own).
   const uuid = countedUuid();
   globalThis.crypto.randomUUID = uuid;

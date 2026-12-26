@@ -13,6 +13,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(LivePlanPlugin.class);
         // The precise clock of the goto initialisation page (src/precise-clock-native.ts).
         registerPlugin(PreciseClockPlugin.class);
+        // Solving a photo on the phone (src/seiza-native.ts).
+        registerPlugin(SeizaPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

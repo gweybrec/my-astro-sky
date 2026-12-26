@@ -26,6 +26,54 @@ function m(lang: ServerLang, fr: string, en: string, es: string, de: string): st
 }
 
 export const msg = {
+  // ── Seiza ───────────────────────────────────────────────────────────────────
+  seiza: {
+    noSolution: (lang: ServerLang) =>
+      m(
+        lang,
+        'Seiza n’a pas trouvé ce champ du ciel. Vérifiez l’objet cible, la focale et la taille des pixels.',
+        'Seiza did not find this field of the sky. Check the target object, the focal length and the pixel size.',
+        'Seiza no ha encontrado este campo del cielo. Compruebe el objeto objetivo, la focal y el tamaño de píxel.',
+        'Seiza hat dieses Himmelsfeld nicht gefunden. Prüfen Sie das Zielobjekt, die Brennweite und die Pixelgröße.',
+      ),
+
+    failed: (lang: ServerLang) =>
+      m(
+        lang,
+        "Seiza n'a pas pu lire cette photo.",
+        'Seiza could not read this photo.',
+        'Seiza no ha podido leer esta foto.',
+        'Seiza konnte dieses Foto nicht lesen.',
+      ),
+
+    notIncluded: (lang: ServerLang) =>
+      m(
+        lang,
+        "Le fichier d'étoiles n'est pas inclus dans cette version",
+        'The star file is not included in this version',
+        'El archivo de estrellas no está incluido en esta versión',
+        'Die Sterndatei ist in dieser Version nicht enthalten',
+      ),
+
+    hintMissing: (lang: ServerLang) =>
+      m(
+        lang,
+        "Indiquez l'objet cible, la focale et la taille des pixels",
+        'Enter the target object, the focal length and the pixel size',
+        'Indique el objeto objetivo, la focal y el tamaño de píxel',
+        'Geben Sie das Zielobjekt, die Brennweite und die Pixelgröße an',
+      ),
+
+    unsupportedFormat: (lang: ServerLang, ext: string) =>
+      m(
+        lang,
+        `Format non pris en charge pour Seiza : ${ext}. Utilisez JPG/PNG/WEBP/FITS.`,
+        `Unsupported format for Seiza: ${ext}. Use JPG/PNG/WEBP/FITS.`,
+        `Formato no compatible con Seiza: ${ext}. Use JPG/PNG/WEBP/FITS.`,
+        `Für Seiza nicht unterstütztes Format: ${ext}. Verwenden Sie JPG/PNG/WEBP/FITS.`,
+      ),
+  },
+
   // ── solve-field ─────────────────────────────────────────────────────────────
   solveField: {
     notFound: (lang: ServerLang, bin: string) =>
@@ -76,19 +124,19 @@ export const msg = {
     noSolutionHintNone: (lang: ServerLang) =>
       m(
         lang,
-        '(1) Fournir une indication de position et FOV, (2) Identification manuelle.',
-        '(1) Provide position hint and FOV, (2) Manual identification.',
-        '(1) Indicar una posición aproximada y el campo de visión, (2) Identificación manual.',
-        '(1) Ungefähre Position und Gesichtsfeld angeben, (2) Manuelle Identifizierung.',
+        "(1) Indiquer l'objet cible, la focale et la taille des pixels, (2) Identification manuelle.",
+        '(1) Enter the target object, the focal length and the pixel size, (2) Manual identification.',
+        '(1) Indicar el objeto objetivo, la focal y el tamaño de píxel, (2) Identificación manual.',
+        '(1) Zielobjekt, Brennweite und Pixelgröße angeben, (2) Manuelle Identifizierung.',
       ),
 
     noSolutionHintNoFov: (lang: ServerLang) =>
       m(
         lang,
-        '(1) Fournir le FOV de votre image, (2) Identification manuelle.',
-        '(1) Provide your image FOV, (2) Manual identification.',
-        '(1) Indicar el campo de visión de la imagen, (2) Identificación manual.',
-        '(1) Gesichtsfeld des Bildes angeben, (2) Manuelle Identifizierung.',
+        '(1) Indiquer la focale et la taille des pixels, (2) Identification manuelle.',
+        '(1) Enter the focal length and the pixel size, (2) Manual identification.',
+        '(1) Indicar la focal y el tamaño de píxel, (2) Identificación manual.',
+        '(1) Brennweite und Pixelgröße angeben, (2) Manuelle Identifizierung.',
       ),
 
     noSolutionHintFull: (lang: ServerLang) =>

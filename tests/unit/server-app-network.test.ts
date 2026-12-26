@@ -1033,9 +1033,24 @@ describe('online solving routes (astrometry.net)', () => {
       // Past the upload filter: the route goes on to its own checks (here, the missing key).
       expect((await send('/api/solve-plate', name)).code).toBe('ASTROMETRY_NOT_CONFIGURED');
     }
-    for (const url of ['/api/solve-plate', '/api/solve-astap', '/api/solve-field']) {
+    for (const url of [
+      '/api/solve-plate',
+      '/api/solve-seiza',
+      '/api/solve-astap',
+      '/api/solve-field',
+    ]) {
       expect((await send(url, 'notes.txt')).code).toBe('INVALID_FILE_TYPE');
     }
+  });
+
+  it('asks Seiza for nothing without the target object and the scales', async () => {
+    const file = { name: 'a.png', bytes: png };
+    const refused = await post('/api/solve-seiza', file, { ra: '10', dec: '41' });
+    expect([refused.status, refused.body.code]).toEqual([400, 'SOLVE_HINT_MISSING']);
+    const tiff = await post('/api/solve-seiza', { name: 'a.xisf', bytes: png }, { ra: '10' });
+    expect([tiff.status, tiff.body.code]).toEqual([400, 'UNSUPPORTED_FORMAT']);
+    expect((await call('GET', '/api/solve-seiza/nope')).body.code).toBe('JOB_NOT_FOUND');
+    expect((await call('DELETE', '/api/solve-seiza/nope')).status).toBe(404);
   });
 
   it('refuses every route with ASTROMETRY_NOT_CONFIGURED while no key is set', async () => {

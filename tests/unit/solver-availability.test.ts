@@ -5,6 +5,7 @@ import type { ServerSettings } from '../../src/api';
 function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
   return {
     apiKeySet: false,
+    seizaIncluded: false,
     isWindows: false,
     ASTAP_PATH: '',
     SOLVE_FIELD_PATH: '',
@@ -18,6 +19,7 @@ function makeSettings(overrides: Partial<ServerSettings> = {}): ServerSettings {
 describe('getSolverAvailability', () => {
   it('all unavailable when paths and api key are empty', () => {
     expect(getSolverAvailability(makeSettings())).toEqual({
+      seiza: false,
       solveField: false,
       astap: false,
       astrometry: false,
@@ -51,8 +53,9 @@ describe('getSolverAvailability', () => {
         SOLVE_FIELD_PATH: '/usr/bin/solve-field',
         ASTAP_PATH: '/opt/astap/astap_cli',
         apiKeySet: true,
+        seizaIncluded: true,
       }),
     );
-    expect(avail).toEqual({ solveField: true, astap: true, astrometry: true });
+    expect(avail).toEqual({ seiza: true, solveField: true, astap: true, astrometry: true });
   });
 });

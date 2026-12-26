@@ -14,7 +14,7 @@ describe('dataCreditSections', () => {
       t('settings.dataCreditsDocsLabel'),
       t('settings.dataCreditsOnlineLabel'),
     ]);
-    expect(sections.map((s) => s.credits.length)).toEqual([8, 3, 2]);
+    expect(sections.map((s) => s.credits.length)).toEqual([10, 3, 2]);
   });
 
   it('credits the Milky Way picture to NASA SVS and the Gaia data to ESA/Gaia/DPAC', () => {
@@ -23,6 +23,17 @@ describe('dataCreditSections', () => {
       detail:
         'NASA/Goddard Space Flight Center Scientific Visualization Studio · Gaia data: ESA/Gaia/DPAC',
       url: 'https://svs.gsfc.nasa.gov/4851/',
+    });
+  });
+
+  it('credits the stars and the solver of plate solving, each under its licence', () => {
+    const credits = dataCreditSections()[0].credits;
+    expect(credits.find((c) => c.name.startsWith('Stars for plate solving'))).toMatchObject({
+      detail: 'ESA/Gaia/DPAC',
+      license: 'CC BY-NC 3.0 IGO',
+    });
+    expect(credits.find((c) => c.name.startsWith('Plate solver'))).toMatchObject({
+      license: 'Apache 2.0',
     });
   });
 

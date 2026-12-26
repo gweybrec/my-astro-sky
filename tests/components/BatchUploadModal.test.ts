@@ -44,6 +44,9 @@ vi.mock('../../src/error-reporter', () => ({ reportUnknownRendererError: vi.fn()
 vi.mock('../../src/dso-catalog', () => ({ findDSOIdsFromCorrespondences: () => [] }));
 vi.mock('@myastrosky/core/catalog/dso-registry', () => ({
   findDSOIdsFromCorrespondences: () => [],
+  getDSOs: () => [],
+  getDSOById: () => undefined,
+  sortDsoIdsByImportance: (ids: string[]) => ids,
 }));
 vi.mock('../../src/file-utils', () => ({
   stripExtension: (s: string) => s.replace(/\.[^.]+$/, ''),
@@ -299,14 +302,17 @@ describe('BatchUploadModal — solving', () => {
     );
   });
 
-  it('sends the hint to astrometry.net: the target object and the field width typed', async () => {
+  it('sends the hint to astrometry.net: the target object and the field width', async () => {
     state.pendingFiles = [jpeg('a.jpg')];
     const w = mountModal();
     await flushPromises();
     const item = vm(w).items[0];
     item.solver = 'astrometry';
-    item.hintCoords = { ra: 10.68, dec: 41.27 };
-    item.fovDeg = 2.5;
+    item.hint.targetText = 'M31';
+    item.hint.target = { ra: 10.68, dec: 41.27 };
+    item.hint.focal = '1000';
+    item.hint.pixel = '10';
+    pictureSize.mockResolvedValueOnce({ width: 3600, height: 2400 });
     submitPlateSolve.mockResolvedValue({ jobId: 'online-job' });
     pollPlateSolve.mockResolvedValue({ jobId: 'online-job', status: 'timeout', submissionId: 1 });
 
@@ -315,8 +321,9 @@ describe('BatchUploadModal — solving', () => {
     await flushPromises();
     const hints = submitPlateSolve.mock.calls[0][1];
     expect(hints).toMatchObject({ ra: 10.68, dec: 41.27, radius: 2 });
-    expect(hints.scale_lower).toBeCloseTo(2);
-    expect(hints.scale_upper).toBeCloseTo(3);
+    // 2.06 arcseconds per pixel, or twice that when binned, a fifth either way.
+    expect(hints.scale_lower).toBeCloseTo(1.65, 1);
+    expect(hints.scale_upper).toBeCloseTo(4.95, 1);
   });
 
   it('sends no field width to astrometry.net when none is typed', async () => {
@@ -332,6 +339,94 @@ describe('BatchUploadModal — solving', () => {
     await vi.advanceTimersByTimeAsync(2100);
     await flushPromises();
     expect(submitPlateSolve.mock.calls[0][1]).toEqual({});
+  });
+
+  it.each([
+    ['no key', { seiza: true, solveField: false, astap: false, astrometry: false }],
+    ['a key', { seiza: true, solveField: false, astap: false, astrometry: true }],
+    ['ASTAP', { seiza: true, solveField: false, astap: true, astrometry: true }],
+  ])(
+    'greys out "Résoudre" for a photo without what Seiza needs: %s',
+    async (_case, availability) => {
+      state.pendingFiles = [jpeg('a.jpg')];
+      state.availability = availability;
+      const w = mountModal();
+      await flushPromises();
+      expect(button(w, 'solve-all').text()).toBe('batch.solveOne');
+      expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
+    },
+  );
+
+  it('never sends a photo online by itself: with a key and no solver on this computer, "Résoudre" is greyed out', async () => {
+    state.pendingFiles = [jpeg('a.jpg')];
+    state.availability = { seiza: false, solveField: false, astap: false, astrometry: true };
+    const w = mountModal();
+    await flushPromises();
+    expect(vm(w).items[0].solver).toBe('seiza');
+    expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
+    await button(w, 'solve-all').trigger('click');
+    await vi.advanceTimersByTimeAsync(2100);
+    expect(submitPlateSolve).not.toHaveBeenCalled();
+  });
+
+  it('does not keep "online" for a photo kept from an earlier start and still to solve', async () => {
+    state.pendingFiles = [];
+    state.availability = { seiza: true, solveField: false, astap: false, astrometry: true };
+    state.restored = [
+      {
+        id: 'kept-1',
+        order: 0,
+        file: jpeg('M42.jpg'),
+        rawFile: null,
+        state: { ...keptStateOf(makeItem()), solver: 'astrometry', status: 'pending' },
+      },
+    ];
+    const w = mountModal();
+    await flushPromises();
+    expect(vm(w).items[0].solver).toBe('seiza');
+    expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
+  });
+
+  it('no longer says its file has no solution once the photo is solved', async () => {
+    state.pendingFiles = [jpeg('a.jpg')];
+    state.availability = { seiza: true, solveField: false, astap: false, astrometry: false };
+    state.pollResponder = (jobId) => ({
+      jobId,
+      status: 'success',
+      result: { success: true, correspondences: CORR },
+    });
+    const w = mountModal();
+    await flushPromises();
+    const item = vm(w).items[0];
+    item.wcsNotice = 'no solution';
+    Object.assign(item.hint, {
+      targetText: 'M31',
+      target: { ra: 10.68, dec: 41.27 },
+      focal: '1000',
+      pixel: '10',
+    });
+    await flushPromises();
+    await button(w, 'solve-all').trigger('click');
+    await vi.waitFor(() => expect(item.status).toBe('success'), 3000);
+    expect(item.wcsNotice).toBe('');
+  });
+
+  it('solves with Seiza, not online, a photo that has what it needs', async () => {
+    state.pendingFiles = [jpeg('a.jpg')];
+    state.availability = { seiza: true, solveField: false, astap: false, astrometry: true };
+    const w = mountModal();
+    await flushPromises();
+    Object.assign(vm(w).items[0].hint, {
+      targetText: 'M31',
+      target: { ra: 10.68, dec: 41.27 },
+      focal: '1000',
+      pixel: '10',
+    });
+    await flushPromises();
+    await button(w, 'solve-all').trigger('click');
+    await flushPromises();
+    expect(submitLocalSolveJob).toHaveBeenCalledTimes(1);
+    expect(submitPlateSolve).not.toHaveBeenCalled();
   });
 });
 

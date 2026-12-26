@@ -10,5 +10,7 @@ export const UPLOADS_DIR = process.env.UPLOADS_DIR || path.join(SERVER_DIR, '..'
  */
 export const INCOMING_DIR = process.env.INCOMING_DIR || path.join(UPLOADS_DIR, '.incoming');
 export const RESOURCES_DIR = process.env.RESOURCES_DIR || path.join(SERVER_DIR, '..', 'resources');
+/** The Seiza solver and its star file, when this copy of the app has them (see server/seiza.ts). */
+export const SOLVER_DIR = process.env.SOLVER_DIR || path.join(SERVER_DIR, '..', 'build', 'solver');
 export const DIST_DIR = process.env.DIST_DIR || path.join(SERVER_DIR, '..', 'dist');
 export const SWAGGER_JSON_PATH = path.join(SERVER_DIR, '../public/swagger.json');

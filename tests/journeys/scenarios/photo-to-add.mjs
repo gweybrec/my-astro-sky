@@ -7,8 +7,8 @@ export const description = 'Photo à résoudre dont les infos sont remplies';
 export const clock = running.clock;
 export const replay = running.replay;
 
-/** Fills in the information of the photo stored without a place. */
-export async function fillPhotoToPlace(base, ids) {
+/** Fills in the information of the photo stored without a place; `other` replaces some of it. */
+export async function fillPhotoToPlace(base, ids, other = {}) {
   await api(base, 'PATCH', `/api/photos/${ids.photoToPlace}/metadata`, {
     dsoIds: ['M31', 'M32', 'M110'],
     observationDate: '2025-09-14T21:40:00.000Z',
@@ -22,6 +22,7 @@ export async function fillPhotoToPlace(base, ids) {
     observatoryId: ids.observatory,
     labels: ['2025', 'LRGB', 'Galaxies', 'Askar FRA400', 'Ciel profond', 'Strasbourg', 'Balcon'],
     captureDetails: { gain: 100, offset: 50, ccdTemp: -10, binning: '1x1' },
+    ...other,
   });
 }
 

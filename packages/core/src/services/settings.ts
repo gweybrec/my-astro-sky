@@ -14,7 +14,11 @@ export interface SettingsServiceDeps {
   secrets: SecretCodec;
   env: EnvSource;
   /** What the host runs on; the settings screen shows WSL switches on Windows only. */
-  platform: { isWindows: boolean };
+  platform: {
+    isWindows: boolean;
+    /** Whether this copy of the app has the Seiza solver and its star file; absent where the server does not run it. */
+    isSeizaIncluded?: () => boolean;
+  };
   /** Called after the API key was written or removed, so a session opened with the old key can be dropped. */
   onApiKeyChanged?: () => void;
 }
@@ -133,6 +137,7 @@ export function createSettingsService(deps: SettingsServiceDeps): SettingsServic
         apiKeySet: !!apiKey,
         apiKeyUnreadable,
         isWindows: platform.isWindows,
+        seizaIncluded: platform.isSeizaIncluded?.() ?? false,
         ...strings,
         ...flags,
       } as ServerSettings;

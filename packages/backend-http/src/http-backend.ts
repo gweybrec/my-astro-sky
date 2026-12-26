@@ -100,6 +100,7 @@ const MIME_BY_EXTENSION: Record<string, string> = {
 };
 
 const LOCAL_SOLVER_ENDPOINT: Record<LocalSolverName, string> = {
+  seiza: '/api/solve-seiza',
   astap: '/api/solve-astap',
   'solve-field': '/api/solve-field',
 };
@@ -295,7 +296,7 @@ export function createHttpBackend(options: HttpBackendOptions): Backend {
   const hintFields = (hints: LocalSolveHints | undefined) => ({
     ra: hints?.ra,
     dec: hints?.dec,
-    fov: hints?.fov,
+    scales: hints?.scales?.length ? hints.scales.join(',') : undefined,
     radius: hints?.radius,
   });
 

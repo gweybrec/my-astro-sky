@@ -3,6 +3,7 @@ import { promisify } from 'util';
 import { promises as fsp, existsSync } from 'fs';
 import os from 'os';
 import path from 'path';
+import { SCALE_TOLERANCE } from '@myastrosky/core/domain/solve';
 import { decodeTiffToFloat, tiffBitsPerSample } from '@myastrosky/core/raw-decode/tiff-decoder';
 import { parseFITSHeader, wcsToCorrespondences } from './wcs-reader.js';
 import { placeSolverInput } from './solver-input.js';
@@ -138,7 +139,7 @@ export async function solveWithSolveField(
   ext: string,
   width: number,
   height: number,
-  hints?: { ra?: number; dec?: number; fov?: number; radius?: number },
+  hints?: { ra?: number; dec?: number; scales?: readonly number[]; radius?: number },
   lang: ServerLang = 'en',
   signal?: AbortSignal,
   originalName?: string,
@@ -179,15 +180,11 @@ export async function solveWithSolveField(
       wslPath(tmpDir, useWSL), // Output directory
     ];
 
-    // Add scale hints if FOV is provided
-    if (hints?.fov !== undefined && hints.fov > 0) {
-      // Calculate arcsec/pixel scale from FOV
-      const fovDegrees = hints.fov;
-      const arcsecPerPixel = (fovDegrees * 3600) / width;
-
-      // Set scale bounds with 20% tolerance
-      const scaleLow = arcsecPerPixel * 0.8;
-      const scaleHigh = arcsecPerPixel * 1.2;
+    // One range around the scales the photo may have.
+    const scales = hints?.scales ?? [];
+    if (scales.length > 0) {
+      const scaleLow = Math.min(...scales) * (1 - SCALE_TOLERANCE);
+      const scaleHigh = Math.max(...scales) * (1 + SCALE_TOLERANCE);
 
       args.push('--scale-low', String(scaleLow));
       args.push('--scale-high', String(scaleHigh));
@@ -195,7 +192,7 @@ export async function solveWithSolveField(
 
       logDebug(
         'solve-field',
-        `Using FOV hint: ${fovDegrees}° → scale ${scaleLow.toFixed(2)}-${scaleHigh.toFixed(2)} arcsec/px`,
+        `Using scale hint: ${scaleLow.toFixed(2)}-${scaleHigh.toFixed(2)} arcsec/px`,
       );
     } else {
       // Estimate scale from image dimensions (typical DSLR/CCD range)
@@ -203,7 +200,7 @@ export async function solveWithSolveField(
       args.push('--scale-low', String(estimatedScale * 0.2)); // 0.4 arcsec/px
       args.push('--scale-high', String(estimatedScale * 5.0)); // 10 arcsec/px
       args.push('--scale-units', 'arcsecperpix');
-      logDebug('solve-field', 'No FOV hint, using wide scale range: 0.4-10 arcsec/px');
+      logDebug('solve-field', 'No scale hint, using wide scale range: 0.4-10 arcsec/px');
     }
 
     // Add position hints if provided
@@ -212,7 +209,8 @@ export async function solveWithSolveField(
       args.push('--dec', String(hints.dec));
 
       // Calculate search radius
-      const radius = hints?.radius || (hints.fov ? hints.fov * 1.5 : 10);
+      const radius =
+        hints.radius || (scales.length > 0 ? ((Math.max(...scales) * width) / 3600) * 1.5 : 10);
       args.push('--radius', String(radius));
 
       logDebug(
@@ -341,9 +339,9 @@ ${fullOutput}`,
           let errorMsg = msg.solveField.noSolution(lang, fieldsExamined, matchesFound);
           errorMsg += msg.solveField.noSolutionCauses(lang);
 
-          if (!hints?.ra && !hints?.fov) {
+          if (!hints?.ra && scales.length === 0) {
             errorMsg += msg.solveField.noSolutionHintNone(lang);
-          } else if (!hints?.fov) {
+          } else if (scales.length === 0) {
             errorMsg += msg.solveField.noSolutionHintNoFov(lang);
           } else {
             errorMsg += msg.solveField.noSolutionHintFull(lang);

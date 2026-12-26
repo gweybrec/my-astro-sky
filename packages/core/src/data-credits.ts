@@ -27,6 +27,8 @@ export interface DataCreditSection {
 }
 
 const CC_BY_SA_4 = 'https://creativecommons.org/licenses/by-sa/4.0/';
+const CC_BY_NC_3_IGO = 'https://creativecommons.org/licenses/by-nc/3.0/igo/';
+const APACHE_2 = 'https://www.apache.org/licenses/LICENSE-2.0';
 const ETALAB_2 = 'https://www.etalab.gouv.fr/licence-ouverte-open-licence/';
 
 export function dataCreditSections(): DataCreditSection[] {
@@ -42,6 +44,22 @@ export function dataCreditSections(): DataCreditSection[] {
           linkText: 'github.com/ofrohn/d3-celestial',
           license: 'BSD 3-Clause',
           licenseUrl: 'https://github.com/ofrohn/d3-celestial/blob/master/LICENSE',
+        },
+        {
+          name: 'Stars for plate solving — Gaia DR3',
+          detail: 'ESA/Gaia/DPAC',
+          url: 'https://www.cosmos.esa.int/web/gaia',
+          linkText: 'cosmos.esa.int/web/gaia',
+          license: 'CC BY-NC 3.0 IGO',
+          licenseUrl: CC_BY_NC_3_IGO,
+        },
+        {
+          name: 'Plate solver — Seiza',
+          detail: 'Yann Ramin',
+          url: 'https://github.com/theatrus/seiza',
+          linkText: 'github.com/theatrus/seiza',
+          license: 'Apache 2.0',
+          licenseUrl: APACHE_2,
         },
         {
           name: 'Deep-sky objects — OpenNGC',

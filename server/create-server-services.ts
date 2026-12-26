@@ -10,6 +10,7 @@ import { createSharpImageCodec } from './image-codec.js';
 import { createFetchHttpClient } from './http-client.js';
 import { logServerError } from './logger.js';
 import { loadDeepCatalog } from './star-search.js';
+import { isSeizaIncluded } from './seiza.js';
 
 /** The services on the server's adapters, over `db`. Does not load `db.ts`, which runs the database updates. */
 export function createServerServices(db: SqlDb) {
@@ -18,7 +19,7 @@ export function createServerServices(db: SqlDb) {
     newId: uuidv4,
     secrets: createServerSecretCodec(),
     env: (k) => process.env[k],
-    platform: { isWindows: process.platform === 'win32' },
+    platform: { isWindows: process.platform === 'win32', isSeizaIncluded },
     gearCatalog: loadBuiltInGearCatalog(),
     images: createSharpImageCodec(),
     blobs: createFsBlobStore(UPLOADS_DIR),

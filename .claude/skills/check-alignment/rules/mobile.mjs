@@ -1097,7 +1097,7 @@ export const views = [
     ],
   },
   {
-    // The same page with an object typed in the solve hint: its results under the hint card.
+    // The same page with another object typed in the solve hint (filled in with M1 from the file's name): its results under the hint card.
     name: 'photo-to-add-hint',
     path: '/tabs/gallery',
     ready: '.mob-photo',
@@ -1109,7 +1109,7 @@ export const views = [
       { wait: 'ion-item.mob-row:has-text("M1-CCD.jpg")' },
       { click: 'ion-item.mob-row:has-text("M1-CCD.jpg")' },
       { wait: '.solve-hint' },
-      { fill: '.solve-hint > div:nth-child(2) input', text: 'M1' },
+      { fill: '.solve-hint > div:nth-child(2) input', text: 'M31' },
       { wait: 'ion-item.mob-row:has-text("RA:")' },
       { pause: 600 },
     ],

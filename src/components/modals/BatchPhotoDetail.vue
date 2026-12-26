@@ -97,57 +97,80 @@
         :class="{ 'opacity-45': anyOff }"
         data-test="hint"
       >
-        <span class="bw-hint-mark--lg" aria-hidden="true" v-html="targetSvg"></span>
-        <label class="bw-field-label shrink-0" :for="`hint-target-${item.id}`">{{
-          t('batch.hintTarget')
-        }}</label>
-        <span class="relative flex-1 min-w-0">
-          <input
-            :id="`hint-target-${item.id}`"
-            v-piece="{ kind: 'field', key: 'batch.hintTarget' }"
-            type="text"
-            class="bw-hint-input"
-            :placeholder="t('modal.hintsPlaceholder')"
-            v-model="hintQuery"
-            :disabled="anyOff"
-            @input="onHintInput"
-            @keydown.enter.prevent="selectFirstHintResult"
-          />
-          <span
-            v-if="showHintDropdown && hintResults.length"
-            class="search-results-dropdown left-0 right-0 top-full"
-          >
+        <!-- In a narrow window the focal length and the pixel size go under the object, each with its label. -->
+        <span class="bw-hint-part flex-1 min-w-[min(280px,100%)]">
+          <span class="bw-hint-mark--lg" aria-hidden="true" v-html="targetSvg"></span>
+          <label class="bw-field-label shrink-0" :for="`hint-target-${item.id}`">{{
+            t('batch.hintTarget')
+          }}</label>
+          <span class="relative flex-1 min-w-0">
+            <input
+              :id="`hint-target-${item.id}`"
+              v-piece="{ kind: 'field', key: 'batch.hintTarget' }"
+              type="text"
+              class="bw-hint-input"
+              :placeholder="t('modal.hintsPlaceholder')"
+              :value="item.hint.targetText"
+              :disabled="anyOff"
+              @input="onHintInput"
+              @keydown.enter.prevent="selectFirstHintResult"
+            />
             <span
-              v-for="r in hintResults"
-              :key="r.label"
-              v-piece="{ kind: 'option', value: r.label }"
-              class="result-item cursor-pointer block"
-              @click="selectHint(r)"
+              v-if="showHintDropdown && hintResults.length"
+              class="search-results-dropdown left-0 right-0 top-full"
             >
-              <span class="block">{{ r.label }}</span>
-              <span class="star-coords block"
-                >RA: {{ r.ra.toFixed(2) }}° Dec: {{ r.dec.toFixed(2) }}°</span
+              <span
+                v-for="r in hintResults"
+                :key="r.label"
+                v-piece="{ kind: 'option', value: r.label }"
+                class="result-item cursor-pointer block"
+                @click="selectHint(r)"
               >
+                <span class="block">{{ r.label }}</span>
+                <span class="star-coords block"
+                  >RA: {{ r.ra.toFixed(2) }}° Dec: {{ r.dec.toFixed(2) }}°</span
+                >
+              </span>
             </span>
           </span>
         </span>
-        <label class="bw-field-label shrink-0" :for="`hint-fov-${item.id}`">{{
-          t('batch.hintFov')
-        }}</label>
-        <span class="shrink-0 flex items-center gap-3 text-dim">
-          <input
-            :id="`hint-fov-${item.id}`"
-            v-piece="{ kind: 'field', key: 'batch.hintFov' }"
-            type="number"
-            min="0.1"
-            max="180"
-            step="0.1"
-            class="bw-hint-input !w-[80px]"
-            :placeholder="t('batch.hintFovPlaceholder')"
-            :value="item.fovDeg ?? ''"
-            :disabled="anyOff"
-            @change="onFovChange"
-          />°
+        <span class="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <span class="bw-hint-part">
+            <label class="bw-field-label shrink-0" :for="`hint-focal-${item.id}`">{{
+              t('batch.hintFocal')
+            }}</label>
+            <span class="shrink-0 flex items-center gap-3 text-dim">
+              <input
+                :id="`hint-focal-${item.id}`"
+                v-model="item.hint.focal"
+                v-piece="{ kind: 'field', key: 'batch.hintFocal' }"
+                type="text"
+                inputmode="decimal"
+                class="bw-hint-input !w-[80px]"
+                :placeholder="t('batch.hintFocalPlaceholder')"
+                :disabled="anyOff"
+              />
+              <span class="text-base">mm</span>
+            </span>
+          </span>
+          <span class="bw-hint-part">
+            <label class="bw-field-label shrink-0" :for="`hint-pixel-${item.id}`">{{
+              t('batch.hintPixel')
+            }}</label>
+            <span class="shrink-0 flex items-center gap-3 text-dim">
+              <input
+                :id="`hint-pixel-${item.id}`"
+                v-model="item.hint.pixel"
+                v-piece="{ kind: 'field', key: 'batch.hintPixel' }"
+                type="text"
+                inputmode="decimal"
+                class="bw-hint-input !w-[80px]"
+                :placeholder="t('batch.hintPixelPlaceholder')"
+                :disabled="anyOff"
+              />
+              <span class="text-base">µm</span>
+            </span>
+          </span>
         </span>
       </div>
 
@@ -176,9 +199,7 @@
                   v-html="targetSvg"
                 ></span
               ></span>
-              <span class="text-small text-dim">{{
-                hasLocalSolver ? t('batch.methodLocalSub') : t('modal.solverNoPath')
-              }}</span>
+              <span class="text-small text-dim">{{ localSub }}</span>
             </div>
             <div class="shrink-0 flex items-center gap-4">
               <template v-if="isDone('local')">
@@ -193,16 +214,14 @@
               </template>
               <template v-else>
                 <select
-                  v-if="hasLocalSolver"
                   v-model="localSolver"
                   v-piece="{ kind: 'select', key: 'batch.solverLabel' }"
                   class="input-base bw-method-control !w-auto"
                   :aria-label="t('batch.solverLabel')"
-                  :disabled="localOff"
+                  :disabled="anyOff || !localAvailable"
                 >
-                  <option v-if="solverAvailability.astap" value="astap">ASTAP</option>
-                  <option v-if="solverAvailability.solveField" value="solve-field">
-                    solve-field
+                  <option v-for="s in localSolvers" :key="s" :value="s">
+                    {{ SOLVER_NAMES[s] }}
                   </option>
                 </select>
                 <button
@@ -501,9 +520,10 @@ import { t } from '../../i18n';
 import { vPiece } from '../../piece';
 import { useCanvasStore } from '../../stores/canvas';
 import { searchUnified } from '@myastrosky/core/search';
+import { isSolveHintComplete, typeTarget } from '@myastrosky/core/solve-hint';
 import { stripExtension, getFileDimensions } from '../../file-utils';
 import { showToast, showErrorToast } from '../../toast';
-import { clearWcsSolution, isItemPlaced, markChanged } from '../../batch-utils';
+import { SOLVER_NAMES, clearWcsSolution, isItemPlaced, markChanged } from '../../batch-utils';
 import { applyWcsResultToItem } from '../../batch-wcs';
 import { photoSkyModel } from '@myastrosky/core/photo-placement';
 import { noSolutionMessage, readWcsFileForPhoto } from '../../wcs-load-flow';
@@ -559,10 +579,6 @@ const methodClass = (m: BatchPlacedBy) => (isDone(m) ? 'bw-method--done' : 'bw-m
 const titleClass = (m: BatchPlacedBy) =>
   isDone(m) ? 'text-base text-[var(--status-success-text)]' : 'text-base text-primary';
 
-const hasLocalSolver = computed(
-  () => props.solverAvailability.astap || props.solverAvailability.solveField,
-);
-const localOff = computed(() => anyOff.value || !hasLocalSolver.value);
 const unfinished = computed(() => props.item.status === 'unfinished');
 const onlineOff = computed(
   () => anyOff.value || !props.solverAvailability.astrometry || unfinished.value,
@@ -580,14 +596,31 @@ const canFetch = computed(
     unfinished.value && !!props.item.online?.submissionId && props.solverAvailability.astrometry,
 );
 
-/** The local solver the row runs: the item's own when it is a local one, else the first available. */
+/** The local solvers to choose from. Seiza comes with the app: a copy without it shows it when there is no other. */
+const localSolvers = computed(() => {
+  const { seiza, astap, solveField } = props.solverAvailability;
+  const list: SolverType[] = [];
+  if (seiza || (!astap && !solveField)) list.push('seiza');
+  if (astap) list.push('astap');
+  if (solveField) list.push('solve-field');
+  return list;
+});
+/** The local solver the row runs: the item's own when it is one of them, else the first. */
 const localSolver = ref<SolverType>(
-  props.item.solver !== 'astrometry'
-    ? props.item.solver
-    : props.solverAvailability.astap
-      ? 'astap'
-      : 'solve-field',
+  localSolvers.value.includes(props.item.solver) ? props.item.solver : localSolvers.value[0],
 );
+const localAvailable = computed(
+  () => localSolver.value !== 'seiza' || props.solverAvailability.seiza,
+);
+/** Seiza cannot start without the target object, the focal length and the pixel size. */
+const hintNeeded = computed(
+  () => localSolver.value === 'seiza' && !isSolveHintComplete(props.item.hint),
+);
+const localOff = computed(() => anyOff.value || !localAvailable.value || hintNeeded.value);
+const localSub = computed(() => {
+  if (!localAvailable.value) return t('batch.noStarFile');
+  return hintNeeded.value && !anyOff.value ? t('batch.hintNeeded') : t('batch.methodLocalSub');
+});
 watch(localSolver, (s) => {
   if (props.item.solver !== 'astrometry') props.item.solver = s;
 });
@@ -596,11 +629,6 @@ watch(localSolver, (s) => {
 const showsPlacedLine = computed(
   () => placed.value && props.item.saveState !== 'new' && props.item.placementSaved,
 );
-const SOLVER_NAMES: Record<SolverType, string> = {
-  'solve-field': 'solve-field',
-  astap: 'ASTAP',
-  astrometry: 'astrometry.net',
-};
 const placedLine = computed(() => {
   const item = props.item;
   switch (item.placedBy) {
@@ -635,6 +663,8 @@ function placedBy(by: BatchPlacedBy) {
   props.item.placedBy = by;
   props.item.status = 'success';
   props.item.error = '';
+  // Its file's missing solution is no longer worth saying.
+  props.item.wcsNotice = '';
   props.item.diagnostics = undefined;
   markChanged(props.item, { placement: true });
 }
@@ -782,20 +812,16 @@ async function openHand() {
 }
 
 // ─── The hint both solvers use ────────────────────────────────────────────────
-const hintQuery = ref(props.item.hintTargetName);
 const hintResults = ref<{ label: string; ra: number; dec: number }[]>([]);
 const showHintDropdown = ref(false);
 let hintDebounce: ReturnType<typeof setTimeout> | null = null;
 
-function onHintInput() {
+function onHintInput(e: Event) {
+  typeTarget(props.item.hint, (e.target as HTMLInputElement).value);
   if (hintDebounce) clearTimeout(hintDebounce);
-  const q = hintQuery.value.trim();
+  const q = props.item.hint.targetText.trim();
   if (q.length < 2) {
     showHintDropdown.value = false;
-    if (!q) {
-      props.item.hintCoords = null;
-      props.item.hintTargetName = '';
-    }
     return;
   }
   hintDebounce = setTimeout(async () => {
@@ -810,18 +836,12 @@ function onHintInput() {
 }
 
 function selectHint(r: { label: string; ra: number; dec: number }) {
-  props.item.hintCoords = { ra: r.ra, dec: r.dec };
-  props.item.hintTargetName = r.label;
-  hintQuery.value = r.label;
+  props.item.hint.target = { ra: r.ra, dec: r.dec };
+  props.item.hint.targetText = r.label;
   showHintDropdown.value = false;
 }
 
 function selectFirstHintResult() {
   if (hintResults.value.length > 0) selectHint(hintResults.value[0]);
-}
-
-function onFovChange(e: Event) {
-  const v = parseFloat((e.target as HTMLInputElement).value);
-  props.item.fovDeg = isNaN(v) ? null : v;
 }
 </script>

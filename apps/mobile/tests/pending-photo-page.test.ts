@@ -54,6 +54,7 @@ vi.mock('../src/catalogs', () => ({ catalogsReady: () => Promise.resolve() }));
 const searchUnified = vi.fn();
 vi.mock('@myastrosky/core/search', () => ({
   searchUnified: (...a: unknown[]) => searchUnified(...a),
+  searchDSOs: () => [],
 }));
 
 import PendingPhotoPage from '../src/pages/PendingPhotoPage.vue';
@@ -67,6 +68,8 @@ import {
   setPendingState,
 } from '../src/pending-photos';
 import { shownPendingId, solveHints } from '../src/pending-solve';
+import { setPhoneSolver, type PhoneSolver } from '../src/seiza-native';
+import { t } from '@myastrosky/core/i18n/index';
 import { unsavedDrafts } from '../src/pending-display';
 import { skyPlacement } from '../src/sky-modes';
 
@@ -128,10 +131,11 @@ describe('the page "Photo à ajouter"', () => {
     );
     expect(w.find('[data-test="solve-hint"]').exists()).toBe(true);
     const marked = w.findAll('.mob-row').filter((r) => r.find('[data-test="hint-mark"]').exists());
-    expect(marked.map((r) => r.find('.mob-row-title').text())).toEqual(['Résoudre en ligne']);
-    expect(rowWith(w, 'Résoudre en ligne').text()).toContain(
-      'Envoie le fichier à astrometry.net, avec l’indice',
-    );
+    expect(marked.map((r) => r.find('.mob-row-title').text())).toEqual([
+      'Résoudre sur le téléphone',
+      'Résoudre en ligne',
+    ]);
+    expect(rowWith(w, 'Résoudre en ligne').text()).toContain(t('batch.methodOnlineSub'));
     expect((nameField(w).element as HTMLInputElement).value).toBe('M45_RGB');
     expect(w.find('button[aria-label="Supprimer cette photo"]').exists()).toBe(true);
     expect(shownPendingId.value).toBe(photo.id);
@@ -158,7 +162,7 @@ describe('the page "Photo à ajouter"', () => {
     expect(rowWith(w, 'Placer à la main').classes()).toContain('mob-row--disabled');
   });
 
-  it('sends the hint with the online solve: the object picked from the results and the field width', async () => {
+  it('sends the hint with the online solve: the object picked and the field width', async () => {
     searchUnified.mockResolvedValue([
       { type: 'dso', label: 'M101 – Galaxie du Moulinet', score: 1, mag: 8, ra: 210.8, dec: 54.35 },
     ]);
@@ -169,13 +173,66 @@ describe('the page "Photo à ajouter"', () => {
     await new Promise((r) => setTimeout(r, 300));
     await flushPromises();
     await rowWith(w, 'Galaxie du Moulinet').trigger('click');
-    await fields[1].setValue('2,5');
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn(async () => ({ width: 3600, height: 2400, close: vi.fn() })),
+    );
+    // A picture 3600 pixels wide, at 2.06 arcseconds per pixel (or twice that, binned).
+    await fields[1].setValue('1000');
+    await fields[2].setValue('10,0');
     await rowWith(w, 'Résoudre en ligne').trigger('click');
     await flushPromises();
     const hints = submitPlateSolve.mock.calls[0][1];
     expect(hints).toMatchObject({ ra: 210.8, dec: 54.35, radius: 2 });
-    expect(hints.scale_lower).toBeCloseTo(2);
-    expect(hints.scale_upper).toBeCloseTo(3);
+    expect(hints.scale_lower).toBeCloseTo(2.063 * 0.8, 2);
+    expect(hints.scale_upper).toBeCloseTo(4.125 * 1.2, 2);
+    vi.unstubAllGlobals();
+  });
+
+  describe('solving on the phone', () => {
+    const solve = vi.fn<PhoneSolver['solve']>();
+    const use = (available: boolean) =>
+      setPhoneSolver({ isAvailable: async () => available, solve });
+    const row = (w: Page) => w.find('[data-test="solve-on-phone"]');
+    afterEach(() => setPhoneSolver(null));
+
+    it('is greyed out with what is missing, then runs, and says what to check when it fails', async () => {
+      use(true);
+      solve.mockResolvedValue({ kind: 'unsolved' });
+      searchUnified.mockResolvedValue([
+        { type: 'dso', label: 'M101', score: 1, mag: 8, ra: 210.8, dec: 54.35 },
+      ]);
+      const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
+      const w = await mountPage(photo.id);
+      expect(row(w).classes()).toContain('mob-row--disabled');
+      expect(row(w).text()).toContain(t('batch.hintNeeded'));
+      await row(w).trigger('click');
+      expect(solve).not.toHaveBeenCalled();
+
+      const fields = w.findAll('[data-test="solve-hint"] input');
+      await fields[0].setValue('M101');
+      await new Promise((r) => setTimeout(r, 300));
+      await flushPromises();
+      await w
+        .findAll('.mob-row')
+        .find((r) => r.find('.mob-row-title').text() === 'M101')!
+        .trigger('click');
+      await fields[1].setValue('500');
+      await fields[2].setValue('3.76');
+      expect(row(w).classes()).not.toContain('mob-row--disabled');
+      expect(row(w).text()).toContain(t('mobile.gallery.solveOnPhoneSub'));
+      await row(w).trigger('click');
+      await vi.waitFor(() => expect(w.text()).toContain(t('batch.hintCheck')));
+      expect(submitPlateSolve).not.toHaveBeenCalled();
+    });
+
+    it('is greyed out in an app without the star file', async () => {
+      use(false);
+      const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
+      const w = await mountPage(photo.id);
+      expect(row(w).classes()).toContain('mob-row--disabled');
+      expect(row(w).text()).toContain(t('batch.noStarFile'));
+    });
   });
 
   it('sends no hint when none is typed', async () => {

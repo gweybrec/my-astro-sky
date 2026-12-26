@@ -15,7 +15,7 @@ import { createPhotoService } from './photos';
 import { createPlanService } from './plans';
 import { createPoiCategoryService } from './poi-categories';
 import { createSolvedImportService } from './solved-import';
-import { createSettingsService } from './settings';
+import { createSettingsService, type SettingsServiceDeps } from './settings';
 import { createSharedSkyService } from './shared-skies';
 import { createStarSearchService, type StarCatalogSource } from './star-search';
 import { createVersionService } from './version';
@@ -28,7 +28,7 @@ export interface ServiceDeps {
   secrets: SecretCodec;
   env: EnvSource;
   /** What the host runs on. */
-  platform: { isWindows: boolean };
+  platform: SettingsServiceDeps['platform'];
   gearCatalog: GearCatalog;
   images: ImageCodec;
   blobs: BlobStore;

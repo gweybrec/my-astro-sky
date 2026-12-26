@@ -466,7 +466,7 @@ const en: Translations = {
       'All your data (photos, metadata, headers of the FITS/TIFF files read, settings) is stored locally on your device. The following features need a connection to external servers:',
     privacyAstrometryTitle: 'Astrometry.net solver',
     privacyAstrometry:
-      'When you use the astrometry.net solver, a FITS file is uploaded to nova.astrometry.net as it is, with all its headers (telescope, camera, exposure, location and date if they are in them). Any other photo (JPEG, PNG, TIFF, XISF…) is uploaded as an image, without its headers. An API key is required. Only the hint you type is sent as well: the position of the target object and the field width (FOV).',
+      'When you use the astrometry.net solver, a FITS file is uploaded to nova.astrometry.net as it is, with all its headers (telescope, camera, exposure, location and date if they are in them). Any other photo (JPEG, PNG, TIFF, XISF…) is uploaded as an image, without its headers. An API key is required. Only the position of the target object and the field width, computed from the focal length and the pixel size, are sent as well.',
     privacyHorizonTitle: 'Horizon and elevation lookup',
     privacyHorizon:
       "When you compute an observatory's horizon, the area around it is sent to the elevation tile servers (Amazon S3) and to an OpenStreetMap Overpass server, to get the terrain and the names of the summits. To find an observatory's elevation, its position is sent to the same elevation tile servers (Amazon S3): as soon as you type its position or use “Use my position”, when you save it and when you recompute its elevation. At the first start of the version that introduced observatories, the elevation of the observatories made from your observing location and from your plans' places is looked up the same way, without any action from you. No other data is transmitted. Apart from the headers of a FITS file sent to astrometry.net, these are the only features that send the position of a place off your device.",
@@ -1724,12 +1724,14 @@ const en: Translations = {
     placedByFile: 'Already solved: {file}',
     placedByReuse: 'astrometry.net solution re-used',
     methodLocal: 'Solve on the computer',
-    methodLocalSub: 'Uses a local solver, with the hint',
-    methodOnlineSub: 'Uploads the file to astrometry.net, with the hint',
+    methodLocalSub:
+      'Uses a local solver, with the target object, the focal length and the pixel size',
+    methodOnlineSub:
+      'Uploads the file to astrometry.net, helped by the target object, the focal length and the pixel size',
     methodReuse: 'Re-use a solution',
     groupLocal: 'On this computer',
     groupOnline: 'Online · astrometry.net',
-    usesHint: 'Uses the hint',
+    usesHint: 'Uses the target object, the focal length and the pixel size',
     methodSolve: 'Solve',
     onlineRunning: 'Already running on astrometry.net',
     methodFetch: 'Fetch the result from astrometry.net',
@@ -1737,7 +1739,13 @@ const en: Translations = {
     methodFetchButton: 'Fetch',
     hintTarget: 'Target object',
     hintFov: 'FOV',
-    hintFovPlaceholder: 'e.g. 2.5',
+    hintFocal: 'Focal length',
+    hintFocalPlaceholder: 'e.g. 2032',
+    hintPixel: 'Pixel size',
+    hintPixelPlaceholder: 'e.g. 2.4',
+    hintNeeded: 'Enter the target object, the focal length and the pixel size',
+    hintCheck: 'Check the target object, the focal length and the pixel size',
+    noStarFile: 'The star file is not included in this version',
     methodWcsSub: 'A file that already holds the solution of this photo',
     methodChooseFile: 'Choose a file…',
     methodChoose: 'Choose…',
@@ -1780,12 +1788,13 @@ const en: Translations = {
       'Load several photos, place them on the sky, then save them. The window stays open: “Finish” closes it.',
     infoSolversTitle: 'Placement methods',
     infoSolvers:
-      'Solving on the computer (ASTAP, solve-field) sends nothing out. Solving online sends the photo to nova.astrometry.net; if the solve is not finished, it goes on on their server and the result is fetched later, with no new upload. You can also re-use a solution already made on your astrometry.net account.',
+      'Solving on the computer (Seiza, ASTAP, solve-field) sends nothing out. Solving online sends the photo to nova.astrometry.net; if the solve is not finished, it goes on on their server and the result is fetched later, with no new upload. You can also re-use a solution already made on your astrometry.net account.',
     infoWcsTitle: 'Already solved file',
     infoWcs:
       'If the photo was already solved, load its FITS, TIFF or .wcs file with “Load a WCS file”. No solve is then needed.',
     infoHintTitle: 'Hint',
-    infoHint: 'Enter an object name (e.g. M42) to help the solver find the sky region.',
+    infoHint:
+      'Enter the target object (e.g. M42), the focal length and the pixel size so that the solver finds the sky region. Seiza needs all three. The app fills them in when the file or the chosen gear gives them.',
     infoManualTitle: 'Identify 3 stars, place by hand',
     infoManual:
       'Without a solution, identify 3 well spread stars by name, RA/Dec coordinates or a spot on the map, or move the photo on the map. Three are needed: with two, the app cannot tell whether the photo is mirrored (star diagonal, row order of a FITS file).',

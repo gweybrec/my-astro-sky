@@ -209,6 +209,13 @@ export async function startScenario(
       generation += 1;
       const data = path.join(tmp, `data-${generation}`);
       fs.mkdirSync(data, { recursive: true });
+      // Seiza and its star file, as in the published app, but empty: the sandbox answers for it. A scenario's `seiza`:
+      // what it answers (lib/sandbox.mjs, `seizaAnswer`), or `absent` for a copy of the app without them.
+      const solver = path.join(data, 'solver');
+      fs.mkdirSync(solver);
+      if (scenario.seiza !== 'absent')
+        for (const file of ['seiza-solver', 'seiza-solver.exe', 'gaia-stars.bin'])
+          fs.writeFileSync(path.join(solver, file), '');
       server = startNode({
         name: 'the desktop server',
         args: [
@@ -224,6 +231,8 @@ export async function startScenario(
           DB_PATH: path.join(data, 'data.db'),
           UPLOADS_DIR: path.join(data, 'uploads'),
           DIST_DIR: desktopDist,
+          SOLVER_DIR: solver,
+          JOURNEY_SEIZA: scenario.seiza ?? '',
           JOURNEY_SANDBOX: '1',
           JOURNEY_CLOCK: scenario.clock ?? '',
           JOURNEY_REPLAY: replay.join(path.delimiter),

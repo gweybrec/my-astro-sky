@@ -29,11 +29,11 @@ export function isFitsFile(name: string): boolean {
 }
 
 /** The plate solvers a photo can be sent to. */
-export type SolveEngine = 'astrometry' | 'astap' | 'solve-field';
+export type SolveEngine = 'astrometry' | 'seiza' | 'astap' | 'solve-field';
 
 /**
  * The file to send to a plate solver: the original raw file when that engine reads its format, else the
- * converted PNG. astrometry.net and ASTAP read FITS only (a TIFF or XISF goes as its PNG); solve-field reads
+ * converted PNG. astrometry.net, Seiza and ASTAP get FITS only (a TIFF or XISF goes as its PNG); solve-field reads
  * FITS and TIFF (an XISF goes as its PNG).
  */
 export function solveInputFile<T extends { name: string }>(

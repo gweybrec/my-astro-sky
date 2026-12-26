@@ -13,9 +13,7 @@ export type KeptBatchState = Pick<
   BatchItem,
   | 'rawName'
   | 'solver'
-  | 'hintCoords'
-  | 'hintTargetName'
-  | 'fovDeg'
+  | 'hint'
   | 'wcsResult'
   | 'solveCorrespondences'
   | 'manualPlacement'
@@ -163,9 +161,7 @@ export function keptStateOf(item: BatchItem): KeptBatchState {
   const state: KeptBatchState = {
     rawName: item.rawName,
     solver: item.solver,
-    hintCoords: item.hintCoords,
-    hintTargetName: item.hintTargetName,
-    fovDeg: item.fovDeg,
+    hint: item.hint,
     wcsResult: item.wcsResult,
     solveCorrespondences: item.solveCorrespondences,
     manualPlacement: item.manualPlacement,

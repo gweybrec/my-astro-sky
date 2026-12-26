@@ -140,7 +140,7 @@
           v-piece="{ kind: 'button', key: 'batch.solveAll' }"
           class="btn-action"
           data-test="solve-all"
-          :disabled="counts.toSolve === 0 || allSolversDisabled"
+          :disabled="toRun.length === 0 || allSolversDisabled"
           :title="allSolversDisabled ? t('batch.noSolverConfigured') : undefined"
           @click="startSolving"
         >
@@ -228,10 +228,11 @@ import {
   storedPhotoFile,
   getSolverAvailability,
   getGearSetups,
+  getPhotoFitsHeaders,
   convertRawPhoto,
   getPhotos,
 } from '../../api';
-import type { SolverAvailability, GearSetupData } from '../../api';
+import type { LocalSolveEndpoint, SolverAvailability, GearSetupData } from '../../api';
 import { reportUnknownRendererError } from '../../error-reporter';
 import { findDSOIdsFromCorrespondences } from '../../dso-catalog';
 import { stripExtension } from '../../file-utils';
@@ -239,6 +240,7 @@ import {
   BATCH_FILTERS,
   DEFAULT_INTEGRATION_FILTERS,
   batchCounts,
+  isReadyToSolve,
   isSolvable,
   markChanged,
   matchesFilter,
@@ -266,6 +268,9 @@ import {
 import { isPlacedPhoto } from '@myastrosky/core/photo-placement';
 import { findPhotoWithFileName } from '@myastrosky/core/photo-name-match';
 import { onlineSolveHints } from '@myastrosky/core/domain/solve';
+import type { FitsCard } from '@myastrosky/core/fits-header';
+import { loadSetupOptics, type SetupOptics } from '@myastrosky/core/gear-catalog';
+import { emptySolveHint, prefillSolveHint, solveScales } from '@myastrosky/core/solve-hint';
 import { isFollowingStoredSolve } from '@myastrosky/app-state/stored-solve';
 import { noSolutionMessage, suggestedSetupFor } from '../../wcs-load-flow';
 import { applyWcsResultToItem } from '../../batch-wcs';
@@ -293,24 +298,27 @@ const FILTER_KEYS: Record<BatchFilter, string> = {
 const solverAvailability = computed<SolverAvailability>(() =>
   settingsStore.serverSettings
     ? getSolverAvailability(settingsStore.serverSettings)
-    : { solveField: true, astap: true, astrometry: true },
+    : { seiza: true, solveField: true, astap: true, astrometry: true },
 );
 
+/** Always a solver on this computer: a photo is sent to astrometry.net only when the user picks "Résoudre en ligne". */
 function defaultSolver(): SolverType {
   const avail = solverAvailability.value;
+  if (avail.seiza) return 'seiza';
   if (avail.astap) return 'astap';
   if (avail.solveField) return 'solve-field';
-  return 'astrometry';
+  return 'seiza';
 }
 
-// No local solver and no astrometry.net key: nothing can plate-solve.
+// No solver on this computer and no astrometry.net key: nothing can plate-solve.
 const allSolversDisabled = computed(() => {
   const a = solverAvailability.value;
-  return !a.solveField && !a.astap && !a.astrometry;
+  return !a.seiza && !a.solveField && !a.astap && !a.astrometry;
 });
 
 function isSolverAvailable(solver: SolverType): boolean {
   const a = solverAvailability.value;
+  if (solver === 'seiza') return a.seiza;
   if (solver === 'solve-field') return a.solveField;
   if (solver === 'astap') return a.astap;
   return a.astrometry;
@@ -318,11 +326,13 @@ function isSolverAvailable(solver: SolverType): boolean {
 
 // Gear setups, shared by every photo's metadata.
 const gearSetups = ref<GearSetupData[]>([]);
+const setupOptics = ref<SetupOptics[]>([]);
 
 onMounted(async () => {
   if (!settingsStore.serverSettings) await settingsStore.load();
   try {
     gearSetups.value = await getGearSetups();
+    setupOptics.value = await loadSetupOptics(gearSetups.value);
   } catch {
     /* leave empty on failure — the picker just shows "none" */
   }
@@ -358,9 +368,7 @@ function baseItem(file: File): BatchItem {
     convertProgress: 0,
     thumbBlobUrl: null,
     solver: defaultSolver(),
-    hintCoords: null,
-    hintTargetName: '',
-    fovDeg: null,
+    hint: emptySolveHint(),
     wcsResult: null,
     solveCorrespondences: null,
     status: 'pending',
@@ -440,7 +448,14 @@ function itemFromPhoto(photo: Photo, file: File): BatchItem {
 
 /** A photo kept when the app was left, read back as it was (its solve or conversion is taken up again below). */
 function itemFromKept(kept: KeptBatchItem): BatchItem {
-  return Object.assign(baseItem(kept.file), kept.state, { id: kept.id, rawFile: kept.rawFile });
+  const item = Object.assign(baseItem(kept.file), kept.state, {
+    id: kept.id,
+    rawFile: kept.rawFile,
+  });
+  // Online is the user's choice for one solve: a photo still to solve does not keep it.
+  if (item.solver === 'astrometry' && (item.status === 'pending' || item.status === 'converting'))
+    item.solver = defaultSolver();
+  return item;
 }
 
 const pendingFiles = uiStore.pendingBatchFiles ?? [];
@@ -454,6 +469,29 @@ const items = reactive<BatchItem[]>([
   ...restored.map(itemFromKept),
   ...pendingFiles.map(createBatchItem),
 ]);
+
+// ─── What the solves are told ─────────────────────────────────────────────────
+/** The header cards of the stored photos opened again. */
+const storedCards = reactive(new Map<string, FitsCard[]>());
+const cardsOf = (item: BatchItem) => item.fitsHeaders ?? storedCards.get(item.id);
+
+// The target object, the focal length and the pixel size follow the file read, the equipment and the objects chosen.
+watch(
+  () =>
+    items
+      .filter((i) => i.status !== 'success')
+      .map((item) => ({
+        item,
+        cards: cardsOf(item),
+        optics: setupOptics.value.find((o) => o.setupId === item.gearSetupId) ?? null,
+        dsoIds: [...item.dsoIds],
+        fileName: item.rawName ?? item.photo?.originalName ?? item.file.name,
+      })),
+  (all) => {
+    for (const { item, ...known } of all) prefillSolveHint(item.hint, known);
+  },
+  { immediate: true },
+);
 
 // ─── Selection, filters, tick boxes ───────────────────────────────────────────
 const filter = ref<BatchFilter>('all');
@@ -485,7 +523,13 @@ void (async () => {
   for (const photo of pendingPhotos) {
     try {
       const file = await storedPhotoFile(photo);
-      items.push(itemFromPhoto(photo, file));
+      const item = itemFromPhoto(photo, file);
+      items.push(item);
+      if (photo.hasFitsHeaders) {
+        getPhotoFitsHeaders(photo.id)
+          .then((cards) => storedCards.set(item.id, cards))
+          .catch((err) => reportUnknownRendererError('batch-stored-headers', err));
+      }
       if (!selectedId.value) selectedId.value = items[items.length - 1].id;
     } catch (err) {
       reportUnknownRendererError('batch-open-stored', err);
@@ -518,8 +562,16 @@ function onListKeydown(e: KeyboardEvent) {
 // ─── Counts and the footer's labels ───────────────────────────────────────────
 const counts = computed(() => batchCounts(items));
 const saving = ref(false);
+/** The photos "Résoudre N photos" takes. */
+const toRun = computed(() =>
+  items.filter(
+    (i) =>
+      isSolvable(i) && (needsConversion(i) || (isSolverAvailable(i.solver) && isReadyToSolve(i))),
+  ),
+);
 const solveLabel = computed(() => {
-  const n = counts.value.toSolve;
+  // With none ready (Seiza without its three values, or no solver on this computer), the button says how many wait, greyed out.
+  const n = toRun.value.length || counts.value.toSolve;
   if (n === 0) return t('batch.nothingToSolve');
   return n === 1 ? t('batch.solveOne') : t('batch.solveMany', { n: String(n) });
 });
@@ -787,9 +839,18 @@ async function pollUntilDone(
   });
 }
 
+const LOCAL_ENDPOINTS: Record<Exclude<SolverType, 'astrometry'>, LocalSolveEndpoint> = {
+  seiza: '/api/solve-seiza',
+  astap: '/api/solve-astap',
+  'solve-field': '/api/solve-field',
+};
+/** Seiza takes about a second: it is asked more often. */
+const localPollMs = (endpoint: LocalSolveEndpoint) =>
+  endpoint === '/api/solve-seiza' ? 1000 : 2000;
+
 async function pollUntilLocalDone(
   item: BatchItem,
-  endpoint: '/api/solve-field' | '/api/solve-astap',
+  endpoint: LocalSolveEndpoint,
   jobId: string,
   signal: AbortSignal,
 ): Promise<PlateSolveResult> {
@@ -840,7 +901,7 @@ async function pollUntilLocalDone(
         reportUnknownRendererError('batch-solve', err);
         reject(err);
       }
-    }, 2000);
+    }, localPollMs(endpoint));
   });
 }
 
@@ -870,6 +931,8 @@ async function handleSolveSuccess(item: BatchItem, result: PlateSolveResult) {
   item.manualPlacement = null;
   item.status = 'success';
   item.placedBy = item.solver === 'astrometry' ? 'online' : 'local';
+  // Its file's missing solution is no longer worth saying.
+  item.wcsNotice = '';
   item.online = null;
   markChanged(item, { placement: true });
 }
@@ -918,28 +981,25 @@ async function solveItem(item: BatchItem) {
   startTimer(item);
   try {
     let result: PlateSolveResult;
-    const hints = item.hintCoords
-      ? { ra: item.hintCoords.ra, dec: item.hintCoords.dec, fov: item.fovDeg ?? undefined }
-      : item.fovDeg != null
-        ? { fov: item.fovDeg }
-        : undefined;
+    const scales = solveScales(item.hint, cardsOf(item));
 
     item.solveAbort = new AbortController();
-    if (item.solver === 'solve-field' || item.solver === 'astap') {
-      const endpoint = item.solver === 'solve-field' ? '/api/solve-field' : '/api/solve-astap';
+    if (item.solver !== 'astrometry') {
+      const endpoint = LOCAL_ENDPOINTS[item.solver];
       const { jobId } = await submitLocalSolveJob(
         endpoint,
         solveInputFile(item.solver, item.rawFile ?? null, item.file),
-        hints,
+        { ...(item.hint.target ?? {}), scales },
         item.solveAbort.signal,
       );
       item.localJobId = jobId;
       result = await pollUntilLocalDone(item, endpoint, jobId, item.solveAbort.signal);
     } else {
       const sent = solveInputFile('astrometry', item.rawFile ?? null, item.file);
+      const width = scales.length > 0 ? (await pictureSize(item.file)).width : 0;
       const { jobId } = await submitPlateSolve(
         sent,
-        onlineSolveHints(item.hintCoords, item.fovDeg),
+        onlineSolveHints(item.hint.target, scales, width),
       );
       item.online = {
         sentAt: new Date().toISOString(),
@@ -1035,9 +1095,9 @@ function enqueueSolves(toSolve: BatchItem[]) {
   pumpLocal();
 }
 
-/** "Résoudre N photos": every photo to place, failed or canceled, each with its own solver. */
+/** "Résoudre N photos": every photo to place, failed or canceled, whose own solver has what it needs. */
 function startSolving() {
-  enqueueSolves(items.filter(isSolvable));
+  enqueueSolves(toRun.value);
 }
 
 /** A photo's own "Résoudre" row. */

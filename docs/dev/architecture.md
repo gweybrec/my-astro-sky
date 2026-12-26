@@ -81,7 +81,7 @@ Express 5 server with multiple modules:
 
 - **`index.ts`**: The entry point. Loads `dotenv`, calls `createApp()` and listens on `PORT` (default 3002) at `HOST` (`127.0.0.1`, or `0.0.0.0` in production; always `127.0.0.1` in Electron). Port 3001 is reserved for the installed desktop app: the server refuses it unless it runs in Electron or with `NODE_ENV=production` (Docker), and fails to start instead of carrying on when its port is taken. It holds no route.
 - **`app.ts`**: Builds the Express app: helmet/CSP, compression, JSON body parsing, static serving of `dist/` and `/uploads`, the `/api` rate limiter, the mount block of the domain routers, then (inside the async `createApp()`) the dev-only Swagger UI, the SPA fallback and the global error handler. It does not listen.
-- **`server-paths.ts`**: Exports `SERVER_DIR`, `UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR`, `DIST_DIR` and `SWAGGER_JSON_PATH` (`UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR` and `DIST_DIR` are overridable by env var).
+- **`server-paths.ts`**: Exports `SERVER_DIR`, `UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR`, `SOLVER_DIR`, `DIST_DIR` and `SWAGGER_JSON_PATH` (`UPLOADS_DIR`, `INCOMING_DIR`, `RESOURCES_DIR`, `SOLVER_DIR` and `DIST_DIR` are overridable by env var).
 - **`routes/`**: One Express router per domain, each exported as `<name>Router` and mounted without a prefix in `app.ts`. The `@swagger` comment of each route sits next to it.
 
   | File                | Router                | Serves                                                                                                                                      |
@@ -99,6 +99,7 @@ Express 5 server with multiple modules:
   | `plans.ts`          | `plansRouter`         | `/api/plans` and their entries and mosaics                                                                                                  |
   | `photos.ts`         | `photosRouter`        | `/api/photos` upload, list, order, delete, manual placement and metadata; `DELETE /api/photo-metadata`                                      |
   | `solved-import.ts`  | `solvedImportRouter`  | `POST /api/solve-wcs` (WCS from FITS/TIFF headers) and `POST /api/photos/convert` (TIFF/FITS to PNG)                                        |
+  | `seiza-solve.ts`    | `seizaSolveRouter`    | `/api/solve-seiza` (the solver shipped with the app: submit, poll, cancel)                                                                  |
   | `local-solve.ts`    | `localSolveRouter`    | `/api/solve-astap` and `/api/solve-field` (local solvers: submit, poll, cancel)                                                             |
   | `nova-solve.ts`     | `novaSolveRouter`     | `/api/solve-plate`, `/api/solve-plate/resume`, `/api/astrometry/submissions`, `/api/astrometry/reuse` (astrometry.net online)               |
   | `backup.ts`         | `backupRouter`        | `POST /api/export`, `POST /api/import/preview`, `POST /api/import`                                                                          |
@@ -141,6 +142,7 @@ Express in-memory rate limits protect all API routes (global) and the `POST /api
   - Photo + correspondences inserted in transaction
   - DSO override CRUD: `getDsoOverride(id)`, `getAllDsoOverrides()`, `upsertDsoOverride(id, data)`, `deleteDsoOverride(id)`
 - **`db-migrations.ts`**: Exports `applyMigrations(db)`. Creates the `schema_version` table on first run, then executes each pending migration in version order and updates the row after each. All historical `ALTER TABLE` additions are consolidated in migration 1 (idempotent via try/catch). Future schema changes go in as migration 2, 3, etc. Accepts any `Database.Database` instance so it can be tested against an in-memory DB without side effects. A failing migration throws a `DatabaseUpdateError` (from `@myastrosky/core/db/schema`); the Electron app then offers a full backup through `backup-without-updates.ts`, which builds the services (`create-server-services.ts`) on the database without updating it.
+- **`seiza.ts`**: the Seiza solver shipped with the app — runs it with the hints and reads its answer through `@myastrosky/core/seiza`, which the phone app uses too. `isSeizaIncluded()` is false in a copy of the app without the program or its star file ([distribution.md](distribution.md#the-seiza-solver-and-its-star-file))
 - **`astap.ts`**: ASTAP CLI integration — spawns subprocess, writes temp file, parses .ini solution, generates correspondences from WCS. Sets `LC_ALL=C` and `LANG=C` in the subprocess environment to normalise the decimal separator (prevents comma-vs-dot locale issues in parsed coordinates). Logs the ASTAP binary version (`-v`) once per binary path on first use.
 - **`solve-field.ts`**: solve-field (Astrometry.net local) integration — same locale normalisation (`LC_ALL=C`, `LANG=C`) and one-shot version logging (`--version`) per binary path.
 - **`astrometry.ts`**: Astrometry.net online API wrapper — job submission with hints (position, FOV), polling with exponential backoff, calibration parsing
@@ -281,12 +283,13 @@ On every upload, `POST /api/photos` in `server/routes/photos.ts` stores the orig
 ## Data Flow: Photo Upload with Auto-Solve
 
 1. User clicks "Ajouter des photos" → multi-select file picker → batch upload modal opens with one card per photo
-2. On a card, user picks an auto-solve method (WCS / Online / solve-field / ASTAP), or **Manual** to identify stars by hand
-3. For ASTAP/online/solve-field: User can optionally enter target object name (M31, NGC7000, etc.) for position hint → unified search finds RA/Dec
+2. On a card, user picks an auto-solve method (WCS / Seiza / solve-field / ASTAP / Online), or **Manual** to identify stars by hand
+3. The solvers are told the target object, the focal length and the pixel size (`packages/core/src/solve-hint.ts`), filled in from the file's header, else from the photo's objects, file name and equipment. The two last give the scales the photo may have (`solveScales`: as computed, then binned). Seiza needs the three; the others do without
 4. Card sends file + hints to backend endpoint (manual identification skips the backend and uses the user-supplied correspondences directly)
 5. Backend routes to appropriate solver:
    - **WCS**: Parse FITS/TIFF headers → extract WCS → transform pixels to RA/Dec → match to catalog → return correspondences
-   - **ASTAP**: Write temp file → spawn `astap_cli` with hints → parse .ini solution → generate correspondences from WCS
+   - **Seiza**: Run the program with the position and the scales → read the WCS it prints → generate correspondences (a JPEG's EXIF orientation is applied by Seiza)
+   - **ASTAP**: Write temp file → spawn `astap_cli` with hints (once per possible scale) → parse .ini solution → generate correspondences from WCS
    - **solve-field**: Write temp file → spawn `solve-field` with index files → parse WCS output → generate correspondences
    - **Online**: Upload to astrometry.net → poll job status → parse calibration → generate correspondences
 6. Backend returns correspondences array with photoX/photoY + starRa/starDec (and starHip if catalog match found)

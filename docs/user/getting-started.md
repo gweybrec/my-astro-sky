@@ -36,20 +36,22 @@ Most processing software (PixInsight, Siril, Astro Pixel Processor) can embed ca
 1. Click the **+** button in the Photos panel.
 2. Drop your image file (JPEG, PNG, WEBP, TIFF).
 3. Choose a plate-solving method:
+   - **Seiza (local)** — comes with the app and takes about a second. Give it the target object, the focal length and the pixel size; the app fills in what it knows from the file and your equipment.
    - **Online (astrometry.net)** — no local software needed, just an API key. Takes 30–60 seconds.
-   - **ASTAP (local)** — fastest (3–5 sec) but requires [installation](/user/installing-solvers.md). Works on Windows, macOS, Linux.
+   - **ASTAP (local)** — 3–5 seconds, but requires [installation](/user/installing-solvers.md). Works on Windows, macOS, Linux.
    - **Manual** — drag the photo onto the map and align it yourself.
 
 ---
 
 ## Choosing a plate-solving method
 
-| Situation                               | Best method                              |
-| --------------------------------------- | ---------------------------------------- |
-| FITS file from your processing software | **WCS metadata** — instant, no setup     |
-| JPEG/PNG, first time using the app      | **Online (astrometry.net)** — no install |
-| You've installed ASTAP                  | **ASTAP** — fastest, works offline       |
-| Solving keeps failing                   | **Manual placement** — always works      |
+| Situation                               | Best method                           |
+| --------------------------------------- | ------------------------------------- |
+| FITS file from your processing software | **WCS metadata** — instant, no setup  |
+| JPEG/PNG, first time using the app      | **Seiza** — no install, works offline |
+| Object or equipment unknown             | **Online (astrometry.net)**           |
+| You've installed ASTAP                  | **ASTAP** — works offline             |
+| Solving keeps failing                   | **Manual placement** — always works   |
 
 > **Tip for ASTAP:** Type the object name (`M31`, `NGC 7000`, `Orion Nebula`) in the "Target object" field before solving. This dramatically improves reliability.
 

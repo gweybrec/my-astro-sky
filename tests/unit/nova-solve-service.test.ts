@@ -12,7 +12,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { isDomainError } from '@myastrosky/core/domain/errors';
 import type { HttpRequest, HttpResponse } from '@myastrosky/core/ports/http-client';
 import { createNovaSolveService, POLL_BUDGET_MS } from '@myastrosky/core/services/nova-solve';
-import { fovScaleHints, onlineSolveHints } from '@myastrosky/core/domain/solve';
+import { fieldWidthHints, onlineSolveHints } from '@myastrosky/core/domain/solve';
 import { buildFits } from '../fixtures/fits-builders';
 import { pictureWithMetadata, METADATA_MARKS } from '../fixtures/picture-metadata';
 
@@ -200,13 +200,13 @@ describe('submit()', () => {
     },
   );
 
-  it('sends a field width range from the hint in degrees, and the full range without one', async () => {
+  it('sends a field width range from the scale of the picture, and the full range without one', async () => {
     const t = setup({
       route: (r) => loginOk(r.url) ?? json({ status: 'success', subid: 1 }),
     });
     const sent = (i: number) =>
       JSON.parse((t.calls[i].body as { form: Array<{ value?: string }> }).form[0].value!);
-    await t.service.submit(t.file, { ...fovScaleHints(2.5), ra: 10, dec: 41 });
+    await t.service.submit(t.file, { ...fieldWidthHints([2.5], 3600), ra: 10, dec: 41 });
     expect(sent(1)).toMatchObject({ scale_units: 'degwidth', scale_type: 'ul', center_ra: 10 });
     expect(sent(1).scale_lower).toBeCloseTo(2);
     expect(sent(1).scale_upper).toBeCloseTo(3);
@@ -214,15 +214,23 @@ describe('submit()', () => {
     expect(sent(2)).toMatchObject({ scale_units: 'degwidth', scale_lower: 0.1, scale_upper: 180 });
   });
 
-  it('builds the hint from the target object and the field width typed, each only when given', () => {
-    expect(onlineSolveHints(null, null)).toEqual({});
-    expect(onlineSolveHints({ ra: 10, dec: 41 }, null)).toEqual({ ra: 10, dec: 41, radius: 2 });
-    expect(onlineSolveHints(null, 2.5)).toEqual(fovScaleHints(2.5));
+  it('builds the hint from the target object and the scales, each only when given', () => {
+    expect(onlineSolveHints(null, [], 0)).toEqual({});
+    expect(onlineSolveHints({ ra: 10, dec: 41 }, [], 3600)).toEqual({ ra: 10, dec: 41, radius: 2 });
+    expect(onlineSolveHints(null, [2.5], 3600)).toEqual(fieldWidthHints([2.5], 3600));
+    // The width of the picture is not known: nothing is said of the field.
+    expect(onlineSolveHints(null, [2.5], 0)).toEqual({});
   });
 
   it('keeps the field width range inside 0.1 to 180 degrees', () => {
-    expect(fovScaleHints(0.1).scale_lower).toBe(0.1);
-    expect(fovScaleHints(170).scale_upper).toBe(180);
+    expect(fieldWidthHints([0.1], 3600).scale_lower).toBe(0.1);
+    expect(fieldWidthHints([170], 3600).scale_upper).toBe(180);
+  });
+
+  it('covers all the scales the photo may have', () => {
+    const { scale_lower, scale_upper } = fieldWidthHints([1, 2], 3600);
+    expect(scale_lower).toBeCloseTo(0.8);
+    expect(scale_upper).toBeCloseTo(2.4);
   });
 
   it('logs in once and sends the picture as a multipart form with the file part', async () => {

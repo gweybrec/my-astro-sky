@@ -5,12 +5,14 @@
  * `@myastrosky/app-state/stored-solve` follows them again after a restart. Without a network the following stops and
  * the photo shows "Hors ligne": astrometry.net goes on solving, and the result is fetched once the phone is back online.
  */
-import { ref } from 'vue';
+import { reactive, ref } from 'vue';
 import { t } from '@myastrosky/core/i18n/index';
 import { findDSOIdsFromCorrespondences } from '@myastrosky/core/catalog/dso-registry';
 import { reportError } from '@myastrosky/core/platform/error-hook';
 import { isFitsFile } from '@myastrosky/core/photo-formats';
 import { onlineSolveHints } from '@myastrosky/core/domain/solve';
+import { solveScales, type SolveHint } from '@myastrosky/core/solve-hint';
+import { phoneSolver } from './seiza-native';
 import { useErrorToast } from './composables/useErrorToast';
 import type { AstrometrySolveStatus, PhotoCorrespondence } from '@myastrosky/core/types';
 import {
@@ -22,6 +24,7 @@ import {
 } from '@myastrosky/app-state/api';
 import {
   type PendingPhoto,
+  pendingCards,
   pendingPhotoFile,
   pendingPhotoSolveFile,
   pendingPhotos,
@@ -39,22 +42,8 @@ const TRANSIENT_CODES = new Set([undefined, 'NETWORK_ERROR', 'NETWORK_TIMEOUT', 
 /** Counts the photos stored after a solve: a screen that lists the photos reads them again when it changes. */
 export const solvedPhotoCount = ref(0);
 
-/** The hint typed for a photo ("Objet cible", FOV), sent with its online solve; kept while the app runs. */
-export interface SolveHint {
-  /** The text of the target field, and the position of the object picked from its results. */
-  targetText: string;
-  target: { ra: number; dec: number } | null;
-  fov: string;
-}
-export const solveHints = new Map<string, SolveHint>();
-
-/** The field width typed, in degrees, or null when it is empty or not a width (0.1 to 180). */
-export function hintFovDeg(text: string): number | null {
-  const value = Number(text.trim().replace(',', '.'));
-  return text.trim() !== '' && Number.isFinite(value) && value >= 0.1 && value <= 180
-    ? value
-    : null;
-}
+/** What the solves of a photo are told (its target object, focal length and pixel size); kept while the app runs. */
+export const solveHints = reactive(new Map<string, SolveHint>());
 
 const following = new Set<string>();
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -93,14 +82,15 @@ export const shownPendingId = ref<string | null>(null);
  */
 async function holdSolved(
   id: string,
-  file: File,
+  solvedFile: File,
   correspondences: PhotoCorrespondence[],
   solverDsoIds: string[] | undefined,
   storeIfWaiting: boolean,
 ): Promise<void> {
   let dsoIds = solverDsoIds ?? [];
   if (dsoIds.length === 0) {
-    const { width, height } = await sizeOf(file);
+    // The size of the picture shown: a FITS file is not one.
+    const { width, height } = await sizeOf((await pendingPhotoFile(id)) ?? solvedFile);
     dsoIds = findDSOIdsFromCorrespondences(correspondences, width, height);
   }
   await holdPendingPlacement(id, { correspondences, dsoIds, by: 'solved' });
@@ -195,10 +185,11 @@ export async function solvePendingOnline(id: string): Promise<void> {
   let jobId: string;
   try {
     const hint = solveHints.get(id);
-    ({ jobId } = await submitPlateSolve(
-      file,
-      onlineSolveHints(hint?.target, hint ? hintFovDeg(hint.fov) : null),
-    ));
+    const scales = hint ? solveScales(hint, await pendingCards(id)) : [];
+    // The width of the picture, which a FITS file has too.
+    const picture = scales.length > 0 ? await pendingPhotoFile(id) : null;
+    const width = picture ? (await sizeOf(picture)).width : 0;
+    ({ jobId } = await submitPlateSolve(file, onlineSolveHints(hint?.target, scales, width)));
   } catch (error) {
     await setPendingState(id, 'failed', { error: messageOf(error) });
     return;
@@ -209,6 +200,38 @@ export async function solvePendingOnline(id: string): Promise<void> {
     fits: isFitsFile(file.name),
   });
   void follow(id, jobId);
+}
+
+/**
+ * Solves a photo on the phone, with its target object, focal length and pixel size (`solveHints`): it takes a few
+ * seconds and sends nothing. The photo shows "Résolution" meanwhile, and is then placed, waiting for Enregistrer.
+ */
+export async function solvePendingOnPhone(id: string): Promise<void> {
+  const hint = solveHints.get(id);
+  const file = await pendingPhotoSolveFile(id);
+  if (!file || !hint?.target || following.has(id)) return;
+  following.add(id);
+  try {
+    await setPendingState(id, 'solving');
+    const answer = await phoneSolver().solve(file, {
+      ...hint.target,
+      scales: solveScales(hint, await pendingCards(id)),
+    });
+    if (answer.kind === 'solved') {
+      await holdSolved(id, file, answer.correspondences, undefined, true);
+    } else {
+      if (answer.kind === 'error') reportError('pending-solve.phone', new Error(answer.detail));
+      await setPendingState(id, 'failed', {
+        error: t('modal.solveFailed'),
+        ...(answer.kind === 'unsolved' ? { onPhone: true } : {}),
+      });
+    }
+  } catch (error) {
+    reportError('pending-solve.phone', error);
+    await setPendingState(id, 'failed', { error: messageOf(error) });
+  } finally {
+    following.delete(id);
+  }
 }
 
 /**

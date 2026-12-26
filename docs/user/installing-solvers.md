@@ -1,6 +1,10 @@
 # Installing Plate Solvers
 
-MyAstroSky supports two local plate solvers (ASTAP and solve-field) plus the online astrometry.net service. This page explains how to install each one and configure the app to find it.
+The installed app comes with its own plate solver, **Seiza**: there is nothing to install or configure. It works without a connection and needs the target object, the focal length and the pixel size of the photo (see [the User Guide](/user/user-guide.md)).
+
+You can also add two other local plate solvers (ASTAP and solve-field) and the online astrometry.net service. This page explains how to install each one and configure the app to find it.
+
+A copy of the app you built yourself, or the Docker version, does not include Seiza's star file: use one of the solvers below.
 
 ---
 
@@ -17,7 +21,7 @@ The online solver then becomes available as an option in the upload modal.
 
 ---
 
-## ASTAP — fastest local solver
+## ASTAP
 
 ASTAP is a professional standalone plate solver that works on **Windows, macOS, and Linux**. It typically solves in 3–5 seconds.
 

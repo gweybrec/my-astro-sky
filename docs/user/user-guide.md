@@ -63,21 +63,37 @@ Before taking a file's data for a photo, the app checks that it is probably that
 
 **Headers**, beside **Load a WCS file** in the photo's panel, shows every header card of the file the photo's data was read from (keyword, value, comment), with a filter. They are kept with the photo and in backups, but never in a shared sky. A photo with no headers (placed manually from a JPEG or PNG, or solved without reading a file) shows the button greyed out; pressing it says why.
 
-### 2. Online (astrometry.net) — most reliable
+### 2. Seiza (local) — ready to use
+
+Comes with the desktop app and the phone app, with its star file: nothing to install, no connection needed, and your photo stays on your device. A solve takes about a second on a computer, a few seconds on a phone.
+
+It needs three things, on the line above the methods:
+
+- the **target object**: type `M31`, `NGC 7000` or `Andromeda`;
+- the **focal length** in mm, with the reducer or Barlow lens counted;
+- the **pixel size** of the camera in µm.
+
+The app fills them in from the file's header when it has one, else from the photo's objects, its file name and the equipment you chose. You can change any of them. If the solve fails, check these three values first.
+
+The same three values also help the other solvers, which can do without them.
+
+A copy of the app you built yourself, or the Docker version, does not include the star file: Seiza is greyed out there.
+
+### 3. Online (astrometry.net)
 
 Uploads the image to [nova.astrometry.net](https://nova.astrometry.net) for solving. Requires a free API key configured in Settings. Typically takes 30–60 seconds. A FITS file is uploaded as it is, with its headers; a TIFF or XISF is uploaded as its converted PNG. The app asks for a field from 0.1° to 180° wide and tries both image parities, like the astrometry.net web form.
 
 The app follows a solve for up to 15 minutes. If astrometry.net has not finished by then, the photo is marked as not finished rather than failed: the solve goes on on astrometry.net, so come back later and pick it with **Re-use astrometry.net solution…**, which lists the solutions of your account without uploading the picture again.
 
-Best choice if you don't have a local solver installed and don't mind cloud upload. See [Installing Plate Solvers](/user/installing-solvers.md) for API key setup.
+Best choice when you do not know the target object, focal length or pixel size, and don't mind cloud upload. See [Installing Plate Solvers](/user/installing-solvers.md) for API key setup.
 
-### 3. solve-field (local) — most accurate
+### 4. solve-field (local) — most accurate
 
 **Linux only.** Uses the astrometry.net algorithms locally. Gives the best accuracy for heavily processed or stretched images. Takes 10–30 seconds. On Windows the option is automatically disabled — use ASTAP or online solving instead.
 
 See [Installing Plate Solvers](/user/installing-solvers.md) for setup instructions.
 
-### 4. ASTAP (local) — fastest
+### 5. ASTAP (local)
 
 Professional local solver. Works on Linux, macOS, and **Windows**. Solves in ~3–5 seconds. Works best when you provide a target object hint (type the object name in the "Target object" field before solving).
 

@@ -41,6 +41,7 @@ import type { StarSearchResult } from '@myastrosky/core/domain/stars';
 import type {
   ConvertRawPhotoResult as CoreConvertRawPhotoResult,
   AstrometrySubmissionPage,
+  LocalSolveHints,
   LocalSolverApi,
   LocalSolverName,
   ProbeKind,
@@ -173,8 +174,12 @@ function localSolvers(): LocalSolverApi {
   return solvers;
 }
 
+/** The route of a local solver, which names it. */
+export type LocalSolveEndpoint = '/api/solve-seiza' | '/api/solve-astap' | '/api/solve-field';
+
 /** Which solver a screen means by the route it used to name. */
 function solverOf(endpoint: string): LocalSolverName {
+  if (endpoint.includes('seiza')) return 'seiza';
   return endpoint.includes('astap') ? 'astap' : 'solve-field';
 }
 
@@ -480,9 +485,9 @@ export async function pollPlateSolve(jobId: string): Promise<AstrometrySolveStat
 }
 
 export async function submitLocalSolveJob(
-  endpoint: '/api/solve-field' | '/api/solve-astap',
+  endpoint: LocalSolveEndpoint,
   file: File,
-  hints?: { ra?: number; dec?: number; fov?: number; radius?: number },
+  hints?: LocalSolveHints,
   signal?: AbortSignal,
 ): Promise<{ jobId: string }> {
   const jobId = await guard('errors.submitFailed', async () =>
@@ -492,7 +497,7 @@ export async function submitLocalSolveJob(
 }
 
 export async function pollLocalSolveJob(
-  endpoint: '/api/solve-field' | '/api/solve-astap',
+  endpoint: LocalSolveEndpoint,
   jobId: string,
 ): Promise<{ status: string; result?: PlateSolveResult; error?: string }> {
   try {
@@ -506,7 +511,7 @@ export async function pollLocalSolveJob(
 }
 
 export async function cancelLocalSolveJob(
-  endpoint: '/api/solve-field' | '/api/solve-astap',
+  endpoint: LocalSolveEndpoint,
   jobId: string,
 ): Promise<void> {
   try {
@@ -659,9 +664,10 @@ export async function makeMissingSharedSkyMediums(): Promise<number> {
   return guard('errors.loadSharedSkies', () => getBackend().sharedSkies.makeMissingMediums());
 }
 
-/** A solver is considered available if the user explicitly provided a path (or API key). */
+/** Seiza is available when it comes with the app; the others when the user gave their path (or API key). */
 export function getSolverAvailability(settings: ServerSettings): SolverAvailability {
   return {
+    seiza: settings.seizaIncluded,
     solveField: !!settings.SOLVE_FIELD_PATH,
     astap: !!settings.ASTAP_PATH,
     astrometry: settings.apiKeySet,

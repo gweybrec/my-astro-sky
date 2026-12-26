@@ -12,6 +12,8 @@ export interface ServerSettings {
   /** A key is stored but can no longer be decrypted (its encryption key was lost or changed): it must be entered again. */
   apiKeyUnreadable: boolean;
   isWindows: boolean;
+  /** This copy of the app has the Seiza solver and its star file (only the published installers do). */
+  seizaIncluded: boolean;
   ASTAP_PATH: string;
   SOLVE_FIELD_PATH: string;
   ASTROMETRY_DATA_DIR: string;
@@ -21,6 +23,7 @@ export interface ServerSettings {
 }
 
 export interface SolverAvailability {
+  seiza: boolean;
   solveField: boolean;
   astap: boolean;
   astrometry: boolean;

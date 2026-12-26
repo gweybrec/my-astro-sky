@@ -1,3 +1,4 @@
+import { emptySolveHint } from '@myastrosky/core/solve-hint';
 import type { BatchItem } from '../../src/batch-types';
 
 /** A photo of "Ajouter des photos" as the window makes it, never solved nor saved. */
@@ -9,9 +10,7 @@ export function makeItem(overrides: Partial<BatchItem> = {}): BatchItem {
     convertProgress: 0,
     thumbBlobUrl: null,
     solver: 'solve-field',
-    hintCoords: null,
-    hintTargetName: '',
-    fovDeg: null,
+    hint: emptySolveHint(),
     wcsResult: null,
     solveCorrespondences: null,
     status: 'pending',

@@ -466,7 +466,7 @@ const fr = {
       'Toutes vos données (photos, métadonnées, en-têtes des fichiers FITS/TIFF lus, paramètres) sont stockées localement sur votre appareil. Les fonctions suivantes nécessitent une connexion à des serveurs externes :',
     privacyAstrometryTitle: 'Solveur astrometry.net',
     privacyAstrometry:
-      "Lorsque vous utilisez le solveur astrometry.net, un fichier FITS est envoyé tel quel à nova.astrometry.net, avec tous ses en-têtes (télescope, caméra, pose, lieu et date s'ils y figurent). Toute autre photo (JPEG, PNG, TIFF, XISF…) est envoyée comme image, sans ses en-têtes. Une clé API est requise. Seul l'indice que vous saisissez est envoyé en plus : la position de l'objet cible et la largeur du champ (FOV).",
+      "Lorsque vous utilisez le solveur astrometry.net, un fichier FITS est envoyé tel quel à nova.astrometry.net, avec tous ses en-têtes (télescope, caméra, pose, lieu et date s'ils y figurent). Toute autre photo (JPEG, PNG, TIFF, XISF…) est envoyée comme image, sans ses en-têtes. Une clé API est requise. Sont envoyées en plus seulement la position de l'objet cible et la largeur du champ, calculée avec la focale et la taille des pixels.",
     privacyHorizonTitle: "Calcul de l'horizon et de l'altitude",
     privacyHorizon:
       "Lorsque vous calculez l'horizon d'un observatoire, la zone autour de lui est envoyée aux serveurs de tuiles d'altitude (Amazon S3) et à un serveur Overpass d'OpenStreetMap, pour obtenir le relief et le nom des sommets. Pour connaître l'altitude d'un observatoire, sa position est envoyée aux mêmes serveurs de tuiles d'altitude (Amazon S3) : dès que vous saisissez sa position ou utilisez « Utiliser ma position », quand vous l'enregistrez et quand vous recalculez son altitude. Au premier démarrage de la version qui a introduit les observatoires, l'altitude des observatoires créés à partir de votre lieu d'observation et des lieux de vos plans est obtenue de la même façon, sans action de votre part. Aucune autre donnée n'est transmise. En dehors des en-têtes d'un fichier FITS envoyé à astrometry.net, ce sont les seules fonctions qui envoient la position d'un lieu hors de votre appareil.",
@@ -1751,12 +1751,14 @@ const fr = {
     placedByFile: 'Déjà résolue : {file}',
     placedByReuse: 'Solution astrometry.net réutilisée',
     methodLocal: "Résoudre sur l'ordinateur",
-    methodLocalSub: 'Utilise un solveur local, avec l’indice',
-    methodOnlineSub: 'Envoie le fichier à astrometry.net, avec l’indice',
+    methodLocalSub:
+      'Utilise un solveur local, avec l’objet cible, la focale et la taille des pixels',
+    methodOnlineSub:
+      'Envoie le fichier à astrometry.net, en s’aidant de l’objet cible, de la focale et de la taille des pixels',
     methodReuse: 'Réutiliser une solution',
     groupLocal: 'Sur cet ordinateur',
     groupOnline: 'En ligne · astrometry.net',
-    usesHint: 'Utilise l’indice',
+    usesHint: 'Utilise l’objet cible, la focale et la taille des pixels',
     methodSolve: 'Résoudre',
     onlineRunning: 'Déjà en cours sur astrometry.net',
     methodFetch: "Récupérer le résultat d'astrometry.net",
@@ -1764,7 +1766,13 @@ const fr = {
     methodFetchButton: 'Récupérer',
     hintTarget: 'Objet cible',
     hintFov: 'FOV',
-    hintFovPlaceholder: 'ex : 2,5',
+    hintFocal: 'Focale',
+    hintFocalPlaceholder: 'ex : 2032',
+    hintPixel: 'Taille pixel',
+    hintPixelPlaceholder: 'ex : 2.4',
+    hintNeeded: 'Indiquez l’objet cible, la focale et la taille des pixels',
+    hintCheck: 'Vérifiez l’objet cible, la focale et la taille des pixels',
+    noStarFile: 'Le fichier d’étoiles n’est pas inclus dans cette version',
     methodWcsSub: 'Un fichier qui contient déjà la solution de cette photo',
     methodChooseFile: 'Choisir un fichier…',
     methodChoose: 'Choisir…',
@@ -1810,12 +1818,13 @@ const fr = {
       'Chargez plusieurs photos, placez-les sur le ciel, puis enregistrez-les. La fenêtre reste ouverte : « Terminer » la ferme.',
     infoSolversTitle: 'Méthodes de placement',
     infoSolvers:
-      'Résoudre sur l’ordinateur (ASTAP, solve-field) ne fait rien sortir de l’ordinateur. Résoudre en ligne envoie la photo à nova.astrometry.net ; si la résolution n’est pas finie, elle continue sur leur serveur et le résultat est récupéré plus tard, sans nouvel envoi. Vous pouvez aussi réutiliser une solution déjà faite sur votre compte astrometry.net.',
+      'Résoudre sur l’ordinateur (Seiza, ASTAP, solve-field) ne fait rien sortir de l’ordinateur. Résoudre en ligne envoie la photo à nova.astrometry.net ; si la résolution n’est pas finie, elle continue sur leur serveur et le résultat est récupéré plus tard, sans nouvel envoi. Vous pouvez aussi réutiliser une solution déjà faite sur votre compte astrometry.net.',
     infoWcsTitle: 'Fichier déjà résolu',
     infoWcs:
       'Si la photo a déjà été résolue, chargez son fichier FITS, TIFF ou .wcs avec « Charger un fichier WCS ». La résolution est alors inutile.',
     infoHintTitle: 'Indice',
-    infoHint: "Entrez le nom d'un objet (ex. M42) pour aider le solveur à trouver la zone du ciel.",
+    infoHint:
+      'Entrez l’objet cible (ex. M42), la focale et la taille des pixels pour que le solveur trouve la zone du ciel. Seiza a besoin des trois. L’application les remplit quand le fichier ou l’équipement choisi les donne.',
     infoManualTitle: 'Identifier 3 étoiles, placer à la main',
     infoManual:
       "Sans solution, identifiez 3 étoiles bien réparties par leur nom, leurs coordonnées RA/Déc ou un endroit de la carte, ou déplacez la photo sur la carte. Il en faut trois : avec deux, l'application ne peut pas savoir si la photo est inversée en miroir (renvoi coudé, ordre des lignes d'un fichier FITS).",

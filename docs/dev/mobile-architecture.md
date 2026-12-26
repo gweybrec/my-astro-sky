@@ -49,7 +49,7 @@ A screen calls a function of `@myastrosky/app-state/api` (`getPlans()`, `uploadP
 
 - `FileSource { name; size; read(); native? }` stands for a file; the HTTP backend sends `native` (a browser `File`) as it is, the local backend calls `read()`.
 - `TransferOptions { onProgress?; cancel? }`; `CancelSignal` is satisfied by the browser's `AbortSignal`.
-- `capabilities` says what a backend can do (`localSolvers`); screens test it, never the platform. `localSolvers` (ASTAP, solve-field and their probes) exists only on the HTTP backend.
+- `capabilities` says what a backend can do (`localSolvers`); screens test it, never the platform. `localSolvers` (ASTAP, solve-field and their probes) exists only on the HTTP backend. Solving on the phone does not go through a backend: `src/seiza-native.ts` runs Seiza, packed in the APK, through `SeizaPlugin.java`; the star file is read in place inside the APK, so it must stay uncompressed there. In a browser, the server's Seiza answers.
 - Every method rejects with a `DomainError` (`kind`: `invalid`, `notFound`, `conflict`, `rateLimited`, `upstream`; and a `code`).
 
 `packages/core/src/testing/backend-contract.ts` is one suite of cases that both backends pass (`tests/unit/backend-http-contract.test.ts`, `tests/unit/backend-local-contract.test.ts` on a synchronous and on an asynchronous database).

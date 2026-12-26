@@ -25,9 +25,10 @@ The sky map is seen from one of your [observatories](/user/user-guide.md#observa
 
 ### Placing a photo
 
-The phone cannot run a local plate solver (ASTAP or solve-field). To place a photo it offers:
+To place a photo, the phone offers:
 
 - the **position stored in the file**, when the photo already carries one (WCS metadata);
+- **solving on the phone**, without a connection, in a few seconds: it needs the target object, the focal length and the pixel size, which the app fills in from the file or your equipment ([more](/user/user-guide.md));
 - **online solving** with astrometry.net, which needs a network connection and your astrometry.net API key ([how to get one](/user/installing-solvers.md)). A solve astrometry.net has not finished after 15 minutes is marked as not finished, not failed: reuse its solution later;
 - **reusing an astrometry.net solution**: pick a photo already solved on your astrometry.net account, five at a time, most recent first; the photo is not sent again. It needs the same connection and key;
 - **identifying three stars** yourself on the photo;
@@ -37,7 +38,7 @@ A photo solved on the desktop keeps its placement when you move it to the phone.
 
 ### What the desktop has and the phone does not
 
-The local plate solvers, the automatic star detection, and exporting the map as an image.
+The ASTAP and solve-field plate solvers, the automatic star detection, and exporting the map as an image.
 
 ---
 

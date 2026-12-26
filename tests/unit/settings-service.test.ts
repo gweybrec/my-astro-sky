@@ -224,6 +224,7 @@ describe.each(SQL_ADAPTERS)('SettingsService (%s)', (_adapter, wrap) => {
         apiKeySet: false,
         apiKeyUnreadable: false,
         isWindows: false,
+        seizaIncluded: false,
         ASTAP_PATH: '',
         SOLVE_FIELD_PATH: '',
         ASTROMETRY_DATA_DIR: '',
@@ -235,6 +236,7 @@ describe.each(SQL_ADAPTERS)('SettingsService (%s)', (_adapter, wrap) => {
         'apiKeySet',
         'apiKeyUnreadable',
         'isWindows',
+        'seizaIncluded',
         'ASTAP_PATH',
         'SOLVE_FIELD_PATH',
         'ASTROMETRY_DATA_DIR',
@@ -242,6 +244,16 @@ describe.each(SQL_ADAPTERS)('SettingsService (%s)', (_adapter, wrap) => {
         'USE_WSL_FOR_SOLVE_FIELD',
         'USE_WSL_FOR_ASTAP',
       ]);
+    });
+
+    it('says whether this copy of the app has the Seiza solver', async () => {
+      const included = createSettingsService({
+        db,
+        secrets: fakeCodec(codec),
+        env: (k) => env[k],
+        platform: { isWindows: false, isSeizaIncluded: () => true },
+      });
+      expect((await included.readPublic()).seizaIncluded).toBe(true);
     });
 
     it('reports the platform it was given', async () => {

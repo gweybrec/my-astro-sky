@@ -471,7 +471,7 @@ const de: Translations = {
       'Alle deine Daten (Fotos, Metadaten, Header der gelesenen FITS/TIFF-Dateien, Einstellungen) werden lokal auf deinem Gerät gespeichert. Die folgenden Funktionen benötigen eine Verbindung zu externen Servern:',
     privacyAstrometryTitle: 'astrometry.net-Solver',
     privacyAstrometry:
-      'Wenn du den astrometry.net-Solver verwendest, wird eine FITS-Datei unverändert an nova.astrometry.net hochgeladen, mit allen ihren Headern (Teleskop, Kamera, Belichtung, Ort und Datum, falls enthalten). Jedes andere Foto (JPEG, PNG, TIFF, XISF …) wird als Bild ohne seine Header hochgeladen. Ein API-Schlüssel ist erforderlich. Zusätzlich wird nur der Hinweis übertragen, den du eingibst: die Position des Zielobjekts und die Feldbreite (FOV).',
+      'Wenn du den astrometry.net-Solver verwendest, wird eine FITS-Datei unverändert an nova.astrometry.net hochgeladen, mit allen ihren Headern (Teleskop, Kamera, Belichtung, Ort und Datum, falls enthalten). Jedes andere Foto (JPEG, PNG, TIFF, XISF …) wird als Bild ohne seine Header hochgeladen. Ein API-Schlüssel ist erforderlich. Zusätzlich werden nur die Position des Zielobjekts und die Feldbreite übertragen, berechnet aus Brennweite und Pixelgröße.',
     privacyHorizonTitle: 'Horizont- und Höhenberechnung',
     privacyHorizon:
       'Wenn Sie den Horizont einer Sternwarte berechnen, wird das Gebiet um sie an die Höhenkachel-Server (Amazon S3) und an einen Overpass-Server von OpenStreetMap gesendet, um das Gelände und die Namen der Gipfel zu erhalten. Um die Höhe einer Sternwarte zu ermitteln, wird ihre Position an dieselben Höhenkachel-Server (Amazon S3) gesendet: sobald Sie ihre Position eingeben oder „Meine Position verwenden“ nutzen, beim Speichern und beim Neuberechnen ihrer Höhe. Beim ersten Start der Version, die die Sternwarten eingeführt hat, wird die Höhe der aus Ihrem Beobachtungsort und den Orten Ihrer Pläne erstellten Sternwarten auf dieselbe Weise ermittelt, ohne Ihr Zutun. Es werden keine weiteren Daten übertragen. Abgesehen von den Kopfzeilen einer an astrometry.net gesendeten FITS-Datei sind dies die einzigen Funktionen, die die Position eines Ortes von Ihrem Gerät senden.',
@@ -1749,12 +1749,13 @@ const de: Translations = {
     placedByFile: 'Bereits gelöst: {file}',
     placedByReuse: 'astrometry.net-Lösung wiederverwendet',
     methodLocal: 'Auf dem Computer lösen',
-    methodLocalSub: 'Nutzt einen lokalen Solver, mit dem Hinweis',
-    methodOnlineSub: 'Lädt die Datei zu astrometry.net hoch, mit dem Hinweis',
+    methodLocalSub: 'Nutzt einen lokalen Solver, mit Zielobjekt, Brennweite und Pixelgröße',
+    methodOnlineSub:
+      'Lädt die Datei zu astrometry.net hoch, mithilfe von Zielobjekt, Brennweite und Pixelgröße',
     methodReuse: 'Eine Lösung wiederverwenden',
     groupLocal: 'Auf diesem Computer',
     groupOnline: 'Online · astrometry.net',
-    usesHint: 'Nutzt den Hinweis',
+    usesHint: 'Nutzt Zielobjekt, Brennweite und Pixelgröße',
     methodSolve: 'Lösen',
     onlineRunning: 'Läuft bereits auf astrometry.net',
     methodFetch: 'Ergebnis von astrometry.net abholen',
@@ -1762,7 +1763,13 @@ const de: Translations = {
     methodFetchButton: 'Abholen',
     hintTarget: 'Zielobjekt',
     hintFov: 'FOV',
-    hintFovPlaceholder: 'z. B. 2,5',
+    hintFocal: 'Brennweite',
+    hintFocalPlaceholder: 'z. B. 2032',
+    hintPixel: 'Pixelgröße',
+    hintPixelPlaceholder: 'z. B. 2.4',
+    hintNeeded: 'Gib das Zielobjekt, die Brennweite und die Pixelgröße an',
+    hintCheck: 'Prüfe das Zielobjekt, die Brennweite und die Pixelgröße',
+    noStarFile: 'Die Sterndatei ist in dieser Version nicht enthalten',
     methodWcsSub: 'Eine Datei, die die Lösung dieses Fotos bereits enthält',
     methodChooseFile: 'Datei wählen…',
     methodChoose: 'Wählen…',
@@ -1808,13 +1815,13 @@ const de: Translations = {
       'Lade mehrere Fotos, platziere sie am Himmel und speichere sie. Das Fenster bleibt offen: „Fertig“ schließt es.',
     infoSolversTitle: 'Platzierungsmethoden',
     infoSolvers:
-      'Das Lösen auf dem Computer (ASTAP, solve-field) sendet nichts nach außen. Das Online-Lösen sendet das Foto an nova.astrometry.net; ist die Lösung nicht fertig, läuft sie auf deren Server weiter und das Ergebnis wird später abgeholt, ohne erneutes Hochladen. Du kannst auch eine bereits erstellte Lösung deines astrometry.net-Kontos wiederverwenden.',
+      'Das Lösen auf dem Computer (Seiza, ASTAP, solve-field) sendet nichts nach außen. Das Online-Lösen sendet das Foto an nova.astrometry.net; ist die Lösung nicht fertig, läuft sie auf deren Server weiter und das Ergebnis wird später abgeholt, ohne erneutes Hochladen. Du kannst auch eine bereits erstellte Lösung deines astrometry.net-Kontos wiederverwenden.',
     infoWcsTitle: 'Bereits gelöste Datei',
     infoWcs:
       'Wurde das Foto bereits gelöst, lade seine FITS-, TIFF- oder .wcs-Datei mit „WCS-Datei laden“. Eine Lösung ist dann nicht nötig.',
     infoHintTitle: 'Hinweis',
     infoHint:
-      'Gib den Namen eines Objekts ein (z. B. M42), damit der Solver die Himmelsregion findet.',
+      'Gib das Zielobjekt (z. B. M42), die Brennweite und die Pixelgröße ein, damit der Solver die Himmelsregion findet. Seiza braucht alle drei. Die App füllt sie aus, wenn die Datei oder die gewählte Ausrüstung sie angibt.',
     infoManualTitle: '3 Sterne bestimmen, von Hand platzieren',
     infoManual:
       'Ohne Lösung bestimme 3 gut verteilte Sterne über ihren Namen, ihre RA/Dec-Koordinaten oder eine Stelle der Karte, oder verschiebe das Foto auf der Karte. Drei sind nötig: mit zweien kann die App nicht erkennen, ob das Foto gespiegelt ist (Zenitspiegel, Zeilenreihenfolge einer FITS-Datei).',

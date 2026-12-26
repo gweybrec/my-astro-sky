@@ -227,6 +227,17 @@ describe('the photos being worked on before they are saved', () => {
       expect(pendingPhotos.value[0].placedBy).toBeUndefined();
     });
 
+    it('no longer says the file has no solution once placed, and says it again when that is given up', async () => {
+      const photo = await addPendingPhoto(new Blob(['x']), 'M35.fit', undefined, undefined, {
+        noSolution: true,
+      });
+      beginPendingEdit(photo.id);
+      await holdPendingPlacement(photo.id, { correspondences: CORR, dsoIds: [], by: 'solved' });
+      expect(pendingPhotos.value[0].noSolution).toBeUndefined();
+      await discardPendingEdit(photo.id);
+      expect(pendingPhotos.value[0].noSolution).toBe(true);
+    });
+
     it('leaves a solve going on to end', async () => {
       const photo = await addPendingPhoto(new Blob(['x']), 'M31.jpg');
       beginPendingEdit(photo.id);

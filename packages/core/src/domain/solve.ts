@@ -41,28 +41,34 @@ export interface NovaSolveHints {
   scale_upper?: number;
 }
 
-/** How far the field width typed by the user may be off, either way. */
-const FOV_TOLERANCE = 0.2;
+/** How far the scale computed from the focal length and the pixel size may be off, either way. */
+export const SCALE_TOLERANCE = 0.2;
 
-/** The field width range sent to astrometry.net for a field width (FOV, degrees) typed by the user. */
-export function fovScaleHints(fovDeg: number): Pick<NovaSolveHints, 'scale_lower' | 'scale_upper'> {
+/** The field width range sent to astrometry.net for a picture `widthPx` wide that has one of `scales` (arcsec per pixel). */
+export function fieldWidthHints(
+  scales: readonly number[],
+  widthPx: number,
+): Pick<NovaSolveHints, 'scale_lower' | 'scale_upper'> {
+  if (scales.length === 0 || !(widthPx > 0)) return {};
+  const degrees = (scale: number) => (scale * widthPx) / 3600;
   return {
-    scale_lower: Math.max(0.1, fovDeg * (1 - FOV_TOLERANCE)),
-    scale_upper: Math.min(180, fovDeg * (1 + FOV_TOLERANCE)),
+    scale_lower: Math.max(0.1, degrees(Math.min(...scales)) * (1 - SCALE_TOLERANCE)),
+    scale_upper: Math.min(180, degrees(Math.max(...scales)) * (1 + SCALE_TOLERANCE)),
   };
 }
 
 /** The radius searched around the target object typed by the user, degrees. */
 const TARGET_RADIUS_DEG = 2;
 
-/** The hint sent to astrometry.net: the target object's position and the field width typed by the user, if any. */
+/** The hint sent to astrometry.net: the target object's position and the field width of the picture, when known. */
 export function onlineSolveHints(
   target: { ra: number; dec: number } | null | undefined,
-  fovDeg: number | null | undefined,
+  scales: readonly number[],
+  widthPx: number,
 ): NovaSolveHints {
   return {
     ...(target ? { ra: target.ra, dec: target.dec, radius: TARGET_RADIUS_DEG } : {}),
-    ...(fovDeg != null ? fovScaleHints(fovDeg) : {}),
+    ...fieldWidthHints(scales, widthPx),
   };
 }
 
@@ -118,16 +124,16 @@ export interface NovaReuseResult {
 
 // ─── Solvers installed next to the server ────────────────────────────────────
 
-/** A solver program the server runs on the user's machine. */
-export type LocalSolverName = 'astap' | 'solve-field';
+/** A solver program the server runs on the user's machine: Seiza comes with the app, the user installs the others. */
+export type LocalSolverName = 'seiza' | 'astap' | 'solve-field';
 
 /** What a local solver is told about the picture; every field is optional. */
 export interface LocalSolveHints {
   /** Centre of the search, degrees. */
   ra?: number;
   dec?: number;
-  /** Field of view, degrees. */
-  fov?: number;
+  /** The scales the photo may have, arcseconds per pixel, the likeliest first (`solveScales`). */
+  scales?: readonly number[];
   /** Search radius, degrees. */
   radius?: number;
 }
@@ -140,7 +146,7 @@ export interface LocalSolveJobStatus {
 }
 
 /** What a probe checks: a solver program, or the folder of astrometry index files. */
-export type ProbeKind = LocalSolverName | 'data-dir';
+export type ProbeKind = Exclude<LocalSolverName, 'seiza'> | 'data-dir';
 
 /** What a probe is asked. A program probe sends `path`, the folder probe sends `dir`. */
 export interface ProbeRequest {
@@ -161,7 +167,7 @@ export interface ProbeResponse {
 }
 
 /**
- * The solvers installed next to the server (ASTAP, solve-field). A failed request rejects with a
+ * The solvers of the server's computer (Seiza, ASTAP, solve-field). A failed request rejects with a
  * `DomainError`.
  */
 export interface LocalSolverApi {

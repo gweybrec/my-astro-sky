@@ -8,8 +8,9 @@ import type {
   Photo,
 } from '@myastrosky/core/types';
 import type { FitsCard } from '@myastrosky/core/fits-header';
+import type { SolveHint } from '@myastrosky/core/solve-hint';
 
-export type SolverType = 'solve-field' | 'astap' | 'astrometry';
+export type SolverType = 'seiza' | 'solve-field' | 'astap' | 'astrometry';
 
 /**
  * Where a photo of "Ajouter des photos" stands for its placement:
@@ -57,9 +58,8 @@ export interface BatchItem {
   convertProgress: number;
   thumbBlobUrl: string | null;
   solver: SolverType;
-  hintCoords: { ra: number; dec: number } | null;
-  hintTargetName: string;
-  fovDeg: number | null;
+  /** The target object, the focal length and the pixel size its solves are told. */
+  hint: SolveHint;
   wcsResult: PlateSolveResult | null;
   solveCorrespondences: PhotoCorrespondence[] | null;
   /** Set when the photo was dragged into place on the map (saved with the photo). */

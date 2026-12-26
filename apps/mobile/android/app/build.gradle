@@ -24,6 +24,15 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The Seiza solver and its star file (docs/dev/distribution.md), when they were put there: without them the app
+    // builds, and its row "Résoudre sur le téléphone" is greyed out.
+    def solver = "$rootDir/../../../build/solver-android"
+    sourceSets.main.jniLibs.srcDirs += "$solver/jniLibs"
+    sourceSets.main.assets.srcDirs += "$solver/assets"
+    // The solver is a program, not a library: it can only run from a file unpacked at installation.
+    packagingOptions.jniLibs.useLegacyPackaging = true
+    // The star file is read in place, inside the APK: it must not be compressed there.
+    androidResources.noCompress += 'stars'
     buildTypes {
         release {
             minifyEnabled false

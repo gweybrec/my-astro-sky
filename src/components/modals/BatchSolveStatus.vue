@@ -98,7 +98,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { BatchItem, SolverType } from '../../batch-types';
+import type { BatchItem } from '../../batch-types';
+import { SOLVER_NAMES } from '../../batch-utils';
 import { t } from '../../i18n';
 import { vPiece } from '../../piece';
 import { getLang } from '@myastrosky/core/i18n/index';
@@ -113,12 +114,6 @@ const settingsStore = useSettingsStore();
 const maxParallel = computed(() =>
   Math.max(1, parseInt(settingsStore.serverSettings?.MAX_PARALLEL_SOLVES || '4', 10) || 4),
 );
-
-const SOLVER_NAMES: Record<SolverType, string> = {
-  'solve-field': 'solve-field',
-  astap: 'ASTAP',
-  astrometry: 'astrometry.net',
-};
 
 const isOnline = computed(() => props.item.solver === 'astrometry');
 

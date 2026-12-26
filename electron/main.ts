@@ -270,6 +270,8 @@ async function main() {
     process.env.PUBLIC_DATA_DIR = distDataDir;
     process.env.STAR_CATALOG_PATH = path.join(distDataDir, 'stars.14.json');
     process.env.RESOURCES_DIR = path.join(appPath, 'resources');
+    // Next to the asar, not in it: the solver is a program to run.
+    process.env.SOLVER_DIR = path.join(process.resourcesPath, 'solver');
   } else {
     // Unpackaged (`npm run electron:dev`): the server code runs from .vite/build, where its own defaults
     // ("one folder up") would look inside .vite/. Use the development data and files of the repository.
@@ -277,6 +279,7 @@ async function main() {
     process.env.DB_PATH ??= path.join(root, 'data.db');
     process.env.UPLOADS_DIR ??= path.join(root, 'uploads');
     process.env.RESOURCES_DIR ??= path.join(root, 'resources');
+    process.env.SOLVER_DIR ??= path.join(root, 'build', 'solver');
     process.env.DIST_DIR ??= path.join(root, 'dist');
     process.env.PUBLIC_DATA_DIR ??= path.join(root, 'public', 'data');
   }

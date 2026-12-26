@@ -446,9 +446,11 @@ export default defineConfig({
     'bw-hint-input': 'input-base !h-[var(--space-10)] !py-0 !text-base',
     // The solve hint, and the mark beside each solve that uses it: the same icon on the same tint.
     'bw-hint': [
-      'flex items-center gap-5 px-7 py-3 rounded-lg',
+      'flex flex-wrap items-center gap-x-5 gap-y-3 px-7 py-3 rounded-lg',
       'border border-solid border-[var(--accent-fill-lg)] bg-[var(--accent-fill-sm)]',
     ].join(' '),
+    // One field of the hint with its label, on one line.
+    'bw-hint-part': 'flex items-center gap-5',
     'bw-hint-mark': [
       'shrink-0 inline-flex items-center justify-center box-border w-[18px] h-[18px] rounded-sm',
       'bg-[var(--accent-fill-sm)] border border-solid border-[var(--accent-fill-lg)] text-[var(--accent-color)]',

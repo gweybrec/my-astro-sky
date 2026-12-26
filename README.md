@@ -16,7 +16,7 @@ Web application for overlaying astrophotos onto an interactive sky map with auto
 ## Prerequisites
 
 - Node.js 24.18+ and npm 10+
-- **Plate solver (optional)**: ASTAP and online solving (nova.astrometry.net) work on Linux, macOS, and Windows. `solve-field` is Linux-only — on Windows it is automatically hidden in the UI.
+- **Plate solver (optional)**: the installed app comes with its own solver, Seiza; a copy run from this repository has no star file for it, so it needs one of the others. ASTAP and online solving (nova.astrometry.net) work on Linux, macOS, and Windows. `solve-field` is Linux-only — on Windows it is automatically hidden in the UI.
 
 ## Installation
 

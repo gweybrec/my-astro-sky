@@ -21,6 +21,9 @@ import {
   loadServerSettings,
   type GearSetupData,
 } from '@myastrosky/app-state/api';
+import { loadSetupOptics, type SetupOptics } from '@myastrosky/core/gear-catalog';
+import { isSolveHintComplete } from '@myastrosky/core/solve-hint';
+import { phoneSolver } from '../seiza-native';
 import { isPlacedPhoto } from '@myastrosky/core/photo-placement';
 import { noSolutionMessage } from '@myastrosky/app-state/wcs-load-flow';
 import { usePoiCategoriesStore } from '@myastrosky/app-state/stores/poi-categories';
@@ -34,6 +37,7 @@ import {
   discardPendingEdit,
   endPendingEdit,
   openStoredPhoto,
+  pendingCards,
   pendingDraft,
   pendingPhotoFile,
   pendingPhotos,
@@ -48,7 +52,9 @@ import {
   fetchPendingResult,
   shownPendingId,
   solvedPhotoCount,
+  solveHints,
   solvePendingOnline,
+  solvePendingOnPhone,
 } from '../pending-solve';
 import { pendingStateText, pendingStatus, unsavedDrafts } from '../pending-display';
 import { skyPlacement } from '../sky-modes';
@@ -145,6 +151,8 @@ onMounted(async () => {
     knownLabels.value = [...new Set(photos.flatMap((p) => p.labels))];
     usedFilters.value = recentIntegrationFilters(photos, Infinity);
     setups.value = await getGearSetups();
+    cards.value = await pendingCards(id);
+    optics.value = await loadSetupOptics(setups.value);
     // The observatories to choose from: a failure leaves the list empty, the rest of the form still loads.
     getObservatories()
       .then((list) => (observatories.value = list))
@@ -160,6 +168,9 @@ onMounted(async () => {
   } catch (error) {
     reportError('PendingPhotoPage.loadServerSettings', error);
   }
+});
+onMounted(async () => {
+  phoneSolverIncluded.value = await phoneSolver().isAvailable();
 });
 onBeforeUnmount(() => {
   if (shownPendingId.value === id) shownPendingId.value = null;
@@ -187,6 +198,41 @@ const keepTyped = () => unsavedDrafts.set(id, copy(draft));
 const unfinished = computed(
   () => photo.value?.state === 'unfinished' && !!photo.value.submissionId,
 );
+
+// ── What the solves are told ──────────────────────────────────────────────────────────────────────
+
+const optics = ref<SetupOptics[]>([]);
+const cards = ref<FitsCard[]>([]);
+/** What the target object, the focal length and the pixel size are filled in from. */
+const known = computed(() => ({
+  cards: loadedCards.value ?? cards.value,
+  optics: optics.value.find((o) => o.setupId === draft.gearSetupId) ?? null,
+  dsoIds: [...draft.dsoIds],
+  fileName: photo.value?.name ?? '',
+}));
+/** Whether the app has the solver and its star file; true until it is known, so that nothing flashes. */
+const phoneSolverIncluded = ref(true);
+const hintComplete = computed(() => {
+  const hint = solveHints.get(id);
+  return !!hint && isSolveHintComplete(hint);
+});
+const canSolveOnPhone = computed(() => phoneSolverIncluded.value && hintComplete.value);
+const solveOnPhoneSub = computed(() => {
+  if (!phoneSolverIncluded.value) return t('batch.noStarFile');
+  return hintComplete.value || solving.value
+    ? t('mobile.gallery.solveOnPhoneSub')
+    : t('batch.hintNeeded');
+});
+const warning = computed(() => {
+  if (photo.value?.state === 'failed' && photo.value.onPhone) return t('batch.hintCheck');
+  return photo.value?.noSolution ? t('mobile.gallery.noSolutionLoaded') : undefined;
+});
+
+function solveOnPhone() {
+  // A greyed-out row still receives the tap.
+  if (solving.value || !canSolveOnPhone.value) return;
+  void solvePendingOnPhone(id);
+}
 
 function solveOnline() {
   // A greyed-out row still receives the tap.
@@ -370,17 +416,36 @@ async function deletePhoto() {
             :title="photo.name"
             :subs="[pendingStateText(photo)]"
             :status="pendingStatus(photo)"
-            :warning="photo.noSolution ? t('mobile.gallery.noSolutionLoaded') : undefined"
+            :warning="warning"
           />
         </IonList>
 
         <PhoneSectionHeader>{{ t('mobile.gallery.chooseMethod') }}</PhoneSectionHeader>
-        <SolveHint :photo-id="id" :disabled="solving" />
+        <SolveHint :photo-id="id" :known="known" :disabled="solving" />
 
         <h2 class="pending-group m-secondary">
           <AppIcon :svg="smartphoneIcon" />{{ t('mobile.gallery.groupPhone') }}
         </h2>
         <IonList class="mob-list" lines="none">
+          <PhoneRow
+            button
+            wrap
+            :disabled="solving || !canSolveOnPhone"
+            :title="t('mobile.gallery.solveOnPhone')"
+            :subs="[solveOnPhoneSub]"
+            data-test="solve-on-phone"
+            @click="solveOnPhone"
+          >
+            <template #title-end>
+              <span
+                class="phone-hint-mark"
+                role="img"
+                :aria-label="t('batch.usesHint')"
+                data-test="hint-mark"
+                ><AppIcon :svg="targetIcon"
+              /></span>
+            </template>
+          </PhoneRow>
           <PhoneRow
             button
             wrap
