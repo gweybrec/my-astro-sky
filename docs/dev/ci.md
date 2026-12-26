@@ -61,6 +61,24 @@ This guards the **recommended self-hosting path** (walkthrough in [installing-ap
 
 ---
 
+## Solver (`solver.yml`)
+
+**Trigger:** push, on any branch, that changes `native/**` or the solver's build; or manual. Not on pull requests, because those from forks do not get secrets.
+
+**Runners:** `ubuntu-latest`, `windows-latest`, `macos-14`
+
+Runs the shared action `.github/actions/solver`, which the release uses too:
+
+1. Fetches the star file from the private repository `gweybrec/AstroResources`, with the read-only deploy key held in the secret `STAR_FILE_KEY`, and checks its SHA-256. It must never be uploaded as an artifact: anyone could download it.
+2. Runs `cargo test`, including the test that draws a sky from the star file and solves it.
+3. `npm run solver:build` — on Linux as a static (musl) program, so that it runs on systems older than the runner.
+
+`build/solver/` then holds the program, the star file, and the credits and licences that go with them; `forge.config.ts` packages it with the app.
+
+To replace the star file: push the new one to `AstroResources` and change `SHA256` in the action. To replace the key: delete the deploy key there, add a new one, and set the secret again.
+
+---
+
 ## Docs site (GitHub Pages, no workflow)
 
 The docsify site in `docs/` is **not** deployed by a workflow — it uses GitHub Pages' built-in **"Deploy from a branch"** source (**Settings → Pages → Source → Deploy from a branch → `master`, folder `/docs`**), configured once in the repo settings. GitHub republishes it automatically on every push to `master`, no CI involved.
@@ -82,14 +100,15 @@ An Actions-based deployment (`actions/upload-pages-artifact` + `actions/deploy-p
 
 Three build jobs run in parallel (Windows, Linux, macOS — the last is a 2-arch matrix), then a final job assembles the GitHub Release.
 
-Every build job runs `npm run generate-icons` before `electron:make`, because `build/` is gitignored — without it the packaged apps fall back to the default Electron icon.
+Every build job runs `npm run generate-icons` before `electron:make`, because `build/` is gitignored — without it the packaged apps fall back to the default Electron icon. It then runs the solver action (see [Solver](#solver-solver-yml)): the release fails if the solver or its star file is missing. The phone app is not built by this workflow.
 
 ### `build-windows` (`windows-latest`)
 
 1. `npm ci`
 2. `npm run generate-icons`
-3. `npm run electron:make` — clean → tsc/vite build → `electron-forge make` (which recompiles native modules for the Electron ABI inside the packaged copy — see [Native module builds](#native-module-builds))
-4. Uploads two artifacts:
+3. The solver action
+4. `npm run electron:make` — clean → tsc/vite build → `electron-forge make` (which recompiles native modules for the Electron ABI inside the packaged copy — see [Native module builds](#native-module-builds))
+5. Uploads two artifacts:
    - `out/make/squirrel.windows/x64/MyAstroSkySetup.exe` — Windows installer (Squirrel)
    - `out/make/zip/win32/x64/MyAstroSky-win32-x64-<version>.zip` — Windows portable zip
 
@@ -98,8 +117,9 @@ Every build job runs `npm run generate-icons` before `electron:make`, because `b
 1. `sudo apt-get install -y build-essential python3` — needed to compile `better-sqlite3` from source
 2. `npm ci`
 3. `npm run generate-icons`
-4. `npm run electron:make`
-5. Uploads two artifacts:
+4. The solver action
+5. `npm run electron:make`
+6. Uploads two artifacts:
    - `out/make/deb/x64/my-astro-sky_<version>_amd64.deb` — Debian/Ubuntu installer
    - `out/make/zip/linux/x64/MyAstroSky-linux-x64-<version>.zip` — Linux portable zip
 
@@ -109,8 +129,9 @@ Runs once per architecture. No `apt-get` step is needed — macOS runners ship X
 
 1. `npm ci`
 2. `npm run generate-icons`
-3. `npm run electron:make`
-4. Uploads (artifact name `macos-artifacts-<arch>`, unique per matrix leg):
+3. The solver action
+4. `npm run electron:make`
+5. Uploads (artifact name `macos-artifacts-<arch>`, unique per matrix leg):
    - `MyAstroSky-<arch>.dmg` — drag-to-Applications disk image
    - `out/make/zip/darwin/<arch>/MyAstroSky-darwin-<arch>-<version>.zip` — portable zip
 

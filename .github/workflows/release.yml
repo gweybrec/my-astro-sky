@@ -67,6 +67,11 @@ jobs:
       - name: Generate icons
         run: npm run generate-icons
 
+      - name: Seiza solver and its star file
+        uses: ./.github/actions/solver
+        with:
+          star-file-key: ${{ secrets.STAR_FILE_KEY }}
+
       - name: Build Electron app
         run: npm run electron:make
 
@@ -98,6 +103,11 @@ jobs:
 
       - name: Generate icons
         run: npm run generate-icons
+
+      - name: Seiza solver and its star file
+        uses: ./.github/actions/solver
+        with:
+          star-file-key: ${{ secrets.STAR_FILE_KEY }}
 
       - name: Build Electron app
         run: npm run electron:make
@@ -134,6 +144,11 @@ jobs:
 
       - name: Generate icons
         run: npm run generate-icons
+
+      - name: Seiza solver and its star file
+        uses: ./.github/actions/solver
+        with:
+          star-file-key: ${{ secrets.STAR_FILE_KEY }}
 
       - name: Build Electron app
         run: npm run electron:make

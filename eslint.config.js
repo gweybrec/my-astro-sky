@@ -365,6 +365,7 @@ export default tseslint.config(
   {
     files: [
       'scripts/**/*.mjs',
+      'native/**/*.mjs',
       'tests/helpers/*.mjs',
       'tests/journeys/**/*.mjs',
       'apps/mobile/scripts/**/*.mjs',

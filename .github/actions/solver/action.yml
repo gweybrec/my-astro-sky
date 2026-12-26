@@ -1,0 +1,56 @@
+name: Seiza solver
+description: Puts the Seiza solver, tested, and its star file in build/solver, where the packaged app takes them.
+
+inputs:
+  star-file-key:
+    description: The read-only key of the private repository that holds the star file
+    required: true
+
+runs:
+  using: composite
+  steps:
+    # The star file may be given with the app, but not offered as a download of its own: its repository is private. Never
+    # upload it as an artifact, which anyone could download.
+    - name: Get the star file
+      uses: actions/checkout@v6
+      with:
+        repository: gweybrec/AstroResources
+        ssh-key: ${{ inputs.star-file-key }}
+        sparse-checkout: gaia
+        path: star-file
+        persist-credentials: false
+
+    - name: Check the star file
+      shell: bash
+      env:
+        SHA256: eeea3f289a43095ef9acd2ab8a6657eaec5306f651e6e13226dc5fb15bd1f34f
+      run: |
+        mkdir -p build/solver
+        mv star-file/gaia/gaia-stars.bin build/solver/
+        # Its credit and its licence go with it.
+        mv star-file/gaia/README.md build/solver/gaia-stars.txt
+        rm -rf star-file
+        node -e "
+          const file = require('fs').readFileSync('build/solver/gaia-stars.bin');
+          const sum = require('crypto').createHash('sha256').update(file).digest('hex');
+          if (sum !== process.env.SHA256) throw new Error('Not the expected star file: ' + sum);
+        "
+
+    # On Linux, a static program: it then runs on systems older than the one that builds it.
+    - name: Get Rust
+      shell: bash
+      working-directory: native/seiza-solver
+      run: |
+        rustup toolchain install
+        if [ "$RUNNER_OS" = Linux ]; then
+          sudo apt-get install -y musl-tools
+          rustup target add x86_64-unknown-linux-musl
+        fi
+
+    - name: Test and build the solver
+      shell: bash
+      run: |
+        if [ "$RUNNER_OS" = Linux ]; then export CARGO_BUILD_TARGET=x86_64-unknown-linux-musl; fi
+        (cd native/seiza-solver && cargo test --release --locked -- --include-ignored)
+        npm run solver:build
+        ls -l build/solver

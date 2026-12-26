@@ -1,0 +1,33 @@
+name: Solver
+
+# Builds and tests the Seiza solver on the three systems, as the release does. Not on pull requests: those from forks do
+# not get the key of the star file.
+on:
+  push:
+    paths:
+      - 'native/**'
+      - '.github/actions/solver/**'
+      - '.github/workflows/solver.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  solver:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+
+      - uses: ./.github/actions/solver
+        with:
+          star-file-key: ${{ secrets.STAR_FILE_KEY }}

@@ -77,6 +77,7 @@ Copy `.env.example` to `.env` and fill in what you need (Node.js / Docker deploy
 | Variable                       | Default                                           | Purpose                                                                                                                                                                                                                                       |
 | ------------------------------ | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `ASTROMETRY_API_KEY`           | _(none)_                                          | astrometry.net online API key. If set via env var, the value is used directly and in-app edits are blocked (`SETTING_LOCKED_BY_ENV`). Useful for Docker secrets or CI.                                                                        |
+| `SOLVER_DIR`                   | `build/solver`                                    | Folder of the Seiza solver and its star file.                                                                                                                                                                                                 |
 | `STAR_CATALOG_PATH`            | `public/data/stars.14.json`                       | Path to the star catalog JSON used for star search.                                                                                                                                                                                           |
 | `PORT`                         | `3002`                                            | TCP port Express listens on. `3001` is reserved for the installed desktop app; outside it only `NODE_ENV=production` (Docker) may use it.                                                                                                     |
 | `HOST`                         | `127.0.0.1`; `0.0.0.0` with `NODE_ENV=production` | Network address Express listens on. The desktop app always uses `127.0.0.1`.                                                                                                                                                                  |
@@ -226,15 +227,31 @@ The regression was reverted upstream and confirmed fixed in **Node.js 24.18.0** 
 
 **Do not build on Node 26.1.0+**: a similar zip-extraction hang has been reported there ([max-mapper/extract-zip#154](https://github.com/max-mapper/extract-zip/issues/154), open as of June 2026). Stick to **Node.js 24.18+ (24.x line)** for packaging until that issue is resolved.
 
+### The Seiza solver and its star file
+
+The solver is a small Rust program around the [Seiza](https://github.com/theatrus/seiza) library: its source is in `native/seiza-solver/`, and the server and the phone app run it as a separate program. Its star file (83 MB, made from Gaia DR3) is not in this repository. The apps read both from two git-ignored folders; they build without them, and the solver is then greyed out ("star file not included").
+
+| Folder                  | Holds                                                                            | Used by                                                                        |
+| ----------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `build/solver/`         | `seiza-solver` (`.exe` on Windows), `gaia-stars.bin`                             | the server in development, and `forge.config.ts`, which ships it as a resource |
+| `build/solver-android/` | `jniLibs/arm64-v8a/libseiza_solver.so`, `assets/gaia.stars` (the same star file) | the Android build                                                              |
+
+- `npm run solver:build` builds the program for this computer, and `npm run solver:build -- android` the phone's, with a copy of the star file. Both need [Rust](https://rustup.rs) (the version is in `rust-toolchain.toml`); the phone's also needs [zig](https://ziglang.org), in the `PATH` or given as `ZIG`.
+- `cargo test`, run in `native/seiza-solver/`, tests the reading of the star file and of the arguments.
+- `native/seiza-solver/make-star-file.py` makes the star file again from ESA's Gaia archive (it takes hours).
+
+The star file is derived from ESA Gaia data under CC BY-NC 3.0 IGO: it is credited in the apps' data credits (ESA/Gaia/DPAC), and it may only be shared free of charge.
+
 ### Platform notes
 
 |                     | Linux                 | macOS                  | Windows                |
 | ------------------- | --------------------- | ---------------------- | ---------------------- |
+| Seiza (shipped)     | ✅                    | ✅                     | ✅                     |
 | solve-field         | ✅                    | ❌ (not available)     | ❌ (not available)     |
 | ASTAP               | ✅ `install-astap.sh` | install from hnsky.org | ✅ `install-astap.ps1` |
 | nova.astrometry.net | ✅                    | ✅                     | ✅                     |
 
-`/api/config` returns only `starCatalog`. The UI derives solver availability from `GET /api/settings` (`getSolverAvailability()` in `src/api.ts`): a solver is enabled only when its path (`SOLVE_FIELD_PATH`, `ASTAP_PATH`) or the astrometry.net API key is set, and the batch modal disables the others. `/api/settings` also returns `isWindows` (`process.platform === 'win32'`), used by the solver settings modal.
+`/api/config` returns only `starCatalog`. The UI derives solver availability from `GET /api/settings` (`getSolverAvailability()` in `src/api.ts`): a solver is enabled only when its path (`SOLVE_FIELD_PATH`, `ASTAP_PATH`) or the astrometry.net API key is set (for Seiza, when `seizaIncluded` says the copy has it), and the batch modal disables the others. `/api/settings` also returns `isWindows` (`process.platform === 'win32'`), used by the solver settings modal.
 
 ### ASTAP on Windows
 
