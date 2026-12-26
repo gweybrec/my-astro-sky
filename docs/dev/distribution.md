@@ -194,7 +194,7 @@ npm run electron:make
 
 > **Prerequisites on Windows:** Node.js 24.18+, Git, `npm install`, and `npm run generate-icons` (see above).
 
-**macOS** — built per-architecture (`MakerZIP` + `MakerDMG` for `darwin`). The release workflow builds both Apple Silicon (`arm64`, on a `macos-14` runner) and Intel (`x64`, on a `macos-13` runner). Per architecture it produces:
+**macOS** — built per-architecture (`MakerZIP` + `MakerDMG` for `darwin`). The release workflow builds both Apple Silicon (`arm64`, on a `macos-latest` runner) and Intel (`x64`, on a `macos-26-intel` runner). Per architecture it produces:
 
 | File                                                                | Corresponds to                      |
 | ------------------------------------------------------------------- | ----------------------------------- |

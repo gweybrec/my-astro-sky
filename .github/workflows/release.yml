@@ -122,13 +122,13 @@ jobs:
 
   build-macos:
     needs: validate
-    # arm64 (Apple Silicon) always builds. The Intel x64 leg (macos-13) often sits queued for a
+    # arm64 (Apple Silicon) always builds. The Intel x64 leg (macos-26-intel) often sits queued for a
     # long time and is rarely needed, so it only runs when the workflow is dispatched manually
     # with build_macos_x64 checked. On tag pushes inputs.* is falsy -> arm64 only.
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.build_macos_x64 && '[{"runner":"macos-14","arch":"arm64"},{"runner":"macos-13","arch":"x64"}]' || '[{"runner":"macos-14","arch":"arm64"}]') }}
+        include: ${{ fromJSON(inputs.build_macos_x64 && '[{"runner":"macos-latest","arch":"arm64"},{"runner":"macos-26-intel","arch":"x64"}]' || '[{"runner":"macos-latest","arch":"arm64"}]') }}
     runs-on: ${{ matrix.runner }}
 
     steps:

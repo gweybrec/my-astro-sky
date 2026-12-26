@@ -4,6 +4,7 @@ name: Solver
 # not get the key of the star file.
 on:
   push:
+    branches: [dev]
     paths:
       - 'native/**'
       - '.github/actions/solver/**'
@@ -18,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-14]
+        os: [ubuntu-latest, windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
 
     steps:

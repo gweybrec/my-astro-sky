@@ -63,9 +63,9 @@ This guards the **recommended self-hosting path** (walkthrough in [installing-ap
 
 ## Solver (`solver.yml`)
 
-**Trigger:** push, on any branch, that changes `native/**` or the solver's build; or manual. Not on pull requests, because those from forks do not get secrets.
+**Trigger:** push to `dev` that changes `native/**` or the solver's build; or manual. Not on pull requests, because those from forks do not get secrets.
 
-**Runners:** `ubuntu-latest`, `windows-latest`, `macos-14`
+**Runners:** `ubuntu-latest`, `windows-latest`, `macos-latest`
 
 Runs the shared action `.github/actions/solver`, which the release uses too:
 
@@ -123,7 +123,7 @@ Every build job runs `npm run generate-icons` before `electron:make`, because `b
    - `out/make/deb/x64/my-astro-sky_<version>_amd64.deb` — Debian/Ubuntu installer
    - `out/make/zip/linux/x64/MyAstroSky-linux-x64-<version>.zip` — Linux portable zip
 
-### `build-macos` (matrix: `macos-14` arm64 + `macos-13` x64)
+### `build-macos` (matrix: `macos-latest` arm64 + `macos-26-intel` x64)
 
 Runs once per architecture. No `apt-get` step is needed — macOS runners ship Xcode Command Line Tools + Python, so `better-sqlite3` compiles and Forge's native rebuild works; `sharp` resolves its per-arch prebuilt binary (`@img/sharp-darwin-arm64` / `@img/sharp-darwin-x64`) during `npm ci`.
 

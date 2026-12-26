@@ -124,7 +124,7 @@ const config: ForgeConfig = {
     new MakerZIP({}, ['win32']),
     new MakerZIP({}, ['linux']),
     // macOS: zip the .app (universal-safe, no extra tooling) and a drag-to-install DMG.
-    // process.arch is arm64 on macos-14 runners and x64 on macos-13 — embedding it in the
+    // process.arch is arm64 on macos-latest runners and x64 on macos-26-intel — embedding it in the
     // DMG name keeps the two matrix builds' filenames unique when attached to one Release
     // (without it both default to MyAstroSky.dmg and collide).
     new MakerZIP({}, ['darwin']),
