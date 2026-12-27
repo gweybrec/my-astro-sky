@@ -37,13 +37,10 @@ const de: Translations['mobile'] = {
     solvingOffline: 'Offline',
     solveOffline:
       'Kein Netz: astrometry.net löst weiter. Kehren Sie online in die Galerie zurück, um das Ergebnis abzurufen.',
-    solveOnline: 'Online lösen',
     groupPhone: 'Auf dem Telefon',
     hintTargetPlaceholder: 'z. B. M31',
     hintFocalMm: 'Brennweite (mm)',
     hintPixelUm: 'Pixelgröße (µm)',
-    solveOnPhone: 'Auf dem Telefon lösen',
-    solveOnPhoneSub: 'Mit Zielobjekt, Brennweite und Pixelgröße',
     reuseSolution: 'Eine astrometry.net-Lösung wiederverwenden',
     reuseSolutionSub: 'Ein bereits gelöstes Foto in deinem astrometry.net-Konto',
     solveUnfinished: 'Lösung läuft',

@@ -59,6 +59,8 @@ import telescopeIcon from '@icons/telescope.svg?raw';
 import checkIcon from '@icons/check.svg?raw';
 import moonIcon from '@icons/moon.svg?raw';
 import targetIcon from '@icons/target.svg?raw';
+import cloudIcon from '@icons/cloud.svg?raw';
+import smartphoneIcon from '../icons/smartphone.svg?raw';
 
 const search = ref('');
 const targetFacts = [
@@ -248,28 +250,6 @@ function raiseError() {
             ></template>
           </PhoneRow>
           <PhoneRow title="Désactivée" :subs="['La raison reste lisible']" disabled chevron />
-          <PhoneRow
-            title="Résoudre en ligne"
-            :subs="['Envoie le fichier à astrometry.net, avec l’indice']"
-            button
-            data-test="row-title-end"
-          >
-            <template #title-end
-              ><span class="phone-hint-mark" role="img" aria-label="Utilise l’indice"
-                ><AppIcon :svg="targetIcon" /></span
-            ></template>
-          </PhoneRow>
-          <PhoneRow
-            title="Résoudre en ligne, un titre assez long pour passer à la ligne"
-            :subs="['Déjà en cours sur astrometry.net']"
-            wrap
-            disabled
-          >
-            <template #title-end
-              ><span class="phone-hint-mark" role="img" aria-label="Utilise l’indice"
-                ><AppIcon :svg="targetIcon" /></span
-            ></template>
-          </PhoneRow>
           <PhoneRow
             title="NGC7000_HaOIII.tif"
             :thumb="imageIcon"
@@ -727,6 +707,38 @@ function raiseError() {
             { value: 'b', label: 'Col du Donon', sub: '48° 30′ 47″ N · 7° 09′ 54″ E · 727 m' },
           ]"
         />
+        <!-- The solvers of a photo to add: where each runs, one missing its values, one greyed out with its reason. -->
+        <PhoneRadioGroup
+          v-model="radioChoice"
+          label="Résoudre avec"
+          :options="[
+            {
+              value: 'a',
+              label: 'Seiza',
+              sub: 'Sur le téléphone',
+              subIcon: smartphoneIcon,
+              warning: 'Indiquez l’objet cible, la focale et la taille des pixels',
+            },
+            {
+              value: 'b',
+              label: 'astrometry.net',
+              sub: 'En ligne · envoie la photo',
+              subIcon: cloudIcon,
+              accent: true,
+            },
+            {
+              value: 'c',
+              label: 'astrometry.net',
+              sub: 'Déjà en cours sur astrometry.net',
+              disabled: true,
+            },
+          ]"
+        >
+          <template #title-end
+            ><span class="phone-hint-mark" role="img" aria-label="Utilise l’objet cible"
+              ><AppIcon :svg="targetIcon" /></span
+          ></template>
+        </PhoneRadioGroup>
         <!-- A switch with a choice greyed out (Observatoire without an observatory). -->
         <PhoneSegmented
           v-model="segChoice"

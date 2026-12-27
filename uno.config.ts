@@ -430,7 +430,7 @@ export default defineConfig({
       'bg-[var(--bg-input)] border border-[var(--border-white-xs)]',
       'flex items-center justify-center text-muted [&_svg]:w-4 [&_svg]:h-4',
     ].join(' '),
-    // The placement methods, in one box per place they run (this computer, online), each under a heading.
+    // The placement methods, in two boxes (the solvers to choose from, the other methods), each under a heading.
     // (The app's reset sets no border style, so each border below names its style.)
     'bw-method-group':
       'flex flex-col border border-solid border-[var(--border-panel)] rounded-lg bg-card overflow-hidden',
@@ -441,7 +441,12 @@ export default defineConfig({
     // A placement method: title and short line at the left, its action at the right.
     'bw-method': 'flex flex-col gap-3 px-7 py-3 border-t [border-top-style:solid] border-subtle',
     'bw-method--done': 'bw-method bg-[var(--status-success-bg)]',
-    // The buttons and solver list of a method row, and the hint's fields: one compact height.
+    // A solver of "Résoudre avec": one line with its round button; the chosen one is filled.
+    'bw-method--on': 'bw-method bg-[var(--accent-fill-sm)]',
+    // Where a solve runs (this computer, online): its icon and its words, on the baseline of the text beside it.
+    'bw-where': 'shrink-0 inline-flex items-baseline gap-3 whitespace-nowrap',
+    'bw-where-icon': 'self-center inline-flex [&_svg]:w-3.5 [&_svg]:h-3.5',
+    // The buttons of a method row, and the hint's fields: one compact height.
     'bw-method-control': '!h-[var(--space-10)] !py-0 !px-6 !text-base',
     'bw-hint-input': 'input-base !h-[var(--space-10)] !py-0 !text-base',
     // The solve hint, and the mark beside each solve that uses it: the same icon on the same tint.

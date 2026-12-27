@@ -562,6 +562,14 @@ ion-radio.mob-radio-row::part(label) {
   flex: 1;
   min-width: 0;
 }
+/* A choice that cannot be made now is greyed out, its reason and its mark with it (Ionic already fades the mark to
+   0.63, which the rest is taken from). */
+ion-radio.mob-radio-row.radio-disabled::part(label) {
+  opacity: 0.45;
+}
+ion-radio.mob-radio-row.radio-disabled::part(container) {
+  opacity: calc(0.45 / 0.63);
+}
 /* The design system's last row of a sheet has no line under it; the rows here sit in Ionic's radio group, so the rule
    follows them there when the group ends the sheet (the group ends with Ionic's hidden field, hence the last radio).
    Its room takes the line's place, so the row keeps the list row's height. */
@@ -2232,7 +2240,7 @@ ion-tab-bar.mob-tabbar-hidden {
   pointer-events: none;
 }
 
-/* ── Solve hint: the target icon on the accent tint, on the hint card and after the title of each solve that sends it. */
+/* ── Solve hint: the target icon on the accent tint, on the hint card and after the name of each solver, which uses it. */
 .phone-hint-mark {
   flex: none;
   display: inline-flex;
@@ -2263,6 +2271,21 @@ ion-tab-bar.mob-tabbar-hidden {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+}
+
+/* The line under a solver's name: where it runs, after its icon; in the accent colour when the photo is sent out. */
+.phone-row-sub--icon {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.phone-row-sub--icon svg {
+  flex: none;
+  width: var(--space-7);
+  height: var(--space-7);
+}
+.phone-row-sub--accent {
+  color: var(--accent-color);
 }
 
 /* The night's calendar (PhoneDateSheet): Ionic's date picker on the sheet's own background, across the sheet's width

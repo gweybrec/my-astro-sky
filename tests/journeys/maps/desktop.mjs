@@ -14,6 +14,23 @@ const PICK_M1 = {
   files: '+ Ajouter des photos',
   generate: [{ name: 'M1_2026-11-28.jpg', width: 1200, height: 800 }],
 };
+// The solver a photo is sent with ("Résoudre avec"), then the button that runs it.
+const CHOOSE_ONLINE = { click: { text: 'En ligne · envoie la photo' } };
+const SOLVE_ONLINE = [CHOOSE_ONLINE, { click: 'Résoudre cette photo' }];
+const PICK = (...names) => ({
+  files: '+ Ajouter des photos',
+  generate: names.map((name) => ({ name: `${name}_2026-11-28.jpg`, width: 1200, height: 800 })),
+});
+const TICK = (name) => ({ click: { role: 'checkbox', name: `Sélectionner ${name}_2026-11-28` } });
+const NEWTON_FOR_ALL = {
+  select: { selector: '[data-test="multi-setup"]', option: 'Newton 200 + ASI 183' },
+};
+const ONLINE_FOR_ALL = {
+  select: {
+    selector: '[data-test="multi-solver"]',
+    option: 'astrometry.net · en ligne, envoie la photo',
+  },
+};
 const WITH_NEWTON = { select: { label: 'Équipement', option: 'Newton 200 + ASI 183' } };
 
 export const states = [
@@ -958,7 +975,7 @@ export const states = [
         files: '+ Ajouter des photos',
         generate: [{ name: 'M1_2026-11-28.jpg', width: 1200, height: 800 }],
       },
-      { select: { label: 'Solveur', option: 'ASTAP' } },
+      { click: { role: 'radio', name: /^ASTAP/ } },
     ],
     expect: { role: 'button', name: 'Résoudre 1 photo', disabled: false },
     code: 'src/components/modals/BatchPhotoDetail.vue',
@@ -969,10 +986,7 @@ export const states = [
     title: 'Bureau, ajouter des photos, résolue sur cet ordinateur',
     page: 'importer',
     from: 'import.local',
-    steps: [
-      { click: { near: "Résoudre sur l'ordinateur", name: 'Résoudre' } },
-      { wait: /objets détectés/, timeout: 60_000 },
-    ],
+    steps: [{ click: 'Résoudre cette photo' }, { wait: /objets détectés/, timeout: 60_000 }],
     expect: { text: /objets détectés/ },
     code: 'server/routes/local-solve.ts',
     also: [
@@ -1014,7 +1028,7 @@ export const states = [
     steps: [
       PICK_M1,
       WITH_NEWTON,
-      { click: { near: "Résoudre sur l'ordinateur", name: 'Résoudre' } },
+      { click: 'Résoudre cette photo' },
       { wait: /^Échec :/, timeout: 20_000 },
     ],
     expect: { text: /^Échec : Seiza/ },
@@ -1069,14 +1083,14 @@ export const states = [
       },
     ],
     expect: { role: 'button', name: 'Résoudre 1 photo' },
-    when: 'une clé astrometry.net : « Résoudre en ligne » et « Réutiliser une solution » actifs',
+    when: 'une clé astrometry.net : « astrometry.net » et « Réutiliser une solution » actifs',
   },
   {
     id: 'import.online.solving',
     title: 'Bureau, ajouter des photos, résolution en cours',
     page: 'importer',
     from: 'import.online',
-    steps: [{ click: { near: 'Résoudre en ligne', name: 'Résoudre' } }],
+    steps: SOLVE_ONLINE,
     expect: { text: /Résolution avec astrometry\.net/ },
   },
   {
@@ -1099,7 +1113,7 @@ export const states = [
         files: '+ Ajouter des photos',
         generate: [{ name: 'M13_2026-11-28.jpg', width: 1200, height: 800 }],
       },
-      { click: { near: 'Résoudre en ligne', name: 'Résoudre' } },
+      ...SOLVE_ONLINE,
       // "Échec : …" is the status line; the "Échec 0" filter chip must not count.
       { wait: /^Échec :/, timeout: 60_000 },
     ],
@@ -1117,13 +1131,117 @@ export const states = [
         files: '+ Ajouter des photos',
         generate: [{ name: 'M13_2026-11-28.jpg', width: 1200, height: 800 }],
       },
-      { click: { near: 'Résoudre en ligne', name: 'Résoudre' } },
+      ...SOLVE_ONLINE,
       { wait: /continue de son côté/, timeout: 60_000 },
     ],
     expect: { text: /^Résolution en cours : astrometry\.net continue de son côté/ },
     code: 'src/components/modals/BatchPhotoDetail.vue',
     when: 'astrometry.net n’a pas fini quand l’app cesse de suivre : « Récupérer » reprend le suivi',
     changesData: true,
+  },
+  {
+    id: 'import.solver',
+    title: 'Bureau, ajouter des photos, choisir le solveur',
+    page: 'importer',
+    scenario: 'solvers',
+    from: 'main',
+    steps: [
+      PICK('M13', 'M92', 'M57', 'M27', 'M1'),
+      TICK('M13'),
+      TICK('M92'),
+      NEWTON_FOR_ALL,
+      { click: 'Annuler la sélection' },
+      TICK('M27'),
+      TICK('M1'),
+      ONLINE_FOR_ALL,
+      { click: 'Annuler la sélection' },
+    ],
+    expect: [
+      { text: '2 sur l’ordinateur' },
+      { text: '2 envoyées à astrometry.net' },
+      { text: '1 à compléter' },
+      { role: 'button', name: 'Résoudre 4 photos', disabled: false },
+    ],
+    code: 'src/components/modals/BatchUploadModal.vue, src/batch-utils.ts',
+    when: 'la méthode de chaque photo dans la liste ; en bas, combien restent sur l’ordinateur et combien sont envoyées',
+  },
+  {
+    id: 'import.solver.several',
+    title: 'Bureau, ajouter des photos, choisir le solveur de plusieurs photos',
+    page: 'importer',
+    scenario: 'solvers',
+    from: 'main',
+    steps: [
+      PICK('M13', 'M92', 'M57', 'M27', 'M1'),
+      { click: { role: 'checkbox', name: /^Tout sélectionner/ } },
+      NEWTON_FOR_ALL,
+      { click: 'Annuler la sélection' },
+      TICK('M57'),
+      TICK('M27'),
+      TICK('M1'),
+      ONLINE_FOR_ALL,
+    ],
+    expect: { text: '3 envoyées à astrometry.net' },
+    code: 'src/components/modals/BatchMultiEdit.vue',
+    when: '« Résoudre avec » change la méthode de toutes les photos cochées pas encore résolues',
+  },
+  {
+    id: 'import.solver.online-failed',
+    title: 'Bureau, ajouter des photos, choisir le solveur, échec en ligne',
+    page: 'importer',
+    scenario: 'solvers',
+    from: 'main',
+    steps: [
+      PICK('M13', 'M92', 'M57'),
+      { click: { role: 'checkbox', name: /^Tout sélectionner/ } },
+      NEWTON_FOR_ALL,
+      { click: 'Annuler la sélection' },
+      { click: 'Résoudre cette photo' },
+      { wait: '✓ Résolue', timeout: 20_000 },
+      { click: { text: 'M92_2026-11-28' } },
+      ...SOLVE_ONLINE,
+      { wait: /^Échec :/, timeout: 60_000 },
+    ],
+    expect: [{ text: /^Échec :/ }, { text: '1 envoyée à astrometry.net' }],
+    code: 'src/components/modals/BatchUploadModal.vue',
+    when: 'la photo reste sur astrometry.net jusqu’à ce qu’un autre solveur soit choisi : la liste et le bas le disent',
+    changesData: true,
+  },
+  {
+    id: 'import.solver.unfinished',
+    title: 'Bureau, ajouter des photos, choisir le solveur, résolution en ligne non terminée',
+    page: 'importer',
+    scenario: 'solvers-unfinished',
+    from: 'main',
+    steps: [
+      PICK('M13'),
+      WITH_NEWTON,
+      ...SOLVE_ONLINE,
+      { wait: /continue de son côté/, timeout: 60_000 },
+    ],
+    expect: { text: 'Déjà en cours sur astrometry.net' },
+    code: 'src/components/modals/BatchPhotoDetail.vue',
+    when: 'la photo n’est pas envoyée une seconde fois ; un solveur de l’ordinateur peut encore la résoudre',
+    changesData: true,
+  },
+  {
+    id: 'import.solver.none',
+    title: 'Bureau, ajouter des photos, choisir le solveur, aucun solveur sur l’ordinateur',
+    page: 'importer',
+    scenario: 'seiza-absent-key',
+    from: 'main',
+    steps: [
+      PICK('M13', 'M92', 'M57'),
+      { click: { role: 'checkbox', name: /^Tout sélectionner/ } },
+      NEWTON_FOR_ALL,
+      { click: 'Annuler la sélection' },
+    ],
+    expect: [
+      { text: 'Méthode à choisir' },
+      { role: 'button', name: 'Résoudre 3 photos', disabled: true },
+    ],
+    code: 'src/batch-utils.ts',
+    when: 'une clé astrometry.net mais aucun solveur sur l’ordinateur : rien n’est choisi, rien n’est envoyé',
   },
   {
     id: 'import.reuse',

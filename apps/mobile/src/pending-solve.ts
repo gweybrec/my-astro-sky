@@ -45,6 +45,24 @@ export const solvedPhotoCount = ref(0);
 /** What the solves of a photo are told (its target object, focal length and pixel size); kept while the app runs. */
 export const solveHints = reactive(new Map<string, SolveHint>());
 
+/** What a photo is solved with: the solver of the phone, or astrometry.net. */
+export type PhoneSolveMethod = 'seiza' | 'astrometry';
+
+/** The solver the user chose for a photo ("Résoudre avec"); none while they did not. Kept while the app runs. */
+export const solveMethods = reactive(new Map<string, PhoneSolveMethod>());
+
+/**
+ * The solver a photo starts with: the phone's, or none in an app without it. Only the user chooses to send a photo to
+ * astrometry.net; one it already has shows it.
+ */
+export function defaultSolveMethod(
+  state: PendingPhoto['state'],
+  phoneSolverIncluded: boolean,
+): PhoneSolveMethod | undefined {
+  if (state === 'unfinished' || state === 'offline') return 'astrometry';
+  return phoneSolverIncluded ? 'seiza' : undefined;
+}
+
 const following = new Set<string>();
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const codeOf = (error: unknown) => (error as { code?: string } | null)?.code;
@@ -204,15 +222,26 @@ export async function solvePendingOnline(id: string): Promise<void> {
 
 /**
  * Solves a photo on the phone, with its target object, focal length and pixel size (`solveHints`): it takes a few
- * seconds and sends nothing. The photo shows "Résolution" meanwhile, and is then placed, waiting for Enregistrer.
+ * seconds and sends nothing. The photo shows "Résolution" meanwhile, and is then placed, waiting for Enregistrer. When
+ * astrometry.net goes on with it and the phone does not find it, the photo is "En cours" again, and a toast says so.
  */
 export async function solvePendingOnPhone(id: string): Promise<void> {
   const hint = solveHints.get(id);
   const file = await pendingPhotoSolveFile(id);
   if (!file || !hint?.target || following.has(id)) return;
   following.add(id);
+  const before = pendingPhotos.value.find((p) => p.id === id);
+  const submissionId = before?.state === 'unfinished' ? before.submissionId : undefined;
+  const failed = async (error: string, onPhone = false) => {
+    if (submissionId) {
+      await setPendingState(id, 'unfinished', { submissionId });
+      await useErrorToast().showError(error);
+    } else {
+      await setPendingState(id, 'failed', { error, ...(onPhone ? { onPhone } : {}) });
+    }
+  };
   try {
-    await setPendingState(id, 'solving');
+    await setPendingState(id, 'solving', submissionId ? { submissionId } : {});
     const answer = await phoneSolver().solve(file, {
       ...hint.target,
       scales: solveScales(hint, await pendingCards(id)),
@@ -221,14 +250,11 @@ export async function solvePendingOnPhone(id: string): Promise<void> {
       await holdSolved(id, file, answer.correspondences, undefined, true);
     } else {
       if (answer.kind === 'error') reportError('pending-solve.phone', new Error(answer.detail));
-      await setPendingState(id, 'failed', {
-        error: t('modal.solveFailed'),
-        ...(answer.kind === 'unsolved' ? { onPhone: true } : {}),
-      });
+      await failed(t('modal.solveFailed'), answer.kind === 'unsolved');
     }
   } catch (error) {
     reportError('pending-solve.phone', error);
-    await setPendingState(id, 'failed', { error: messageOf(error) });
+    await failed(messageOf(error));
   } finally {
     following.delete(id);
   }
@@ -294,6 +320,9 @@ export async function resumePendingSolves(): Promise<void> {
     if (photo.state === 'offline') await followAgain(photo);
     if (photo.state !== 'solving') continue;
     if (photo.jobId) void follow(photo.id, photo.jobId);
+    // It was being solved on the phone while astrometry.net went on with it: that solve is still there to fetch.
+    else if (photo.submissionId)
+      await setPendingState(photo.id, 'unfinished', { submissionId: photo.submissionId });
     else await setPendingState(photo.id, 'failed', { error: t('modal.solveFailed') });
   }
 }

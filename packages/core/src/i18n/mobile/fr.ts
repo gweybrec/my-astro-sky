@@ -34,13 +34,10 @@ const fr = {
     solvingOffline: 'Hors ligne',
     solveOffline:
       'Pas de réseau : astrometry.net continue la résolution. Revenez dans la Galerie une fois en ligne pour récupérer le résultat.',
-    solveOnline: 'Résoudre en ligne',
     groupPhone: 'Sur le téléphone',
     hintTargetPlaceholder: 'ex : M31',
     hintFocalMm: 'Focale (mm)',
     hintPixelUm: 'Taille pixel (µm)',
-    solveOnPhone: 'Résoudre sur le téléphone',
-    solveOnPhoneSub: 'Avec l’objet cible, la focale et la taille des pixels',
     reuseSolution: 'Réutiliser une solution astrometry.net',
     reuseSolutionSub: 'Une photo déjà résolue sur votre compte astrometry.net',
     solveUnfinished: 'Résolution en cours',

@@ -1,3 +1,4 @@
+import type { SolverAvailability } from '@myastrosky/core/domain/settings';
 import type { PhotoIntegration } from '@myastrosky/core/types';
 import { isSolveHintComplete } from '@myastrosky/core/solve-hint';
 import type { BatchItem, SolverType } from './batch-types';
@@ -51,14 +52,90 @@ export function isItemPlaced(item: BatchItem): boolean {
   return item.status === 'success';
 }
 
-/** A run of "Résoudre N photos" takes it: never placed, or failed or canceled; not being read, solved or waited for. */
+/** astrometry.net goes on with a solve of it: its result is fetched, the photo is not sent a second time. */
+export function isOnlineGoing(item: BatchItem): boolean {
+  if (item.status === 'unfinished') return true;
+  // A solver of this computer was tried meanwhile, and did not place it.
+  return (item.status === 'failed' || item.status === 'canceled') && !!item.online?.submissionId;
+}
+
+/**
+ * A run of "Résoudre N photos" takes it: never placed, or failed or canceled; not being read, solved or waited for. One
+ * astrometry.net goes on with is taken only with a solver of this computer chosen for it.
+ */
 export function isSolvable(item: BatchItem): boolean {
+  if (isOnlineGoing(item)) return item.solver !== null && item.solver !== 'astrometry';
   return item.status === 'pending' || item.status === 'failed' || item.status === 'canceled';
 }
 
-/** Its solver has what it needs: Seiza needs the target object, the focal length and the pixel size. */
-export function isReadyToSolve(item: BatchItem): boolean {
+/** The solvers of this computer to choose from. Seiza comes with the app: a copy without it shows it when there is no other. */
+export function localSolvers(has: SolverAvailability): SolverType[] {
+  const list: SolverType[] = [];
+  if (has.seiza || (!has.astap && !has.solveField)) list.push('seiza');
+  if (has.astap) list.push('astap');
+  if (has.solveField) list.push('solve-field');
+  return list;
+}
+
+export function isSolverAvailable(solver: SolverType, has: SolverAvailability): boolean {
+  switch (solver) {
+    case 'seiza':
+      return has.seiza;
+    case 'astap':
+      return has.astap;
+    case 'solve-field':
+      return has.solveField;
+    case 'astrometry':
+      return has.astrometry;
+  }
+}
+
+/** The method a photo starts with: a solver of this computer, or none. Only the user chooses to send a photo online. */
+export function defaultSolver(has: SolverAvailability): SolverType | null {
+  return localSolvers(has).find((s) => isSolverAvailable(s, has)) ?? null;
+}
+
+/** Its solver can start: one is chosen and there, and Seiza has the target object, the focal length and the pixel size. */
+export function isReadyToSolve(item: BatchItem, has: SolverAvailability): boolean {
+  if (!item.solver || !isSolverAvailable(item.solver, has)) return false;
   return item.solver !== 'seiza' || isSolveHintComplete(item.hint);
+}
+
+/** The method shown on the photo's row: the one chosen, or the one that placed it; undefined when no solver did. */
+export function shownSolver(item: BatchItem): SolverType | null | undefined {
+  if (!isItemPlaced(item) || item.placedBy === 'local' || item.placedBy === 'online') {
+    return item.solver;
+  }
+  return undefined;
+}
+
+/** What "Résoudre N photos" does: the photos it takes, how many each way, and how many cannot start yet. */
+export interface SolvePlan {
+  run: BatchItem[];
+  local: number;
+  online: number;
+  incomplete: number;
+}
+
+/** `retried`: a raw file whose conversion failed, converted again (on this computer) whatever its solver. */
+export function solvePlan(
+  items: readonly BatchItem[],
+  has: SolverAvailability,
+  retried: (item: BatchItem) => boolean = () => false,
+): SolvePlan {
+  const plan: SolvePlan = { run: [], local: 0, online: 0, incomplete: 0 };
+  for (const item of items) {
+    if (!isSolvable(item)) continue;
+    const again = retried(item);
+    if (!again && !isReadyToSolve(item, has)) {
+      plan.incomplete++;
+      continue;
+    }
+    plan.run.push(item);
+    if (!again && item.solver === 'astrometry') plan.online++;
+    else plan.local++;
+  }
+  return plan;
 }
 
 /** "Enregistrer N photos" takes it: never saved, or changed since; not while it is being solved or saved. */
@@ -129,7 +206,8 @@ export interface BatchChip {
   tone: 'todo' | 'run' | 'fail' | 'ok' | 'warn' | 'saved';
 }
 
-export function placementChip(item: BatchItem): BatchChip {
+/** `ready`: its solver can start; a photo to solve that cannot is "À compléter". */
+export function placementChip(item: BatchItem, ready = true): BatchChip {
   switch (item.status) {
     case 'converting':
       return { key: 'batch.statusConverting', tone: 'run' };
@@ -159,7 +237,9 @@ export function placementChip(item: BatchItem): BatchChip {
           return { key: 'mobile.gallery.placedSolved', tone: 'ok' };
       }
     default:
-      return { key: 'batch.chipToSolve', tone: 'todo' };
+      return ready
+        ? { key: 'batch.chipToSolve', tone: 'todo' }
+        : { key: 'batch.chipIncomplete', tone: 'warn' };
   }
 }
 

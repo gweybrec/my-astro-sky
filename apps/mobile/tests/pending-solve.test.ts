@@ -35,6 +35,7 @@ import {
 } from '../src/pending-photos';
 import {
   POLL_INTERVAL_MS,
+  defaultSolveMethod,
   fetchPendingResult,
   resumePendingSolves,
   shownPendingId,
@@ -468,6 +469,28 @@ describe('solving a waiting photo on the phone', () => {
     answer({ kind: 'unsolved' });
     await run;
     expect(pendingPhotos.value[0]).toMatchObject({ state: 'failed', onPhone: true });
+  });
+
+  it('keeps the solve astrometry.net goes on with when the phone does not find the photo', async () => {
+    solve.mockResolvedValue({ kind: 'unsolved' });
+    const photo = await waiting();
+    await setPendingState(photo.id, 'unfinished', { submissionId: 42, sentAt: 's' });
+    await solvePendingOnPhone(photo.id);
+    expect(pendingPhotos.value[0]).toMatchObject({ state: 'unfinished', submissionId: 42 });
+    expect(showError).toHaveBeenCalledTimes(1);
+
+    // The app stopped during the solve on the phone: the online one is still there to fetch.
+    await setPendingState(photo.id, 'solving', { submissionId: 42 });
+    await resumePendingSolves();
+    expect(pendingPhotos.value[0]).toMatchObject({ state: 'unfinished', submissionId: 42 });
+  });
+
+  it('is what a photo starts with; astrometry.net only when it already has the photo', () => {
+    expect(defaultSolveMethod('toPlace', true)).toBe('seiza');
+    expect(defaultSolveMethod('failed', true)).toBe('seiza');
+    expect(defaultSolveMethod('toPlace', false)).toBeUndefined();
+    expect(defaultSolveMethod('unfinished', true)).toBe('astrometry');
+    expect(defaultSolveMethod('offline', false)).toBe('astrometry');
   });
 
   it('asks to check the fields only when the sky was not found, not when the solver failed', async () => {

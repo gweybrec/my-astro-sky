@@ -164,7 +164,12 @@ describe('onlineSolveOf', () => {
     expect(onlineSolveOf(makeItem({ status: 'solving', online }))).toMatchObject({
       state: 'solving',
     });
-    expect(onlineSolveOf(makeItem({ status: 'failed', online }))).toBeNull();
+    // A solver of this computer failed meanwhile: the solve astrometry.net goes on with is still kept.
+    expect(onlineSolveOf(makeItem({ status: 'failed', online }))).toMatchObject({
+      state: 'unfinished',
+      submissionId: 1,
+    });
+    expect(onlineSolveOf(makeItem({ status: 'failed', online: null }))).toBeNull();
     expect(
       onlineSolveOf(makeItem({ status: 'unfinished', online: { sentAt: 'x', fits: false } })),
     ).toBeNull();

@@ -31,9 +31,13 @@ const PICK = (generate, prepared) => ({
   generate,
   ...(prepared ? { prepared } : {}),
 });
+// The solver of a photo ("Résoudre avec"), then the button that runs it.
+const CHOOSE_ONLINE = { click: { text: 'En ligne · envoie la photo' } };
+const SOLVE_THIS = { click: 'Résoudre cette photo' };
 const SOLVE_NGC7000 = [
   { click: { text: NGC7000.name } },
-  { click: { text: 'Résoudre en ligne' } },
+  CHOOSE_ONLINE,
+  SOLVE_THIS,
   { wait: 'Résolution' },
   { click: 'Retour' },
   { settle: true },
@@ -1347,7 +1351,7 @@ export const states = [
     steps: [PICK([M13]), { click: { text: M13.name } }],
     expect: { text: 'Aucune connexion internet' },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue:113',
-    when: 'pas de connexion : « Résoudre en ligne » et « Réutiliser une solution » grisés avec la raison',
+    when: 'pas de connexion : « astrometry.net » et « Réutiliser une solution » grisés avec la raison',
   },
   {
     id: 'import.unsolved',
@@ -1418,7 +1422,8 @@ export const states = [
     steps: [
       { click: 'Orion_a_placer_2026-01-12 : À résoudre' },
       { settle: true },
-      { click: { text: 'Résoudre en ligne' } },
+      CHOOSE_ONLINE,
+      SOLVE_THIS,
       { wait: 'Résolution' },
       { click: 'Retour' },
       { settle: true },
@@ -1439,7 +1444,7 @@ export const states = [
       'Photo à ajouter, résoudre sur le téléphone',
       'photo-to-add',
       [],
-      'Avec l’objet cible, la focale et la taille des pixels',
+      'Sur le téléphone',
       'l’objet cible, la focale et la taille des pixels remplis d’après la photo et l’équipement',
     ],
     [
@@ -1448,13 +1453,13 @@ export const states = [
       'photo-to-add-no-target',
       [],
       'Indiquez l’objet cible, la focale et la taille des pixels',
-      'l’un des trois champs vide : la ligne est grisée',
+      'l’un des trois champs vide : « Résoudre cette photo » est grisé',
     ],
     [
       'import.phone-solve.solving',
       'Photo à ajouter, résolution en cours sur le téléphone',
       'photo-to-add-running',
-      [{ click: { text: 'Résoudre sur le téléphone' } }],
+      [SOLVE_THIS],
       'Résolution',
       'tout est grisé pendant la résolution',
     ],
@@ -1462,12 +1467,46 @@ export const states = [
       'import.phone-solve.failed',
       'Photo à ajouter, résolution échouée sur le téléphone',
       'photo-to-add-failure',
-      [
-        { click: { text: 'Résoudre sur le téléphone' } },
-        { wait: 'Échec de la résolution', timeout: 20_000 },
-      ],
+      [SOLVE_THIS, { wait: 'Échec de la résolution', timeout: 20_000 }],
       'Vérifiez l’objet cible, la focale et la taille des pixels',
       'le champ du ciel n’a pas été trouvé',
+    ],
+    // Choosing the solver: one chosen, its button under it.
+    [
+      'import.solver',
+      'Photo à ajouter, choisir le solveur',
+      'photo-to-add',
+      [],
+      'Résoudre avec',
+      'le solveur du téléphone est choisi au départ ; rien n’est envoyé sans choisir astrometry.net',
+    ],
+    [
+      'import.solver.online',
+      'Photo à ajouter, choisir le solveur, en ligne',
+      'photo-to-add',
+      [CHOOSE_ONLINE],
+      'En ligne · envoie la photo',
+      'astrometry.net choisi : la photo part avec « Résoudre cette photo »',
+    ],
+    [
+      'import.solver.missing',
+      'Photo à ajouter, choisir le solveur, valeurs manquantes',
+      'photo-to-add-no-target',
+      [],
+      'Indiquez l’objet cible, la focale et la taille des pixels',
+      'une valeur manque au solveur du téléphone',
+    ],
+    [
+      'import.solver.unfinished',
+      'Photo à ajouter, choisir le solveur, résolution en ligne non terminée',
+      'photo-to-add-unfinished',
+      [
+        CHOOSE_ONLINE,
+        SOLVE_THIS,
+        { wait: "Récupérer le résultat d'astrometry.net", timeout: 40_000 },
+      ],
+      'Déjà en cours sur astrometry.net',
+      'la photo n’est pas envoyée une seconde fois ; le téléphone peut encore la résoudre',
     ],
   ].map(([id, title, scenario, steps, shown, when]) => ({
     id,
@@ -1484,7 +1523,7 @@ export const states = [
     expect: { text: shown },
     code: 'apps/mobile/src/pages/PendingPhotoPage.vue, apps/mobile/src/seiza-native.ts',
     when,
-    changesData: steps.length > 0,
+    changesData: steps.includes(SOLVE_THIS),
   })),
   {
     id: 'import.solve-failed',
@@ -1524,7 +1563,8 @@ export const states = [
     scenario: 'photo-to-add-unfinished',
     from: 'import.photo',
     steps: [
-      { click: { text: 'Résoudre en ligne' } },
+      CHOOSE_ONLINE,
+      SOLVE_THIS,
       { wait: "Récupérer le résultat d'astrometry.net", timeout: 40_000 },
     ],
     expect: { text: "Récupérer le résultat d'astrometry.net" },

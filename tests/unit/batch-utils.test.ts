@@ -4,14 +4,21 @@ import {
   clearWcsSolution,
   commonLabels,
   commonValue,
+  defaultSolver,
+  isReadyToSolve,
   isSolvable,
+  localSolvers,
   markChanged,
   matchesFilter,
   needsSaving,
   placementChip,
   sanitizeIntegrationRows,
   saveChip,
+  shownSolver,
+  solvePlan,
 } from '../../src/batch-utils';
+import { emptySolveHint } from '@myastrosky/core/solve-hint';
+import type { SolverAvailability } from '@myastrosky/core/domain/settings';
 import type { BatchItem } from '../../src/batch-types';
 import { makeItem } from '../helpers/batch-item';
 
@@ -60,9 +67,20 @@ describe('what the buttons take', () => {
     expect(isSolvable(makeItem())).toBe(true);
     expect(isSolvable(makeItem({ status: 'failed' }))).toBe(true);
     expect(isSolvable(makeItem({ status: 'canceled' }))).toBe(true);
-    for (const status of ['success', 'solving', 'waiting', 'converting', 'unfinished'] as const) {
+    for (const status of ['success', 'solving', 'waiting', 'converting'] as const) {
       expect(isSolvable(makeItem({ status }))).toBe(false);
     }
+  });
+
+  it('takes a photo astrometry.net goes on with only when a solver of this computer is chosen', () => {
+    expect(isSolvable(makeItem({ status: 'unfinished', solver: 'astrometry' }))).toBe(false);
+    expect(isSolvable(makeItem({ status: 'unfinished', solver: null }))).toBe(false);
+    expect(isSolvable(makeItem({ status: 'unfinished', solver: 'seiza' }))).toBe(true);
+    // Tried on this computer meanwhile: it is still not sent a second time.
+    const online = { sentAt: 'x', submissionId: 1, fits: false };
+    const tried = { status: 'failed', online } as const;
+    expect(isSolvable(makeItem({ ...tried, solver: 'astrometry' }))).toBe(false);
+    expect(isSolvable(makeItem({ ...tried, solver: 'astap' }))).toBe(true);
   });
 
   it('"Enregistrer N photos" takes photos never saved or changed since, not while they are solved or saved', () => {
@@ -98,6 +116,78 @@ describe('what the buttons take', () => {
   });
 });
 
+describe('the method of each photo', () => {
+  const has = (o: Partial<SolverAvailability> = {}): SolverAvailability => ({
+    seiza: true,
+    astap: false,
+    solveField: false,
+    astrometry: true,
+    ...o,
+  });
+  const complete = { ...emptySolveHint(), targetText: 'M31', target: { ra: 10, dec: 41 } };
+  const ready = { ...complete, focal: '1000', pixel: '3.76' };
+
+  it('starts with a solver of this computer, never with astrometry.net', () => {
+    expect(defaultSolver(has())).toBe('seiza');
+    expect(defaultSolver(has({ seiza: false, astap: true }))).toBe('astap');
+    expect(defaultSolver(has({ seiza: false, solveField: true }))).toBe('solve-field');
+    expect(defaultSolver(has({ seiza: false }))).toBeNull();
+  });
+
+  it('lists the solvers there are, and Seiza (greyed out) in a copy that has none', () => {
+    expect(localSolvers(has({ astap: true, solveField: true }))).toEqual([
+      'seiza',
+      'astap',
+      'solve-field',
+    ]);
+    expect(localSolvers(has({ seiza: false, astap: true }))).toEqual(['astap']);
+    expect(localSolvers(has({ seiza: false }))).toEqual(['seiza']);
+  });
+
+  it('can start when it is there and has what it needs', () => {
+    expect(isReadyToSolve(makeItem({ solver: null }), has())).toBe(false);
+    expect(isReadyToSolve(makeItem({ solver: 'seiza' }), has())).toBe(false);
+    expect(isReadyToSolve(makeItem({ solver: 'seiza', hint: complete }), has())).toBe(false);
+    expect(isReadyToSolve(makeItem({ solver: 'seiza', hint: ready }), has())).toBe(true);
+    expect(isReadyToSolve(makeItem({ solver: 'astrometry' }), has())).toBe(true);
+    expect(isReadyToSolve(makeItem({ solver: 'astrometry' }), has({ astrometry: false }))).toBe(
+      false,
+    );
+  });
+
+  it('says how many are solved on this computer, how many are sent, and how many cannot start', () => {
+    const items = [
+      makeItem({ id: 'a', solver: 'seiza', hint: ready }),
+      makeItem({ id: 'b', solver: 'seiza' }),
+      makeItem({ id: 'c', solver: 'astrometry' }),
+      makeItem({ id: 'd', solver: 'astrometry', status: 'failed' }),
+      makeItem({ id: 'e', solver: null }),
+      placed({ id: 'f' }),
+      makeItem({ id: 'g', solver: 'astrometry', status: 'unfinished' }),
+    ];
+    const plan = solvePlan(items, has());
+    expect(plan).toMatchObject({ local: 1, online: 2, incomplete: 2 });
+    expect(plan.run.map((i) => i.id)).toEqual(['a', 'c', 'd']);
+  });
+
+  it('counts a raw file to convert again as work of this computer, whatever its method', () => {
+    const plan = solvePlan(
+      [makeItem({ solver: 'astrometry', status: 'failed' })],
+      has(),
+      () => true,
+    );
+    expect(plan).toMatchObject({ local: 1, online: 0, incomplete: 0 });
+  });
+
+  it('is shown for a photo to solve or solved, not for one placed another way', () => {
+    expect(shownSolver(makeItem({ solver: 'seiza' }))).toBe('seiza');
+    expect(shownSolver(makeItem({ solver: null }))).toBeNull();
+    expect(shownSolver(placed({ placedBy: 'online', solver: 'astrometry' }))).toBe('astrometry');
+    for (const placedBy of ['file', 'hand', 'stars', 'reuse', undefined] as const)
+      expect(shownSolver(placed({ placedBy }))).toBeUndefined();
+  });
+});
+
 describe('markChanged', () => {
   it('turns a saved photo into "À réenregistrer", and leaves a new one new', () => {
     const saved = placed({ saveState: 'saved', placementSaved: true });
@@ -115,6 +205,12 @@ describe('markChanged', () => {
 describe('chips', () => {
   it('shows where the placement stands', () => {
     expect(placementChip(makeItem()).key).toBe('batch.chipToSolve');
+    expect(placementChip(makeItem(), false)).toMatchObject({
+      key: 'batch.chipIncomplete',
+      tone: 'warn',
+    });
+    // What happened to it is said first.
+    expect(placementChip(makeItem({ status: 'failed' }), false).key).toBe('batch.chipFailed');
     expect(placementChip(makeItem({ status: 'solving' })).key).toBe('mobile.gallery.solving');
     expect(placementChip(makeItem({ status: 'unfinished' })).key).toBe('mobile.gallery.unfinished');
     expect(placementChip(makeItem({ status: 'failed' })).tone).toBe('fail');

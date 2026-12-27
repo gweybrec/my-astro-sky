@@ -81,6 +81,7 @@
               :item="item"
               :selected="!multiEdit && item.id === selectedId"
               :already-added="isAlreadyAdded(item)"
+              :ready="isReadyToSolve(item, solverAvailability)"
               @select="select(item.id)"
               @tick="(on) => (item.ticked = on)"
             />
@@ -103,6 +104,7 @@
             :items="tickedItems"
             :gear-setups="gearSetups"
             :known-labels="knownLabels"
+            :solver-availability="solverAvailability"
             @clear="tickAll(false)"
           />
           <BatchPhotoDetail
@@ -113,7 +115,7 @@
             :known-filter-map="knownFilterMap"
             :gear-setups="gearSetups"
             @remove="removeItem(selectedItem)"
-            @solve="(solver) => solveOne(selectedItem!, solver)"
+            @solve="solveOne(selectedItem!)"
             @fetch="fetchOnline(selectedItem!)"
             @cancel="cancelItem(selectedItem!)"
           />
@@ -125,6 +127,29 @@
         class="shrink-0 flex items-center gap-4 px-8 py-6 border-t border-subtle bg-[var(--bg-panel-hdr)]"
       >
         <span class="flex-1"></span>
+        <!-- What the solve button does: how many photos on this computer, how many sent online -->
+        <span
+          v-if="plan.local || plan.online || plan.incomplete"
+          v-piece="{ kind: 'helper', key: 'batch.solvePlan' }"
+          class="flex items-baseline gap-6 mr-4 text-base text-secondary"
+          data-test="solve-plan"
+        >
+          <span v-if="plan.local" class="bw-where"
+            ><span class="bw-where-icon" aria-hidden="true" v-html="monitorSvg"></span
+            >{{ t('batch.planLocal', { n: String(plan.local) }) }}</span
+          >
+          <span v-if="plan.online" class="bw-where text-[var(--accent-color)]"
+            ><span class="bw-where-icon" aria-hidden="true" v-html="cloudSvg"></span
+            >{{
+              plan.online === 1
+                ? t('batch.planOnlineOne')
+                : t('batch.planOnlineMany', { n: String(plan.online) })
+            }}</span
+          >
+          <span v-if="plan.incomplete" class="bw-where text-[var(--status-warn-text)]">{{
+            t('batch.planIncomplete', { n: String(plan.incomplete) })
+          }}</span>
+        </span>
         <button
           v-if="counts.solving > 0"
           type="button"
@@ -140,7 +165,7 @@
           v-piece="{ kind: 'button', key: 'batch.solveAll' }"
           class="btn-action"
           data-test="solve-all"
-          :disabled="toRun.length === 0 || allSolversDisabled"
+          :disabled="plan.run.length === 0"
           :title="allSolversDisabled ? t('batch.noSolverConfigured') : undefined"
           @click="startSolving"
         >
@@ -240,12 +265,15 @@ import {
   BATCH_FILTERS,
   DEFAULT_INTEGRATION_FILTERS,
   batchCounts,
+  defaultSolver,
   isReadyToSolve,
   isSolvable,
+  isSolverAvailable,
   markChanged,
   matchesFilter,
   needsSaving,
   normalizeIntegrationFilterKey,
+  solvePlan,
   type BatchFilter,
 } from '../../batch-utils';
 import { onlineSolveOf, saveBatchItem, type BatchSaveApi } from '../../batch-place';
@@ -278,6 +306,8 @@ import BatchListRow from './BatchListRow.vue';
 import BatchPhotoDetail from './BatchPhotoDetail.vue';
 import BatchMultiEdit from './BatchMultiEdit.vue';
 import addPhotoSvg from '../../icons/add-photo.svg?raw';
+import cloudSvg from '../../icons/cloud.svg?raw';
+import monitorSvg from '../../icons/monitor.svg?raw';
 
 const emit = defineEmits<{ close: [] }>();
 
@@ -301,28 +331,11 @@ const solverAvailability = computed<SolverAvailability>(() =>
     : { seiza: true, solveField: true, astap: true, astrometry: true },
 );
 
-/** Always a solver on this computer: a photo is sent to astrometry.net only when the user picks "Résoudre en ligne". */
-function defaultSolver(): SolverType {
-  const avail = solverAvailability.value;
-  if (avail.seiza) return 'seiza';
-  if (avail.astap) return 'astap';
-  if (avail.solveField) return 'solve-field';
-  return 'seiza';
-}
-
 // No solver on this computer and no astrometry.net key: nothing can plate-solve.
 const allSolversDisabled = computed(() => {
   const a = solverAvailability.value;
   return !a.seiza && !a.solveField && !a.astap && !a.astrometry;
 });
-
-function isSolverAvailable(solver: SolverType): boolean {
-  const a = solverAvailability.value;
-  if (solver === 'seiza') return a.seiza;
-  if (solver === 'solve-field') return a.solveField;
-  if (solver === 'astap') return a.astap;
-  return a.astrometry;
-}
 
 // Gear setups, shared by every photo's metadata.
 const gearSetups = ref<GearSetupData[]>([]);
@@ -367,7 +380,7 @@ function baseItem(file: File): BatchItem {
     rawName: null,
     convertProgress: 0,
     thumbBlobUrl: null,
-    solver: defaultSolver(),
+    solver: defaultSolver(solverAvailability.value),
     hint: emptySolveHint(),
     wcsResult: null,
     solveCorrespondences: null,
@@ -452,9 +465,9 @@ function itemFromKept(kept: KeptBatchItem): BatchItem {
     id: kept.id,
     rawFile: kept.rawFile,
   });
-  // Online is the user's choice for one solve: a photo still to solve does not keep it.
+  // Kept by an earlier version, online may have been the app's choice, not the user's: they pick it again.
   if (item.solver === 'astrometry' && (item.status === 'pending' || item.status === 'converting'))
-    item.solver = defaultSolver();
+    item.solver = defaultSolver(solverAvailability.value);
   return item;
 }
 
@@ -469,6 +482,20 @@ const items = reactive<BatchItem[]>([
   ...restored.map(itemFromKept),
   ...pendingFiles.map(createBatchItem),
 ]);
+
+// A photo with no method, or one this computer no longer has (the settings were read or changed), starts with the
+// usual one. A photo set to astrometry.net keeps it: its row says what is missing.
+watch(
+  solverAvailability,
+  (has) => {
+    for (const item of items) {
+      if (!isSolvable(item) && item.status !== 'converting') continue;
+      if (!item.solver || (item.solver !== 'astrometry' && !isSolverAvailable(item.solver, has)))
+        item.solver = defaultSolver(has);
+    }
+  },
+  { immediate: true },
+);
 
 // ─── What the solves are told ─────────────────────────────────────────────────
 /** The header cards of the stored photos opened again. */
@@ -562,16 +589,11 @@ function onListKeydown(e: KeyboardEvent) {
 // ─── Counts and the footer's labels ───────────────────────────────────────────
 const counts = computed(() => batchCounts(items));
 const saving = ref(false);
-/** The photos "Résoudre N photos" takes. */
-const toRun = computed(() =>
-  items.filter(
-    (i) =>
-      isSolvable(i) && (needsConversion(i) || (isSolverAvailable(i.solver) && isReadyToSolve(i))),
-  ),
-);
+/** What "Résoudre N photos" does. */
+const plan = computed(() => solvePlan(items, solverAvailability.value, needsConversion));
 const solveLabel = computed(() => {
-  // With none ready (Seiza without its three values, or no solver on this computer), the button says how many wait, greyed out.
-  const n = toRun.value.length || counts.value.toSolve;
+  // With none ready (Seiza without its three values, or no method chosen), the button says how many wait, greyed out.
+  const n = plan.value.run.length || counts.value.toSolve;
   if (n === 0) return t('batch.nothingToSolve');
   return n === 1 ? t('batch.solveOne') : t('batch.solveMany', { n: String(n) });
 });
@@ -955,6 +977,8 @@ function handleSolveError(item: BatchItem, err: any) {
     keepOnlineSolve(item);
     return;
   }
+  // An online solve that ended leaves nothing to fetch; one going on is kept when a solver of this computer failed.
+  if (item.solver === 'astrometry') item.online = null;
   item.status = wasCanceled ? 'canceled' : 'failed';
   item.error = wasCanceled ? '' : err?.message || t('batch.statusFailed');
   if (wasCanceled) item.diagnostics = undefined;
@@ -969,7 +993,8 @@ function startTimer(item: BatchItem) {
 
 async function solveItem(item: BatchItem) {
   if (cancelled || item.status === 'solving') return;
-  if (!isSolverAvailable(item.solver)) {
+  const solver = item.solver;
+  if (!solver || !isSolverAvailable(solver, solverAvailability.value)) {
     item.status = 'failed';
     item.error = t('batch.noSolverConfigured');
     item.diagnostics = undefined;
@@ -984,11 +1009,11 @@ async function solveItem(item: BatchItem) {
     const scales = solveScales(item.hint, cardsOf(item));
 
     item.solveAbort = new AbortController();
-    if (item.solver !== 'astrometry') {
-      const endpoint = LOCAL_ENDPOINTS[item.solver];
+    if (solver !== 'astrometry') {
+      const endpoint = LOCAL_ENDPOINTS[solver];
       const { jobId } = await submitLocalSolveJob(
         endpoint,
-        solveInputFile(item.solver, item.rawFile ?? null, item.file),
+        solveInputFile(solver, item.rawFile ?? null, item.file),
         { ...(item.hint.target ?? {}), scales },
         item.solveAbort.signal,
       );
@@ -1097,14 +1122,12 @@ function enqueueSolves(toSolve: BatchItem[]) {
 
 /** "Résoudre N photos": every photo to place, failed or canceled, whose own solver has what it needs. */
 function startSolving() {
-  enqueueSolves(toRun.value);
+  enqueueSolves(plan.value.run);
 }
 
-/** A photo's own "Résoudre" row. */
-function solveOne(item: BatchItem, solver: SolverType) {
-  if (!isSolvable(item)) return;
-  item.solver = solver;
-  enqueueSolves([item]);
+/** "Résoudre cette photo", with the method chosen for it. */
+function solveOne(item: BatchItem) {
+  enqueueSolves(solvePlan([item], solverAvailability.value, needsConversion).run);
 }
 
 function cancelItem(item: BatchItem) {

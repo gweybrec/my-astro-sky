@@ -36,13 +36,10 @@ const en: Translations['mobile'] = {
     solvingOffline: 'Offline',
     solveOffline:
       'No network: astrometry.net keeps solving. Come back to the Gallery once online to get the result.',
-    solveOnline: 'Solve online',
     groupPhone: 'On the phone',
     hintTargetPlaceholder: 'e.g. M31',
     hintFocalMm: 'Focal length (mm)',
     hintPixelUm: 'Pixel size (µm)',
-    solveOnPhone: 'Solve on the phone',
-    solveOnPhoneSub: 'With the target object, the focal length and the pixel size',
     reuseSolution: 'Re-use an astrometry.net solution',
     reuseSolutionSub: 'A photo already solved on your astrometry.net account',
     solveUnfinished: 'Solve in progress',

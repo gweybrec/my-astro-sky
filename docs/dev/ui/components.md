@@ -348,8 +348,11 @@ Current uses: export modal (photo list), labels dropdown, conflict resolution mo
 ### 2.9 Selects / Native Dropdowns
 
 - Use a native `<select>` styled with `--bg-input` background and `--border-input` border.
-- **Picking one value from a list is always a native `<select>`.** The desktop has no
-  radio-button picker: never build a button that opens a `DropdownPanel` of radio rows.
+- **Picking one value from a list is always a native `<select>`**, with one exception: the
+  solvers of "Résoudre avec" (`BatchPhotoDetail.vue`) are radio rows (`bw-method`, `bw-method--on`,
+  mark `choice-row`), all in view, because where each one runs (`bw-where`: on this computer, or
+  online and sending the photo) must be seen before choosing. For several photos at once it is a
+  `<select>`. Never build a button that opens a `DropdownPanel` of radio rows.
   `DropdownPanel` is only for **several** choices at once (tick-box lists such as
   Étiquettes, Types, Catalogues) or for panels holding other controls.
 - A sort choice ("Trier par") is `<label class="targets-sort-label">` + `<select
@@ -625,8 +628,8 @@ btn.innerHTML = trashSvg;
 | `src/icons/eye.svg`        | Eye (shown)                                            | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                       | 16 px / `1em`                                              |
 | `src/icons/eye-off.svg`    | Eye with slash (hidden)                                | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                       | 16 px / `1em`                                              |
 | `src/icons/target.svg`     | Reticle: circle + crosshair ticks + filled center dot  | `.find-targets-control .sky-rotation-btn` (map), plan-header `.btn-icon`, empty-state `.btn-action`; the solve hint and the rows that use it (`BatchPhotoDetail.vue`) | 16 px / 12 px                                              |
-| `src/icons/monitor.svg`    | Computer screen on a stand                             | "Sur cet ordinateur" group heading of the placement methods (`BatchPhotoDetail.vue`)                                                                                  | 14 px                                                      |
-| `src/icons/cloud.svg`      | Cloud                                                  | "En ligne · astrometry.net" group heading of the placement methods (`BatchPhotoDetail.vue`)                                                                           | 14 px                                                      |
+| `src/icons/monitor.svg`    | Computer screen on a stand                             | A solver that runs on this computer ("Résoudre avec", the photo list, the footer's count)                                                                             | 14 px                                                      |
+| `src/icons/cloud.svg`      | Cloud                                                  | astrometry.net, which receives the photo ("Résoudre avec", the photo list, the footer's count)                                                                        | 14 px                                                      |
 
 One additional SVG lives as a `data:image/svg+xml` URI in `src/style.css` on `.targets-sort-select` (dropdown caret). It is a pure CSS concern — no TypeScript import needed.
 

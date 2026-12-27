@@ -57,7 +57,8 @@ export interface BatchItem {
   /** Upload progress (0-1) of the raw file to the conversion endpoint, while status is 'converting'. */
   convertProgress: number;
   thumbBlobUrl: string | null;
-  solver: SolverType;
+  /** The method chosen for it ("Résoudre avec"); null while none is: the user has to pick one. */
+  solver: SolverType | null;
   /** The target object, the focal length and the pixel size its solves are told. */
   hint: SolveHint;
   wcsResult: PlateSolveResult | null;

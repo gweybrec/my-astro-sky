@@ -67,7 +67,7 @@ import {
   pendingPhotos,
   setPendingState,
 } from '../src/pending-photos';
-import { shownPendingId, solveHints } from '../src/pending-solve';
+import { shownPendingId, solveHints, solveMethods } from '../src/pending-solve';
 import { setPhoneSolver, type PhoneSolver } from '../src/seiza-native';
 import { t } from '@myastrosky/core/i18n/index';
 import { unsavedDrafts } from '../src/pending-display';
@@ -88,6 +88,17 @@ const rowWith = (w: Page, text: string) =>
   w.findAll('.mob-row').find((r) => r.text().includes(text))!;
 const button = (w: Page, text: string) =>
   w.findAll('footer button').find((b) => b.text() === text)!;
+/** A solver of "Résoudre avec", and the button that runs the one chosen. */
+const solver = (w: Page, value: string) => w.find(`[role="radio"][data-value="${value}"]`);
+const isChosen = (w: Page, value: string) => solver(w, value).attributes('aria-checked') === 'true';
+const isOff = (el: { attributes: (name: string) => string | undefined }) =>
+  el.attributes('disabled') !== undefined;
+const solveThis = (w: Page) => w.find('[data-test="solve-this"]');
+const solveOnline = async (w: Page) => {
+  await solver(w, 'astrometry').trigger('click');
+  await solveThis(w).trigger('click');
+  await flushPromises();
+};
 const nameField = (w: Page) => w.find('input[aria-label="Nom du fichier"]');
 
 describe('the page "Photo à ajouter"', () => {
@@ -95,6 +106,8 @@ describe('the page "Photo à ajouter"', () => {
     localStorage.setItem('lang', 'fr');
     resetPendingPhotos();
     solveHints.clear();
+    solveMethods.clear();
+    setPhoneSolver({ isAvailable: async () => true, solve: vi.fn() });
     unsavedDrafts.clear();
     vi.clearAllMocks();
     getPhotos.mockResolvedValue([{ id: 'x', labels: ['Galaxies'] }]);
@@ -113,29 +126,25 @@ describe('the page "Photo à ajouter"', () => {
     const file = rowWith(w, 'M45_RGB.jpg');
     expect(file.find('.mob-row-sub').text()).toBe('À résoudre');
     expect(w.text()).toContain('Choisir une méthode de placement');
-    for (const method of [
-      'Résoudre en ligne',
-      'Réutiliser une solution',
+    // The solvers to choose from, the button that runs the one chosen, then the other methods.
+    const text = w.text();
+    const places = [
+      'Résoudre avec',
+      'Seiza',
+      'Sur le téléphone',
+      'astrometry.net',
+      'En ligne · envoie la photo',
+      'Résoudre cette photo',
+      'Autres méthodes',
       'Identifier 3 étoiles',
       'Placer à la main',
-    ])
-      expect(rowWith(w, method).exists()).toBe(true);
-    // The methods on the phone first, then those of astrometry.net; the online solve is marked as sending the hint.
-    const text = w.text();
-    expect(text.indexOf('Sur le téléphone')).toBeLessThan(text.indexOf('Identifier 3 étoiles'));
-    expect(text.indexOf('Placer à la main')).toBeLessThan(
-      text.indexOf('En ligne · astrometry.net'),
-    );
-    expect(text.indexOf('En ligne · astrometry.net')).toBeLessThan(
-      text.indexOf('Résoudre en ligne'),
-    );
+      'Réutiliser une solution',
+    ].map((words) => text.indexOf(words));
+    expect(places.every((at) => at >= 0)).toBe(true);
+    expect(places).toEqual([...places].sort((a, b) => a - b));
     expect(w.find('[data-test="solve-hint"]').exists()).toBe(true);
     const marked = w.findAll('.mob-row').filter((r) => r.find('[data-test="hint-mark"]').exists());
-    expect(marked.map((r) => r.find('.mob-row-title').text())).toEqual([
-      'Résoudre sur le téléphone',
-      'Résoudre en ligne',
-    ]);
-    expect(rowWith(w, 'Résoudre en ligne').text()).toContain(t('batch.methodOnlineSub'));
+    expect(marked.map((r) => r.find('.mob-row-title').text())).toEqual(['Seiza', 'astrometry.net']);
     expect((nameField(w).element as HTMLInputElement).value).toBe('M45_RGB');
     expect(w.find('button[aria-label="Supprimer cette photo"]').exists()).toBe(true);
     expect(shownPendingId.value).toBe(photo.id);
@@ -155,11 +164,28 @@ describe('the page "Photo à ajouter"', () => {
   it('sends the photo to the online solver and greys the methods out while it is solved', async () => {
     const photo = await addPendingPhoto(new Blob(['x']), 'NGC7000.tif');
     const w = await mountPage(photo.id);
-    await rowWith(w, 'Résoudre en ligne').trigger('click');
+    await solver(w, 'astrometry').trigger('click');
+    // Choosing sends nothing: the button does.
+    expect(submitPlateSolve).not.toHaveBeenCalled();
+    await solveThis(w).trigger('click');
     await flushPromises();
     expect(submitPlateSolve.mock.calls[0][0].name).toBe('NGC7000.tif');
     expect(rowWith(w, 'NGC7000.tif').find('.mob-row-sub').text()).toBe('Résolution');
     expect(rowWith(w, 'Placer à la main').classes()).toContain('mob-row--disabled');
+    expect(isOff(solver(w, 'seiza'))).toBe(true);
+    expect(isOff(solveThis(w))).toBe(true);
+  });
+
+  it('keeps astrometry.net shown for a photo it did not solve, until another solver is chosen', async () => {
+    const photo = await addPendingPhoto(new Blob(['x']), 'NGC7000.tif');
+    const w = await mountPage(photo.id);
+    expect(isChosen(w, 'seiza')).toBe(true);
+    submitPlateSolve.mockRejectedValueOnce(new Error('no'));
+    await solveOnline(w);
+    expect(pendingPhotos.value[0].state).toBe('failed');
+    expect(isChosen(w, 'astrometry')).toBe(true);
+    w.unmount();
+    expect(isChosen(await mountPage(photo.id), 'astrometry')).toBe(true);
   });
 
   it('sends the hint with the online solve: the object picked and the field width', async () => {
@@ -180,8 +206,7 @@ describe('the page "Photo à ajouter"', () => {
     // A picture 3600 pixels wide, at 2.06 arcseconds per pixel (or twice that, binned).
     await fields[1].setValue('1000');
     await fields[2].setValue('10,0');
-    await rowWith(w, 'Résoudre en ligne').trigger('click');
-    await flushPromises();
+    await solveOnline(w);
     const hints = submitPlateSolve.mock.calls[0][1];
     expect(hints).toMatchObject({ ra: 210.8, dec: 54.35, radius: 2 });
     expect(hints.scale_lower).toBeCloseTo(2.063 * 0.8, 2);
@@ -193,7 +218,6 @@ describe('the page "Photo à ajouter"', () => {
     const solve = vi.fn<PhoneSolver['solve']>();
     const use = (available: boolean) =>
       setPhoneSolver({ isAvailable: async () => available, solve });
-    const row = (w: Page) => w.find('[data-test="solve-on-phone"]');
     afterEach(() => setPhoneSolver(null));
 
     it('is greyed out with what is missing, then runs, and says what to check when it fails', async () => {
@@ -204,9 +228,10 @@ describe('the page "Photo à ajouter"', () => {
       ]);
       const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
       const w = await mountPage(photo.id);
-      expect(row(w).classes()).toContain('mob-row--disabled');
-      expect(row(w).text()).toContain(t('batch.hintNeeded'));
-      await row(w).trigger('click');
+      expect(isChosen(w, 'seiza')).toBe(true);
+      expect(solver(w, 'seiza').text()).toContain(t('batch.hintNeeded'));
+      expect(isOff(solveThis(w))).toBe(true);
+      await solveThis(w).trigger('click');
       expect(solve).not.toHaveBeenCalled();
 
       const fields = w.findAll('[data-test="solve-hint"] input');
@@ -219,27 +244,28 @@ describe('the page "Photo à ajouter"', () => {
         .trigger('click');
       await fields[1].setValue('500');
       await fields[2].setValue('3.76');
-      expect(row(w).classes()).not.toContain('mob-row--disabled');
-      expect(row(w).text()).toContain(t('mobile.gallery.solveOnPhoneSub'));
-      await row(w).trigger('click');
+      expect(solver(w, 'seiza').text()).not.toContain(t('batch.hintNeeded'));
+      expect(isOff(solveThis(w))).toBe(false);
+      await solveThis(w).trigger('click');
       await vi.waitFor(() => expect(w.text()).toContain(t('batch.hintCheck')));
       expect(submitPlateSolve).not.toHaveBeenCalled();
     });
 
-    it('is greyed out in an app without the star file', async () => {
+    it('is greyed out in an app without the star file, and online is not chosen instead', async () => {
       use(false);
       const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
       const w = await mountPage(photo.id);
-      expect(row(w).classes()).toContain('mob-row--disabled');
-      expect(row(w).text()).toContain(t('batch.noStarFile'));
+      expect(isOff(solver(w, 'seiza'))).toBe(true);
+      expect(solver(w, 'seiza').text()).toContain(t('batch.noStarFile'));
+      expect(isChosen(w, 'seiza') || isChosen(w, 'astrometry')).toBe(false);
+      expect(isOff(solveThis(w))).toBe(true);
     });
   });
 
   it('sends no hint when none is typed', async () => {
     const photo = await addPendingPhoto(new Blob(['x']), 'M101.jpg');
     const w = await mountPage(photo.id);
-    await rowWith(w, 'Résoudre en ligne').trigger('click');
-    await flushPromises();
+    await solveOnline(w);
     expect(submitPlateSolve.mock.calls[0][1]).toEqual({});
   });
 
@@ -247,11 +273,11 @@ describe('the page "Photo à ajouter"', () => {
     const photo = await addPendingPhoto(new Blob(['x']), 'NGC7000.tif');
     loadServerSettings.mockResolvedValue({ apiKeySet: false });
     const w = await mountPage(photo.id);
-    const online = rowWith(w, 'Résoudre en ligne');
-    expect(online.classes()).toContain('mob-row--disabled');
+    const online = solver(w, 'astrometry');
+    expect(isOff(online)).toBe(true);
     // The phone's settings are "Réglages" (the desktop's window is "Paramètres").
     expect(online.text()).toContain('Clé API non configurée — définissez-la dans Réglages');
-    await online.trigger('click');
+    await solveOnline(w);
     await rowWith(w, 'Réutiliser une solution').trigger('click');
     expect(submitPlateSolve).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
@@ -341,9 +367,10 @@ describe('the page "Photo à ajouter"', () => {
     const w = await mountPage('w2');
     expect(rowWith(w, 'NGC7000').find('.mob-row-sub').text()).toBe('Résolution en cours');
     expect(w.find('[data-test="fetch-result"]').exists()).toBe(true);
-    const online = rowWith(w, 'Résoudre en ligne');
-    expect(online.text()).toContain('Déjà en cours sur astrometry.net');
-    await online.trigger('click');
+    expect(solver(w, 'astrometry').text()).toContain('Déjà en cours sur astrometry.net');
+    expect(isChosen(w, 'astrometry')).toBe(true);
+    expect(isOff(solver(w, 'seiza'))).toBe(false);
+    await solveOnline(w);
     expect(submitPlateSolve).not.toHaveBeenCalled();
   });
 

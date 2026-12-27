@@ -54,7 +54,7 @@
 
     <!-- 2. Equipment and labels, at the top so they are not forgotten -->
     <div
-      class="grid grid-cols-[240px_190px_1fr] gap-x-7 items-start [&>*:has(>select)]:order-first [&>.metadata-field]:!mt-0 [&_select]:!py-[var(--space-2h)] [&_select]:!h-[25.2px] [&_.tag-chips:empty]:hidden"
+      class="grid grid-cols-[240px_190px_1fr] gap-x-7 items-start [&>*:has(>select)]:order-first [&>.metadata-field]:!mt-0 [&_select]:!py-0 [&_select]:!h-[25.2px] [&_.tag-chips:empty]:hidden"
     >
       <MetadataEditorPanel
         fields="top"
@@ -174,23 +174,57 @@
         </span>
       </div>
 
-      <!-- Methods that run on this computer -->
-      <div class="bw-method-group" role="group" :aria-label="t('batch.groupLocal')">
-        <div class="bw-method-group-head">
-          <span class="inline-flex" aria-hidden="true" v-html="monitorSvg"></span
-          >{{ t('batch.groupLocal') }}
-        </div>
+      <!-- The solvers: one is chosen, then "Résoudre cette photo" or the window's button runs it -->
+      <div class="bw-method-group" role="radiogroup" :aria-label="t('batch.solveWith')">
+        <div class="bw-method-group-head">{{ t('batch.solveWith') }}</div>
 
-        <!-- Solve on the computer -->
+        <!-- Fetch the result of a solve astrometry.net goes on with -->
         <div
-          v-piece="{ kind: 'form-row', key: 'batch.methodLocal' }"
-          :class="methodClass('local')"
-          data-test="method-local"
+          v-if="canFetch"
+          v-piece="{ kind: 'form-row', key: 'batch.methodFetch' }"
+          class="bw-method"
+          data-test="method-fetch"
         >
           <div class="flex items-center gap-7">
-            <div class="flex-1 min-w-0 flex flex-col gap-1" :class="{ 'opacity-45': localOff }">
-              <span class="flex items-center gap-4" :class="titleClass('local')"
-                >{{ doneMark('local') }}{{ t('batch.methodLocal')
+            <div class="flex-1 min-w-0 flex flex-col gap-1">
+              <span class="text-base text-primary">{{ t('batch.methodFetch') }}</span>
+              <span class="text-small text-dim">{{ t('batch.methodFetchSub') }}</span>
+            </div>
+            <button
+              v-piece="{ kind: 'button', key: 'batch.methodFetchButton' }"
+              type="button"
+              class="btn-action bw-method-control"
+              @click="emit('fetch')"
+            >
+              {{ t('batch.methodFetchButton') }}
+            </button>
+          </div>
+        </div>
+
+        <label
+          v-for="s in solvers"
+          :key="s.solver"
+          v-piece="{ kind: 'choice-row', value: s.solver }"
+          :class="[
+            s.done ? 'bw-method--done' : s.chosen ? 'bw-method--on' : 'bw-method',
+            s.off ? '' : 'cursor-pointer',
+          ]"
+          :data-test="`solver-${s.solver}`"
+        >
+          <span class="flex items-center gap-5" :class="{ 'opacity-45': s.off && !s.done }">
+            <input
+              v-model="item.solver"
+              type="radio"
+              :name="`solver-${item.id}`"
+              :value="s.solver"
+              class="m-0 shrink-0 accent-[var(--accent-color)]"
+              :disabled="s.off"
+            />
+            <span class="flex-1 min-w-0 flex flex-col gap-1">
+              <span
+                class="flex items-center gap-4 text-base"
+                :class="s.done ? 'text-[var(--status-success-text)]' : 'text-primary'"
+                >{{ s.done ? '✓ ' : '' }}{{ SOLVER_NAMES[s.solver]
                 }}<span
                   class="bw-hint-mark"
                   role="img"
@@ -199,45 +233,55 @@
                   v-html="targetSvg"
                 ></span
               ></span>
-              <span class="text-small text-dim">{{ localSub }}</span>
-            </div>
-            <div class="shrink-0 flex items-center gap-4">
-              <template v-if="isDone('local')">
-                <button
-                  v-piece="'button'"
-                  type="button"
-                  class="btn-cancel bw-method-control !text-primary"
-                  @click="removePlacement"
-                >
-                  {{ t('batch.removePlacement') }}
-                </button>
-              </template>
-              <template v-else>
-                <select
-                  v-model="localSolver"
-                  v-piece="{ kind: 'select', key: 'batch.solverLabel' }"
-                  class="input-base bw-method-control !w-auto"
-                  :aria-label="t('batch.solverLabel')"
-                  :disabled="anyOff || !localAvailable"
-                >
-                  <option v-for="s in localSolvers" :key="s" :value="s">
-                    {{ SOLVER_NAMES[s] }}
-                  </option>
-                </select>
-                <button
-                  v-piece="'button'"
-                  type="button"
-                  class="btn-action bw-method-control"
-                  :disabled="localOff"
-                  data-test="solve-local"
-                  @click="emit('solve', localSolver)"
-                >
-                  {{ t('batch.methodSolve') }}
-                </button>
-              </template>
-            </div>
+              <span
+                v-if="s.reason"
+                class="text-small"
+                :class="s.off ? 'text-dim' : 'text-[var(--status-warn-text)]'"
+                data-test="solver-reason"
+                >{{ s.reason }}</span
+              >
+            </span>
+            <span
+              class="bw-where text-base"
+              :class="s.online ? 'text-[var(--accent-color)]' : 'text-secondary'"
+              ><span
+                class="bw-where-icon"
+                aria-hidden="true"
+                v-html="s.online ? cloudSvg : monitorSvg"
+              ></span
+              >{{ s.online ? t('batch.whereOnline') : t('batch.groupLocal') }}</span
+            >
+            <button
+              v-if="s.done"
+              v-piece="'button'"
+              type="button"
+              class="btn-cancel bw-method-control !text-primary"
+              @click="removePlacement"
+            >
+              {{ t('batch.removePlacement') }}
+            </button>
+          </span>
+        </label>
+
+        <div class="bw-method">
+          <div class="flex items-center justify-end">
+            <button
+              v-piece="'button'"
+              type="button"
+              class="btn-action bw-method-control"
+              :disabled="!canSolve"
+              data-test="solve-this"
+              @click="emit('solve')"
+            >
+              {{ t('batch.solveThis') }}
+            </button>
           </div>
         </div>
+      </div>
+
+      <!-- The other ways to place it -->
+      <div class="bw-method-group" role="group" :aria-label="t('batch.otherMethods')">
+        <div class="bw-method-group-head">{{ t('batch.otherMethods') }}</div>
 
         <!-- An already solved file -->
         <div
@@ -364,80 +408,6 @@
             </button>
           </div>
         </div>
-      </div>
-
-      <!-- Methods that go through astrometry.net -->
-      <div class="bw-method-group" role="group" :aria-label="t('batch.groupOnline')">
-        <div class="bw-method-group-head">
-          <span class="inline-flex" aria-hidden="true" v-html="cloudSvg"></span
-          >{{ t('batch.groupOnline') }}
-        </div>
-
-        <!-- Fetch the result of a solve astrometry.net goes on with -->
-        <div
-          v-if="canFetch"
-          v-piece="{ kind: 'form-row', key: 'batch.methodFetch' }"
-          class="bw-method"
-          data-test="method-fetch"
-        >
-          <div class="flex items-center gap-7">
-            <div class="flex-1 min-w-0 flex flex-col gap-1">
-              <span class="text-base text-primary">{{ t('batch.methodFetch') }}</span>
-              <span class="text-small text-dim">{{ t('batch.methodFetchSub') }}</span>
-            </div>
-            <button
-              v-piece="{ kind: 'button', key: 'batch.methodFetchButton' }"
-              type="button"
-              class="btn-action bw-method-control"
-              @click="emit('fetch')"
-            >
-              {{ t('batch.methodFetchButton') }}
-            </button>
-          </div>
-        </div>
-
-        <!-- Solve online -->
-        <div
-          v-piece="{ kind: 'form-row', key: 'mobile.gallery.solveOnline' }"
-          :class="methodClass('online')"
-          data-test="method-online"
-        >
-          <div class="flex items-center gap-7">
-            <div class="flex-1 min-w-0 flex flex-col gap-1" :class="{ 'opacity-45': onlineOff }">
-              <span class="flex items-center gap-4" :class="titleClass('online')"
-                >{{ doneMark('online') }}{{ t('mobile.gallery.solveOnline')
-                }}<span
-                  class="bw-hint-mark"
-                  role="img"
-                  :title="t('batch.usesHint')"
-                  :aria-label="t('batch.usesHint')"
-                  v-html="targetSvg"
-                ></span
-              ></span>
-              <span class="text-small text-dim">{{ onlineSub }}</span>
-            </div>
-            <button
-              v-piece="'button'"
-              v-if="isDone('online')"
-              type="button"
-              class="btn-cancel bw-method-control !text-primary"
-              @click="removePlacement"
-            >
-              {{ t('batch.removePlacement') }}
-            </button>
-            <button
-              v-piece="'button'"
-              v-else
-              type="button"
-              class="btn-action bw-method-control"
-              :disabled="onlineOff"
-              data-test="solve-online"
-              @click="emit('solve', 'astrometry')"
-            >
-              {{ t('batch.methodSolve') }}
-            </button>
-          </div>
-        </div>
 
         <!-- Re-use a solution of the astrometry.net account -->
         <div
@@ -523,7 +493,17 @@ import { searchUnified } from '@myastrosky/core/search';
 import { isSolveHintComplete, typeTarget } from '@myastrosky/core/solve-hint';
 import { stripExtension, getFileDimensions } from '../../file-utils';
 import { showToast, showErrorToast } from '../../toast';
-import { SOLVER_NAMES, clearWcsSolution, isItemPlaced, markChanged } from '../../batch-utils';
+import {
+  SOLVER_NAMES,
+  clearWcsSolution,
+  isItemPlaced,
+  isOnlineGoing,
+  isReadyToSolve,
+  isSolvable,
+  isSolverAvailable,
+  localSolvers,
+  markChanged,
+} from '../../batch-utils';
 import { applyWcsResultToItem } from '../../batch-wcs';
 import { photoSkyModel } from '@myastrosky/core/photo-placement';
 import { noSolutionMessage, readWcsFileForPhoto } from '../../wcs-load-flow';
@@ -546,8 +526,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   remove: [];
-  /** Solve this photo now with this solver. */
-  solve: [SolverType];
+  /** Solve this photo now, with the solver chosen for it. */
+  solve: [];
   /** Fetch the result of the solve astrometry.net goes on with. */
   fetch: [];
   cancel: [];
@@ -579,51 +559,46 @@ const methodClass = (m: BatchPlacedBy) => (isDone(m) ? 'bw-method--done' : 'bw-m
 const titleClass = (m: BatchPlacedBy) =>
   isDone(m) ? 'text-base text-[var(--status-success-text)]' : 'text-base text-primary';
 
-const unfinished = computed(() => props.item.status === 'unfinished');
-const onlineOff = computed(
-  () => anyOff.value || !props.solverAvailability.astrometry || unfinished.value,
-);
-const onlineSub = computed(() =>
-  !props.solverAvailability.astrometry
-    ? t('modal.solverNoApiKey')
-    : unfinished.value
-      ? t('batch.onlineRunning')
-      : t('batch.methodOnlineSub'),
-);
+/** astrometry.net goes on with it: the photo is not sent again, its result is fetched. */
+const onlineGoing = computed(() => isOnlineGoing(props.item));
 const reuseOff = computed(() => anyOff.value || !props.solverAvailability.astrometry);
 const canFetch = computed(
   () =>
-    unfinished.value && !!props.item.online?.submissionId && props.solverAvailability.astrometry,
+    onlineGoing.value && !!props.item.online?.submissionId && props.solverAvailability.astrometry,
 );
 
-/** The local solvers to choose from. Seiza comes with the app: a copy without it shows it when there is no other. */
-const localSolvers = computed(() => {
-  const { seiza, astap, solveField } = props.solverAvailability;
-  const list: SolverType[] = [];
-  if (seiza || (!astap && !solveField)) list.push('seiza');
-  if (astap) list.push('astap');
-  if (solveField) list.push('solve-field');
-  return list;
-});
-/** The local solver the row runs: the item's own when it is one of them, else the first. */
-const localSolver = ref<SolverType>(
-  localSolvers.value.includes(props.item.solver) ? props.item.solver : localSolvers.value[0],
+/** Why this solver cannot be chosen, or what it still needs; empty when it can start. */
+function reasonFor(solver: SolverType): string {
+  if (!isSolverAvailable(solver, props.solverAvailability)) {
+    return solver === 'astrometry' ? t('modal.solverNoApiKey') : t('batch.noStarFile');
+  }
+  if (anyOff.value) return '';
+  if (solver === 'astrometry') return onlineGoing.value ? t('batch.onlineRunning') : '';
+  return solver === 'seiza' && !isSolveHintComplete(props.item.hint) ? t('batch.hintNeeded') : '';
+}
+
+/** The rows of "Résoudre avec": the solvers of this computer, then astrometry.net. */
+const solvers = computed(() =>
+  [...localSolvers(props.solverAvailability), 'astrometry' as const].map((solver) => {
+    const online = solver === 'astrometry';
+    const chosen = props.item.solver === solver;
+    return {
+      solver,
+      online,
+      chosen,
+      done: chosen && isDone(online ? 'online' : 'local'),
+      off:
+        anyOff.value ||
+        !isSolverAvailable(solver, props.solverAvailability) ||
+        (online && onlineGoing.value),
+      reason: reasonFor(solver),
+    };
+  }),
 );
-const localAvailable = computed(
-  () => localSolver.value !== 'seiza' || props.solverAvailability.seiza,
+const canSolve = computed(
+  () =>
+    !anyOff.value && isSolvable(props.item) && isReadyToSolve(props.item, props.solverAvailability),
 );
-/** Seiza cannot start without the target object, the focal length and the pixel size. */
-const hintNeeded = computed(
-  () => localSolver.value === 'seiza' && !isSolveHintComplete(props.item.hint),
-);
-const localOff = computed(() => anyOff.value || !localAvailable.value || hintNeeded.value);
-const localSub = computed(() => {
-  if (!localAvailable.value) return t('batch.noStarFile');
-  return hintNeeded.value && !anyOff.value ? t('batch.hintNeeded') : t('batch.methodLocalSub');
-});
-watch(localSolver, (s) => {
-  if (props.item.solver !== 'astrometry') props.item.solver = s;
-});
 
 // A saved photo whose placement is stored shows one line instead of the methods.
 const showsPlacedLine = computed(
@@ -645,7 +620,9 @@ const placedLine = computed(() => {
     case 'online':
       return `✓ ${t('batch.placedBySolver', { solver: SOLVER_NAMES.astrometry })}`;
     default:
-      return `✓ ${t('batch.placedBySolver', { solver: SOLVER_NAMES[item.solver] })}`;
+      return item.solver
+        ? `✓ ${t('batch.placedBySolver', { solver: SOLVER_NAMES[item.solver] })}`
+        : t('mobile.gallery.placedSolved');
   }
 });
 

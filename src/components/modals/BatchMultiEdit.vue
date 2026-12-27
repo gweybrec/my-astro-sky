@@ -37,7 +37,7 @@
       >
         <span class="bw-field-label">{{ t('modal.metadataGearSetup') }}</span>
         <select
-          class="dialog-input !py-[var(--space-2h)] !h-[25.2px] !text-base"
+          class="dialog-input !py-0 !h-[25.2px] !text-base"
           :class="{ 'italic text-dim': setup.mixed }"
           v-piece="{ kind: 'select', key: 'modal.metadataGearSetup' }"
           :value="setup.mixed ? MIXED : (setup.value ?? '')"
@@ -54,7 +54,7 @@
       <label v-piece="{ kind: 'form-row', key: 'observatory.label' }" class="flex flex-col gap-2">
         <span class="bw-field-label">{{ t('observatory.label') }}</span>
         <select
-          class="dialog-input !py-[var(--space-2h)] !h-[25.2px] !text-base"
+          class="dialog-input !py-0 !h-[25.2px] !text-base"
           :class="{ 'italic text-dim': observatory.mixed }"
           v-piece="{ kind: 'select', key: 'observatory.label' }"
           :value="observatory.mixed ? MIXED : (observatory.value ?? '')"
@@ -155,7 +155,38 @@
           t('batch.mixedValues')
         }}</span>
       </label>
-      <span></span>
+
+      <!-- The method each photo is solved with -->
+      <label
+        v-piece="{ kind: 'form-row', key: 'batch.solveWith' }"
+        class="flex flex-col gap-2 col-span-2"
+      >
+        <span class="bw-field-label">{{ t('batch.solveWith') }}</span>
+        <select
+          class="dialog-input !py-0 !h-[25.2px] !text-base"
+          :class="{ 'italic text-dim': !solverShown }"
+          v-piece="{ kind: 'select', key: 'batch.solveWith' }"
+          :value="solverShown ?? MIXED"
+          :disabled="solverItems.length === 0 || solverChoices.length === 0"
+          data-test="multi-solver"
+          @change="onSolverChange"
+        >
+          <option v-if="!solverShown" :value="MIXED" disabled>
+            {{
+              solver.mixed && solverItems.length
+                ? t('batch.mixedValues')
+                : t('batch.methodToChoose')
+            }}
+          </option>
+          <option v-for="s in solverChoices" :key="s" :value="s">
+            {{
+              t(s === 'astrometry' ? 'batch.solverOnline' : 'batch.solverHere', {
+                solver: SOLVER_NAMES[s],
+              })
+            }}
+          </option>
+        </select>
+      </label>
     </div>
 
     <!-- Capture details -->
@@ -208,11 +239,20 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { BatchItem } from '../../batch-types';
-import type { GearSetupData } from '../../api';
+import type { BatchItem, SolverType } from '../../batch-types';
+import type { GearSetupData, SolverAvailability } from '../../api';
 import { t } from '../../i18n';
 import { vPiece } from '../../piece';
-import { commonLabels, commonValue, markChanged } from '../../batch-utils';
+import {
+  SOLVER_NAMES,
+  commonLabels,
+  commonValue,
+  isOnlineGoing,
+  isSolvable,
+  isSolverAvailable,
+  localSolvers,
+  markChanged,
+} from '../../batch-utils';
 import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { CAPTURE_FIELDS } from '@myastrosky/core/capture-fields';
 import { filterLabelCandidates } from '@myastrosky/core/photo-metadata-draft';
@@ -227,6 +267,7 @@ const props = defineProps<{
   items: BatchItem[];
   gearSetups: GearSetupData[];
   knownLabels: string[];
+  solverAvailability: SolverAvailability;
 }>();
 const emit = defineEmits<{ clear: [] }>();
 
@@ -257,6 +298,30 @@ function onObservatoryChange(e: Event) {
   const value = (e.target as HTMLSelectElement).value;
   if (value === MIXED) return;
   applyAll((i) => (i.observatoryId = value || null));
+}
+
+// ─── Solver ───────────────────────────────────────────────────────────────────
+/** The ticked photos still to solve: a placed one keeps the solver that placed it. */
+const solverItems = computed(() =>
+  props.items.filter((i) => isSolvable(i) || isOnlineGoing(i) || i.status === 'converting'),
+);
+const solverChoices = computed(() =>
+  [...localSolvers(props.solverAvailability), 'astrometry' as const].filter((s) =>
+    isSolverAvailable(s, props.solverAvailability),
+  ),
+);
+const solver = computed(() => commonValue(solverItems.value, (i) => i.solver));
+/** The solver they share, when it can be chosen. */
+const solverShown = computed(() =>
+  !solver.value.mixed && solver.value.value && solverChoices.value.includes(solver.value.value)
+    ? solver.value.value
+    : null,
+);
+function onSolverChange(e: Event) {
+  const value = (e.target as HTMLSelectElement).value;
+  if (value === MIXED) return;
+  // Nothing stored changes: the solver is not saved with the photo.
+  for (const item of solverItems.value) item.solver = value as SolverType;
 }
 
 // ─── Common labels ────────────────────────────────────────────────────────────

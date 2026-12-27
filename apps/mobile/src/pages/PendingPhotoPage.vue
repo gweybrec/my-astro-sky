@@ -52,9 +52,12 @@ import {
   fetchPendingResult,
   shownPendingId,
   solvedPhotoCount,
+  defaultSolveMethod,
   solveHints,
+  solveMethods,
   solvePendingOnline,
   solvePendingOnPhone,
+  type PhoneSolveMethod,
 } from '../pending-solve';
 import { pendingStateText, pendingStatus, unsavedDrafts } from '../pending-display';
 import { skyPlacement } from '../sky-modes';
@@ -65,6 +68,7 @@ import PhoneBackButton from '../components/PhoneBackButton.vue';
 import PhoneButton from '../components/PhoneButton.vue';
 import PhoneFooter from '../components/PhoneFooter.vue';
 import PhoneIconButton from '../components/PhoneIconButton.vue';
+import PhoneRadioGroup from '../components/PhoneRadioGroup.vue';
 import PhoneRow from '../components/PhoneRow.vue';
 import PhoneSectionHeader from '../components/PhoneSectionHeader.vue';
 import PhoneTopBar from '../components/PhoneTopBar.vue';
@@ -216,28 +220,52 @@ const hintComplete = computed(() => {
   const hint = solveHints.get(id);
   return !!hint && isSolveHintComplete(hint);
 });
-const canSolveOnPhone = computed(() => phoneSolverIncluded.value && hintComplete.value);
-const solveOnPhoneSub = computed(() => {
-  if (!phoneSolverIncluded.value) return t('batch.noStarFile');
-  return hintComplete.value || solving.value
-    ? t('mobile.gallery.solveOnPhoneSub')
-    : t('batch.hintNeeded');
-});
 const warning = computed(() => {
   if (photo.value?.state === 'failed' && photo.value.onPhone) return t('batch.hintCheck');
   return photo.value?.noSolution ? t('mobile.gallery.noSolutionLoaded') : undefined;
 });
 
-function solveOnPhone() {
-  // A greyed-out row still receives the tap.
-  if (solving.value || !canSolveOnPhone.value) return;
-  void solvePendingOnPhone(id);
-}
+// "Résoudre avec": one solver is chosen, then "Résoudre cette photo" runs it.
+const method = computed<PhoneSolveMethod | undefined>({
+  get: () =>
+    solveMethods.get(id) ??
+    (photo.value ? defaultSolveMethod(photo.value.state, phoneSolverIncluded.value) : undefined),
+  set: (chosen) => {
+    if (chosen) solveMethods.set(id, chosen);
+  },
+});
+const solvers = computed(() => {
+  const noSolver = !phoneSolverIncluded.value;
+  // Why the photo cannot be sent now: no connection, no key, or astrometry.net already has it.
+  const notOnline =
+    unavailableReason() ?? (unfinished.value ? t('batch.onlineRunning') : undefined);
+  return [
+    {
+      value: 'seiza' as const,
+      label: 'Seiza',
+      sub: noSolver ? t('batch.noStarFile') : t('mobile.gallery.groupPhone'),
+      subIcon: noSolver ? undefined : smartphoneIcon,
+      warning: noSolver || solving.value || hintComplete.value ? undefined : t('batch.hintNeeded'),
+      disabled: solving.value || noSolver,
+    },
+    {
+      value: 'astrometry' as const,
+      label: 'astrometry.net',
+      sub: notOnline ?? t('batch.whereOnline'),
+      subIcon: notOnline ? undefined : cloudIcon,
+      accent: !notOnline,
+      disabled: solving.value || !!notOnline,
+    },
+  ];
+});
+const canSolve = computed(() => {
+  const chosen = solvers.value.find((s) => s.value === method.value);
+  return !!chosen && !chosen.disabled && (chosen.value !== 'seiza' || hintComplete.value);
+});
 
-function solveOnline() {
-  // A greyed-out row still receives the tap.
-  if (unavailableReason() || solving.value || unfinished.value) return;
-  void solvePendingOnline(id);
+function solve() {
+  if (!canSolve.value) return;
+  void (method.value === 'seiza' ? solvePendingOnPhone(id) : solvePendingOnline(id));
 }
 
 function fetchResult() {
@@ -423,29 +451,48 @@ async function deletePhoto() {
         <PhoneSectionHeader>{{ t('mobile.gallery.chooseMethod') }}</PhoneSectionHeader>
         <SolveHint :photo-id="id" :known="known" :disabled="solving" />
 
-        <h2 class="pending-group m-secondary">
-          <AppIcon :svg="smartphoneIcon" />{{ t('mobile.gallery.groupPhone') }}
-        </h2>
-        <IonList class="mob-list" lines="none">
+        <PhoneSectionHeader>{{ t('batch.solveWith') }}</PhoneSectionHeader>
+        <IonList v-if="unfinished" class="mob-list" lines="none">
           <PhoneRow
             button
             wrap
-            :disabled="solving || !canSolveOnPhone"
-            :title="t('mobile.gallery.solveOnPhone')"
-            :subs="[solveOnPhoneSub]"
-            data-test="solve-on-phone"
-            @click="solveOnPhone"
+            :disabled="!online || !keySet || solving"
+            :title="t('batch.methodFetch')"
+            :subs="[unavailableReason() ?? t('batch.methodFetchSub')]"
+            data-test="fetch-result"
+            @click="fetchResult"
+          />
+        </IonList>
+        <PhoneRadioGroup
+          v-model="method"
+          :label="t('batch.solveWith')"
+          :options="solvers"
+          data-test="solvers"
+        >
+          <template #title-end>
+            <span
+              class="phone-hint-mark"
+              role="img"
+              :aria-label="t('batch.usesHint')"
+              data-test="hint-mark"
+              ><AppIcon :svg="targetIcon"
+            /></span>
+          </template>
+        </PhoneRadioGroup>
+        <div class="mob-form-row">
+          <PhoneButton
+            variant="action"
+            text-style="body"
+            block
+            :disabled="!canSolve"
+            data-test="solve-this"
+            @click="solve"
+            >{{ t('batch.solveThis') }}</PhoneButton
           >
-            <template #title-end>
-              <span
-                class="phone-hint-mark"
-                role="img"
-                :aria-label="t('batch.usesHint')"
-                data-test="hint-mark"
-                ><AppIcon :svg="targetIcon"
-              /></span>
-            </template>
-          </PhoneRow>
+        </div>
+
+        <PhoneSectionHeader>{{ t('batch.otherMethods') }}</PhoneSectionHeader>
+        <IonList class="mob-list" lines="none">
           <PhoneRow
             button
             wrap
@@ -462,44 +509,6 @@ async function deletePhoto() {
             :subs="[t('mobile.gallery.placeByHandSub')]"
             @click="placeByHand"
           />
-        </IonList>
-
-        <h2 class="pending-group m-secondary">
-          <AppIcon :svg="cloudIcon" />{{ t('batch.groupOnline') }}
-        </h2>
-        <IonList class="mob-list" lines="none">
-          <PhoneRow
-            v-if="unfinished"
-            button
-            wrap
-            :disabled="!online || !keySet || solving"
-            :title="t('batch.methodFetch')"
-            :subs="[unavailableReason() ?? t('batch.methodFetchSub')]"
-            data-test="fetch-result"
-            @click="fetchResult"
-          />
-          <PhoneRow
-            button
-            wrap
-            :disabled="!online || !keySet || solving || unfinished"
-            :title="t('mobile.gallery.solveOnline')"
-            :subs="[
-              unavailableReason() ??
-                (unfinished ? t('batch.onlineRunning') : t('batch.methodOnlineSub')),
-            ]"
-            data-test="solve-online"
-            @click="solveOnline"
-          >
-            <template #title-end>
-              <span
-                class="phone-hint-mark"
-                role="img"
-                :aria-label="t('batch.usesHint')"
-                data-test="hint-mark"
-                ><AppIcon :svg="targetIcon"
-              /></span>
-            </template>
-          </PhoneRow>
           <PhoneRow
             button
             wrap
@@ -533,21 +542,3 @@ async function deletePhoto() {
     </PhoneFooter>
   </IonPage>
 </template>
-
-<style scoped>
-/* The heading of a group of placement methods: where they run (the phone, online), with its icon. */
-.pending-group {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  margin: 0;
-  padding: var(--space-6) var(--mobile-gutter-end) var(--space-2) var(--mobile-gutter);
-  color: var(--text-secondary);
-  font-weight: normal;
-}
-.pending-group :deep(svg) {
-  flex: none;
-  width: var(--space-8);
-  height: var(--space-8);
-}
-</style>

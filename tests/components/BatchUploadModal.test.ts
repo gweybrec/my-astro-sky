@@ -362,7 +362,9 @@ describe('BatchUploadModal — solving', () => {
     state.availability = { seiza: false, solveField: false, astap: false, astrometry: true };
     const w = mountModal();
     await flushPromises();
-    expect(vm(w).items[0].solver).toBe('seiza');
+    // No method is chosen: the user has to pick one.
+    expect(vm(w).items[0].solver).toBeNull();
+    expect(button(w, 'solve-plan').text()).toBe('batch.planIncomplete|1');
     expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
     await button(w, 'solve-all').trigger('click');
     await vi.advanceTimersByTimeAsync(2100);
@@ -427,6 +429,78 @@ describe('BatchUploadModal — solving', () => {
     await flushPromises();
     expect(submitLocalSolveJob).toHaveBeenCalledTimes(1);
     expect(submitPlateSolve).not.toHaveBeenCalled();
+  });
+});
+
+describe('BatchUploadModal — what the solve button does', () => {
+  const two = async () => {
+    state.pendingFiles = [jpeg('a.jpg'), jpeg('b.jpg')];
+    const w = mountModal();
+    await flushPromises();
+    return { w, items: vm(w).items };
+  };
+
+  it('says how many photos stay on this computer and how many are sent', async () => {
+    state.availability = {
+      seiza: false,
+      solveField: true,
+      astap: false,
+      astrometry: true,
+    } as never;
+    const { w, items } = await two();
+    expect(button(w, 'solve-plan').text()).toBe('batch.planLocal|2');
+    items[1].solver = 'astrometry';
+    await flushPromises();
+    expect(button(w, 'solve-plan').text()).toContain('batch.planLocal|1');
+    expect(button(w, 'solve-plan').text()).toContain('batch.planOnlineOne');
+    expect(button(w, 'solve-all').text()).toBe('batch.solveMany|2');
+  });
+
+  it('keeps an online solve that failed on astrometry.net, counted as sent, until another method is chosen', async () => {
+    const { w, items } = await two();
+    items[0].solver = 'astrometry';
+    items[1].status = 'success';
+    submitPlateSolve.mockResolvedValue({ jobId: 'online-job' });
+    pollPlateSolve.mockResolvedValue({
+      jobId: 'online-job',
+      status: 'failed',
+      submissionId: 42,
+      error: 'no',
+    });
+    await button(w, 'solve-all').trigger('click');
+    await vi.advanceTimersByTimeAsync(2100);
+    await flushPromises();
+    expect(items[0]).toMatchObject({ status: 'failed', solver: 'astrometry', online: null });
+    expect(button(w, 'solve-plan').text()).toBe('batch.planOnlineOne');
+
+    items[0].solver = 'solve-field';
+    await flushPromises();
+    expect(button(w, 'solve-plan').text()).toBe('batch.planLocal|1');
+    await button(w, 'solve-all').trigger('click');
+    await flushPromises();
+    expect(submitPlateSolve).toHaveBeenCalledTimes(1);
+    expect(submitLocalSolveJob).toHaveBeenCalledTimes(1);
+  });
+
+  it('solves on this computer a photo astrometry.net goes on with, and keeps its submission when that fails', async () => {
+    const { w, items } = await two();
+    items[1].status = 'success';
+    Object.assign(items[0], {
+      status: 'unfinished',
+      solver: 'astrometry',
+      online: { submissionId: 42, sentAt: 'x', fits: false },
+    });
+    await flushPromises();
+    expect(button(w, 'solve-all').text()).toBe('batch.nothingToSolve');
+    items[0].solver = 'solve-field';
+    await flushPromises();
+    state.pollResponder = () => ({ status: 'failed', result: { success: false, error: 'no' } });
+    w.findComponent({ name: 'BatchPhotoDetail' }).vm.$emit('solve');
+    await vi.advanceTimersByTimeAsync(2100);
+    await flushPromises();
+    expect(submitLocalSolveJob).toHaveBeenCalledTimes(1);
+    expect(submitPlateSolve).not.toHaveBeenCalled();
+    expect(items[0]).toMatchObject({ status: 'failed', online: { submissionId: 42 } });
   });
 });
 

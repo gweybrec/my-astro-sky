@@ -126,7 +126,7 @@ const solvingText = computed(() => {
     return t('modal.solvingOnlineSlow');
   }
   return t('batch.statusSolvingWith', {
-    solver: SOLVER_NAMES[props.item.solver],
+    solver: props.item.solver ? SOLVER_NAMES[props.item.solver] : '',
     seconds: String(props.item.elapsedSeconds),
   });
 });

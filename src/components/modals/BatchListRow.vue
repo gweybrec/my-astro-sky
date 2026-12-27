@@ -30,7 +30,28 @@
         <span v-else v-html="imageSvg"></span>
       </span>
       <span class="flex-1 min-w-0 flex flex-col gap-2">
-        <span class="truncate" :title="displayName">{{ displayName }}</span>
+        <span class="flex items-baseline gap-4">
+          <span class="flex-1 min-w-0 truncate" :title="displayName">{{ displayName }}</span>
+          <!-- The method its solve uses -->
+          <span
+            v-if="solver"
+            class="bw-where text-small"
+            :class="solver === 'astrometry' ? 'text-[var(--accent-color)]' : 'text-secondary'"
+            data-test="row-solver"
+            ><span
+              class="bw-where-icon"
+              aria-hidden="true"
+              v-html="solver === 'astrometry' ? cloudSvg : monitorSvg"
+            ></span
+            >{{ SOLVER_NAMES[solver] }}</span
+          >
+          <span
+            v-else-if="solver === null"
+            class="bw-where text-small text-[var(--status-warn-text)]"
+            data-test="row-solver"
+            >{{ t('batch.methodToChoose') }}</span
+          >
+        </span>
         <span class="flex flex-nowrap gap-2 overflow-hidden">
           <span :class="CHIP_CLASS[place.tone]">
             <span v-if="place.tone === 'run'" class="auto-solve-spinner !w-[10px] !h-[10px]"></span>
@@ -51,13 +72,27 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import type { BatchItem } from '../../batch-types';
 import { t } from '../../i18n';
 import { vPiece } from '../../piece';
-import { placementChip, saveChip, type BatchChip } from '../../batch-utils';
+import {
+  SOLVER_NAMES,
+  placementChip,
+  saveChip,
+  shownSolver,
+  type BatchChip,
+} from '../../batch-utils';
 import { stripExtension } from '../../file-utils';
 import { generateThumbnail } from '../../lazy-image';
 import { isRawAstroFile } from '@myastrosky/core/photo-formats';
+import cloudSvg from '../../icons/cloud.svg?raw';
 import imageSvg from '../../icons/image.svg?raw';
+import monitorSvg from '../../icons/monitor.svg?raw';
 
-const props = defineProps<{ item: BatchItem; selected: boolean; alreadyAdded?: boolean }>();
+const props = defineProps<{
+  item: BatchItem;
+  selected: boolean;
+  alreadyAdded?: boolean;
+  /** Its solver can start: else the photo is "À compléter". */
+  ready: boolean;
+}>();
 const emit = defineEmits<{ select: []; tick: [boolean] }>();
 
 const displayName = computed(() => props.item.customName || stripExtension(props.item.file.name));
@@ -70,7 +105,8 @@ const CHIP_CLASS: Record<BatchChip['tone'], string> = {
   warn: 'bw-chip--warn',
   saved: 'bw-chip--saved',
 };
-const place = computed(() => placementChip(props.item));
+const place = computed(() => placementChip(props.item, props.ready));
+const solver = computed(() => shownSolver(props.item));
 const save = computed(() => saveChip(props.item));
 
 // ─── Thumbnail, made once the row comes near the view ────────────────────────

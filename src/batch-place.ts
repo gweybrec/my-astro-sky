@@ -16,7 +16,7 @@ import type {
 import type { FitsCard } from '@myastrosky/core/fits-header';
 import { sanitizeCaptureDetails } from '@myastrosky/core/capture-fields';
 import type { BatchItem } from './batch-types';
-import { isItemPlaced, sanitizeIntegrationRows } from './batch-utils';
+import { isItemPlaced, isOnlineGoing, sanitizeIntegrationRows } from './batch-utils';
 
 interface PhotoMetadata {
   dsoIds: string[];
@@ -73,7 +73,7 @@ function metadataOf(item: BatchItem): PhotoMetadata {
 /** The online solve kept with a photo not placed: while astrometry.net runs or has not finished; none otherwise. */
 export function onlineSolveOf(item: BatchItem): OnlineSolve | null {
   if (isItemPlaced(item) || !item.online?.submissionId) return null;
-  if (item.status !== 'unfinished' && item.status !== 'solving') return null;
+  if (item.status !== 'solving' && !isOnlineGoing(item)) return null;
   const o = item.online;
   return {
     state: item.status === 'solving' ? 'solving' : 'unfinished',

@@ -32,6 +32,7 @@ export const DESK_PIECE_KINDS = {
   'check-chip': { what: 'a framed choice with its tick box', id: ['value', 'key'] },
   'check-row': { what: 'a tick box and its words', id: ['key'] },
   segment: { what: 'a choice of which only one is on', id: ['value'] },
+  'choice-row': { what: 'a line of a list with a round button, only one on', id: ['value'] },
   option: { what: 'a line of an open list', id: ['value', 'record', 'key'] },
   day: { what: 'a day of the calendar', id: ['value'] },
   helper: { what: 'a line of explanation, or a count', id: ['key', 'record'] },

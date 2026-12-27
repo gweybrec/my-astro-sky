@@ -51,6 +51,10 @@ In the desktop app you can also right-click a photo file in your file manager an
 
 ## Plate solving methods
 
+Under **Solve with**, choose the solver of each photo, then press **Solve this photo**. Each solver says where it works: on your computer (or phone), or online, which sends the photo to astrometry.net. The app starts with a solver of your device when there is one. A photo is sent online only when you choose astrometry.net for it.
+
+On the desktop, the list shows the solver of every photo beside its name. **Solve N photos**, at the bottom, solves each photo with its own solver; the line beside it says how many are solved on the computer, how many are sent to astrometry.net, and how many still miss something. To change the solver of several photos at once, tick them and use **Solve with** in the panel at the right.
+
 ### 1. Metadata (WCS) — instant
 
 Reads WCS calibration data already embedded in the file (FITS files from PixInsight, Siril, Astro Pixel Processor, etc.). Takes 0 seconds — no computation needed.
