@@ -218,8 +218,24 @@ describe('BatchUploadModal — the counted buttons', () => {
       item.solveCorrespondences = CORR;
     }
     await flushPromises();
-    expect(button(w, 'solve-all').text()).toBe('batch.nothingToSolve');
+    expect(button(w, 'solve-all').text()).toBe('batch.alreadySolvedMany');
     expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
+  });
+});
+
+describe('BatchUploadModal — the solve button with none to take', () => {
+  it('says "Rien à résoudre" for an empty list only, and counts a file still being converted', async () => {
+    const w = mountModal();
+    await flushPromises();
+    const items = vm(w).items;
+    items.splice(1);
+    items[0].status = 'converting';
+    await flushPromises();
+    expect(button(w, 'solve-all').text()).toBe('batch.solveOne');
+    expect(button(w, 'solve-all').attributes('disabled')).toBeDefined();
+    items.splice(0);
+    await flushPromises();
+    expect(button(w, 'solve-all').text()).toBe('batch.nothingToSolve');
   });
 });
 
@@ -244,7 +260,7 @@ describe('BatchUploadModal — solving', () => {
     await flushPromises();
     await button(w, 'solve-all').trigger('click');
     await flushPromises();
-    expect(button(w, 'solve-all').text()).toBe('batch.nothingToSolve');
+    expect(button(w, 'solve-all').text()).toBe('mobile.gallery.solveUnfinished');
 
     vm(w).items.push(vm(w).createBatchItem(jpeg('d.jpg')));
     await flushPromises();
@@ -491,7 +507,7 @@ describe('BatchUploadModal — what the solve button does', () => {
       online: { submissionId: 42, sentAt: 'x', fits: false },
     });
     await flushPromises();
-    expect(button(w, 'solve-all').text()).toBe('batch.nothingToSolve');
+    expect(button(w, 'solve-all').text()).toBe('mobile.gallery.solveUnfinished');
     items[0].solver = 'solve-field';
     await flushPromises();
     state.pollResponder = () => ({ status: 'failed', result: { success: false, error: 'no' } });

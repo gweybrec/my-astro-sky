@@ -11,6 +11,7 @@ import {
   markChanged,
   matchesFilter,
   needsSaving,
+  noneToSolveKey,
   placementChip,
   sanitizeIntegrationRows,
   saveChip,
@@ -113,6 +114,21 @@ describe('what the buttons take', () => {
 
   it('nothing to solve when only solved files were loaded', () => {
     expect(batchCounts([placed(), placed()]).toSolve).toBe(0);
+  });
+});
+
+describe('the solve button when it takes no photo', () => {
+  const by = (placedBy: BatchItem['placedBy']) => ({ ...placed(), placedBy });
+  it('says what was done with the photos, and "Rien à résoudre" only without any', () => {
+    expect(noneToSolveKey([])).toBe('batch.nothingToSolve');
+    expect(noneToSolveKey([by('local')])).toBe('batch.alreadySolvedOne');
+    expect(noneToSolveKey([by('online'), by('file')])).toBe('batch.alreadySolvedMany');
+    expect(noneToSolveKey([by('hand')])).toBe('batch.alreadyPlacedOne');
+    expect(noneToSolveKey([by('local'), by('stars')])).toBe('batch.alreadyPlacedMany');
+    for (const status of ['solving', 'waiting', 'unfinished'] as const)
+      expect(noneToSolveKey([by('local'), { ...placed(), status }])).toBe(
+        'mobile.gallery.solveUnfinished',
+      );
   });
 });
 

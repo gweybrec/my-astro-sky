@@ -74,7 +74,11 @@ function changed(value: V) {
         <span
           v-if="o.sub"
           class="mob-row-sub m-secondary"
-          :class="{ 'phone-row-sub--accent': o.accent, 'phone-row-sub--icon': o.subIcon }"
+          :class="{
+            'mob-row-sub--wrap': !o.subIcon,
+            'phone-row-sub--accent': o.accent,
+            'phone-row-sub--icon': o.subIcon,
+          }"
           ><AppIcon v-if="o.subIcon" :svg="o.subIcon" />{{ o.sub }}</span
         >
         <span v-if="o.warning" class="mob-row-sub mob-row-sub--wrap m-secondary mob-status--warn">{{

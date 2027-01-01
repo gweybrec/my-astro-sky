@@ -173,9 +173,11 @@
         >
           <option v-if="!solverShown" :value="MIXED" disabled>
             {{
-              solver.mixed && solverItems.length
-                ? t('batch.mixedValues')
-                : t('batch.methodToChoose')
+              !solverItems.length
+                ? '—'
+                : solver.mixed
+                  ? t('batch.mixedValues')
+                  : t('batch.methodToChoose')
             }}
           </option>
           <option v-for="s in solverChoices" :key="s" :value="s">

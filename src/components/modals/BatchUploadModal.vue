@@ -272,6 +272,7 @@ import {
   markChanged,
   matchesFilter,
   needsSaving,
+  noneToSolveKey,
   normalizeIntegrationFilterKey,
   solvePlan,
   type BatchFilter,
@@ -593,8 +594,11 @@ const saving = ref(false);
 const plan = computed(() => solvePlan(items, solverAvailability.value, needsConversion));
 const solveLabel = computed(() => {
   // With none ready (Seiza without its three values, or no method chosen), the button says how many wait, greyed out.
-  const n = plan.value.run.length || counts.value.toSolve;
-  if (n === 0) return t('batch.nothingToSolve');
+  const n =
+    plan.value.run.length ||
+    counts.value.toSolve ||
+    items.filter((i) => i.status === 'converting').length;
+  if (n === 0) return t(noneToSolveKey(items));
   return n === 1 ? t('batch.solveOne') : t('batch.solveMany', { n: String(n) });
 });
 const saveLabel = computed(() => {

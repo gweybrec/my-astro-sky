@@ -732,6 +732,12 @@ function raiseError() {
               sub: 'Déjà en cours sur astrometry.net',
               disabled: true,
             },
+            {
+              value: 'd',
+              label: 'astrometry.net',
+              sub: 'Kein API-Schlüssel konfiguriert — in Einstellungen festlegen',
+              disabled: true,
+            },
           ]"
         >
           <template #title-end

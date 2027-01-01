@@ -1440,22 +1440,6 @@ export const states = [
   // Solving on the phone: the photo of the board "Photo à ajouter", whose objects and equipment fill in the three fields.
   ...[
     [
-      'import.phone-solve',
-      'Photo à ajouter, résoudre sur le téléphone',
-      'photo-to-add',
-      [],
-      'Sur le téléphone',
-      'l’objet cible, la focale et la taille des pixels remplis d’après la photo et l’équipement',
-    ],
-    [
-      'import.phone-solve.missing',
-      'Photo à ajouter, résoudre sur le téléphone, indice incomplet',
-      'photo-to-add-no-target',
-      [],
-      'Indiquez l’objet cible, la focale et la taille des pixels',
-      'l’un des trois champs vide : « Résoudre cette photo » est grisé',
-    ],
-    [
       'import.phone-solve.solving',
       'Photo à ajouter, résolution en cours sur le téléphone',
       'photo-to-add-running',

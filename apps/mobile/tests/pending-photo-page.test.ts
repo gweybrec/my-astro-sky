@@ -277,6 +277,8 @@ describe('the page "Photo à ajouter"', () => {
     expect(isOff(online)).toBe(true);
     // The phone's settings are "Réglages" (the desktop's window is "Paramètres").
     expect(online.text()).toContain('Clé API non configurée — définissez-la dans Réglages');
+    // A reason is a sentence: it wraps, so that it never pushes the radio button off the page (German).
+    expect(online.find('.mob-row-sub').classes()).toContain('mob-row-sub--wrap');
     await solveOnline(w);
     await rowWith(w, 'Réutiliser une solution').trigger('click');
     expect(submitPlateSolve).not.toHaveBeenCalled();

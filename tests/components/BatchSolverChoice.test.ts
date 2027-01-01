@@ -188,5 +188,6 @@ describe('the solver of several photos', () => {
   it('is greyed out when every photo is placed', () => {
     items = [items[2]];
     expect(edit().attributes('disabled')).toBeDefined();
+    expect(edit().find('option[disabled]').text()).toBe('—');
   });
 });

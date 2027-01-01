@@ -199,6 +199,19 @@ export function batchCounts(items: readonly BatchItem[]): BatchCounts {
   };
 }
 
+/**
+ * The text of "Résoudre N photos" when it takes none: a solve goes on, or every photo is placed ("Déjà placées" as soon
+ * as no solution placed one of them). "Rien à résoudre" is for an empty list.
+ */
+export function noneToSolveKey(items: readonly BatchItem[]): string {
+  if (items.length === 0) return 'batch.nothingToSolve';
+  if (!items.every(isItemPlaced)) return 'mobile.gallery.solveUnfinished';
+  const many = items.length > 1;
+  if (items.some((i) => i.placedBy === 'hand' || i.placedBy === 'stars'))
+    return many ? 'batch.alreadyPlacedMany' : 'batch.alreadyPlacedOne';
+  return many ? 'batch.alreadySolvedMany' : 'batch.alreadySolvedOne';
+}
+
 /** The placement chip: which state, and its tone (the chip's colour). */
 export interface BatchChip {
   key: string;
