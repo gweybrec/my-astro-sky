@@ -34,6 +34,7 @@ import { loadBoards, namesOn, stylesChanged } from './lib/board-parts.mjs';
 import { compareScreens, loadCanvas, openBoard } from './lib/boards.mjs';
 import { launchBrowser } from './lib/browser.mjs';
 import {
+  boardBefore,
   canTell,
   changesOf,
   faultOf,
@@ -456,8 +457,8 @@ for (const app of apps) {
       const had = new Set(earlier.faults.map((f) => JSON.stringify(f)));
       out.faults = out.faults.filter((f) => had.has(JSON.stringify(f)));
     }
-    const [b, n] = [boardsNow.get(s.title), boardsNext.get(s.title)];
-    const changedBoard = redrawn(s.title);
+    const [b, n] = [boardBefore(boardsNow, wasThere.get(s.id), s), boardsNext.get(s.title)];
+    const changedBoard = redrawn(s.title) || (!!b && b.title !== s.title);
     if (!out.isNew && !out.mine.length && !changedBoard) return out;
     if (!n) {
       out.noBoard = true;

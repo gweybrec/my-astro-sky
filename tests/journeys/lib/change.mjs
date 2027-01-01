@@ -209,6 +209,13 @@ export function unfollowed(app, board, on) {
 }
 
 /**
+ * The board a screen had before the change, in `boards` (title → board): the one its state named then (`was`, null for a
+ * new screen), since a change may give a screen another board; else the one it names now.
+ */
+export const boardBefore = (boards, was, state) =>
+  (was && boards.get(was.title)) ?? boards.get(state.title);
+
+/**
  * Of the differences between a screen and its board as they are now (lib/boards.mjs, compareScreens with `detail`),
  * those of the pieces this change added to both: a new piece has no before to compare with.
  */

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  boardBefore,
   canTell,
   changesOf,
   faultOf,
@@ -149,6 +150,25 @@ describe('whether the board did the same', () => {
     ];
     expect(ofNewPieces(differences, added, added)).toEqual([differences[0]]);
     expect(ofNewPieces(differences, added, [])).toEqual([]);
+  });
+});
+
+describe('the board a screen had before', () => {
+  const boards = new Map([
+    ['Plan', 'the old plan'],
+    ['Gallery', 'the gallery'],
+  ]);
+
+  it('is the one its state named then, when the change gives it another board', () => {
+    expect(boardBefore(boards, { title: 'Plan' }, { title: 'Plan, programme' })).toBe(
+      'the old plan',
+    );
+  });
+
+  it('is the one it names now, for a new screen or a board drawn since', () => {
+    expect(boardBefore(boards, undefined, { title: 'Gallery' })).toBe('the gallery');
+    expect(boardBefore(boards, { title: 'Nothing' }, { title: 'Gallery' })).toBe('the gallery');
+    expect(boardBefore(boards, undefined, { title: 'New' })).toBeUndefined();
   });
 });
 
