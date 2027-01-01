@@ -2350,8 +2350,9 @@ export const states = [
   // ── Statistiques ──────────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: 'stats.catalog',
-    title: 'Bureau, statistiques, un catalogue',
+    title: 'Bureau, statistiques, un catalogue, carte du ciel',
     page: 'reglages',
+    scenario: 'stats-full',
     from: 'stats',
     steps: [{ click: { text: /^Messier/ } }],
     expect: { role: 'button', name: 'Retour aux catalogues' },
@@ -2370,9 +2371,27 @@ export const states = [
     ],
   },
   {
+    id: 'stats.catalog.object',
+    title: 'Bureau, statistiques, un catalogue, carte du ciel agrandie',
+    page: 'reglages',
+    from: 'stats.catalog',
+    scenario: 'stats-full',
+    // An object chosen in the list (found by the search, then emptied): the map goes to it and shows its card.
+    steps: [
+      { fill: { label: 'Rechercher dans Messier…', text: 'M57' } },
+      { click: /^M ?57/ },
+      { fill: { label: 'Rechercher dans Messier…', text: '' } },
+      { click: { role: 'radio', name: /^Tous/ } },
+    ],
+    expect: { text: /Nébuleuse de la Lyre/ },
+    code: 'src/components/panels/CatalogSkyMap.vue',
+  },
+  {
     id: 'stats.catalog.missing',
     title: 'Bureau, statistiques, un catalogue, objets manquants',
     page: 'reglages',
+    // Its board's photos.
+    scenario: 'demo',
     from: 'stats.catalog',
     steps: [{ click: { role: 'radio', name: /^Manquants/ } }],
     expect: { role: 'radio', name: /^Manquants/, checked: true },
@@ -2593,7 +2612,7 @@ export const states = [
   },
   {
     id: 'stats',
-    title: 'Bureau, statistiques',
+    title: 'Bureau, statistiques A, grands ciels',
     page: 'reglages',
     from: 'main',
     steps: [{ click: 'Statistiques' }],

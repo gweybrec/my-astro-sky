@@ -558,7 +558,7 @@ describe('the theme', () => {
 });
 
 describe('the statistics page', () => {
-  it('shows the constellation filter row and one progress row per catalog', async () => {
+  it('shows the constellation filter row and one sky per catalog', async () => {
     const { global } = app();
     const w = mount(StatisticsPage, { global });
     await flushPromises();
@@ -566,17 +566,18 @@ describe('the statistics page', () => {
     const filter = w.find('.mob-row');
     expect(filter.text()).toContain('Constellations');
     expect(filter.text()).toContain('3 / 3');
-    const rows = w.findAll('.mob-progress-row');
+    const rows = w.findAll('.mob-sky-card');
     expect(rows).toHaveLength(DSO_CATALOGS_ALL.length);
-    expect(rows[0].find('.mob-progress-value').text()).toBe('0 / 0');
+    expect(rows[0].find('canvas').exists()).toBe(true);
+    expect(rows[0].find('.mob-sky-count').text()).toBe('0 / 0');
   });
 
-  it("opens a catalogue's page from its row", async () => {
+  it("opens a catalogue's page from its sky", async () => {
     const { global, router } = app();
     const w = mount(StatisticsPage, { global });
     await flushPromises();
-    const ngc = w.findAll('button.mob-progress-row')[DSO_CATALOGS_ALL.indexOf('NGC')];
-    expect(ngc.attributes('aria-label')).toBe('Ouvrir NGC');
+    const ngc = w.findAll('button.mob-sky-card')[DSO_CATALOGS_ALL.indexOf('NGC')];
+    expect(ngc.attributes('aria-label')).toBe('Ouvrir NGC. NGC : 0 photographiés sur 0');
     await ngc.trigger('click');
     await flushPromises();
     expect(router.currentRoute.value.path).toBe('/settings/statistics/NGC');

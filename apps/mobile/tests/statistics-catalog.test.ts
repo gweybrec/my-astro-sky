@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach, beforeAll } from 'vitest';
 import type { Component } from 'vue';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
@@ -38,6 +38,7 @@ vi.mock('@myastrosky/core/catalog/star-registry', async (importOriginal) => ({
 
 import StatisticsCatalogPage from '../src/pages/StatisticsCatalogPage.vue';
 import PhoneRadioSheet from '../src/components/PhoneRadioSheet.vue';
+import PhoneCatalogSky from '../src/components/PhoneCatalogSky.vue';
 import PhoneObjectRow from '../src/components/PhoneObjectRow.vue';
 import PhoneSearch from '../src/components/PhoneSearch.vue';
 import SkyCheckSheet from '../src/pages/sky/SkyCheckSheet.vue';
@@ -87,6 +88,17 @@ async function open(catalog = 'NGC') {
 const folds = (w: Awaited<ReturnType<typeof open>>) => w.findAll('.mob-row[aria-expanded]');
 const designations = (w: Awaited<ReturnType<typeof open>>) =>
   w.findAllComponents(PhoneObjectRow).map((r) => r.props('designation'));
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** Holds the phone upright for `(orientation: landscape)`, until the end of the test. */
+function upright() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: !query.includes('landscape'),
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
 
 describe('the page of a catalogue', () => {
   it('names the catalogue with its photographed / total count, on all the objects by constellation', async () => {
@@ -203,5 +215,29 @@ describe('the page of a catalogue', () => {
         page: '/settings/statistics/NGC',
       }),
     );
+  });
+
+  it('a tap on a row rings the object on the map and leaves its row alone; the handle brings the list back', async () => {
+    upright();
+    const w = await open();
+    await folds(w)[0].trigger('click');
+    await w.find('.phone-object-select').trigger('click');
+    expect(w.getComponent(PhoneCatalogSky).props('selected')).toBe('NGC7000');
+    expect(w.find('.mob-pull-panel--fit').exists()).toBe(true);
+    await w.find('.mob-sheet-grab').trigger('click');
+    expect(w.find('.mob-pull-panel--fit').exists()).toBe(false);
+  });
+
+  it('a tap on an empty place of the map picks nothing any more', async () => {
+    upright();
+    const w = await open();
+    const sky = w.getComponent(PhoneCatalogSky);
+    sky.vm.$emit('pick', (sky.props('entries') as unknown[])[0]);
+    await flushPromises();
+    expect(w.find('.mob-pull-panel--fit').exists()).toBe(true);
+    sky.vm.$emit('pick', null);
+    await flushPromises();
+    expect(sky.props('selected')).toBeNull();
+    expect(w.find('.mob-pull-panel--fit').exists()).toBe(false);
   });
 });

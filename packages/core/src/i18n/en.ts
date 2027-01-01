@@ -297,6 +297,8 @@ const en: Translations = {
     title: 'Statistics',
     modalTitle: 'Statistics',
     catalog: {
+      sky: 'Sky map: {catalog}',
+      count: '{catalog}: {n} photographed out of {total}',
       open: 'Open {catalog}',
       back: 'Back to the catalogues',
       search: 'Search in {catalog}…',

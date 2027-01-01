@@ -49,7 +49,7 @@ function mountNgc(
 
 const groupButtons = (w: ReturnType<typeof mountNgc>) => w.findAll('button[aria-expanded]');
 const designations = (w: ReturnType<typeof mountNgc>) =>
-  w.findAll('tbody tr td:first-child .text-bright').map((e) => e.text());
+  w.findAll('li[data-object] .text-bright').map((e) => e.text());
 
 describe('StatisticsCatalog', () => {
   it('starts on all the objects, grouped by constellation with photographed / total', () => {
@@ -129,8 +129,19 @@ describe('StatisticsCatalog', () => {
   it('asks for the map on the object', async () => {
     const w = mountNgc();
     await groupButtons(w)[0].trigger('click');
-    await w.find('tbody .btn-icon').trigger('click');
+    await w.find('li[data-object] .btn-icon').trigger('click');
     expect(w.emitted('showOnMap')?.[0]?.[0]).toMatchObject({ id: 'NGC7000' });
+    w.unmount();
+  });
+
+  it('a click on an object rings it on the map and shows its card, gone once the filter hides it', async () => {
+    const w = mountNgc();
+    await groupButtons(w)[0].trigger('click');
+    expect(w.findComponent({ name: 'CatalogSkyMap' }).props('selected')).toBeNull();
+    await w.find('li[data-object="NGC7000"] button').trigger('click');
+    expect(w.findComponent({ name: 'CatalogSkyMap' }).props('selected')).toBe('NGC7000');
+    await w.findAll('[role="radio"]')[0].trigger('click');
+    expect(w.findComponent({ name: 'CatalogSkyMap' }).props('selected')).toBeNull();
     w.unmount();
   });
 });

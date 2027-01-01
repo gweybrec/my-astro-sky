@@ -58,6 +58,7 @@ export const DESK_PIECE_KINDS = {
   },
   'count-row': { what: 'a name, its progress bar and its count', id: ['value'] },
   credit: { what: 'a source of data and its links', id: ['record'], holds: true },
+  map: { what: 'a map of the sky inside a window', id: ['kind'] },
   link: { what: 'a link to a website', id: ['value'] },
   chart: {
     what: "a drawing made from data (the altitude chart, the pole star's dial)",

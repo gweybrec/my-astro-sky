@@ -186,6 +186,8 @@ const es: Translations['mobile'] = {
       'Con el teléfono en vertical, una foto horizontal se gira un cuarto de vuelta para ocupar toda la pantalla, salvo si la ha girado usted. La foto en sí no se modifica.',
   },
   stats: {
+    growList: 'Ampliar la lista',
+    shrinkList: 'Reducir la lista',
     constellationsValue: '{n} constelaciones',
     constellationsValueOne: '1 constelación',
     sortShort: {

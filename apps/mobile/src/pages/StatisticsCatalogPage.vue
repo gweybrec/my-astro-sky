@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { IonPage, IonContent } from '@ionic/vue';
 import { t, getLang } from '@myastrosky/core/i18n/index';
@@ -30,20 +30,25 @@ import AppIcon from '../components/AppIcon.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
 import PhoneObjectRow from '../components/PhoneObjectRow.vue';
 import PhoneHelper from '../components/PhoneHelper.vue';
+import PhoneCatalogSky from '../components/PhoneCatalogSky.vue';
+import PhonePullPanel from '../components/PhonePullPanel.vue';
 import SkyCheckSheet from './sky/SkyCheckSheet.vue';
 import { catalogsReady } from '../catalogs';
 import {
   statisticsConstellations,
   useStatisticsConstellations,
 } from '../composables/useStatisticsFilter';
+import { useLandscape } from '../composables/useLandscape';
 import { useShowTargetOnMap } from '../composables/useShowTargetOnMap';
 import caretIcon from '../icons/chevron-down.svg?raw';
 import sortIcon from '../icons/arrow-up-down.svg?raw';
 import { vPiece } from '../piece';
 
-// The board "Réglages, statistiques, un catalogue": one catalogue's objects in the constellations chosen on the
-// statistics page (changed here too), all, the missing or the photographed ones, by constellation in folds, sorted by
-// photographic interest, number or magnitude; the search and these choices stay at the top while the list scrolls. Each object's map button shows it on the sky map; the map's back button comes back here.
+// One catalogue in the constellations chosen on the statistics page (changed here too): its map, the photographed objects
+// lit, and under it (at its left in landscape) the list, all, the missing or the photographed ones, by constellation in
+// folds, sorted by photographic interest, number or magnitude. A tap on an object of the map shows its row alone; a tap
+// on a row takes the map to it. The map button of a row shows the object on the sky map; the map's back button comes
+// back here.
 const route = useRoute();
 const param = String(route.params.catalog);
 const catalog: DSOCatalog = (DSO_CATALOGS_ALL as string[]).includes(param)
@@ -117,9 +122,11 @@ const all = computed<CatalogEntry[]>(() =>
 );
 const photographedCount = computed(() => all.value.filter((e) => e.photographed).length);
 
+const shown = computed(() => filterCatalogEntries(all.value, show.value, query.value));
+
 const groups = computed(() =>
   groupCatalogEntries(
-    sortCatalogEntries(filterCatalogEntries(all.value, show.value, query.value), sort.value),
+    sortCatalogEntries(shown.value, sort.value),
     all.value,
     (c) => constellationNames.value.get(c) ?? c,
     getLang(),
@@ -142,6 +149,40 @@ function toggle(g: CatalogGroup) {
   else next.add(g.constellation);
   opened.value = next;
 }
+
+// ── The map ──────────────────────────────────────────────────────────────────────────────────────
+const sky = ref<{ goTo(id: string): void }>();
+const panel = ref<'low' | 'half' | 'tall'>('half');
+const landscape = useLandscape();
+/** The object ringed on the map. In portrait its row takes the list's place until the list is asked back; in landscape
+ * it stands over the list. */
+const picked = shallowRef<CatalogEntry | null>(null);
+const pickedAlone = ref(false);
+function pick(e: CatalogEntry | null) {
+  picked.value = e;
+  pickedAlone.value = e !== null && !landscape.value;
+}
+function goTo(e: CatalogEntry) {
+  picked.value = e;
+  pickedAlone.value = !landscape.value;
+  sky.value?.goTo(e.dso.id);
+}
+watch(shown, (entries) => {
+  if (picked.value && !entries.some((e) => e.dso.id === picked.value!.dso.id)) pick(null);
+});
+
+const rowOf = (e: CatalogEntry) => ({
+  'data-record': e.dso.id,
+  designation: formatCatalogId(e.designation, e.dso),
+  name: properName(e),
+  photographed: e.photographed,
+  typeLabel: t(`dso.types.${e.dso.type}`),
+  magnitude:
+    e.dso.mag !== null ? t('stats.catalog.magValue', { mag: e.dso.mag.toFixed(1) }) : undefined,
+  rating: formatRating(e.dso.rating) || undefined,
+  ratingLabel:
+    e.dso.rating !== null ? t('stats.catalog.ratingAria', { n: e.dso.rating }) : undefined,
+});
 
 /** The object's name in the language, when it is not just its designation again. */
 function properName(e: CatalogEntry): string | undefined {
@@ -176,85 +217,96 @@ async function showOnMap(e: CatalogEntry) {
       <span class="stats-catalog-count m-mono">{{ photographedCount }} / {{ all.length }}</span>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
-      <div class="mob-scroll mob-page mob-page-fill mob-page-safe mob-page-column">
-        <div class="mob-search-tabs stats-catalog-tools">
-          <div class="mob-form-row stats-catalog-search">
-            <PhoneSearch
-              v-model="query"
-              clearable
-              :placeholder="t('stats.catalog.search', { catalog: catalogLabel })"
-              :label="t('stats.catalog.search', { catalog: catalogLabel })"
-            />
-          </div>
-          <PhoneSegmented v-model="show" :options="showOptions" :label="t('stats.catalog.shown')" />
-          <div class="stats-catalog-filters">
-            <PhoneButton
-              variant="field"
-              :aria-label="
-                countAria(
-                  t('targets.constellationFilter'),
-                  selectedConstellations.length,
-                  constellationOptions.length,
-                )
-              "
-              @click="constellationsOpen = true"
-            >
-              <span class="mob-btn-label">{{
-                selectedConstellations.length === 1
-                  ? t('mobile.stats.constellationsValueOne')
-                  : t('mobile.stats.constellationsValue', { n: selectedConstellations.length })
-              }}</span>
-              <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
-            </PhoneButton>
-            <PhoneButton
-              variant="field"
-              :aria-label="fieldAria(t('targets.sort.label'), sortLabel)"
-              @click="sortOpen = true"
-            >
-              <AppIcon cls="mob-icon--sm" :svg="sortIcon" />
-              <span class="mob-btn-label">{{ sortShort }}</span>
-              <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
-            </PhoneButton>
-          </div>
-        </div>
-        <PhoneHelper v-if="ready && groups.length === 0">{{
-          t('stats.catalog.empty')
-        }}</PhoneHelper>
-        <template v-for="g in groups" :key="g.constellation ?? ''">
-          <PhoneRow
-            :data-value="g.constellation ?? 'none'"
-            :title="groupName(g)"
-            :value="`${g.photographed} / ${g.total}`"
-            mono
-            button
-            chevron
-            :expanded="isOpen(g)"
-            @click="toggle(g)"
+      <div class="stats-catalog-split">
+        <PhoneCatalogSky
+          ref="sky"
+          class="stats-catalog-sky"
+          :entries="shown"
+          :selected="picked?.dso.id ?? null"
+          :label="t('stats.catalog.sky', { catalog: catalogLabel })"
+          @pick="pick"
+        />
+        <PhonePullPanel v-model:size="panel" :fit="pickedAlone" @handle="pickedAlone = false">
+          <PhoneObjectRow
+            v-if="picked && (pickedAlone || landscape)"
+            v-bind="rowOf(picked)"
+            @map="showOnMap(picked)"
           />
-          <template v-if="isOpen(g)">
-            <PhoneObjectRow
-              v-for="e in g.entries"
-              :key="e.dso.id"
-              :data-record="e.dso.id"
-              :designation="formatCatalogId(e.designation, e.dso)"
-              :name="properName(e)"
-              :photographed="e.photographed"
-              :type-label="t(`dso.types.${e.dso.type}`)"
-              :magnitude="
-                e.dso.mag !== null
-                  ? t('stats.catalog.magValue', { mag: e.dso.mag.toFixed(1) })
-                  : undefined
-              "
-              :rating="formatRating(e.dso.rating) || undefined"
-              :rating-label="
-                e.dso.rating !== null
-                  ? t('stats.catalog.ratingAria', { n: e.dso.rating })
-                  : undefined
-              "
-              @map="showOnMap(e)"
-            />
-          </template>
-        </template>
+          <div
+            v-show="!pickedAlone"
+            class="mob-scroll mob-page-fill mob-page-safe stats-catalog-list"
+          >
+            <div class="mob-search-tabs stats-catalog-tools">
+              <PhoneSegmented
+                v-model="show"
+                :options="showOptions"
+                :label="t('stats.catalog.shown')"
+              />
+              <div class="mob-form-row stats-catalog-search">
+                <PhoneSearch
+                  v-model="query"
+                  clearable
+                  :placeholder="t('stats.catalog.search', { catalog: catalogLabel })"
+                  :label="t('stats.catalog.search', { catalog: catalogLabel })"
+                />
+              </div>
+              <div class="stats-catalog-filters">
+                <PhoneButton
+                  variant="field"
+                  :aria-label="
+                    countAria(
+                      t('targets.constellationFilter'),
+                      selectedConstellations.length,
+                      constellationOptions.length,
+                    )
+                  "
+                  @click="constellationsOpen = true"
+                >
+                  <span class="mob-btn-label">{{
+                    selectedConstellations.length === 1
+                      ? t('mobile.stats.constellationsValueOne')
+                      : t('mobile.stats.constellationsValue', { n: selectedConstellations.length })
+                  }}</span>
+                  <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+                </PhoneButton>
+                <PhoneButton
+                  variant="field"
+                  :aria-label="fieldAria(t('targets.sort.label'), sortLabel)"
+                  @click="sortOpen = true"
+                >
+                  <AppIcon cls="mob-icon--sm" :svg="sortIcon" />
+                  <span class="mob-btn-label">{{ sortShort }}</span>
+                  <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+                </PhoneButton>
+              </div>
+            </div>
+            <PhoneHelper v-if="ready && groups.length === 0">{{
+              t('stats.catalog.empty')
+            }}</PhoneHelper>
+            <template v-for="g in groups" :key="g.constellation ?? ''">
+              <PhoneRow
+                :data-value="g.constellation ?? 'none'"
+                :title="groupName(g)"
+                :value="`${g.photographed} / ${g.total}`"
+                mono
+                button
+                chevron
+                :expanded="isOpen(g)"
+                @click="toggle(g)"
+              />
+              <template v-if="isOpen(g)">
+                <PhoneObjectRow
+                  v-for="e in g.entries"
+                  :key="e.dso.id"
+                  v-bind="rowOf(e)"
+                  selectable
+                  @select="goTo(e)"
+                  @map="showOnMap(e)"
+                />
+              </template>
+            </template>
+          </div>
+        </PhonePullPanel>
       </div>
     </IonContent>
     <SkyCheckSheet
@@ -312,25 +364,24 @@ async function showOnMap(e: CatalogEntry) {
   flex: 1;
   text-align: start;
 }
-/* In landscape the search and the choice of objects share a line, then the two buttons, each under one of them, so that
-   the list keeps some height. */
+/* The map over the list; in landscape the list at the left, the map in the rest of the page. */
+.stats-catalog-split {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.stats-catalog-sky {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.stats-catalog-list {
+  flex: 1;
+  min-height: 0;
+}
 @media (orientation: landscape) {
-  .stats-catalog-tools {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-  }
-  .stats-catalog-tools > .mob-form-row + .mob-form-row {
-    padding-inline-start: 0;
-  }
-  .stats-catalog-filters {
-    display: contents;
-  }
-  .stats-catalog-filters > .mob-btn--field {
-    margin: 0 var(--mobile-gutter-end) var(--space-4) var(--mobile-gutter);
-  }
-  .stats-catalog-filters > .mob-btn--field + .mob-btn--field {
-    margin-inline-start: 0;
+  .stats-catalog-split {
+    flex-direction: row-reverse;
   }
 }
 </style>

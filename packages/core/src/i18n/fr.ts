@@ -298,6 +298,8 @@ const fr = {
     title: 'Statistiques',
     modalTitle: 'Statistiques',
     catalog: {
+      sky: 'Carte du ciel : {catalog}',
+      count: '{catalog} : {n} photographiés sur {total}',
       open: 'Ouvrir {catalog}',
       back: 'Retour aux catalogues',
       search: 'Rechercher dans {catalog}…',

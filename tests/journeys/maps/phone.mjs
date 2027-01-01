@@ -2777,7 +2777,7 @@ export const states = [
   ...[
     [
       'settings.stats',
-      'Réglages, statistiques',
+      'Statistiques A, grands ciels',
       'reglages',
       'Statistiques',
       '/settings/statistics',
@@ -3333,6 +3333,27 @@ export const states = [
   },
 
   // ── Statistiques, ciels partagés, sauvegarde ──────────────────────────────────────────────────────────────────────
+  {
+    id: 'stats.catalog.sky',
+    title: 'Statistiques, un catalogue, carte du ciel',
+    page: 'reglages',
+    scenario: 'stats-full',
+    from: 'settings.stats',
+    steps: [{ click: { text: 'Messier' } }],
+    expect: { role: 'radio', name: /^Tous/, checked: true },
+    code: 'apps/mobile/src/pages/StatisticsCatalogPage.vue',
+  },
+  {
+    id: 'stats.catalog.object',
+    title: 'Statistiques, un catalogue, carte du ciel agrandie',
+    page: 'reglages',
+    scenario: 'stats-full',
+    from: 'stats.catalog.sky',
+    // An object chosen in the list: the map goes to it, its row takes the list's place (over the list in landscape).
+    steps: [{ click: /^Lyre/ }, { click: { text: /^M ?57/ } }],
+    expect: { text: /^M ?57/ },
+    code: 'apps/mobile/src/components/PhoneCatalogSky.vue',
+  },
   {
     id: 'stats.catalog',
     title: 'Réglages, statistiques, un catalogue',

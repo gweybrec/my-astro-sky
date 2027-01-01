@@ -186,6 +186,8 @@ const en: Translations['mobile'] = {
       'When the phone is held upright, a landscape photo is turned a quarter to fill the screen, unless you rotated it yourself. The photo itself is not changed.',
   },
   stats: {
+    growList: 'Make the list larger',
+    shrinkList: 'Make the list smaller',
     constellationsValue: '{n} constellations',
     constellationsValueOne: '1 constellation',
     sortShort: {
