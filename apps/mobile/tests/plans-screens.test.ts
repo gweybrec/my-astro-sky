@@ -1584,7 +1584,8 @@ describe('the live plan ("Plan, détail, ce soir", "Plan, en direct")', () => {
     await settle();
     expect(live.state?.planId).toBe('p1');
     expect(button(w, 'Démarrer le plan')).toBeUndefined();
-    expect(w.text()).toContain('En direct');
+    expect(w.find('[role="group"][aria-label="En direct"]').exists()).toBe(true);
+    expect(w.findAll('.mob-row').some((x) => x.text().startsWith('Alertes'))).toBe(true);
     expect(button(w, 'Arrêter')).toBeTruthy();
     expect(port.sync).toHaveBeenCalled();
     const night = w.find('button[aria-label^="Nuit"]');
@@ -1609,6 +1610,7 @@ describe('the live plan ("Plan, détail, ce soir", "Plan, en direct")', () => {
     expect(button(w, 'Passer')).toBeTruthy();
     expect(button(w, '+10 min')).toBeTruthy();
     expect(w.find('[role="progressbar"]').exists()).toBe(true);
+    expect(w.find('.mob-live-left').text()).toMatch(/^Reste .*min$|^Reste \d+ h \d+$/);
     await button(w, '+10 min')!.trigger('click');
     expect(live.slots[0].endMs).toBe(slot.endMs + 10 * 60_000);
   });

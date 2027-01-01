@@ -44,7 +44,7 @@ describe('the confirmation dialog', () => {
       'Annuler',
       'Supprimer le plan',
     ]);
-    expect(arg.buttons[1].cssClass).toContain('mob-btn--danger-fill');
+    expect(arg.buttons[1].cssClass).toContain('mob-btn--danger');
     expect(present).toHaveBeenCalledOnce();
   });
 

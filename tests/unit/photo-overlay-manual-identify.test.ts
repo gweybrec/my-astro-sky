@@ -50,7 +50,9 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
 
   it('hides the host backdrop while a star is picked on the map, then restores it', () => {
     void open();
-    const pickBtn = document.querySelector<HTMLButtonElement>('.btn-pick-map')!;
+    const pickBtn = document.querySelector<HTMLButtonElement>(
+      '.point-entry .search-row .btn-cancel',
+    )!;
     pickBtn.click();
     expect(hostBackdrop.style.display).toBe('none');
 
@@ -60,7 +62,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
 
   it('restores the host backdrop when map picking is cancelled with Escape', () => {
     void open();
-    document.querySelector<HTMLButtonElement>('.btn-pick-map')!.click();
+    document.querySelector<HTMLButtonElement>('.point-entry .search-row .btn-cancel')!.click();
     expect(hostBackdrop.style.display).toBe('none');
 
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
@@ -78,7 +80,9 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
         .querySelector('.modal-photo-container')!
         .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y }));
       document
-        .querySelector<HTMLButtonElement>(`.point-entry[data-index="${i}"] .btn-pick-map`)!
+        .querySelector<HTMLButtonElement>(
+          `.point-entry[data-index="${i}"] .search-row .btn-cancel`,
+        )!
         .click();
       onPoint!(80 + i, -5 + i);
     };
@@ -92,7 +96,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
   it('shows a window with the point to pick while picking on the map', () => {
     void open();
     document
-      .querySelector<HTMLButtonElement>('.point-entry[data-index="1"] .btn-pick-map')!
+      .querySelector<HTMLButtonElement>('.point-entry[data-index="1"] .search-row .btn-cancel')!
       .click();
     const bar = document.querySelector('.star-pick-toolbar')!;
     expect(bar).not.toBeNull();
@@ -104,7 +108,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
     let settled = false;
     void open().then(() => (settled = true));
     const identifyBackdrop = document.querySelectorAll<HTMLElement>('.modal-backdrop')[1];
-    document.querySelector<HTMLButtonElement>('.btn-pick-map')!.click();
+    document.querySelector<HTMLButtonElement>('.point-entry .search-row .btn-cancel')!.click();
     expect(identifyBackdrop.style.display).toBe('none');
     skyMap.exitPickingMode.mockClear();
 
@@ -127,7 +131,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
     document
       .querySelector('.modal-photo-container')!
       .dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 50, clientY: 50 }));
-    document.querySelector<HTMLButtonElement>('.btn-pick-map')!.click();
+    document.querySelector<HTMLButtonElement>('.point-entry .search-row .btn-cancel')!.click();
 
     onPoint!(83.82, -5.39);
     expect(document.querySelector('.star-pick-toolbar')).toBeNull();
@@ -138,7 +142,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
 
   it('picking a star or Escape removes the pick window; Escape after a pick does nothing', () => {
     void open();
-    document.querySelector<HTMLButtonElement>('.btn-pick-map')!.click();
+    document.querySelector<HTMLButtonElement>('.point-entry .search-row .btn-cancel')!.click();
     onPick!({ ra: 83.8, dec: -5.4, mag: 1, name: 'Test' });
     expect(document.querySelector('.star-pick-toolbar')).toBeNull();
 
@@ -146,7 +150,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(skyMap.exitPickingMode).not.toHaveBeenCalled();
 
-    document.querySelector<HTMLButtonElement>('.btn-pick-map')!.click();
+    document.querySelector<HTMLButtonElement>('.point-entry .search-row .btn-cancel')!.click();
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(document.querySelector('.star-pick-toolbar')).toBeNull();
   });
@@ -155,11 +159,11 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
     let settled = false;
     void open().then(() => (settled = true));
     const identifyBackdrop = document.querySelectorAll<HTMLElement>('.modal-backdrop')[1];
-    document.querySelector<HTMLButtonElement>('.btn-auto-solve.full-width')!.click();
+    document.querySelector<HTMLButtonElement>('[data-key="modal.manualButton"]')!.click();
     expect(hostBackdrop.style.display).toBe('none');
     expect(identifyBackdrop.style.display).toBe('none');
 
-    document.querySelector<HTMLButtonElement>('.manual-toolbar .btn-cancel')!.click();
+    document.querySelector<HTMLButtonElement>('.manual-toolbar-buttons .btn-cancel')!.click();
     await Promise.resolve();
     expect(hostBackdrop.style.display).toBe('');
     expect(identifyBackdrop.style.display).toBe('');
@@ -169,7 +173,7 @@ describe('PhotoOverlay manual identify: host backdrop over the map', () => {
 
   it('hands the placement back on validate without saving the photo', async () => {
     const result = open();
-    document.querySelector<HTMLButtonElement>('.btn-auto-solve.full-width')!.click();
+    document.querySelector<HTMLButtonElement>('[data-key="modal.manualButton"]')!.click();
     const img = container.querySelector<HTMLImageElement>('.manual-placement-img')!;
     Object.defineProperty(img, 'naturalWidth', { value: 1000 });
     Object.defineProperty(img, 'naturalHeight', { value: 800 });

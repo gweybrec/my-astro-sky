@@ -139,8 +139,6 @@ function raiseError() {
           <PhoneButton variant="action">Action</PhoneButton>
           <PhoneButton variant="confirm">Valider</PhoneButton>
           <PhoneButton variant="danger">Danger</PhoneButton>
-          <PhoneButton variant="dangerFill">Supprimer</PhoneButton>
-          <PhoneButton variant="text">Texte</PhoneButton>
           <PhoneButton disabled>Désactivé</PhoneButton>
           <PhoneButton variant="action" disabled>Action off</PhoneButton>
           <PhoneButton variant="confirm" disabled>Valider off</PhoneButton>
@@ -149,18 +147,10 @@ function raiseError() {
           <PhoneButton unavailable>Indisponible</PhoneButton>
         </div>
         <div class="mob-form-row" style="display: flex; gap: var(--space-4)">
-          <PhoneButton size="lg">Grand</PhoneButton>
-          <PhoneButton variant="action" size="lg"
-            ><AppIcon :svg="plusIcon" />Avec icône</PhoneButton
-          >
+          <PhoneButton variant="action"><AppIcon :svg="plusIcon" />Avec icône</PhoneButton>
           <PhoneButton variant="action" icon aria-label="Icône"
             ><AppIcon :svg="plusIcon"
           /></PhoneButton>
-        </div>
-        <div class="mob-form-row mob-pill-row">
-          <PhoneButton pill text-style="strong"><AppIcon :svg="telescopeIcon" />Ronde</PhoneButton>
-          <PhoneButton pill variant="confirm">Valider</PhoneButton>
-          <PhoneButton pill disabled>Désactivée</PhoneButton>
         </div>
         <div class="mob-form-row">
           <PhoneButton block>Pleine largeur</PhoneButton>
@@ -490,7 +480,6 @@ function raiseError() {
         />
         <PhoneStepperRow
           v-model="steps"
-          pill
           label="Un nom de compteur assez long pour passer sur deux lignes"
           less-label="Moins"
           more-label="Plus"
@@ -832,8 +821,8 @@ function raiseError() {
       <PhoneFab label="Ajouter" />
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg">Annuler</PhoneButton>
-      <PhoneButton variant="confirm" size="lg">Valider</PhoneButton>
+      <PhoneButton>Annuler</PhoneButton>
+      <PhoneButton variant="confirm">Valider</PhoneButton>
     </PhoneFooter>
     <PhoneProgressDialog
       :open="progressOpen"
@@ -855,8 +844,8 @@ function raiseError() {
         :step="0.05"
       />
       <template #footer>
-        <PhoneButton size="lg" @click="sheet = false">{{ t('modal.cancel') }}</PhoneButton>
-        <PhoneButton variant="confirm" size="lg" @click="sheet = false">{{
+        <PhoneButton @click="sheet = false">{{ t('modal.cancel') }}</PhoneButton>
+        <PhoneButton variant="confirm" @click="sheet = false">{{
           t('modal.validate')
         }}</PhoneButton>
       </template>

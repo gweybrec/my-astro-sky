@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./buttons.css": "./src/buttons.css",
     "./*": "./src/*.ts"
   },
   "dependencies": {

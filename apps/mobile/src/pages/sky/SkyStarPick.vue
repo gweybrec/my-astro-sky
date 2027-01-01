@@ -43,8 +43,8 @@ function validate() {
       }}</span>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!star" @click="validate">
+      <PhoneButton @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!star" @click="validate">
         {{ t('modal.validate') }}
       </PhoneButton>
     </div>

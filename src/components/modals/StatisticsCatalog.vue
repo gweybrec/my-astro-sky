@@ -100,7 +100,7 @@
               </button>
               <button
                 type="button"
-                class="btn-icon shrink-0"
+                class="btn-icon btn-icon--row"
                 :title="
                   t('stats.catalog.showOnMap', { name: formatCatalogId(e.designation, e.dso) })
                 "
@@ -154,7 +154,7 @@
           <button
             v-piece="{ kind: 'icon-button', key: 'stats.catalog.showOnMap' }"
             type="button"
-            class="btn-icon shrink-0"
+            class="btn-icon btn-icon--row"
             :title="
               t('stats.catalog.showOnMap', {
                 name: formatCatalogId(picked.designation, picked.dso),

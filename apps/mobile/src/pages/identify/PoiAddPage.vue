@@ -119,8 +119,8 @@ function addPoi() {
 
     <template #footer>
       <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
-        <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
-        <PhoneButton variant="confirm" size="lg" :disabled="!canAdd || adding" @click="addPoi">{{
+        <PhoneButton @click="close">{{ t('modal.cancel') }}</PhoneButton>
+        <PhoneButton variant="confirm" :disabled="!canAdd || adding" @click="addPoi">{{
           t('poi.addConfirm')
         }}</PhoneButton>
       </div>

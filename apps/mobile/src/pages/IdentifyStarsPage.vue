@@ -461,11 +461,10 @@ async function validate() {
             }}</PhoneHelper>
           </div>
           <div v-show="suggesting === null" v-piece="'sheet-footer'" class="mob-sheet-footer">
-            <PhoneButton size="lg" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
+            <PhoneButton @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
             <PhoneButton
               data-key="modal.validate"
               variant="confirm"
-              size="lg"
               :disabled="!enoughNamed || !size || saving"
               @click="validate"
             >

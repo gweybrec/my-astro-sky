@@ -32,10 +32,8 @@ function validate() {
   <PhoneSheet v-model:open="open" :title="t('targets.plan.rename')">
     <PhoneField v-model="draft" :aria-label="t('targets.plan.rename')" />
     <template #footer>
-      <PhoneButton size="lg" @click="open = false">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" @click="validate">{{
-        t('modal.validate')
-      }}</PhoneButton>
+      <PhoneButton @click="open = false">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" @click="validate">{{ t('modal.validate') }}</PhoneButton>
     </template>
   </PhoneSheet>
 </template>

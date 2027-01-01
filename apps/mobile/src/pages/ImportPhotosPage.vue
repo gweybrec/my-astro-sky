@@ -180,7 +180,6 @@ async function run() {
     <PhoneFooter>
       <PhoneButton
         variant="confirm"
-        size="lg"
         block
         :disabled="importableCount === 0 || importBusy || importing"
         @click="run"

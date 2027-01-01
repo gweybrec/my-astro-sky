@@ -56,8 +56,6 @@ function leaveTo(path: string) {
     </div>
     <template #footer>
       <PhoneButton
-        variant="action"
-        size="lg"
         block
         :disabled="!chosen"
         @click="leaveTo(`/settings/observatories/${chosen}/goto`)"

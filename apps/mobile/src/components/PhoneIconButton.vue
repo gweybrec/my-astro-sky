@@ -4,7 +4,7 @@ import { useLongPressLabel } from '../composables/useLongPressLabel';
 import { useHoldRepeat } from '../composables/useHoldRepeat';
 import { vPiece } from '../piece';
 
-// The design system's icon-only button (`.mob-icon-btn`, 48 x 48) on Ionic's button. It has no printed label: the
+// The icon-only button of both apps (`.mob-icon-btn`, 40 px drawn, 48 px to touch) on Ionic's button. It has no printed label: the
 // name (`label`) is the accessible name and shows beside the button on a long press.
 // The root is the button and the long-press label beside it: the attributes (a class) belong to the button.
 defineOptions({ inheritAttrs: false });

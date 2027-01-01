@@ -4,45 +4,39 @@ import { t } from '@myastrosky/core/i18n/index';
 import { liveCard } from '@myastrosky/core/targets/live-plan';
 import { formatClock24 } from '@myastrosky/core/targets/format';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
-import PhoneSectionHeader from '../../components/PhoneSectionHeader.vue';
 import PhoneButton from '../../components/PhoneButton.vue';
 import { vPiece } from '../../piece';
 
-// The live card at the top of a started plan (boards "Plan, en direct", "avant le début", "pause"): what is imaged now
-// and until when, its progress, what comes next, and Passer / +10 min (only while a target is imaged) / Arrêter.
+// The top of a started plan (boards "Plan en direct 2, compact" and its "pause"): while a target is imaged, its name,
+// the time left in large figures, its end and its progress, what comes next, then Passer / +10 min / Arrêter; before
+// the start and between two targets, the lines beside Arrêter alone.
 const live = useLivePlanStore();
 const card = computed(() =>
   liveCard(live.status, live.slots, live.now, t, (ms) => formatClock24(new Date(ms))),
 );
 const imaging = computed(() => live.status.kind === 'active');
-
-/** A line cut around its clock times, which are drawn in figures. */
-function parts(text: string): { text: string; mono: boolean }[] {
-  return text
-    .split(/(\d{1,2}:\d{2})/)
-    .filter(Boolean)
-    .map((p) => ({ text: p, mono: /^\d{1,2}:\d{2}$/.test(p) }));
-}
 </script>
 
 <template>
-  <PhoneSectionHeader>{{ t('live.section') }}</PhoneSectionHeader>
-  <div v-piece="'live-card'" class="mob-row mob-live-card">
-    <span class="mob-row-body">
-      <span class="mob-row-title m-title mob-live-title"
-        ><template v-for="(p, i) in parts(card.title)" :key="i"
-          ><span v-if="p.mono" class="m-mono">{{ p.text }}</span
-          ><template v-else>{{ p.text }}</template></template
-        ></span
-      >
-      <span v-if="card.line" class="mob-row-sub mob-row-sub--wrap m-secondary"
-        ><template v-for="(p, i) in parts(card.line)" :key="i"
-          ><span v-if="p.mono" class="m-mono">{{ p.text }}</span
-          ><template v-else>{{ p.text }}</template></template
-        ></span
-      >
+  <div
+    v-piece="'live-card'"
+    class="mob-live"
+    :class="{ 'mob-live--still': !imaging }"
+    role="group"
+    :aria-label="t('live.section')"
+  >
+    <template v-if="card.progress !== null">
+      <h2 class="mob-live-title m-title">{{ card.title }}</h2>
+      <div class="mob-live-time m-secondary">
+        <span class="mob-live-left m-body"
+          ><template v-for="(p, i) in card.remaining" :key="i"
+            ><b v-if="p.figure">{{ p.text }}</b
+            ><template v-else>{{ p.text }}</template></template
+          ></span
+        >
+        <span>{{ card.until }}</span>
+      </div>
       <span
-        v-if="card.progress !== null"
         class="mob-progress"
         role="progressbar"
         aria-valuemin="0"
@@ -50,19 +44,22 @@ function parts(text: string): { text: string; mono: boolean }[] {
         :aria-valuenow="Math.round(card.progress * 100)"
         ><span class="mob-progress-bar" :style="{ '--progress': card.progress }"
       /></span>
-      <span v-if="card.next" class="mob-row-sub mob-row-sub--wrap m-secondary mob-live-next"
-        ><template v-for="(p, i) in parts(card.next)" :key="i"
-          ><span v-if="p.mono" class="m-mono">{{ p.text }}</span
-          ><template v-else>{{ p.text }}</template></template
-        ></span
-      >
-      <span class="mob-row-actions">
+    </template>
+    <div class="mob-live-foot">
+      <div class="mob-live-lines m-secondary">
+        <h2 v-if="card.progress === null" class="mob-live-title m-title">{{ card.title }}</h2>
+        <div v-if="card.line">{{ card.line }}</div>
+        <div v-if="card.next">{{ card.next }}</div>
+      </div>
+      <div class="mob-live-actions">
         <template v-if="imaging">
           <PhoneButton @click="live.skip()">{{ t('live.skip') }}</PhoneButton>
           <PhoneButton @click="live.extend()">{{ t('live.extend') }}</PhoneButton>
         </template>
-        <PhoneButton @click="live.stop()">{{ t('live.stop') }}</PhoneButton>
-      </span>
-    </span>
+        <PhoneButton variant="danger" class="mob-live-stop" @click="live.stop()">{{
+          t('live.stop')
+        }}</PhoneButton>
+      </div>
+    </div>
   </div>
 </template>

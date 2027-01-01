@@ -52,17 +52,13 @@ async function save(): Promise<void> {
       <button
         v-if="saveBackup"
         type="button"
-        class="mob-btn mob-btn--confirm mob-btn--lg m-body-strong"
+        class="mob-btn mob-btn--confirm"
         :disabled="saving"
         @click="save"
       >
         {{ t('mobile.startup.saveBackup') }}
       </button>
-      <button
-        type="button"
-        class="mob-btn mob-btn--action mob-btn--lg m-body-strong"
-        @click="retry"
-      >
+      <button type="button" class="mob-btn mob-btn--action" @click="retry">
         {{ t('batch.retryButton') }}
       </button>
     </div>

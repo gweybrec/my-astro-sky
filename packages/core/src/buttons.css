@@ -1,0 +1,222 @@
+/* The buttons of both apps: the one stylesheet the phone and the desktop load. Each app defines the tokens it reads.
+
+   Four roles and no other; the desktop class and the phone class of a role share one rule.
+   Neutral: btn-cancel, display-controls-btn, mob-btn. Action: btn-action, mob-btn--action.
+   Confirm: btn-confirm, mob-btn--confirm. Danger: btn-danger, mob-btn--danger.
+   40 px high, 32 px for a button inside a row or a notice (btn--compact). A row of fields gives its buttons the
+   height of its fields by setting `--btn-height`. */
+.mob-btn,
+.btn-cancel,
+.btn-action,
+.btn-confirm,
+.btn-danger,
+.display-controls-btn {
+  --btn-box: var(--btn-height, var(--space-13));
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: var(--btn-box);
+  min-height: var(--btn-box);
+  min-width: var(--btn-box);
+  padding: 0 var(--space-7);
+  background: var(--accent-fill-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-bright);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s;
+}
+.mob-btn:not(.mob-btn--field),
+.btn-cancel,
+.btn-action,
+.btn-confirm,
+.btn-danger,
+.display-controls-btn {
+  font-family: var(--font-ui, var(--font-sans));
+  font-size: var(--font-size-sub);
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.mob-btn svg,
+.btn-cancel svg,
+.btn-action svg,
+.btn-confirm svg,
+.btn-danger svg,
+.display-controls-btn svg {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.display-controls-btn,
+.btn--compact {
+  --btn-box: var(--btn-height, var(--space-11));
+  padding: 0 var(--space-6);
+}
+.display-controls-btn svg,
+.btn--compact svg {
+  width: var(--space-7);
+  height: var(--space-7);
+}
+/* A finger needs 48 px: the area that takes the tap goes past the drawn button, under its label. */
+.mob-btn:not(.mob-btn--field),
+.mob-icon-btn {
+  isolation: isolate;
+}
+.mob-btn:not(.mob-btn--field)::after,
+.mob-icon-btn::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc((var(--btn-box) - var(--mobile-touch-min)) / 2);
+}
+.mob-btn:active,
+.btn-cancel:hover:not(:disabled),
+.display-controls-btn:hover:not(:disabled) {
+  background: var(--accent-fill-lg);
+}
+.mob-btn--action,
+.btn-action,
+.mob-btn[aria-pressed='true'],
+.btn-cancel[aria-pressed='true'],
+.btn-cancel[aria-current='page'],
+.display-controls-btn[aria-pressed='true'] {
+  background: var(--accent-bg);
+}
+.mob-btn--action:active,
+.btn-action:hover:not(:disabled, [aria-disabled='true']),
+.btn-cancel[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent-bg-hover);
+}
+.mob-btn--confirm,
+.btn-confirm {
+  background: var(--btn-confirm-bg);
+  color: var(--btn-confirm-text);
+}
+.mob-btn--confirm:active,
+.btn-confirm:hover:not(:disabled) {
+  background: var(--btn-confirm-bg-hover);
+}
+.mob-btn--danger,
+.btn-danger {
+  background: var(--btn-danger-bg);
+  color: var(--btn-danger-text);
+}
+.mob-btn--danger:active,
+.btn-danger:hover:not(:disabled) {
+  background: var(--btn-danger-bg-hover);
+}
+.mob-btn--block {
+  display: flex;
+  width: 100%;
+}
+/* Cancel and confirm side by side have the same width. */
+.modal-footer .btn-cancel,
+.modal-footer .btn-confirm,
+.modal-footer .btn-danger {
+  min-width: calc(var(--space-21) + var(--space-6));
+}
+.mob-btn.mob-btn--icon {
+  width: var(--btn-box);
+  padding: 0;
+}
+
+/* Icon buttons, one scale of fills: 20 % at rest, 35 % hovered or pressed, 55 % on, 75 % on and hovered. */
+.mob-icon-btn,
+.btn-icon {
+  --btn-box: var(--btn-height, var(--space-13));
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--btn-box);
+  height: var(--btn-box);
+  padding: 0;
+  background: var(--accent-fill-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-bright);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.mob-icon-btn svg,
+.btn-icon svg {
+  flex: none;
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.mob-icon-btn:active,
+.btn-icon:hover:not(:disabled) {
+  background: var(--accent-fill-lg);
+}
+/* Small: 32 px. In a row of a list (--row) it has no ground until it is touched or hovered. */
+.mob-icon-btn--compact,
+.btn-icon--row,
+.btn-icon--danger,
+.btn-icon.btn--compact {
+  --btn-box: var(--btn-height, var(--space-11));
+  padding: 0;
+}
+.mob-icon-btn--compact svg,
+.btn-icon--row svg,
+.btn-icon--danger svg,
+.btn-icon.btn--compact svg {
+  width: var(--space-7);
+  height: var(--space-7);
+}
+.btn-icon--row {
+  background: transparent;
+}
+/* The bin: a red icon, with a ground only under the pointer or the finger. */
+.mob-icon-btn--danger,
+.btn-icon--danger {
+  background: transparent;
+  color: var(--color-danger);
+}
+.mob-icon-btn--danger:active,
+.btn-icon--danger:hover:not(:disabled) {
+  background: var(--btn-danger-hover-bg);
+  color: var(--btn-danger-text);
+}
+/* On the sky map or on a photo: an opaque ground and a thin outline. */
+.mob-icon-btn--float,
+.btn-icon--float {
+  background: var(--bg-panel);
+  box-shadow: inset 0 0 0 1px var(--border-white-md);
+}
+.btn-icon--float:hover:not(:disabled) {
+  background: linear-gradient(var(--accent-fill-lg), var(--accent-fill-lg)), var(--bg-panel);
+}
+.mob-icon-btn[aria-pressed='true'],
+.btn-icon[aria-pressed='true'],
+.btn-icon--active {
+  background: var(--accent-bg);
+}
+.btn-icon[aria-pressed='true']:hover:not(:disabled),
+.btn-icon--active:hover:not(:disabled) {
+  background: var(--accent-bg-hover);
+}
+.mob-icon-btn--float[aria-pressed='true'],
+.btn-icon--float[aria-pressed='true'],
+.btn-icon--float.btn-icon--active {
+  background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--bg-panel);
+}
+
+.mob-btn:disabled,
+.btn-cancel:disabled,
+.btn-action:disabled,
+.btn-action[aria-disabled='true'],
+.btn-confirm:disabled,
+.btn-danger:disabled,
+.display-controls-btn:disabled,
+.mob-icon-btn:disabled,
+.btn-icon:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

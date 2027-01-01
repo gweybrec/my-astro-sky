@@ -2668,7 +2668,7 @@ export const states = [
   },
   {
     id: 'plans.live',
-    title: 'Plan, en direct',
+    title: 'Plan en direct 2, compact',
     page: 'plans',
     from: 'plans.tonight',
     steps: [{ click: 'Démarrer le plan' }],
@@ -2729,7 +2729,7 @@ export const states = [
     ],
     [
       'plans.live.gap',
-      'Plan, en direct, pause',
+      'Plan en direct 2, compact, pause',
       'plan-gap',
       /^Pause jusqu.à/,
       'entre deux fenêtres (22:20) : « Pause jusqu’à », la cible finie et la suivante',

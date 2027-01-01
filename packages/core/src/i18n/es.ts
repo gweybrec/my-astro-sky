@@ -1843,7 +1843,7 @@ const es: Translations = {
     meridianMinutes: 'Minutos antes del meridiano',
     fewerMinutes: 'Menos minutos',
     moreMinutes: 'Más minutos',
-    untilRemaining: 'Hasta las {time} · quedan {left}',
+    remaining: 'Quedan {left}',
     nextAt: 'Después: {name} a las {time}',
     prevDone: 'Fin de {name}',
     badge: 'En directo',

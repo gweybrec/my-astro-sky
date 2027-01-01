@@ -135,7 +135,6 @@ async function share() {
         <div class="mob-form-row">
           <PhoneButton
             variant="confirm"
-            size="lg"
             block
             :busy="sharing"
             :disabled="!sharing && !canShare"

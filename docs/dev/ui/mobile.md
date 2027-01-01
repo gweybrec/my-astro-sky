@@ -24,7 +24,7 @@ The rules every screen of the phone app (`apps/mobile/`) follows. The desktop's 
   - a section header: `--space-7` above, `--space-2` below;
   - a field's label and the field: `--space-2`; one form row and the next: `--space-4`;
   - facts: `--space-4` between lines, `--space-9` between two facts on a line.
-- Every touch area is at least 48 by 48 CSS pixels. A secondary button, one that is not among a screen's main controls and sits inside a row whose main controls keep that size (the compact icon button, `PhoneIconButton compact`: an exposure row's "+" filter), is at least 32 by 32 CSS pixels, the size of the compact chips.
+- Every touch area is at least 48 by 48 CSS pixels. A secondary button, one that is not among a screen's main controls and sits inside a row whose main controls keep that size (the compact icon button, `PhoneIconButton compact`: an exposure row's "+" filter), is at least 32 by 32 CSS pixels, the size of the compact chips. A text button is drawn 40 px high (32 px in a row) and its tap area reaches 48 px around it.
 
 ## Navigation
 
@@ -48,7 +48,7 @@ The rules every screen of the phone app (`apps/mobile/`) follows. The desktop's 
 
 ## Buttons and icons
 
-- A button has the colour of its role: save and validate are green, other actions use the action colour, danger is red.
+- The buttons are those of the desktop: same stylesheet (`packages/core/src/buttons.css`), same roles, same two heights ([Buttons](components.md) §2.1). Round-ended and filled; save and validate are green, the main action uses the action colour, danger is red with white text everywhere, the rest is neutral.
 - An eye icon means show or hide and nothing else. Adding something is a plus button.
 - An icon-only action button has no label; its name shows beside it on a long press.
 - In a search form the search action is a lens button at the end of the field's row.

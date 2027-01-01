@@ -730,7 +730,7 @@ export function buildSetupControls(opts: {
 }): { addBtn: HTMLButtonElement; editBtn: HTMLButtonElement; refresh: () => void } {
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
-  addBtn.className = 'btn-icon';
+  addBtn.className = 'btn-icon btn--compact';
   addBtn.innerHTML = plusSvg;
   addBtn.title = t('fovOverlay.addSetup');
   addBtn.setAttribute('aria-label', t('fovOverlay.addSetup'));
@@ -742,7 +742,7 @@ export function buildSetupControls(opts: {
 
   const editBtn = document.createElement('button');
   editBtn.type = 'button';
-  editBtn.className = 'btn-icon';
+  editBtn.className = 'btn-icon btn--compact';
   editBtn.innerHTML = penSvg;
   editBtn.title = t('fovOverlay.editModalTitle');
   editBtn.setAttribute('aria-label', t('fovOverlay.editModalTitle'));
@@ -953,7 +953,7 @@ export function buildFovPopup(
   // the right; the pencil renames the selected plan (mirrors Targets & Plans).
   const FREE_VALUE = '__free__';
   const modeRow = document.createElement('div');
-  modeRow.className = 'flex items-center gap-1';
+  modeRow.className = 'flex items-center gap-1 [&>select]:h-[var(--space-11)]';
   const select = document.createElement('select');
   select.className = 'input-base';
   markPiece(select, { kind: 'select', key: 'targets.plan.title' });
@@ -965,7 +965,7 @@ export function buildFovPopup(
 
   const planAddBtn = document.createElement('button');
   planAddBtn.type = 'button';
-  planAddBtn.className = 'btn-icon';
+  planAddBtn.className = 'btn-icon btn--compact';
   planAddBtn.innerHTML = plusSvg;
   planAddBtn.title = t('targets.plan.newPlan');
   planAddBtn.setAttribute('aria-label', t('targets.plan.newPlan'));
@@ -978,7 +978,7 @@ export function buildFovPopup(
 
   const planEditBtn = document.createElement('button');
   planEditBtn.type = 'button';
-  planEditBtn.className = 'btn-icon';
+  planEditBtn.className = 'btn-icon btn--compact';
   planEditBtn.innerHTML = penSvg;
   planEditBtn.title = t('targets.plan.rename');
   planEditBtn.setAttribute('aria-label', t('targets.plan.rename'));
@@ -1000,7 +1000,7 @@ export function buildFovPopup(
   // Persisted to the plan, so it reflects in the Targets & Plan tab. The unified
   // [+] create / [edit] controls sit inline to its right.
   const setupRow = document.createElement('div');
-  setupRow.className = 'flex items-center gap-1';
+  setupRow.className = 'flex items-center gap-1 [&>select]:h-[var(--space-11)]';
   const setupSelect = document.createElement('select');
   setupSelect.className = 'input-base';
   markPiece(setupSelect, { kind: 'select', key: 'targets.gear.setup' });
@@ -1064,7 +1064,7 @@ export function buildFovPopup(
 
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
-  addBtn.className = 'btn-icon';
+  addBtn.className = 'btn-icon btn--compact';
   addBtn.title = t('fovOverlay.addFrame');
   addBtn.setAttribute('aria-label', t('fovOverlay.addFrame'));
   markPiece(addBtn, { kind: 'icon-button', key: 'fovOverlay.addFrame' });
@@ -1084,7 +1084,7 @@ export function buildFovPopup(
   // Plan mode (non-smart setup): build a multi-panel mosaic for the centred target.
   const addMosaicBtn = document.createElement('button');
   addMosaicBtn.type = 'button';
-  addMosaicBtn.className = 'btn-icon';
+  addMosaicBtn.className = 'btn-icon btn--compact';
   addMosaicBtn.title = t('fovOverlay.addMosaic');
   addMosaicBtn.setAttribute('aria-label', t('fovOverlay.addMosaic'));
   markPiece(addMosaicBtn, { kind: 'icon-button', key: 'fovOverlay.addMosaic' });
@@ -1104,7 +1104,7 @@ export function buildFovPopup(
   // Plan mode: jump to this plan's details in the Targets & Plans tab.
   const planDetailsBtn = document.createElement('button');
   planDetailsBtn.type = 'button';
-  planDetailsBtn.className = 'btn-icon';
+  planDetailsBtn.className = 'btn-icon btn--compact';
   planDetailsBtn.title = t('fovOverlay.openPlanDetails');
   planDetailsBtn.setAttribute('aria-label', t('fovOverlay.openPlanDetails'));
   markPiece(planDetailsBtn, { kind: 'icon-button', key: 'fovOverlay.openPlanDetails' });
@@ -1458,7 +1458,7 @@ export function buildFovPopup(
       if (isMosaic && mosaicData) {
         const editBtn = document.createElement('button');
         editBtn.type = 'button';
-        editBtn.className = 'btn-icon';
+        editBtn.className = 'btn-icon btn-icon--row';
         editBtn.innerHTML = penSvg;
         editBtn.title = t('fovOverlay.editMosaicTitle');
         markPiece(editBtn, { kind: 'icon-button', key: 'fovOverlay.editMosaicTitle' });
@@ -1473,7 +1473,7 @@ export function buildFovPopup(
       const anchorOn = f.anchorSnap !== false;
       const anchorBtn = document.createElement('button');
       anchorBtn.type = 'button';
-      anchorBtn.className = anchorOn ? 'btn-icon btn-icon--active' : 'btn-icon';
+      anchorBtn.className = 'btn-icon btn-icon--row';
       anchorBtn.setAttribute('aria-pressed', String(anchorOn));
       anchorBtn.innerHTML = anchorSvg;
       anchorBtn.title = anchorOn ? t('fovOverlay.anchorOn') : t('fovOverlay.anchorOff');
@@ -1494,7 +1494,7 @@ export function buildFovPopup(
       if ((isFreeFrame || isFreeMosaic) && plansStore.activePlans.length > 0) {
         const toPlanBtn = document.createElement('button');
         toPlanBtn.type = 'button';
-        toPlanBtn.className = 'btn-icon';
+        toPlanBtn.className = 'btn-icon btn-icon--row';
         toPlanBtn.innerHTML = listPlusSvg;
         toPlanBtn.title = t('fovOverlay.moveToPlan');
         markPiece(toPlanBtn, { kind: 'icon-button', key: 'fovOverlay.moveToPlan' });

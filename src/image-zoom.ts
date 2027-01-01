@@ -103,7 +103,7 @@ export function createImageZoomPan(
     mark: { kind: 'button' | 'icon-button'; key: string },
   ): HTMLButtonElement {
     const b = document.createElement('button');
-    b.className = 'gallery-zoom-btn' + (extraClass ? ' ' + extraClass : '');
+    b.className = `${mark.kind === 'button' ? 'btn-cancel btn--compact' : 'btn-icon btn--compact'} btn-icon--float ${extraClass}`;
     b.textContent = text;
     b.title = title;
     b.setAttribute('aria-label', title);
@@ -125,16 +125,14 @@ export function createImageZoomPan(
   let oneToOneBtn: HTMLButtonElement | null = null;
 
   if (useFitButtons) {
-    fitBtn = makeBtn(
-      t('gallery.zoom.fit'),
-      t('gallery.zoom.fitTitle'),
-      'gallery-zoom-text gallery-zoom-fit',
-      { kind: 'button', key: 'gallery.zoom.fit' },
-    );
+    fitBtn = makeBtn(t('gallery.zoom.fit'), t('gallery.zoom.fitTitle'), 'gallery-zoom-fit', {
+      kind: 'button',
+      key: 'gallery.zoom.fit',
+    });
     oneToOneBtn = makeBtn(
       t('gallery.zoom.actual'),
       t('gallery.zoom.actualTitle'),
-      'gallery-zoom-text gallery-zoom-11',
+      'gallery-zoom-11',
       { kind: 'button', key: 'gallery.zoom.actual' },
     );
     controls.append(zoomOutBtn, fitBtn, oneToOneBtn, zoomInBtn);

@@ -44,17 +44,16 @@ import mapPinSvg from './icons/map-pin.svg?raw';
 import rotateRightSvg from './icons/rotate-right-90.svg?raw';
 import dsoGalaxySvg from './icons/dso-galaxy.svg?raw';
 import poiCometSvg from './icons/poi-comet.svg?raw';
+import chevronSvg from './icons/chevron-down.svg?raw';
 import trashSvg from './icons/trash.svg?raw';
 import { attachRenameControl, buildMoreMenu } from './gallery-detail-parts';
 import { markPiece } from './piece';
 
-/** Icon-only button for the photo detail header (tooltip + accessible name). Same
- * look as the former "Show DSOs" text button — `btn-action` + the ghost-outline
- * `.gallery-detail-toggle-btn` rule in style.css. */
+/** Icon-only button for the photo detail header (tooltip + accessible name). */
 function iconButton(svg: string, labelKey: string): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'btn-action gallery-detail-toggle-btn';
+  btn.className = 'btn-icon';
   markPiece(btn, { kind: 'icon-button', key: labelKey });
   const label = t(labelKey);
   btn.title = label;
@@ -569,8 +568,8 @@ export class Gallery {
 
     if (total > 1) {
       const prevBtn = document.createElement('button');
-      prevBtn.className = 'gallery-carousel-btn gallery-carousel-prev';
-      prevBtn.innerHTML = '&#8249;';
+      prevBtn.className = 'btn-icon btn-icon--float gallery-carousel-btn gallery-carousel-prev';
+      prevBtn.innerHTML = chevronSvg;
       prevBtn.title = t('gallery.carouselPrev');
       prevBtn.setAttribute('aria-label', prevBtn.title);
       markPiece(prevBtn, { kind: 'icon-button', key: 'gallery.carouselPrev' });
@@ -581,8 +580,8 @@ export class Gallery {
       });
 
       const nextBtn = document.createElement('button');
-      nextBtn.className = 'gallery-carousel-btn gallery-carousel-next';
-      nextBtn.innerHTML = '&#8250;';
+      nextBtn.className = 'btn-icon btn-icon--float gallery-carousel-btn gallery-carousel-next';
+      nextBtn.innerHTML = chevronSvg;
       nextBtn.title = t('gallery.carouselNext');
       nextBtn.setAttribute('aria-label', nextBtn.title);
       markPiece(nextBtn, { kind: 'icon-button', key: 'gallery.carouselNext' });

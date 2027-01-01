@@ -1852,7 +1852,7 @@ const fr = {
     meridianMinutes: 'Minutes avant le méridien',
     fewerMinutes: 'Moins de minutes',
     moreMinutes: 'Plus de minutes',
-    untilRemaining: 'Jusqu’à {time} · reste {left}',
+    remaining: 'Reste {left}',
     nextAt: 'Ensuite : {name} à {time}',
     prevDone: 'Fin de {name}',
     badge: 'En direct',

@@ -423,15 +423,23 @@ export function formatRemaining(ms: number): string {
   return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
 }
 
-/** The live card's lines (board "Plan, en direct"): a title, the line under it, a progress in [0,1] while a target
- * is imaged, and what comes next. */
+/** The live card's lines (board "Plan en direct 2, compact"): a title, then the time left, its end and a progress in
+ * [0,1] while a target is imaged, or the line under the title otherwise, and what comes next. Empty when absent. */
 export interface LiveCard {
   title: string;
-  /** The clock time inside `title`, drawn in figures (null when the title is a target's name). */
   line: string;
+  /** The time left cut around its figures, which are drawn large. */
+  remaining: { text: string; figure: boolean }[];
+  until: string;
   progress: number | null;
   next: string;
 }
+
+const figures = (text: string) =>
+  text
+    .split(/(\d+)/)
+    .filter(Boolean)
+    .map((part) => ({ text: part, figure: /^\d+$/.test(part) }));
 
 export function liveCard(
   status: LiveStatus,
@@ -442,22 +450,22 @@ export function liveCard(
 ): LiveCard {
   const next = (s: LiveSlot | null) =>
     s ? t('live.nextAt', { name: targetLabel(s), time: clock(s.startMs) }) : '';
+  const still = { remaining: [], until: '', progress: null };
   switch (status.kind) {
     case 'before-start':
       return {
+        ...still,
         title: t('live.status.startsAt', { time: clock(status.next.startMs) }),
         line: t('live.status.first', { name: targetLabel(status.next) }),
-        progress: null,
         next: '',
       };
     case 'active': {
       const c = status.current;
       return {
         title: targetLabel(c),
-        line: t('live.untilRemaining', {
-          time: clock(c.endMs),
-          left: formatRemaining(c.endMs - nowMs),
-        }),
+        line: '',
+        remaining: figures(t('live.remaining', { left: formatRemaining(c.endMs - nowMs) })),
+        until: t('live.alert.until', { time: clock(c.endMs) }),
         progress: Math.min(1, Math.max(0, (nowMs - c.startMs) / (c.endMs - c.startMs))),
         next: next(status.next),
       };
@@ -465,13 +473,13 @@ export function liveCard(
     case 'gap': {
       const prev = [...slots].reverse().find((s) => s.endMs <= nowMs);
       return {
+        ...still,
         title: t('live.status.gap', { time: clock(status.next.startMs) }),
         line: prev ? t('live.prevDone', { name: prev.name }) : '',
-        progress: null,
         next: next(status.next),
       };
     }
     case 'finished':
-      return { title: t('live.status.finished'), line: '', progress: null, next: '' };
+      return { ...still, title: t('live.status.finished'), line: '', next: '' };
   }
 }

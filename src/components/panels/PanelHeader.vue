@@ -2,7 +2,7 @@
   <div class="panel-header">
     <button
       v-piece="'icon-button'"
-      class="panel-settings-btn"
+      class="btn-icon btn--compact"
       :title="t('stats.title')"
       @click="openStats"
     >
@@ -11,7 +11,7 @@
     <div class="flex gap-2">
       <button
         v-piece="'icon-button'"
-        class="panel-settings-btn"
+        class="btn-icon btn--compact"
         :title="t('shortcuts.title')"
         @click="openShortcuts"
       >
@@ -19,7 +19,7 @@
       </button>
       <button
         v-piece="'icon-button'"
-        class="panel-settings-btn"
+        class="btn-icon btn--compact"
         :title="t('settings.modalTitle')"
         @click="openSettings"
       >

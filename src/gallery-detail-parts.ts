@@ -112,11 +112,7 @@ export function buildMoreMenu(items: MoreMenuItem[]): {
 } {
   const wrap = document.createElement('div');
   wrap.className = 'relative flex-none';
-  const button = iconBtn(
-    moreSvg,
-    t('gallery.sheet.moreActions'),
-    'btn-icon !w-[32px] !h-[32px] !p-0 [&>svg]:w-[16px] [&>svg]:h-[16px]',
-  );
+  const button = iconBtn(moreSvg, t('gallery.sheet.moreActions'), 'btn-icon btn--compact');
   button.dataset.test = 'more-actions';
   markPiece(button, { kind: 'icon-button', key: 'gallery.sheet.moreActions' });
   button.setAttribute('aria-haspopup', 'menu');

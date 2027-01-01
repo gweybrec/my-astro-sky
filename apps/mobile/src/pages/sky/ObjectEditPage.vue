@@ -217,8 +217,8 @@ async function save() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="saving || !dso" @click="save">
+      <PhoneButton @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="saving || !dso" @click="save">
         {{ t('dso.save') }}
       </PhoneButton>
     </PhoneFooter>

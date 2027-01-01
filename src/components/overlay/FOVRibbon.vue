@@ -2,9 +2,10 @@
   <div class="fov-ribbon">
     <!-- Telescope button (frame manager popup trigger) -->
     <button
+      ref="telescopeBtnEl"
       v-piece="'icon-button'"
       type="button"
-      class="sky-rotation-btn fov-telescope-btn"
+      class="btn-icon btn-icon--float"
       :title="t('fovOverlay.btnTitle')"
       :aria-label="t('fovOverlay.btnTitle')"
       @click.stop="togglePopup"
@@ -18,7 +19,7 @@
     <!-- Master show/hide-frames toggle (hides all frames regardless of mode) -->
     <EyeToggleButton
       v-piece="{ kind: 'icon-button', key: 'fovOverlay.showFrames' }"
-      class="sky-rotation-btn fov-visibility-btn"
+      class="btn-icon btn-icon--float"
       :visible="fovStore.framesVisible"
       :title="fovStore.framesVisible ? t('fovOverlay.hideFrames') : t('fovOverlay.showFrames')"
       @toggle="toggleFramesVisibility"
@@ -31,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { watch, onMounted, onUnmounted } from 'vue';
+import { ref, watch, onMounted, onUnmounted } from 'vue';
 import { t } from '../../i18n';
 import { useCanvasStore } from '../../stores/canvas';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
@@ -48,7 +49,7 @@ const fovStore = useFovFramesStore();
 const plansStore = usePlansStore();
 const uiStore = useUiStore();
 
-let telescopeBtnEl: HTMLElement | null = null;
+const telescopeBtnEl = ref<HTMLElement>();
 let fovPopupEl: HTMLElement | null = null;
 
 function toggleFramesVisibility() {
@@ -71,8 +72,8 @@ function closeFovPopup() {
 function openFovPopup() {
   if (fovPopupEl) return;
   fovPopupEl = buildFovPopup(closeFovPopup, () => {
-    if (fovPopupEl && telescopeBtnEl) {
-      positionPopup(fovPopupEl, telescopeBtnEl.getBoundingClientRect());
+    if (fovPopupEl && telescopeBtnEl.value) {
+      positionPopup(fovPopupEl, telescopeBtnEl.value.getBoundingClientRect());
     }
   });
 }
@@ -90,7 +91,6 @@ function suppress(v: boolean) {
 }
 
 onMounted(() => {
-  telescopeBtnEl = document.querySelector('.fov-telescope-btn');
   // The frame manager stays open while you select / pin / rotate frames on the
   // map — it only closes via its × button or the telescope toggle (no
   // click-outside-to-close, which would dismiss it on every map interaction).

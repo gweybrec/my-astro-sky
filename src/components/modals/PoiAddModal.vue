@@ -42,7 +42,7 @@
         <button
           v-piece="'icon-button'"
           type="button"
-          class="btn-icon px-0 inline-flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4"
+          class="btn-icon"
           :title="t('poi.editTypes')"
           :aria-label="t('poi.editTypes')"
           v-html="penSvg"

@@ -1,8 +1,8 @@
 <template>
-  <div class="flex gap-2 mt-4">
+  <div class="flex gap-4 mt-4">
     <button
       v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      class="btn-icon"
       :title="t('fovOverlay.addFrame')"
       :aria-label="t('fovOverlay.addFrame')"
       @click.stop="onAddFrame"
@@ -10,7 +10,7 @@
     ></button>
     <button
       v-piece="'icon-button'"
-      class="btn-icon flex-1 flex items-center justify-center"
+      class="btn-icon"
       :title="t('fovOverlay.addMosaic')"
       :aria-label="t('fovOverlay.addMosaic')"
       @click.stop="onAddMosaic"

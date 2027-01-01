@@ -117,8 +117,8 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="finish">
+      <PhoneButton @click="emit('cancel')">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!canSave" @click="finish">
         {{ t('mobile.targets.regionFinish') }}
       </PhoneButton>
     </div>

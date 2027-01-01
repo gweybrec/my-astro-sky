@@ -32,7 +32,7 @@
             <input type="text" class="tag-input flex-1 min-w-0" v-model="cat.name" />
             <button
               type="button"
-              class="integration-row-trash"
+              class="btn-icon btn-icon--danger"
               :title="t('poi.deleteType')"
               v-html="trashSvg"
               @click="removeType(idx)"
@@ -54,7 +54,7 @@
               @keydown.enter.prevent="addType"
             />
           </div>
-          <button type="button" class="integration-add-btn" @click="addType">
+          <button type="button" class="btn-cancel btn--compact" @click="addType">
             {{ t('poi.addType') }}
           </button>
         </div>

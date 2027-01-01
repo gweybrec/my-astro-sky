@@ -175,7 +175,6 @@ async function chooseFile() {
         <div class="mob-form-row">
           <PhoneButton
             variant="confirm"
-            size="lg"
             block
             :busy="exporting"
             :disabled="!exporting && !canExport(flags, selected.size)"

@@ -95,7 +95,7 @@
         v-if="showToday"
         v-piece="'button'"
         type="button"
-        class="btn-cancel !py-2 !px-5 mr-auto"
+        class="btn-cancel btn--compact mr-auto"
         data-test="date-today"
         @click="pickToday"
       >
@@ -104,7 +104,7 @@
       <button
         v-piece="'button'"
         type="button"
-        class="btn-cancel !py-2 !px-5"
+        class="btn-cancel btn--compact"
         data-test="date-cancel"
         @click="emit('cancel')"
       >
@@ -113,7 +113,7 @@
       <button
         v-piece="'button'"
         type="button"
-        class="btn-action !py-2 !px-5"
+        class="btn-action btn--compact"
         :disabled="!selected || busy"
         data-test="date-ok"
         @click="confirm"

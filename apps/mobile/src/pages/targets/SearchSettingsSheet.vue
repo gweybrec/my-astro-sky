@@ -440,8 +440,8 @@ const aria = (name: string, value: string) => t('mobile.targets.fieldAria', { na
     />
 
     <template #footer>
-      <PhoneButton size="lg" @click="reset">{{ t('mobile.targets.reset') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" @click="open = false">{{
+      <PhoneButton @click="reset">{{ t('mobile.targets.reset') }}</PhoneButton>
+      <PhoneButton variant="confirm" @click="open = false">{{
         t('mobile.targets.apply')
       }}</PhoneButton>
     </template>

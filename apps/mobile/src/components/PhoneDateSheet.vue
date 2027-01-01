@@ -44,13 +44,13 @@ function choose(dateISO: string) {
       @ion-change="onChange($event.detail.value)"
     />
     <template #footer>
-      <PhoneButton size="lg" data-test="night-today" @click="choose(todayISO())">{{
+      <PhoneButton data-test="night-today" @click="choose(todayISO())">{{
         t('gallery.sheet.today')
       }}</PhoneButton>
-      <PhoneButton size="lg" data-test="night-cancel" @click="open = false">{{
+      <PhoneButton data-test="night-cancel" @click="open = false">{{
         t('modal.cancel')
       }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" data-test="night-ok" @click="choose(draft)">{{
+      <PhoneButton variant="confirm" data-test="night-ok" @click="choose(draft)">{{
         t('modal.validate')
       }}</PhoneButton>
     </template>

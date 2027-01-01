@@ -4,7 +4,7 @@
    itself (switch, slider, spinner, overlays) to the design system's tokens. Ionic's variables for the whole app are in
    `ionic-tokens.css`. */
 
-/* ── Buttons: `ion-button.mob-btn` and `ion-button.mob-icon-btn`. The host is the box; the native button fills it. */
+/* ── Buttons: `ion-button.mob-btn` and `ion-button.mob-icon-btn`, drawn by @myastrosky/core/buttons.css. The host is the box; the native button fills it. */
 ion-button.mob-btn,
 ion-button.mob-icon-btn {
   --background: transparent;
@@ -20,7 +20,7 @@ ion-button.mob-icon-btn {
   --color-hover: currentcolor;
   --border-width: 0;
   --box-shadow: none;
-  --border-radius: calc(var(--mobile-card-radius) - 1px);
+  --border-radius: var(--radius-pill);
   --padding-start: 0;
   --padding-end: 0;
   --padding-top: 0;
@@ -63,6 +63,7 @@ ion-button.mob-btn--icon .mob-btn-content {
 }
 ion-button.mob-btn--field {
   display: flex;
+  --border-radius: calc(var(--mobile-card-radius) - 1px);
 }
 ion-button.mob-btn--field .mob-btn-content {
   width: 100%;
@@ -84,16 +85,8 @@ ion-button.mob-btn--field .mob-btn-content {
   gap: var(--space-2);
   padding: 0 var(--space-4);
 }
-/* A text button's inset is inside it, on its content: the design system's own inset on the button (`.mob-btn.mob-btn--text`,
-   heavier than the reset of `ion-button.mob-btn`) would double it. */
-ion-button.mob-btn.mob-btn--text {
-  padding: 0;
-}
-ion-button.mob-btn--text .mob-btn-content {
-  padding: 0 var(--space-4);
-}
 .mob-dialog-buttons ion-button.mob-btn .mob-btn-content {
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-4);
 }
 ion-button.mob-btn.button-disabled,
 ion-button.mob-icon-btn.button-disabled,
@@ -119,18 +112,9 @@ ion-button.mob-icon-btn.ion-focused {
 /* The icon button's glyph, and the held state of a long press (the fill of a pressed button). */
 ion-button.mob-icon-btn--held {
   background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
 .mob-sheet-footer ion-button.mob-btn {
   flex: 1 1 0;
-}
-/* The back arrow (`.mob-back-btn`): round, with no outline when held either. */
-ion-button.mob-icon-btn.mob-back-btn {
-  --border-radius: var(--radius-pill);
-}
-ion-button.mob-icon-btn.mob-back-btn.mob-icon-btn--held {
-  border-color: transparent;
 }
 
 /* ── Fields: `ion-input.mob-field` / `ion-input.mob-search` take the design system's box; the native input fills it. */
@@ -643,6 +627,7 @@ ion-footer.mob-footer.mob-footer--delete > ion-button.mob-btn.mob-footer-delete 
   ion-footer.mob-footer.mob-footer--delete > ion-button.mob-btn.mob-footer-delete {
     order: 0;
     flex: 0 0 var(--mobile-footer-button-width);
+    margin-inline-end: auto;
   }
 }
 
@@ -1041,53 +1026,41 @@ ion-alert.mob-dialog-alert .alert-wrapper:focus,
 ion-alert.mob-dialog-alert .alert-wrapper:focus-visible {
   outline: none;
 }
-/* The buttons carry the design system's classes (`mob-btn`, `mob-btn--lg`, ...); Ionic's own alert-button colours and box are replaced. */
+/* The buttons carry the classes of the shared stylesheet (`mob-btn`, `mob-btn--danger`, ...); Ionic's own alert-button colours and box are replaced. */
 ion-alert.mob-dialog-alert .alert-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  height: var(--mobile-touch-min);
+  height: var(--space-13);
   margin: 0;
-  padding: 0 var(--space-2);
-  min-width: var(--mobile-touch-min);
-  background: transparent;
-  border: 1px solid var(--border-white-md);
-  border-radius: var(--mobile-card-radius);
-  color: var(--text-primary);
+  padding: 0 var(--space-4);
+  min-width: var(--space-13);
+  background: var(--accent-fill-md);
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-bright);
   text-transform: none;
   letter-spacing: normal;
   white-space: normal;
   text-align: center;
   font-family: var(--font-sans);
-  font-size: var(--font-size-head);
+  font-size: var(--font-size-sub);
   line-height: var(--alert-text-line);
-  font-weight: 400;
-}
-ion-alert.mob-dialog-alert .alert-button.mob-btn--lg {
-  height: var(--mobile-touch-comfortable);
-}
-ion-alert.mob-dialog-alert .alert-button.m-body-strong {
-  font-weight: 600;
+  font-weight: 500;
 }
 ion-alert.mob-dialog-alert .alert-button:active {
   background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
-ion-alert.mob-dialog-alert .alert-button.mob-btn--danger-fill {
+ion-alert.mob-dialog-alert .alert-button.mob-btn--danger {
   background: var(--btn-danger-bg);
-  border-color: var(--btn-danger-border);
   color: var(--btn-danger-text);
 }
-ion-alert.mob-dialog-alert .alert-button.mob-btn--danger-fill:active {
+ion-alert.mob-dialog-alert .alert-button.mob-btn--danger:active {
   background: var(--btn-danger-bg-hover);
-  border-color: var(--btn-danger-border-hover);
-  color: var(--btn-danger-text);
 }
 ion-alert.mob-dialog-alert .alert-button.mob-btn--confirm {
   background: var(--btn-confirm-bg);
-  border-color: var(--btn-confirm-border);
   color: var(--btn-confirm-text);
 }
 ion-alert.mob-dialog-alert .alert-button.mob-btn--confirm:active {
@@ -1095,12 +1068,9 @@ ion-alert.mob-dialog-alert .alert-button.mob-btn--confirm:active {
 }
 ion-alert.mob-dialog-alert .alert-button.mob-btn--action {
   background: var(--accent-bg);
-  border-color: var(--accent-border);
-  color: var(--text-bright);
 }
 ion-alert.mob-dialog-alert .alert-button.mob-btn--action:active {
   background: var(--accent-bg-hover);
-  border-color: var(--border-focus);
 }
 ion-alert.mob-dialog-alert .alert-button .alert-button-inner {
   width: 100%;
@@ -1320,8 +1290,6 @@ ion-button.mob-row-main::part(native) {
    on a class because Ionic moves the attribute off the host. */
 ion-button.mob-btn--pressed {
   background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
 
 /* The chosen region's radio mark: the design system's `.mob-row-main[aria-checked='true']` rule, on a class because Ionic
@@ -1437,7 +1405,7 @@ ion-fab.mob-fab--flush {
 @media (orientation: landscape) {
   .mob-map-ribbon.mob-photo-buttons {
     display: grid;
-    grid-template-columns: repeat(2, var(--mobile-touch-min));
+    grid-template-columns: repeat(2, var(--space-13));
     grid-template-rows: repeat(3, auto);
     grid-auto-flow: column;
     direction: rtl;
@@ -1450,7 +1418,7 @@ ion-fab.mob-fab--flush {
 /* ── A floating map button that cannot be used now: drawn as the board draws its disabled one (`.mob-icon-btn--float:disabled`),
    but not a disabled button, so its long press still shows the name and the reason. */
 ion-button.mob-icon-btn--unavailable {
-  opacity: 0.35;
+  opacity: 0.4;
 }
 /* ── The long-press label's anchor: a fixed band as tall as the held button, from the gap beside it to the screen's gutter
    on that side. The label is centred on the button by the band's flex row, also when its reason makes it taller than the
@@ -1503,8 +1471,6 @@ ion-button.mob-icon-btn--unavailable {
    rules, carried by a class because Ionic takes `aria-pressed` off the host when the button is first drawn. */
 ion-button.mob-icon-btn--pressed {
   background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
 ion-button.mob-icon-btn--float.mob-icon-btn--pressed {
   background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--bg-panel);
@@ -2404,44 +2370,6 @@ button.phone-object-select {
     transition: none;
   }
 }
-
-/* A round button (`PhoneButton pill`): 40 px high with a soft fill and no border; the area that takes the tap reaches the
-   touch size, above and below it. */
-ion-button.mob-btn.mob-btn--pill {
-  position: relative;
-  isolation: isolate;
-  height: var(--space-13);
-  min-width: var(--space-13);
-  --border-radius: var(--radius-pill);
-  border-width: 0;
-  border-radius: var(--radius-pill);
-  background: var(--accent-fill-md);
-  color: var(--text-bright);
-}
-ion-button.mob-btn.mob-btn--pill::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: calc(-1 * var(--space-2)) 0;
-}
-ion-button.mob-btn.mob-btn--pill:active {
-  background: var(--accent-fill-lg);
-}
-ion-button.mob-btn.mob-btn--pill.mob-btn--confirm {
-  background: var(--btn-confirm-bg-hover);
-  color: var(--ion-color-secondary-contrast);
-}
-ion-button.mob-btn.mob-btn--pill.mob-btn--confirm:active {
-  background: var(--btn-confirm-bg);
-}
-ion-button.mob-btn.mob-btn--pill .mob-btn-content {
-  font-size: var(--font-size-sub);
-  font-weight: 500;
-}
-ion-button.mob-btn.mob-btn--pill svg {
-  width: var(--space-8);
-  height: var(--space-8);
-}
 .mob-pill-row {
   display: flex;
   flex-wrap: wrap;
@@ -2449,13 +2377,80 @@ ion-button.mob-btn.mob-btn--pill svg {
   padding-top: var(--space-6);
   padding-bottom: var(--space-2);
 }
-/* A stepper's minus and plus as round buttons, each in the middle of its column. */
-.mob-stepper-row ion-button.mob-btn.mob-btn--pill {
-  width: var(--space-13);
-  justify-self: center;
-}
-.mob-stepper-row ion-button.mob-btn.mob-btn--pill .mob-btn-content {
+.mob-stepper-row ion-button.mob-btn .mob-btn-content {
   padding: 0;
+}
+
+/* The top of a started plan: what is imaged, the time left in large figures over its progress, what comes next and the
+   buttons, the stop apart from the others. Between two targets (--still), the lines are beside the stop. */
+.mob-live {
+  display: grid;
+  flex: none;
+  row-gap: var(--space-4);
+  padding: var(--space-5) var(--mobile-gutter-end) var(--space-6) var(--mobile-gutter);
+  border-bottom: 1px solid var(--border-subtle);
+  font-variant-numeric: tabular-nums;
+}
+.mob-live-title {
+  margin: 0;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.mob-live-time {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-6);
+  color: var(--text-secondary);
+}
+.mob-live-left {
+  color: var(--text-primary);
+}
+.mob-live-left b {
+  font-size: var(--mob-live-figure-size);
+  line-height: 1.125;
+  font-weight: 500;
+  color: var(--text-bright);
+}
+.mob-live .mob-progress {
+  height: var(--space-3);
+  margin: 0;
+  border-radius: var(--radius-1h);
+}
+.mob-live-foot {
+  display: grid;
+  gap: var(--space-6);
+}
+.mob-live-lines {
+  min-width: 0;
+  color: var(--text-secondary);
+}
+.mob-live-lines:empty {
+  display: none;
+}
+.mob-live-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+.mob-live ion-button.mob-live-stop {
+  margin-inline-start: auto;
+}
+.mob-live--still .mob-live-foot {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+@media (orientation: landscape) {
+  .mob-live-foot {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .mob-live-actions {
+    grid-column: 2;
+  }
+  .mob-live ion-button + ion-button.mob-live-stop {
+    margin-inline-start: var(--space-7);
+  }
 }
 
 /* A plan's night, observatory and setup are the fields of one box: two on the first line, the setup under them. */

@@ -86,8 +86,8 @@ watch(open, (isOpen) => {
       />
     </IonList>
     <template #footer>
-      <PhoneButton size="lg" @click="open = false">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" data-test="wcs-conflicts-apply" @click="apply">{{
+      <PhoneButton @click="open = false">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" data-test="wcs-conflicts-apply" @click="apply">{{
         t('gallery.wcsConflictsApply')
       }}</PhoneButton>
     </template>

@@ -35,7 +35,7 @@
         <button
           v-piece="{ kind: 'button', key: 'observatory.useMyPosition' }"
           type="button"
-          class="targets-loc-btn inline-flex items-center gap-2"
+          class="btn-cancel btn--compact"
           :disabled="locating"
           @click="useMyPosition"
         >
@@ -122,7 +122,7 @@
         <button
           v-piece="'icon-button'"
           type="button"
-          class="btn-icon"
+          class="btn-icon btn--compact"
           :disabled="elevationBusy"
           :title="t('observatory.elevationRecompute')"
           :aria-label="t('observatory.elevationRecompute')"
@@ -171,7 +171,7 @@
         <button
           v-piece="{ kind: 'button', key: 'observatory.compute' }"
           type="button"
-          class="targets-loc-btn"
+          class="btn-cancel btn--compact"
           :disabled="isNew || horizon.loading"
           @click="computeHorizon"
         >
@@ -180,7 +180,7 @@
         <button
           v-piece="'button'"
           type="button"
-          class="targets-loc-btn"
+          class="btn-cancel btn--compact"
           :disabled="isNew"
           @click="pickHorizonFile"
         >
@@ -189,7 +189,7 @@
         <button
           v-piece="'button'"
           type="button"
-          class="targets-loc-btn"
+          class="btn-cancel btn--compact"
           :disabled="isNew || !horizonProfile"
           @click="clearHorizon"
         >
@@ -246,7 +246,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="targets-loc-btn whitespace-nowrap"
+            class="btn-cancel btn--compact"
             @click="manageRegions"
           >
             {{ t('observatory.manageRegions') }}
@@ -258,7 +258,7 @@
     <button
       v-piece="'button'"
       type="button"
-      class="btn-action btn-action--full inline-flex items-center justify-center gap-2"
+      class="btn-cancel w-full"
       :disabled="isNew"
       :title="isNew ? saveFirstHint : undefined"
       @click="openGoto"

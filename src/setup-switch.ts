@@ -139,18 +139,19 @@ export function openSetupSwitchModal(
     toggle.className = 'flex gap-1 shrink-0';
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
-    applyBtn.className = 'btn-icon';
+    applyBtn.className = 'btn-cancel btn--compact';
     markPiece(applyBtn, { kind: 'segment', value: 'apply' });
     applyBtn.textContent = t('fovOverlay.switchApply');
     const dropBtn = document.createElement('button');
     dropBtn.type = 'button';
-    dropBtn.className = 'btn-icon';
+    dropBtn.className = 'btn-cancel btn--compact';
     markPiece(dropBtn, { kind: 'segment', value: 'drop' });
     dropBtn.textContent = t('fovOverlay.switchDrop');
     const paint = (): void => {
       const d = decisions.get(item.id);
-      applyBtn.className = d === 'apply' ? 'btn-icon--active' : 'btn-icon';
-      dropBtn.className = d === 'drop' ? 'btn-icon--danger-active' : 'btn-icon';
+      applyBtn.setAttribute('aria-pressed', String(d === 'apply'));
+      dropBtn.setAttribute('aria-pressed', String(d === 'drop'));
+      dropBtn.className = `${d === 'drop' ? 'btn-danger' : 'btn-cancel'} btn--compact`;
     };
     applyBtn.addEventListener('click', () => {
       decisions.set(item.id, 'apply');

@@ -47,8 +47,8 @@
         <button
           v-piece="{ kind: 'button', key: 'asteroid.markStart' }"
           type="button"
-          class="btn-icon"
-          :class="{ 'btn-icon--active': !adjustingKey && activeMarker === 'start' }"
+          class="btn-cancel btn--compact"
+          :aria-pressed="!adjustingKey && activeMarker === 'start'"
           @click="markTrail('start')"
         >
           {{ t('asteroid.markStart') }}
@@ -56,8 +56,8 @@
         <button
           v-piece="{ kind: 'button', key: 'asteroid.markEnd' }"
           type="button"
-          class="btn-icon"
-          :class="{ 'btn-icon--active': !adjustingKey && activeMarker === 'end' }"
+          class="btn-cancel btn--compact"
+          :aria-pressed="!adjustingKey && activeMarker === 'end'"
           @click="markTrail('end')"
         >
           {{ t('asteroid.markEnd') }}
@@ -167,8 +167,8 @@
               <button
                 v-piece="{ kind: 'button', key: 'asteroid.adjust' }"
                 type="button"
-                class="self-center"
-                :class="adjustingKey === candidateKey(c) ? 'btn-icon--active' : 'btn-icon'"
+                class="btn-cancel btn--compact self-center"
+                :aria-pressed="adjustingKey === candidateKey(c)"
                 :disabled="!selected.has(candidateKey(c))"
                 @click.stop.prevent="toggleAdjust(candidateKey(c))"
               >
@@ -185,7 +185,7 @@
               <button
                 v-piece="'button'"
                 type="button"
-                class="targets-pagination-btn"
+                class="btn-cancel btn--compact"
                 :title="t('targets.pagination.first')"
                 @click="resultPage = 0"
               >
@@ -194,7 +194,7 @@
               <button
                 v-piece="'button'"
                 type="button"
-                class="targets-pagination-btn"
+                class="btn-cancel btn--compact"
                 :title="t('targets.pagination.prev')"
                 @click="resultPage = Math.max(0, resultPage - 1)"
               >
@@ -206,8 +206,8 @@
                   v-else
                   v-piece="{ kind: 'button', value: String(p + 1) }"
                   type="button"
-                  class="targets-pagination-btn targets-pagination-btn--page"
-                  :class="{ 'targets-pagination-btn--active': p === resultPage }"
+                  class="btn-cancel btn--compact"
+                  :aria-current="p === resultPage ? 'page' : undefined"
                   @click="resultPage = p"
                 >
                   {{ p + 1 }}
@@ -216,7 +216,7 @@
               <button
                 v-piece="'button'"
                 type="button"
-                class="targets-pagination-btn"
+                class="btn-cancel btn--compact"
                 :title="t('targets.pagination.next')"
                 @click="resultPage = Math.min(totalPages - 1, resultPage + 1)"
               >
@@ -225,7 +225,7 @@
               <button
                 v-piece="'button'"
                 type="button"
-                class="targets-pagination-btn"
+                class="btn-cancel btn--compact"
                 :title="t('targets.pagination.last')"
                 @click="resultPage = totalPages - 1"
               >

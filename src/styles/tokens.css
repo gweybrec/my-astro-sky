@@ -175,8 +175,6 @@
   --bg-dropdown: rgba(12, 11, 9, 0.98);
   --bg-panel-hdr: rgba(18, 16, 12, 0.8);
   --bg-warm-hover: rgba(28, 26, 20, 0.9);
-  --bg-warm-hover2: rgba(35, 32, 26, 0.7);
-  --bg-warm-hover3: rgba(32, 30, 24, 0.85);
   --bg-warm-btn: rgba(22, 20, 16, 0.6);
   --bg-overlay-72: rgba(0, 0, 0, 0.72);
   --bg-code: rgba(30, 28, 22, 0.6);
@@ -189,7 +187,6 @@
   --border-white-xs: rgba(255, 255, 255, 0.06);
   --border-white-sm: rgba(255, 255, 255, 0.08);
   --border-white-md: rgba(255, 255, 255, 0.15);
-  --border-white-lg: rgba(255, 255, 255, 0.2);
   --border-white-xl: rgba(255, 255, 255, 0.4);
 
   /* Shadow scale */
@@ -200,44 +197,20 @@
   --shadow-2xl: rgba(0, 0, 0, 0.8);
 
   /* Button semantic */
-  --btn-confirm-bg: rgba(40, 120, 60, 0.7);
-  --btn-confirm-bg-hover: rgba(50, 140, 70, 0.8);
-  --btn-confirm-border: rgba(60, 150, 80, 0.5);
-  --btn-confirm-text: #cdc;
-  --btn-cancel-bg-hover: rgba(24, 22, 18, 0.4);
-  --btn-danger-bg: rgba(140, 35, 35, 0.75);
-  --btn-danger-bg-hover: rgba(170, 40, 40, 0.9);
-  --btn-danger-border: rgba(200, 70, 70, 0.65);
-  --btn-danger-border-hover: rgba(230, 90, 90, 0.8);
-  --btn-danger-text: #ffe2e2;
-  --btn-danger-inline-bg: rgba(100, 40, 40, 0.6);
+  --btn-confirm-bg: rgba(50, 140, 70, 0.8);
+  --btn-confirm-bg-hover: rgba(40, 120, 60, 0.7);
+  --btn-confirm-text: #ffffff;
+  --btn-danger-bg: rgba(170, 40, 40, 0.9);
+  --btn-danger-bg-hover: rgba(140, 35, 35, 0.75);
+  --btn-danger-text: #ffffff;
   --btn-danger-hover-bg: rgba(180, 40, 40, 0.4);
-  --btn-danger-hover-border: rgba(200, 60, 60, 0.4);
   --btn-danger-hover-text: #e88;
-  --btn-solve-cancel-bg: rgba(150, 60, 60, 0.18);
-  --btn-solve-cancel-border: rgba(180, 80, 80, 0.38);
-  --btn-solve-cancel-text: #d99;
-  --btn-solve-cancel-bg-hover: rgba(180, 70, 70, 0.28);
-  --btn-solve-cancel-border-hover: rgba(210, 95, 95, 0.52);
-  --btn-solve-cancel-text-hover: #f5b0b0;
   --btn-icon-danger-hover: rgba(180, 50, 50, 0.25);
-  --btn-trash-bg: rgba(120, 45, 45, 0.15);
-  --btn-trash-border: rgba(170, 70, 70, 0.35);
   --btn-trash-text: #c88;
-  --btn-trash-bg-hover: rgba(170, 60, 60, 0.25);
-  --btn-trash-border-hover: rgba(220, 90, 90, 0.5);
-  --btn-trash-text-hover: #f99;
   --btn-popup-delete-bg: rgba(120, 30, 30, 0.3);
   --btn-popup-delete-border: rgba(180, 50, 50, 0.3);
   --btn-popup-delete-bg-hover: rgba(160, 40, 40, 0.4);
   --btn-popup-delete-disabled-bg: rgba(180, 60, 60, 0.3);
-  --btn-retry-bg: rgba(160, 80, 40, 0.3);
-  --btn-retry-border: rgba(180, 100, 60, 0.5);
-  --btn-retry-text: #fa9;
-  --btn-retry-bg-hover: rgba(180, 100, 60, 0.4);
-  --btn-batch-trash-border: rgba(160, 60, 60, 0.3);
-  --btn-batch-trash-bg-hover: rgba(160, 60, 60, 0.2);
-  --btn-batch-trash-border-hover: rgba(200, 80, 80, 0.5);
 
   /* Chip tokens */
   /* Labels — soft red (freed from gear-setup duty, now a general-purpose tag). */
@@ -284,13 +257,11 @@
 
   /* Gallery cinematic */
   --gallery-cinematic-bg: #000;
-  --gallery-carousel-btn-bg: rgba(5, 4, 3, 0.55);
   --gallery-carousel-counter-bg: rgba(5, 4, 3, 0.6);
   --gallery-cinematic-close-dim: rgba(255, 255, 255, 0.25);
   --gallery-cinematic-close-lit: rgba(255, 255, 255, 0.85);
   --gallery-cinematic-meta-bg: rgba(14, 12, 10, 0.93);
   --gallery-cinematic-title: rgba(224, 216, 207, 0.65);
-  --gallery-zoom-btn-bg: rgba(14, 12, 10, 0.8);
 
   /* Target card semantic colors */
   --target-rating-text: #f0c040;

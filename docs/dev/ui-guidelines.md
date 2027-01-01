@@ -44,25 +44,19 @@ This project uses **UnoCSS** (utility-first, Tailwind-compatible). The file layo
 
 ### UnoCSS shortcuts inventory
 
-The most-reused named component classes. Prefer one of these before inventing anything new.
+The most-reused named component classes. Prefer one of these before inventing anything new. Buttons are not shortcuts:
+both apps take them from `packages/core/src/buttons.css` ([Buttons](ui/components.md) §2.1).
 
-| Shortcut           | Usage                                          |
-| ------------------ | ---------------------------------------------- |
-| `btn-action`       | Primary accent button (add photo, solve, save) |
-| `btn-action--full` | Same, full-width                               |
-| `btn-confirm`      | Confirm/submit button in dialogs               |
-| `btn-cancel`       | Cancel button in dialogs                       |
-| `btn-danger`       | Destructive action button                      |
-| `btn-icon`         | Square icon button (eye, gear, ×)              |
-| `btn-icon--danger` | Icon button with danger colour                 |
-| `input-base`       | Text inputs and form-row selects (sort: §2.9)  |
-| `progress-track`   | Outlined completion bar; `progress-fill` in it |
-| `tag-chip`         | Inline DSO/label chip with border              |
-| `tag-chip-sm`      | Small pill chip (targets form badges)          |
-| `status-success`   | Green status message                           |
-| `status-error`     | Red status message                             |
-| `status-info`      | Blue status message                            |
-| `status-warn`      | Yellow/amber status message                    |
+| Shortcut         | Usage                                          |
+| ---------------- | ---------------------------------------------- |
+| `input-base`     | Text inputs and form-row selects (sort: §2.9)  |
+| `progress-track` | Outlined completion bar; `progress-fill` in it |
+| `tag-chip`       | Inline DSO/label chip with border              |
+| `tag-chip-sm`    | Small pill chip (targets form badges)          |
+| `status-success` | Green status message                           |
+| `status-error`   | Red status message                             |
+| `status-info`    | Blue status message                            |
+| `status-warn`    | Yellow/amber status message                    |
 
 See [Component Catalog](ui/components.md) for the behaviour and full class inventory behind each.
 

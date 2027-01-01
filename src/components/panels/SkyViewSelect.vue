@@ -5,7 +5,7 @@
       ref="buttonRef"
       v-piece="'button'"
       type="button"
-      class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+      class="display-dropdown-btn"
       @click.stop="open = !open"
     >
       {{ t('sharedSky.viewSkies') }}{{ ` (${store.shown.length})` }}

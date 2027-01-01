@@ -70,8 +70,8 @@ async function confirm() {
       </template>
     </div>
     <template #footer>
-      <PhoneButton size="lg" @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!complete || saving" @click="confirm">{{
+      <PhoneButton @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!complete || saving" @click="confirm">{{
         t('fovOverlay.switchConfirm')
       }}</PhoneButton>
     </template>

@@ -339,10 +339,9 @@ function addSelected() {
 
     <template #footer>
       <div v-piece="'sheet-footer'" class="mob-sheet-footer mob-sheet-footer--primary-wide">
-        <PhoneButton size="lg" @click="close">{{ t('modal.cancel') }}</PhoneButton>
+        <PhoneButton @click="close">{{ t('modal.cancel') }}</PhoneButton>
         <PhoneButton
           variant="confirm"
-          size="lg"
           :disabled="selected.size === 0 || !showResults || adding"
           @click="addSelected"
           >{{ t('identify.addSelected', { n: showResults ? selected.size : 0 }) }}</PhoneButton

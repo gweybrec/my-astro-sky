@@ -47,7 +47,7 @@
         <button
           v-piece="'button'"
           type="button"
-          class="btn-action whitespace-nowrap inline-flex items-center gap-2"
+          class="btn-cancel btn--compact"
           @click="openGotoInit(o.id)"
         >
           <span class="inline-flex w-4 h-4" aria-hidden="true" v-html="telescopeSvg"></span>
@@ -56,7 +56,7 @@
         <button
           v-piece="'icon-button'"
           type="button"
-          class="btn-icon"
+          class="btn-icon btn-icon--row"
           :title="t('observatory.edit')"
           :aria-label="`${t('observatory.edit')} ${o.name}`"
           @click="openObservatoryEditor(o.id)"
@@ -68,7 +68,7 @@
       <button
         v-piece="'button'"
         type="button"
-        class="targets-loc-btn mr-auto inline-flex items-center gap-2"
+        class="btn-cancel mr-auto"
         @click="openObservatoryEditor(null)"
       >
         <span class="inline-flex w-4 h-4" aria-hidden="true" v-html="plusSvg"></span>

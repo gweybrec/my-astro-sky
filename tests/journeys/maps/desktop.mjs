@@ -1666,7 +1666,7 @@ export const states = [
   },
   {
     id: 'plans.live',
-    title: 'Bureau, plan en direct',
+    title: 'Bureau, plan en direct 2, compact',
     page: 'plans',
     from: 'plans.detail',
     steps: [{ click: 'Démarrer le plan' }],
@@ -3002,7 +3002,7 @@ export const states = [
   },
   {
     id: 'plans.live.skipped',
-    title: 'Bureau, plan en direct, cible passée',
+    title: 'Bureau, plan en direct 2, compact, pause',
     page: 'plans',
     from: 'plans.live',
     steps: [{ click: 'Passer' }],

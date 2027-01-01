@@ -434,21 +434,21 @@ export class PhotoOverlay extends PhotoLayer {
       pageButtons.className = 'pagination-btn-group';
 
       const prevBtn = document.createElement('button');
-      prevBtn.className = 'btn-action';
+      prevBtn.className = 'btn-cancel';
       prevBtn.textContent = t('modal.prevPage');
       markPiece(prevBtn, { kind: 'button', key: 'modal.prevPage' });
       prevBtn.disabled = true;
       pageButtons.appendChild(prevBtn);
 
       const nextBtn = document.createElement('button');
-      nextBtn.className = 'btn-action';
+      nextBtn.className = 'btn-cancel';
       nextBtn.textContent = t('modal.nextPage');
       markPiece(nextBtn, { kind: 'button', key: 'modal.nextPage' });
       nextBtn.disabled = true;
       pageButtons.appendChild(nextBtn);
 
       const refreshBtn = document.createElement('button');
-      refreshBtn.className = 'btn-action';
+      refreshBtn.className = 'btn-cancel';
       refreshBtn.textContent = t('modal.refreshSubmissions');
       refreshBtn.title = t('modal.refreshSubmissions');
       markPiece(refreshBtn, { kind: 'button', key: 'modal.refreshSubmissions' });
@@ -741,7 +741,7 @@ export class PhotoOverlay extends PhotoLayer {
       // Direct map placement button (free-drag, no star matching)
       const manualBtn = document.createElement('button');
       manualBtn.type = 'button';
-      manualBtn.className = 'btn-auto-solve full-width';
+      manualBtn.className = 'btn-cancel w-full';
       manualBtn.textContent = t('modal.manualButton');
       manualBtn.title = t('modal.manualTooltip');
       markPiece(manualBtn, { kind: 'button', key: 'modal.manualButton' });
@@ -893,7 +893,7 @@ export class PhotoOverlay extends PhotoLayer {
 
       const suggestBtn = document.createElement('button');
       suggestBtn.type = 'button';
-      suggestBtn.className = 'btn-auto-solve suggest-btn';
+      suggestBtn.className = 'btn-action btn--compact flex-1';
       suggestBtn.textContent = t('lightSolve.suggestButton');
       suggestBtn.disabled = true;
       suggestBtn.title = t('lightSolve.requiresHint');
@@ -1054,7 +1054,7 @@ export class PhotoOverlay extends PhotoLayer {
         if (skyMap) {
           const pickBtn = document.createElement('button');
           pickBtn.type = 'button';
-          pickBtn.className = 'btn-pick-map';
+          pickBtn.className = 'btn-cancel btn--compact';
           pickBtn.title = t('modal.mapPickTooltip');
           pickBtn.textContent = t('modal.mapPick');
           markPiece(pickBtn, { kind: 'button', key: 'modal.mapPick' });
@@ -1116,7 +1116,7 @@ export class PhotoOverlay extends PhotoLayer {
         // RA/Dec mode toggle button
         const raDecToggle = document.createElement('button');
         raDecToggle.type = 'button';
-        raDecToggle.className = 'btn-pick-map';
+        raDecToggle.className = 'btn-cancel btn--compact';
         raDecToggle.title = t('modal.raDecTooltip');
         raDecToggle.textContent = t('modal.raDecMode');
         markPiece(raDecToggle, { kind: 'button', key: 'modal.raDecMode' });
@@ -1230,13 +1230,13 @@ export class PhotoOverlay extends PhotoLayer {
 
         const raDecOk = document.createElement('button');
         raDecOk.type = 'button';
-        raDecOk.className = 'btn-pick-map';
+        raDecOk.className = 'btn-cancel btn--compact';
         raDecOk.textContent = 'OK';
         markPiece(raDecOk, { kind: 'button', value: 'OK' });
 
         const starToggle = document.createElement('button');
         starToggle.type = 'button';
-        starToggle.className = 'btn-pick-map';
+        starToggle.className = 'btn-cancel btn--compact';
         starToggle.title = t('modal.starModeTooltip');
         starToggle.textContent = t('modal.starMode');
         markPiece(starToggle, { kind: 'button', key: 'modal.starMode' });
@@ -1631,8 +1631,8 @@ export class PhotoOverlay extends PhotoLayer {
         <input type="range" min="-6" max="2" value="0" step="0.1" class="manual-zoom-range">
         <span class="manual-rotation-val manual-zoom-val">${formatZoomPercent(1, 1)}</span>
       </label>
-      <button class="manual-mirror-btn" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
-      <button class="manual-mirror-btn" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
+      <button class="btn-cancel btn--compact" aria-pressed="false" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
+      <button class="btn-cancel btn--compact" aria-pressed="false" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
       <div class="manual-toolbar-buttons">
         <button class="btn-confirm" data-piece="button" data-key="manual.validate">${t('manual.validate')}</button>
         <button class="btn-cancel" data-piece="button" data-key="manual.cancel">${t('manual.cancel')}</button>
@@ -1645,7 +1645,9 @@ export class PhotoOverlay extends PhotoLayer {
     const zoomRange = toolbar.querySelector('.manual-zoom-range') as HTMLInputElement;
     const zoomVal = toolbar.querySelector('.manual-zoom-val') as HTMLSpanElement;
     const validateBtn = toolbar.querySelector('.btn-confirm') as HTMLButtonElement;
-    const cancelBtn = toolbar.querySelector('.btn-cancel') as HTMLButtonElement;
+    const cancelBtn = toolbar.querySelector(
+      '.manual-toolbar-buttons > .btn-cancel',
+    ) as HTMLButtonElement;
 
     const redraw = (v: ViewState) => {
       if (!naturalWidth || !naturalHeight) return;
@@ -1728,22 +1730,18 @@ export class PhotoOverlay extends PhotoLayer {
     });
 
     // Mirror buttons
-    const mirrorBtnX = toolbar.querySelector(
-      '.manual-mirror-btn[data-axis="x"]',
-    ) as HTMLButtonElement;
-    const mirrorBtnY = toolbar.querySelector(
-      '.manual-mirror-btn[data-axis="y"]',
-    ) as HTMLButtonElement;
+    const mirrorBtnX = toolbar.querySelector('[data-axis="x"]') as HTMLButtonElement;
+    const mirrorBtnY = toolbar.querySelector('[data-axis="y"]') as HTMLButtonElement;
 
     mirrorBtnX.addEventListener('click', () => {
       placement.mirrorX = !placement.mirrorX;
-      mirrorBtnX.classList.toggle('active', placement.mirrorX);
+      mirrorBtnX.setAttribute('aria-pressed', String(placement.mirrorX));
       redraw(this.getView());
     });
 
     mirrorBtnY.addEventListener('click', () => {
       placement.mirrorY = !placement.mirrorY;
-      mirrorBtnY.classList.toggle('active', placement.mirrorY);
+      mirrorBtnY.setAttribute('aria-pressed', String(placement.mirrorY));
       redraw(this.getView());
     });
 
@@ -1850,8 +1848,8 @@ export class PhotoOverlay extends PhotoLayer {
         <input type="range" min="-6" max="2" value="0" step="0.1" class="manual-zoom-range">
         <span class="manual-rotation-val manual-zoom-val">${formatZoomPercent(1, 1)}</span>
       </label>
-      <button class="manual-mirror-btn ${placement.mirrorX ? 'active' : ''}" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
-      <button class="manual-mirror-btn ${placement.mirrorY ? 'active' : ''}" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
+      <button class="btn-cancel btn--compact" aria-pressed="${placement.mirrorX}" data-axis="x" data-piece="button" data-key="manual.mirrorX">${t('manual.mirrorX')}</button>
+      <button class="btn-cancel btn--compact" aria-pressed="${placement.mirrorY}" data-axis="y" data-piece="button" data-key="manual.mirrorY">${t('manual.mirrorY')}</button>
       <div class="manual-toolbar-buttons">
         <button class="btn-confirm" data-piece="button" data-key="manual.validate">${t('manual.validate')}</button>
         <button class="btn-cancel" data-piece="button" data-key="manual.cancel">${t('manual.cancel')}</button>
@@ -1864,7 +1862,9 @@ export class PhotoOverlay extends PhotoLayer {
     const zoomRange = toolbar.querySelector('.manual-zoom-range') as HTMLInputElement;
     const zoomVal = toolbar.querySelector('.manual-zoom-val') as HTMLSpanElement;
     const validateBtn = toolbar.querySelector('.btn-confirm') as HTMLButtonElement;
-    const cancelBtn = toolbar.querySelector('.btn-cancel') as HTMLButtonElement;
+    const cancelBtn = toolbar.querySelector(
+      '.manual-toolbar-buttons > .btn-cancel',
+    ) as HTMLButtonElement;
 
     const redraw = (v: ViewState) => {
       // Use natural dimensions (actual loaded image size) for consistency with extraction
@@ -1951,22 +1951,18 @@ export class PhotoOverlay extends PhotoLayer {
     });
 
     // Mirror buttons
-    const mirrorBtnX = toolbar.querySelector(
-      '.manual-mirror-btn[data-axis="x"]',
-    ) as HTMLButtonElement;
-    const mirrorBtnY = toolbar.querySelector(
-      '.manual-mirror-btn[data-axis="y"]',
-    ) as HTMLButtonElement;
+    const mirrorBtnX = toolbar.querySelector('[data-axis="x"]') as HTMLButtonElement;
+    const mirrorBtnY = toolbar.querySelector('[data-axis="y"]') as HTMLButtonElement;
 
     mirrorBtnX.addEventListener('click', () => {
       placement.mirrorX = !placement.mirrorX;
-      mirrorBtnX.classList.toggle('active', placement.mirrorX);
+      mirrorBtnX.setAttribute('aria-pressed', String(placement.mirrorX));
       redraw(this.getView());
     });
 
     mirrorBtnY.addEventListener('click', () => {
       placement.mirrorY = !placement.mirrorY;
-      mirrorBtnY.classList.toggle('active', placement.mirrorY);
+      mirrorBtnY.setAttribute('aria-pressed', String(placement.mirrorY));
       redraw(this.getView());
     });
 

@@ -239,7 +239,7 @@ export async function openDSOEditModal(dso: DSO, onSaved?: () => void): Promise<
   footer.className = 'dso-editor-footer';
 
   const resetBtn = document.createElement('button');
-  resetBtn.className = 'display-controls-btn dso-editor-reset-btn';
+  resetBtn.className = 'btn-cancel dso-editor-reset-btn';
   resetBtn.textContent = t('dso.editReset');
   markPiece(resetBtn, { kind: 'button', key: 'dso.editReset' });
 

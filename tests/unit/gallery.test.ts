@@ -370,7 +370,7 @@ describe('Gallery', () => {
       pois.click();
       expect(pois.getAttribute('aria-pressed')).toBe('true');
       // Pressed state is aria-pressed only — the class list never changes (no resize).
-      expect(pois.className).toBe('btn-action gallery-detail-toggle-btn');
+      expect(pois.className).toBe('btn-icon');
       expect(canvas.style.display).toBe('block');
 
       pois.click();

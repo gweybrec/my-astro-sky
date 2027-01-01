@@ -30,7 +30,7 @@
         ref="setupBtnRef"
         v-piece="{ kind: 'button', key: 'gallery.filterSetups' }"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         @click.stop="setupOpen = !setupOpen"
       >
         {{ t('gallery.filterSetups')
@@ -51,7 +51,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+            class="display-controls-btn"
             :disabled="selectedSetups.length === 0"
             @click="clearSetups"
           >
@@ -80,7 +80,7 @@
       </DropdownPanel>
       <button
         type="button"
-        class="btn-icon shrink-0 self-stretch inline-flex items-center justify-center !py-0 !px-[var(--space-4)] leading-none"
+        class="btn-icon btn--compact"
         v-piece="{ kind: 'icon-button', key: 'gallery.batchEdit.gearTitleSetups' }"
         :title="t('gallery.batchEdit.gearTitleSetups')"
         @click.stop="batchEditMode = 'setup'"
@@ -95,7 +95,7 @@
         ref="labelBtnRef"
         v-piece="{ kind: 'button', key: 'gallery.filterLabels' }"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         @click.stop="labelOpen = !labelOpen"
       >
         {{ t('gallery.filterLabels')
@@ -124,7 +124,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+            class="display-controls-btn"
             :disabled="selectedLabels.length === 0"
             @click="clearLabels"
           >
@@ -152,7 +152,7 @@
       </DropdownPanel>
       <button
         type="button"
-        class="btn-icon shrink-0 self-stretch inline-flex items-center justify-center !py-0 !px-[var(--space-4)] leading-none"
+        class="btn-icon btn--compact"
         v-piece="{ kind: 'icon-button', key: 'gallery.batchEdit.gearTitleLabels' }"
         :title="t('gallery.batchEdit.gearTitleLabels')"
         @click.stop="batchEditMode = 'label'"
@@ -175,7 +175,7 @@
         ref="typeBtnRef"
         v-piece="{ kind: 'button', key: 'gallery.filterTypes' }"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         @click.stop="typeOpen = !typeOpen"
       >
         {{ t('gallery.filterTypes')
@@ -196,7 +196,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+            class="display-controls-btn"
             :disabled="selectedTypes.length === 0"
             @click="clearTypes"
           >
@@ -225,7 +225,7 @@
         ref="catalogBtnRef"
         v-piece="{ kind: 'button', key: 'gallery.filterCatalogs' }"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         @click.stop="catalogOpen = !catalogOpen"
       >
         {{ t('gallery.filterCatalogs')
@@ -246,7 +246,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+            class="display-controls-btn"
             :disabled="selectedCatalogs.length === 0"
             @click="clearCatalogs"
           >
@@ -275,7 +275,7 @@
         ref="dateBtnRef"
         v-piece="{ kind: 'button', key: 'gallery.filterDates' }"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         @click.stop="dateOpen = !dateOpen"
       >
         {{ t('gallery.filterDates') }}{{ dateRangeLabel ? ` (${dateRangeLabel})` : '' }}
@@ -293,7 +293,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+            class="display-controls-btn"
             :disabled="!dateFrom"
             @click="clearDateRange"
           >
@@ -346,7 +346,7 @@
     <button
       type="button"
       v-piece="{ kind: 'button', key: 'settings.exportView.selection' }"
-      class="display-controls-btn ml-auto inline-flex items-center gap-2"
+      class="display-controls-btn ml-auto"
       :title="t('settings.exportView.galleryPdf')"
       @click="onExport"
     >

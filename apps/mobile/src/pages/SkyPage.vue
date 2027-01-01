@@ -634,7 +634,7 @@ onBeforeUnmount(() => {
           <!-- First start: no observing location yet, the time and place of the sky cannot be shown. -->
           <div v-if="!located && !inMode" class="mob-map-prompt">
             <p class="m-body">{{ t('targets.location.notSet') }}</p>
-            <PhoneButton variant="action" size="lg" @click="openLocation">
+            <PhoneButton variant="action" @click="openLocation">
               <AppIcon :svg="mapPinIcon" />{{ t('targets.location.label') }}
             </PhoneButton>
           </div>

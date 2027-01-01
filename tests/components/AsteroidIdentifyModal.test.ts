@@ -311,7 +311,7 @@ describe('AsteroidIdentifyModal', () => {
 
     adjustButtons()[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wrapper.vm.$nextTick();
-    expect(adjustButtons()[0].className).toContain('btn-icon--active');
+    expect(adjustButtons()[0].getAttribute('aria-pressed')).toBe('true');
     expect(document.body.textContent).toContain('Click the photo to move the pin of (1) Test 1');
     // The ticked row's checkbox is not toggled by its Adjust button.
     expect(checkboxes()[0].checked).toBe(true);
@@ -335,7 +335,7 @@ describe('AsteroidIdentifyModal', () => {
     buttonByText('Start').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     await wrapper.vm.$nextTick();
     expect(document.body.textContent).not.toContain('Adjusted');
-    expect(adjustButtons()[0].className).not.toContain('btn-icon--active');
+    expect(adjustButtons()[0].getAttribute('aria-pressed')).toBe('false');
     buttonByText('Add selected (1)').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const [, predicted] = wrapper.emitted('identified')![1] as [Photo, PointOfInterest[]];
     expect(predicted[0]).toMatchObject({ ra: 186.966, dec: 12.89 });

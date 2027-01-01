@@ -6,10 +6,10 @@
     @close="onClose"
   >
     <div class="settings-io-btns">
-      <button v-piece="'button'" class="btn-action" :disabled="busy" @click="emit('share')">
+      <button v-piece="'button'" class="btn-cancel" :disabled="busy" @click="emit('share')">
         {{ t('sharedSky.shareBtn') }}
       </button>
-      <button v-piece="'button'" class="btn-action" :disabled="busy" @click="fileInput?.click()">
+      <button v-piece="'button'" class="btn-cancel" :disabled="busy" @click="fileInput?.click()">
         {{ t('sharedSky.openBtn') }}
       </button>
       <input
@@ -94,7 +94,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="integration-row-trash"
+        class="btn-icon btn-icon--danger"
         :title="t('photos.delete')"
         :aria-label="t('photos.delete')"
         v-html="trashSvg"

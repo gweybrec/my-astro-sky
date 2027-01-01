@@ -430,12 +430,7 @@ watch(skyMode, (mode) => {
           </div>
         </template>
         <div class="mob-form-row">
-          <PhoneButton
-            block
-            :variant="locateFailed ? 'danger' : 'default'"
-            :disabled="locating"
-            @click="useMyPosition"
-          >
+          <PhoneButton block :disabled="locating" @click="useMyPosition">
             <AppIcon :svg="mapPinIcon" />{{
               t(locateFailed ? 'observatory.locateError' : 'observatory.useMyPosition')
             }}
@@ -538,7 +533,7 @@ watch(skyMode, (mode) => {
         </template>
 
         <div class="mob-form-row observatory-goto">
-          <PhoneButton variant="action" size="lg" block :disabled="!savedId" @click="openGoto">
+          <PhoneButton block :disabled="!savedId" @click="openGoto">
             <AppIcon :svg="telescopeIcon" />{{ t('observatory.goto') }}
           </PhoneButton>
         </div>
@@ -571,8 +566,8 @@ watch(skyMode, (mode) => {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="saving" @click="save">
+      <PhoneButton @click="router.back()">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="saving" @click="save">
         {{ t('observatory.save') }}
       </PhoneButton>
     </PhoneFooter>

@@ -239,7 +239,7 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
 
       const viewBtn = document.createElement('button');
       viewBtn.type = 'button';
-      viewBtn.className = 'display-controls-btn text-small';
+      viewBtn.className = 'display-controls-btn';
       viewBtn.textContent = t('targets.skyRegion.view');
       viewBtn.addEventListener('click', () => {
         if (viewingRegionId === region.id) {
@@ -259,7 +259,7 @@ export function openManageRegionsModal(skyMap: SkyMap, onFullyClosed?: () => voi
 
       const deleteBtn = document.createElement('button');
       deleteBtn.type = 'button';
-      deleteBtn.className = 'integration-row-trash';
+      deleteBtn.className = 'btn-icon btn-icon--danger';
       deleteBtn.title = t('targets.skyRegion.delete');
       deleteBtn.innerHTML = trashSvg;
       deleteBtn.addEventListener('click', async () => {

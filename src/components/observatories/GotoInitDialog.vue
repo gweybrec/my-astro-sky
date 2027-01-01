@@ -134,7 +134,7 @@
             {{ scopeLabel }}
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn-icon--row"
               v-piece="'icon-button'"
               :aria-expanded="showHelp"
               :aria-label="t('goto.scopeHelp')"
@@ -150,7 +150,7 @@
             </label>
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn-icon--row"
               v-piece="'icon-button'"
               :aria-expanded="showInvertedHelp"
               :aria-label="t('goto.invertedInfo')"

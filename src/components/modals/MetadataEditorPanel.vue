@@ -150,7 +150,7 @@
           <button
             v-piece="'icon-button'"
             type="button"
-            class="integration-row-validate btn-icon flex-none w-[24px] h-[24px] p-0 inline-flex items-center justify-center [&>svg]:w-[12px] [&>svg]:h-[12px] !text-[var(--status-success-text)]"
+            class="integration-row-validate btn-icon btn-icon--row !text-[var(--status-success-text)]"
             :title="t('modal.metadataIntegrationsValidateRow')"
             :aria-label="t('modal.metadataIntegrationsValidateRow')"
             v-html="checkSvg"
@@ -159,7 +159,7 @@
           <button
             v-piece="'icon-button'"
             type="button"
-            class="integration-row-trash"
+            class="btn-icon btn-icon--danger"
             :title="t('modal.metadataIntegrationsRemoveRow')"
             v-html="trashSvg"
             @click="removeIntegrationRow(idx)"
@@ -185,7 +185,7 @@
           <button
             v-piece="'icon-button'"
             type="button"
-            class="integration-row-edit btn-icon flex-none w-[24px] h-[24px] p-0 inline-flex items-center justify-center [&>svg]:w-[12px] [&>svg]:h-[12px]"
+            class="integration-row-edit btn-icon btn-icon--row"
             :title="t('modal.metadataIntegrationsEditRow')"
             :aria-label="t('modal.metadataIntegrationsEditRow')"
             v-html="penSvg"
@@ -198,7 +198,7 @@
       v-if="shows('rest')"
       v-piece="'button'"
       type="button"
-      class="integration-add-btn integration-add-row"
+      class="integration-add-row btn-cancel btn--compact self-start"
       @click="addIntegrationRow"
     >
       {{ t('modal.metadataIntegrationsAddRow') }}
@@ -298,14 +298,14 @@
         <button
           v-piece="{ kind: 'icon-button', key: `modal.metadataCaptureRemove.${f.id}` }"
           type="button"
-          class="integration-row-trash"
+          class="btn-icon btn-icon--danger"
           :title="t('modal.metadataCaptureRemove')"
           v-html="trashSvg"
           @click="removeCaptureField(f.id)"
         ></button>
       </div>
     </div>
-    <div class="flex items-stretch gap-2 mt-1">
+    <div class="flex items-stretch gap-2 mt-1 [--btn-height:34px]">
       <select
         v-model="captureFieldToAdd"
         v-piece="{ kind: 'select', key: 'modal.metadataCaptureAddPlaceholder' }"
@@ -319,7 +319,7 @@
       <button
         v-piece="'button'"
         type="button"
-        class="integration-add-btn !m-0 !self-stretch inline-flex items-center"
+        class="btn-cancel"
         :disabled="!captureFieldToAdd || addableCaptureFields.length === 0"
         @click="addCaptureField"
       >

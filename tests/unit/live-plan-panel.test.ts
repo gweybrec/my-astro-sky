@@ -150,6 +150,13 @@ describe('the live panel of a desktop plan section', () => {
     expect(panel.el.textContent).toContain('Andromède');
     expect(buttons(panel.el)).toEqual(expect.arrayContaining(['Passer', '+10 min', 'Arrêter']));
     expect(panel.el.querySelector('[role=progressbar]')?.getAttribute('aria-valuenow')).toBe('50');
+    const band = panel.el.querySelector('[role=group]')!;
+    expect(band.getAttribute('aria-label')).toBe('En direct');
+    expect(band.textContent).toContain('Reste 30 min');
+    expect([...band.querySelectorAll('b')].map((b) => b.textContent)).toEqual(['30']);
+    // The alerts stay behind their button.
+    expect(panel.el.querySelector('details')!.open).toBe(false);
+    expect(band.querySelector('input')).toBeNull();
     expect(row.classList.contains('outline')).toBe(true);
     expect(locked.classList.contains('opacity-50')).toBe(true);
     lockedBtn.click();
@@ -158,6 +165,17 @@ describe('the live panel of a desktop plan section', () => {
       message: 'Arrêtez le plan pour changer la nuit ou l’équipement',
       type: 'info',
     });
+  });
+
+  it('after the last target: the title beside Arrêter alone', () => {
+    const { live, panel } = setup();
+    live.start('p1');
+    panel.refresh();
+    vi.setSystemTime(START + 120 * MIN);
+    live.refresh();
+    panel.refresh();
+    expect(panel.el.querySelector('[role=progressbar]')).toBeNull();
+    expect(buttons(panel.el)).toEqual(['Arrêter']);
   });
 
   it('Arrêter: back to the start button, the controls free again', () => {

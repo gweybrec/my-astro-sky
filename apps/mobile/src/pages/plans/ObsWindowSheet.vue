@@ -225,13 +225,11 @@ function addFilter() {
       :info="t('targets.plan.obsWindowSnap')"
     />
     <template #footer>
-      <PhoneButton v-if="isNew" size="lg" @click="open = false">{{
-        t('modal.cancel')
-      }}</PhoneButton>
-      <PhoneButton v-else variant="danger" size="lg" @click="emit('delete')">{{
+      <PhoneButton v-if="isNew" @click="open = false">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton v-else variant="danger" @click="emit('delete')">{{
         t('mobile.plans.delete')
       }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" @click="emit('save', changes())">{{
+      <PhoneButton variant="confirm" @click="emit('save', changes())">{{
         t('mobile.plans.save')
       }}</PhoneButton>
     </template>

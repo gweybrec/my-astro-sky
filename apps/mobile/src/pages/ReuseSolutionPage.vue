@@ -159,7 +159,6 @@ onMounted(() => void load(0, true));
             <PhoneButton
               :data-key="remaining === 1 ? 'mobile.reuse.moreOne' : 'mobile.reuse.moreMany'"
               variant="action"
-              size="lg"
               block
               :busy="loading"
               @click="more"

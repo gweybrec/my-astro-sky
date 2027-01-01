@@ -42,7 +42,7 @@ Before calling something a design gap, or saying there is nothing to do, read th
 This project uses **UnoCSS** (utility-first, Tailwind-compatible). Agents must follow this checklist or they will create duplicate CSS:
 
 1. **Never use `style=` in Vue templates.** All styling goes through class names.
-2. **Check `uno.config.ts` shortcuts first** for an existing named component class (e.g. `btn-action`, `input-base`, `tag-chip`). Use it before inventing a new one.
+2. **Check `uno.config.ts` shortcuts first** for an existing named component class (e.g. `input-base`, `tag-chip`). Use it before inventing a new one. Buttons: only the classes of `packages/core/src/buttons.css` (`docs/dev/ui/components.md` §2.1).
 3. **Use UnoCSS atomic utilities** for spacing, color, flex, layout — `ml-4`, `text-primary`, `flex`, `gap-2`, `w-full`, `hidden`, etc.
 4. **Only add to `src/styles/canvas.css`** when the style requires a pseudo-element (`::before`/`::after`), `@keyframes`, a canvas-layer selector, or a `:has()`/sibling combinator that cannot be expressed as a class attribute. Everything else is a UnoCSS class.
 5. **New design tokens** go in both `uno.config.ts` theme AND `src/styles/tokens.css` (kept in sync). Never hardcode a color or pixel value directly — always use a CSS variable.

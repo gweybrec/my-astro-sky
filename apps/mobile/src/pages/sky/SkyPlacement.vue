@@ -441,11 +441,10 @@ async function reposition(photo: Photo) {
       </div>
     </div>
     <div v-piece="'sheet-footer'" class="mob-sheet-footer">
-      <PhoneButton size="lg" @click="emit('cancel')">{{ t('manual.cancel') }}</PhoneButton>
+      <PhoneButton @click="emit('cancel')">{{ t('manual.cancel') }}</PhoneButton>
       <PhoneButton
         data-key="manual.validate"
         variant="confirm"
-        size="lg"
         :disabled="!size || saving"
         @click="validate"
       >

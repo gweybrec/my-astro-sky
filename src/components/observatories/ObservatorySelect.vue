@@ -17,7 +17,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="btn-icon"
+        class="btn-icon btn--compact"
         :title="t('observatory.new')"
         :aria-label="t('observatory.new')"
         @click="onNew()"
@@ -26,7 +26,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="btn-icon"
+        class="btn-icon btn--compact"
         :disabled="!modelValue"
         :title="t('observatory.edit')"
         :aria-label="t('observatory.edit')"
@@ -38,7 +38,7 @@
       v-if="showGoto"
       v-piece="'button'"
       type="button"
-      class="btn-action whitespace-nowrap inline-flex items-center gap-2"
+      class="btn-cancel"
       :disabled="!modelValue"
       @click="onGoto"
     >

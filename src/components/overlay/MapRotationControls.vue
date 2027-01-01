@@ -3,7 +3,7 @@
     <button
       v-piece="'icon-button'"
       type="button"
-      class="sky-rotation-btn"
+      class="btn-icon btn-icon--float"
       :title="t('display.rotateLeft')"
       :aria-label="t('display.rotateLeft')"
       @click="rotate(-STEP)"
@@ -17,7 +17,7 @@
     <button
       v-piece="'icon-button'"
       type="button"
-      class="sky-rotation-btn sky-rotation-btn-reset"
+      class="btn-icon btn-icon--float"
       :title="t('display.rotateReset')"
       :aria-label="t('display.rotateReset')"
       @click="rotate(0)"
@@ -30,7 +30,7 @@
     <button
       v-piece="'icon-button'"
       type="button"
-      class="sky-rotation-btn"
+      class="btn-icon btn-icon--float"
       :title="t('display.rotateRight')"
       :aria-label="t('display.rotateRight')"
       @click="rotate(STEP)"

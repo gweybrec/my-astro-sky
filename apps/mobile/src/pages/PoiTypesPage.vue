@@ -150,8 +150,8 @@ async function save() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="saving" @click="save">
+      <PhoneButton @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>

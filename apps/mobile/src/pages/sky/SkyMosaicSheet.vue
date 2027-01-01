@@ -295,8 +295,8 @@ async function save() {
       summary
     }}</PhoneHelper>
     <template #footer>
-      <PhoneButton size="lg" @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="save">{{
+      <PhoneButton @click="open = false">{{ t('targets.gear.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!canSave" @click="save">{{
         t(mosaicId ? 'targets.gear.save' : 'fovOverlay.mosaicCreate')
       }}</PhoneButton>
     </template>

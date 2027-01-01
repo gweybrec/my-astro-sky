@@ -21,19 +21,17 @@
            time costs one request, not two (TNS allows ~2 searches a minute). -->
       <div class="flex flex-col gap-2">
         <div
-          class="grid gap-x-2 gap-y-2"
+          class="grid items-center gap-x-2 gap-y-2 [--btn-height:34px]"
           :class="hideSearch ? 'grid-cols-[minmax(0,1fr)]' : 'grid-cols-[minmax(0,1fr)_auto]'"
         >
           <div class="min-w-0"><slot name="labels" /></div>
           <div v-if="!hideSearch"></div>
           <div class="min-w-0"><slot name="inputs" /></div>
-          <!-- No vertical padding: the inputs set the row height and the button
-               (a grid item, stretched by default) fills exactly that height. -->
           <button
             v-if="!hideSearch"
             v-piece="{ kind: 'button', key: 'identify.search' }"
             type="button"
-            class="btn-action !py-0"
+            class="btn-action"
             :disabled="!canSearch || searching"
             @click="$emit('search')"
           >

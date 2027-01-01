@@ -322,10 +322,16 @@ describe('the live card and the notification buttons', () => {
     expect(formatRemaining(-5)).toBe('0 min');
   });
 
-  it('while a target is imaged: its name, until when, its progress and what comes next', () => {
+  it('while a target is imaged: its name, the time left, until when, its progress and what comes next', () => {
     expect(liveCard(liveStatusAt(slots, at(15)), slots, at(15), t, clock)).toEqual({
       title: 'A (Ha)',
-      line: 'live.untilRemaining time=60m,left=45 min',
+      line: '',
+      remaining: [
+        { text: 'live.remaining left=', figure: false },
+        { text: '45', figure: true },
+        { text: ' min', figure: false },
+      ],
+      until: 'live.alert.until time=60m',
       progress: 0.25,
       next: 'live.nextAt name=B,time=120m',
     });
@@ -340,6 +346,8 @@ describe('the live card and the notification buttons', () => {
     expect(liveCard(liveStatusAt(slots, at(90)), slots, at(90), t, clock)).toEqual({
       title: 'live.status.gap time=120m',
       line: 'live.prevDone name=A',
+      remaining: [],
+      until: '',
       progress: null,
       next: 'live.nextAt name=B,time=120m',
     });

@@ -232,12 +232,7 @@
     </div>
 
     <div class="settings-btn-row">
-      <button
-        v-piece="'button'"
-        class="btn-confirm btn-action--full"
-        @click="onSave"
-        :disabled="saving"
-      >
+      <button v-piece="'button'" class="btn-confirm w-full" @click="onSave" :disabled="saving">
         {{ t('settings.saveSettings') }}
       </button>
       <span v-piece="'helper'" class="settings-save-status" :class="{ hidden: !saveSuccess }">{{

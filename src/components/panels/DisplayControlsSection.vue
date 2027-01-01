@@ -23,7 +23,7 @@
         ref="typeBtnRef"
         v-piece="'button'"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         :disabled="!displayStore.showDSOs"
         @click.stop="typeOpen = !typeOpen"
       >
@@ -70,7 +70,7 @@
         ref="catalogBtnRef"
         v-piece="'button'"
         type="button"
-        class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+        class="display-dropdown-btn"
         :disabled="!displayStore.showDSOs"
         @click.stop="catalogOpen = !catalogOpen"
       >

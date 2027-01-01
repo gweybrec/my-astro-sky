@@ -1850,7 +1850,7 @@ const de: Translations = {
     meridianMinutes: 'Minuten vor dem Meridian',
     fewerMinutes: 'Weniger Minuten',
     moreMinutes: 'Mehr Minuten',
-    untilRemaining: 'Bis {time} · noch {left}',
+    remaining: 'Noch {left}',
     nextAt: 'Dann: {name} um {time}',
     prevDone: 'Ende von {name}',
     badge: 'Live',

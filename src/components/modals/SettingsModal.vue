@@ -45,7 +45,7 @@
     <div v-piece="'section-header'" class="settings-section-label">
       {{ t('observatory.title') }}
     </div>
-    <button v-piece="'button'" class="btn-action btn-action--full" @click="onObservatories">
+    <button v-piece="'button'" class="btn-cancel w-full" @click="onObservatories">
       {{ t('observatory.openList', { n: String(observatories.observatories.length) }) }}
     </button>
 
@@ -56,10 +56,10 @@
       {{ t('settings.importExportLabel') }}
     </div>
     <div class="settings-io-btns">
-      <button v-piece="'button'" class="btn-action" @click="onExport">
+      <button v-piece="'button'" class="btn-cancel" @click="onExport">
         {{ t('settings.exportBtn') }}
       </button>
-      <button v-piece="'button'" class="btn-action" @click="onImport">
+      <button v-piece="'button'" class="btn-cancel" @click="onImport">
         {{ t('settings.importData') }}
       </button>
     </div>
@@ -68,7 +68,7 @@
 
     <!-- Shared skies -->
     <div v-piece="'section-header'" class="settings-section-label">{{ t('sharedSky.title') }}</div>
-    <button v-piece="'button'" class="btn-action btn-action--full" @click="onSharedSkies">
+    <button v-piece="'button'" class="btn-cancel w-full" @click="onSharedSkies">
       {{ t('sharedSky.title') }}…
     </button>
 
@@ -78,7 +78,7 @@
     <div v-piece="'section-header'" class="settings-section-label">
       {{ t('settings.solverSection') }}
     </div>
-    <button v-piece="'button'" class="btn-action btn-action--full" @click="openSolverSettings">
+    <button v-piece="'button'" class="btn-cancel w-full" @click="openSolverSettings">
       {{ t('settings.openSolverSettings') }}
     </button>
 
@@ -112,7 +112,7 @@
     </div>
     <button
       v-piece="'button'"
-      class="btn-action btn-action--full"
+      class="btn-cancel w-full"
       :disabled="!logsAvailable"
       :title="logsAvailable ? '' : t('settings.openLogsFolderUnavailable')"
       @click="onOpenLogs"

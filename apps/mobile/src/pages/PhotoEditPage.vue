@@ -283,15 +283,14 @@ async function remove() {
     <PhoneFooter :id="FOOTER_ID" class="mob-footer--delete">
       <PhoneButton
         variant="danger"
-        size="lg"
         class="mob-footer-delete"
         :disabled="!photo || saving"
         @click="remove"
       >
         {{ t('photos.deleteThisPhoto') }}
       </PhoneButton>
-      <PhoneButton size="lg" @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!photo || saving" @click="save">
+      <PhoneButton @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!photo || saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>

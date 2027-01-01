@@ -42,7 +42,7 @@
           <div class="sky-time-rate-steppers">
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn--compact"
               :title="t('skyTime.speedBackward')"
               @click="store.stepRateBackward()"
             >
@@ -50,7 +50,7 @@
             </button>
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn--compact"
               :title="t('skyTime.setNormalSpeed')"
               @click="store.setRateNormal()"
             >
@@ -58,8 +58,8 @@
             </button>
             <button
               type="button"
-              class="btn-icon"
-              :class="{ 'btn-icon--active': store.paused }"
+              class="btn-icon btn--compact"
+              :aria-pressed="store.paused"
               :title="store.paused ? t('skyTime.play') : t('skyTime.stop')"
               @click="store.togglePaused()"
             >
@@ -67,7 +67,7 @@
             </button>
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn--compact"
               :title="t('skyTime.speedForward')"
               @click="store.stepRateForward()"
             >
@@ -75,7 +75,7 @@
             </button>
             <button
               type="button"
-              class="btn-icon sky-time-reset"
+              class="btn-icon btn--compact sky-time-reset"
               :title="t('skyTime.resetToNow')"
               @click="store.resetToNow()"
             >
@@ -83,7 +83,7 @@
             </button>
             <button
               type="button"
-              class="btn-icon"
+              class="btn-icon btn--compact"
               :title="t('skyTime.jumpToEvening')"
               @click="store.jumpToEvening()"
             >
@@ -97,7 +97,7 @@
         ref="locationBtnRef"
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
+        class="btn-icon btn-icon--float"
         :title="t('skyTime.locationButton')"
         :aria-label="t('skyTime.locationButton')"
         @click.stop="openLocation"
@@ -128,7 +128,7 @@
           <button
             v-piece="'button'"
             type="button"
-            class="btn-action inline-flex items-center justify-center gap-2"
+            class="btn-cancel"
             :disabled="!store.observatoryId"
             @click="openGotoInit(store.observatoryId)"
           >
@@ -144,8 +144,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.localSkyMode }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.localSkyMode"
         :disabled="store.lat === null || store.lon === null"
         :title="t('skyTime.localSkyButton')"
@@ -161,8 +160,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.showAzimuthGrid }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.showAzimuthGrid"
         :title="t('skyTime.azimuthGridButton')"
         :aria-label="t('skyTime.azimuthGridButton')"
@@ -177,8 +175,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.showTrajectory }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.showTrajectory"
         :disabled="store.lat === null || store.lon === null"
         :title="t('skyTime.trajectoryButton')"
@@ -194,8 +191,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: horizon.enabled }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="horizon.enabled"
         :disabled="!horizon.profile"
         :title="t('horizon.toggleButton')"
@@ -211,8 +207,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.showMoon }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.showMoon"
         :title="t('skyTime.moonButton')"
         :aria-label="t('skyTime.moonButton')"
@@ -227,8 +222,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.showSun }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.showSun"
         :title="t('skyTime.sunButton')"
         :aria-label="t('skyTime.sunButton')"
@@ -243,8 +237,7 @@
       <button
         v-piece="'icon-button'"
         type="button"
-        class="sky-rotation-btn"
-        :class="{ active: store.showPlanets }"
+        class="btn-icon btn-icon--float"
         :aria-pressed="store.showPlanets"
         :title="t('skyTime.planetsButton')"
         :aria-label="t('skyTime.planetsButton')"
@@ -261,8 +254,8 @@
       ref="toggleBtnRef"
       v-piece="{ kind: 'icon-button', key: 'skyTime.dateModeButton' }"
       type="button"
-      class="sky-rotation-btn"
-      :class="{ active: store.mode === 'date' }"
+      class="btn-icon btn-icon--float"
+      :aria-pressed="store.mode === 'date'"
       :title="store.mode === 'date' ? t('skyTime.liveModeButton') : t('skyTime.dateModeButton')"
       :aria-label="
         store.mode === 'date' ? t('skyTime.liveModeButton') : t('skyTime.dateModeButton')

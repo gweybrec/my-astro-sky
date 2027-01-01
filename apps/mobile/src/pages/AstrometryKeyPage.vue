@@ -127,14 +127,9 @@ async function clear() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton
-        variant="confirm"
-        size="lg"
-        block
-        :disabled="!key.trim() || busy"
-        @click="save"
-        >{{ t('settings.saveSettings') }}</PhoneButton
-      >
+      <PhoneButton variant="confirm" block :disabled="!key.trim() || busy" @click="save">{{
+        t('settings.saveSettings')
+      }}</PhoneButton>
     </PhoneFooter>
   </IonPage>
 </template>

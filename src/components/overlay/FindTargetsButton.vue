@@ -3,7 +3,7 @@
     <button
       v-piece="'icon-button'"
       type="button"
-      class="sky-rotation-btn"
+      class="btn-icon btn-icon--float"
       :title="t('targets.findTargets')"
       :aria-label="t('targets.findTargets')"
       @click="open"

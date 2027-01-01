@@ -203,7 +203,7 @@ describe('buildFovPopup', () => {
     popup.__cleanup?.();
   });
 
-  it('anchor toggle reflects on/off via the active class + aria-pressed', async () => {
+  it('anchor toggle reflects on/off via aria-pressed', async () => {
     seedPlan('s1', []);
     const store = useFovFramesStore();
     await store.loadSpecs();
@@ -212,18 +212,16 @@ describe('buildFovPopup', () => {
     const anchorSel =
       '[title="Anchor: snapping to nearest object"], [title="Anchor off: pin anywhere"]';
 
-    // Default: anchoring on → active class + aria-pressed="true".
+    // Default: anchoring on → aria-pressed="true".
     let popup = buildFovPopup(() => {});
     let btn = popup.querySelector('.fov-popup-setup-row ' + anchorSel) as HTMLButtonElement;
-    expect(btn.className).toBe('btn-icon btn-icon--active');
     expect(btn.getAttribute('aria-pressed')).toBe('true');
     popup.__cleanup?.();
 
-    // Toggle off → plain btn-icon (no opacity dimming) + aria-pressed="false".
+    // Toggle off → aria-pressed="false".
     store.toggleAnchorSnap(id);
     popup = buildFovPopup(() => {});
     btn = popup.querySelector('.fov-popup-setup-row ' + anchorSel) as HTMLButtonElement;
-    expect(btn.className).toBe('btn-icon');
     expect(btn.getAttribute('aria-pressed')).toBe('false');
     popup.__cleanup?.();
   });

@@ -164,22 +164,15 @@ async function restore() {
       <PhoneButton
         v-if="last"
         variant="confirm"
-        size="lg"
         block
         :disabled="r.importing.value || !r.canRestore.value"
         @click="restore"
       >
         {{ t('settings.importData') }}
       </PhoneButton>
-      <PhoneButton
-        v-else
-        size="lg"
-        block
-        text-style="strong"
-        :disabled="nextDisabled"
-        @click="next"
-        >{{ t('mobile.backup.next') }}</PhoneButton
-      >
+      <PhoneButton v-else block :disabled="nextDisabled" @click="next">{{
+        t('mobile.backup.next')
+      }}</PhoneButton>
     </PhoneFooter>
     <PhoneProgressDialog
       :open="r.importing.value"

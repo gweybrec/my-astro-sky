@@ -580,31 +580,31 @@ export const rules = [
     within: '.mob-photo-card',
     lefts: '.mob-photo-card-name, .mob-tags > :first-child',
   },
-  // Every button is a touch target of at least 48 by 48; a secondary button (`.mob-icon-btn--compact`: an exposure
-  // row's "+" filter, inside a row whose main controls keep the touch size) of at least 32 by 32. A round button
-  // (`.mob-btn--pill`) is drawn 40 high, its tap area reaching 48 above and below it.
+  // Every button takes the tap on at least 48 by 48, past what is drawn: 40 high, 32 for a compact one.
   {
     id: 'touch-size',
     type: 'touchSize',
-    items:
-      'ion-button.mob-btn:not(.mob-btn--pill), ion-button.mob-icon-btn:not(.mob-icon-btn--compact), .mob-search-clear, .mob-sheet-grab',
+    items: 'ion-button.mob-btn, ion-button.mob-icon-btn, .mob-search-clear, .mob-sheet-grab',
     min: 'var(--mobile-touch-min)',
     minimum: true,
     word: 'too small',
   },
   {
-    id: 'secondary-touch-size',
+    id: 'button-size',
     type: 'touchSize',
-    items: 'ion-button.mob-icon-btn--compact',
-    min: 'var(--space-11)',
+    drawn: true,
+    items:
+      'ion-button.mob-btn:not(.btn--compact), ion-button.mob-icon-btn:not(.mob-icon-btn--compact, .mob-icon-btn--danger)',
+    min: 'var(--space-13)',
     minimum: true,
     word: 'too small',
   },
   {
-    id: 'round-button-size',
+    id: 'compact-button-size',
     type: 'touchSize',
-    items: 'ion-button.mob-btn--pill',
-    min: 'var(--space-13)',
+    drawn: true,
+    items: 'ion-button.btn--compact, ion-button.mob-icon-btn--compact',
+    min: 'var(--space-11)',
     minimum: true,
     word: 'too small',
   },

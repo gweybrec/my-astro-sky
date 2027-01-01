@@ -1,7 +1,7 @@
 <template>
   <div v-piece="{ kind: 'form-row', key: 'targets.constellationFilter' }" class="targets-form-row">
     <div class="targets-label">{{ t('targets.constellationFilter') }}</div>
-    <button v-piece="'button'" type="button" class="targets-loc-btn" @click="open = true">
+    <button v-piece="'button'" type="button" class="btn-cancel btn--compact" @click="open = true">
       {{ t('targets.constellationSelect') }}
     </button>
     <span
@@ -49,7 +49,7 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button v-piece="'button'" type="button" class="targets-generate-btn" @click="save">
+          <button v-piece="'button'" type="button" class="btn-action" @click="save">
             {{ t('targets.constellationDone') }}
           </button>
         </div>

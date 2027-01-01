@@ -10,7 +10,7 @@
       <div class="photo-item-controls">
         <EyeToggleButton
           v-piece="{ kind: 'icon-button', key: 'photos.hide' }"
-          class="btn-icon"
+          class="btn-icon btn-icon--row"
           :visible="placed.visible"
           :title="placed.visible ? t('photos.hide') : t('photos.show')"
           stop-propagation
@@ -18,7 +18,7 @@
         />
         <button
           v-piece="{ kind: 'icon-button', key: 'photos.settings' }"
-          class="btn-icon btn-gear"
+          class="btn-icon btn-icon--row btn-gear"
           :title="t('photos.settings')"
           @click.stop="$emit('gear', $event)"
         >
@@ -26,7 +26,7 @@
         </button>
         <button
           v-piece="{ kind: 'icon-button', key: 'photos.openInGallery' }"
-          class="btn-icon btn-open-gallery"
+          class="btn-icon btn-icon--row btn-open-gallery"
           :title="t('photos.openInGallery')"
           @click.stop="$emit('open-gallery')"
           v-html="imageSvg"

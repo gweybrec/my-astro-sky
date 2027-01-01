@@ -21,22 +21,22 @@
       </div>
       <!-- Action buttons -->
       <!-- A visited sky's photo is someone else's: it is reordered and faded, never repositioned nor edited. -->
-      <div class="gear-popup-actions-section">
+      <div class="gear-popup-actions-section flex flex-col gap-3">
         <button
           v-if="!visited"
           v-piece="'button'"
-          class="gear-popup-action-btn"
+          class="btn-cancel btn--compact w-full"
           @click="onReposition"
         >
           {{ t('photos.reposition') }}
         </button>
-        <button v-piece="'button'" class="gear-popup-action-btn" @click="onDrawOrder">
+        <button v-piece="'button'" class="btn-cancel btn--compact w-full" @click="onDrawOrder">
           {{ t('photos.zOrder') }}
         </button>
         <button
           v-if="!visited"
           v-piece="'button'"
-          class="gear-popup-action-btn"
+          class="btn-cancel btn--compact w-full"
           @click="onEditMeta"
         >
           {{ t('gallery.editMetadata') }}

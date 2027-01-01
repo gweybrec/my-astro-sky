@@ -113,80 +113,12 @@ export default defineConfig({
     'photo-turn-picture--sideways': 'w-[100cqh] h-[100cqw]',
 
     // ── Buttons ──────────────────────────────────────────────────────────────
-    // See docs/dev/ui/components.md §2.1 for the canonical button hierarchy.
-    'btn-action': [
-      'py-5 px-8',
-      'bg-[var(--accent-bg)] text-bright',
-      'border border-[var(--accent-border)]',
-      'rounded-md cursor-pointer',
-      'text-body font-medium',
-      'transition-colors duration-200',
-      '[&:hover:not(:disabled):not([aria-disabled=true])]:bg-[var(--accent-bg-hover)]',
-      '[&:hover:not(:disabled):not([aria-disabled=true])]:border-[var(--border-focus)]',
-      'disabled:opacity-50 disabled:cursor-default',
-      // Greyed out but still pressable (it then says why it is unavailable).
-      'aria-disabled:opacity-50 aria-disabled:cursor-default',
-    ].join(' '),
-
-    'btn-action--full': 'btn-action w-full',
-
-    'btn-confirm': [
-      'py-5 px-8',
-      'bg-[var(--btn-confirm-bg)] text-[var(--btn-confirm-text)]',
-      'border border-[var(--btn-confirm-border)]',
-      'rounded-md cursor-pointer',
-      'text-body font-medium',
-      'transition-colors duration-200',
-      '[&:hover:not(:disabled)]:bg-[var(--btn-confirm-bg-hover)]',
-      'disabled:opacity-40 disabled:cursor-not-allowed',
-    ].join(' '),
-
-    'btn-cancel': [
-      'py-5 px-8',
-      'bg-transparent text-dim',
-      'border border-[var(--border-panel)]',
-      'rounded-md cursor-pointer',
-      'text-body',
-      'transition-colors duration-200',
-      '[&:hover:not(:disabled)]:bg-[var(--btn-cancel-bg-hover)]',
-      'disabled:opacity-40',
-    ].join(' '),
-
-    'btn-danger': [
-      'py-5 px-8',
-      'bg-[var(--btn-danger-bg)] text-[var(--btn-danger-text)]',
-      'border border-[var(--btn-danger-border)]',
-      'rounded-md cursor-pointer',
-      'text-body font-medium',
-      'transition-colors duration-150',
-      '[&:hover:not(:disabled)]:bg-[var(--btn-danger-bg-hover)]',
-      '[&:hover:not(:disabled)]:border-[var(--btn-danger-border-hover)]',
-      'disabled:opacity-40 disabled:cursor-not-allowed',
-    ].join(' '),
-
-    // Icon-only button. Off/rest = ghost (transparent, neutral border, legible
-    // icon). Hover = a moderate amber tint (`--accent-fill-lg`) — clearly visible
-    // transient feedback, but deliberately LIGHTER than the selected state below
-    // so hovering a normal button never looks "more on" than a selected one.
-    // Fill scale across states: rest 0% → hover 35% → selected 55% → selected-hover
-    // 75%. See docs/dev/ui/components.md §2.1.
-    'btn-icon': [
-      'bg-transparent border border-[var(--border-white-md)] text-primary',
-      'cursor-pointer py-2 px-4 rounded-sm text-body',
-      // The content (an SVG, or a text glyph) is centred on both axes in a row at
-      // least one line high, so the button keeps the height of a text line.
-      'inline-grid grid-rows-[minmax(1lh,auto)] place-items-center place-content-center',
-      'transition-colors duration-150',
-      'hover:bg-[var(--accent-fill-lg)] hover:border-[var(--border-focus)] hover:text-bright',
-      // Disabled: dimmed like the other disabled buttons (.btn-action), no hover fill.
-      'disabled:opacity-40 disabled:cursor-default',
-      'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
-    ].join(' '),
-
+    // The buttons themselves are in packages/core/src/buttons.css, shared with the phone (docs/dev/ui/components.md
+    // §2.1). A row of fields sets `--btn-height` to give its buttons the fields' height.
     // An open plan's night, gear, place, alerts and start button: one line of controls of the same height.
     'plan-bar': [
       'flex flex-wrap items-center gap-x-8 gap-y-3',
-      '[&_:is(select,.targets-coord-input,.btn-icon,.btn-action,.btn-confirm)]:(h-[var(--space-12)] py-0 box-border)',
+      '[--btn-height:var(--space-12)] [&_:is(select,.targets-coord-input)]:(h-[var(--space-12)] py-0 box-border)',
       '[&_.sheet-pop_select]:!h-[var(--space-11)]',
     ].join(' '),
     'plan-alerts-btn':
@@ -205,41 +137,29 @@ export default defineConfig({
       'transition-colors duration-150 hover:bg-[var(--bg-hover)]',
     ].join(' '),
     'plan-program-bar': 'h-[22px] rounded-xs',
-
-    'btn-icon--danger': [
-      'btn-icon',
-      'text-[var(--color-danger)]',
-      'hover:bg-[var(--btn-danger-hover-bg)] hover:border-[var(--btn-danger-hover-border)]',
+    // A started plan: one band over its night and gear. What is imaged, the time left over its progress, the buttons;
+    // between two targets (--still), the title, the lines, the stop.
+    'plan-live': [
+      'basis-full order-first grid grid-cols-[minmax(240px,auto)_minmax(0,1fr)_auto] items-center gap-[var(--space-13)]',
+      'px-[var(--space-7)] py-[var(--space-6)] border border-solid border-[var(--border-accent)] rounded-md',
+      '[font-variant-numeric:tabular-nums]',
     ].join(' '),
+    'plan-live--still': '!grid-cols-[auto_minmax(0,1fr)_auto]',
+    'plan-live-title': 'text-[17px] leading-[24px] font-medium text-bright',
+    'plan-live-line': 'text-body leading-[18px] text-dim',
+    'plan-live-time': 'flex justify-between items-baseline text-body text-dim',
+    'plan-live-left':
+      'text-sub text-primary [&_b]:(text-[26px] leading-[30px] font-medium text-bright)',
+    'plan-live-track':
+      'h-[var(--space-2)] mt-[var(--space-2)] rounded-xs bg-[var(--border-subtle)] overflow-hidden',
+    'plan-live-actions': 'flex items-center gap-[var(--space-4)] [--btn-height:var(--space-13)]',
+    'plan-live-stop': '[*+&]:ml-[var(--space-7)]',
 
     // An observatory's row while it is dragged to another place: over the window, as `.zorder-dragging` (the draw
     // order's rows), on the window's own background.
     'observatory-row-dragging': [
       'z-300 bg-modal opacity-95 shadow-[0_4px_12px_var(--shadow-xl)]',
       'cursor-grabbing pointer-events-none',
-    ].join(' '),
-
-    // Pressed/on state for an icon toggle button. Off = plain `btn-icon`
-    // (never dim with opacity). On = a strong amber fill (`--accent-bg`, 55%) +
-    // accent border + bright icon — deliberately MORE prominent than the 35%
-    // hover of an off button, so selected always reads as the stronger state.
-    // On-hover goes stronger still (`--accent-bg-hover`, 75%). Same active
-    // convention used by pagination/language/mirror buttons. See
-    // docs/dev/ui/components.md §2.1. Overrides are marked important so the
-    // active state always wins over the base `.btn-icon` rule when both classes
-    // are applied (`btn-icon btn-icon--active`), regardless of CSS rule order.
-    'btn-icon--active': [
-      'btn-icon',
-      '!bg-[var(--accent-bg)] !border-[var(--border-focus)] !text-bright',
-      'hover:!bg-[var(--accent-bg-hover)]',
-    ].join(' '),
-
-    // Selected/on state for a destructive icon toggle (e.g. a "Drop" choice):
-    // filled red, same footprint as `btn-icon` so toggling doesn't shift layout.
-    'btn-icon--danger-active': [
-      'btn-icon',
-      '!bg-[var(--btn-danger-bg)] !border-[var(--btn-danger-border)] !text-[var(--btn-danger-text)]',
-      'hover:!bg-[var(--btn-danger-bg-hover)]',
     ].join(' '),
 
     // ── Inputs ───────────────────────────────────────────────────────────────
@@ -305,13 +225,8 @@ export default defineConfig({
     // Single-frame seconds input: fills its column, left-aligned so the digits
     // never collide with the native spinner arrows on the right.
     'obs-window-frame': '!h-[26px] !w-full !text-left !pl-2 !pr-1',
-    // Link toggle + trash: square icon buttons at the row height.
-    'obs-window-iconbtn': [
-      '!h-[26px] !w-[26px] !p-0 inline-flex items-center justify-center',
-      '[&_svg]:w-[15px] [&_svg]:h-[15px]',
-    ].join(' '),
-    // "+ observation window": top-left, level with the first row, row height.
-    'obs-window-add': '!h-[26px] !text-micro inline-flex items-center shrink-0',
+    // "+ observation window": top-left, level with the first row.
+    'obs-window-add': '!px-5 !text-body shrink-0',
 
     // ── Modal sizing variants ───────────────────────────────────────────────────
     // Pairs with the base `.modal` class (src/style.css) the same way the legacy
@@ -351,7 +266,7 @@ export default defineConfig({
     // Small icon buttons of the rows and section titles (pen, calendar, "+", bin).
     'sheet-icon-btn': [
       'inline-flex items-center justify-center flex-none w-[22px] h-[22px] p-0',
-      'bg-transparent border border-transparent rounded-md text-muted cursor-pointer',
+      'bg-transparent border border-transparent rounded-full text-muted cursor-pointer',
       'group-hover:text-primary hover:!text-bright hover:bg-[var(--bg-warm-btn)]',
       'disabled:opacity-40 disabled:cursor-default',
       '[&>svg]:w-[12px] [&>svg]:h-[12px]',
@@ -470,7 +385,6 @@ export default defineConfig({
     'bw-where': 'shrink-0 inline-flex items-baseline gap-3 whitespace-nowrap',
     'bw-where-icon': 'self-center inline-flex [&_svg]:w-3.5 [&_svg]:h-3.5',
     // The buttons of a method row, and the hint's fields: one compact height.
-    'bw-method-control': '!h-[var(--space-10)] !py-0 !px-6 !text-base',
     'bw-hint-input': 'input-base !h-[var(--space-10)] !py-0 !text-base',
     // The solve hint, and the mark beside each solve that uses it: the same icon on the same tint.
     'bw-hint': [

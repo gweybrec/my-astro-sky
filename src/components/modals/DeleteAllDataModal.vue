@@ -12,7 +12,7 @@
           </div>
           <button
             v-piece="'button'"
-            class="display-controls-btn self-start text-small"
+            class="display-controls-btn self-start"
             :class="{ 'btn-busy': backingUp }"
             :aria-busy="backingUp || undefined"
             :disabled="backingUp"
@@ -92,7 +92,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button v-piece="'button'" class="display-controls-btn" :disabled="busy" @click="onClose">
+        <button v-piece="'button'" class="btn-cancel" :disabled="busy" @click="onClose">
           {{ t('modal.cancel') }}
         </button>
         <button

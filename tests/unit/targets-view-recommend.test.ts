@@ -49,7 +49,7 @@ describe('TargetsView — Find targets setup row', () => {
     const view = new TargetsView({} as SkyMap, () => {});
     const root = view.getRecommendElement();
     await flush();
-    const generate = () => root.querySelector<HTMLButtonElement>('.targets-generate-btn')!;
+    const generate = () => root.querySelector<HTMLButtonElement>('.targets-btn-row .btn-action')!;
     expect(generate().disabled).toBe(true);
 
     // A setup is created from a plan header while the overlay is closed.

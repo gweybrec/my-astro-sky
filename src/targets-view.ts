@@ -92,6 +92,7 @@ import {
 import type { ObservationWindow } from './api';
 import moreSvg from './icons/more-vertical.svg?raw';
 import exportSvg from './icons/export.svg?raw';
+import chevronSvg from './icons/chevron-down.svg?raw';
 import trashSvg from './icons/trash.svg?raw';
 import archiveSvg from './icons/archive.svg?raw';
 import unarchiveSvg from './icons/unarchive.svg?raw';
@@ -419,7 +420,7 @@ export function openAddGearModal(gearType: CustomGearType, onSaved: () => void):
   cancelBtn.addEventListener('click', () => backdrop.remove());
 
   const saveBtn = document.createElement('button');
-  saveBtn.className = 'targets-generate-btn';
+  saveBtn.className = 'btn-confirm';
   markPiece(saveBtn, { kind: 'button', key: 'targets.gear.save' });
   saveBtn.textContent = t('targets.gear.save');
   saveBtn.addEventListener('click', async () => {
@@ -590,7 +591,7 @@ export function openManageGearModal(
     if (isCustom) {
       const trashBtn = document.createElement('button');
       trashBtn.type = 'button';
-      trashBtn.className = 'integration-row-trash';
+      trashBtn.className = 'btn-icon btn-icon--danger';
       markPiece(trashBtn, { kind: 'icon-button', key: 'photos.delete' });
       trashBtn.innerHTML = trashSvg;
       trashBtn.addEventListener('click', () => {
@@ -642,7 +643,7 @@ export function openManageGearModal(
 
   const addBtn = document.createElement('button');
   addBtn.type = 'button';
-  addBtn.className = 'targets-generate-btn';
+  addBtn.className = 'btn-action';
   markPiece(addBtn, { kind: 'button', key: addKeys[gearType] });
   addBtn.textContent = t(addKeys[gearType]);
   addBtn.addEventListener('click', () => {
@@ -761,7 +762,7 @@ export function buildInfoButton(labelKey: string | null, onClick: () => void): H
 export function buildAddButton(labelKey: string, onClick: () => void): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.className = 'targets-add-gear-btn';
+  btn.className = 'btn-cancel btn--compact targets-add-gear-btn';
   markPiece(btn, { kind: 'button', key: labelKey });
   btn.textContent = t(labelKey);
   btn.addEventListener('click', onClick);
@@ -1429,7 +1430,7 @@ export class TargetsView {
     constLabel.textContent = t('targets.constellationFilter');
     const constSelectBtn = document.createElement('button');
     constSelectBtn.type = 'button';
-    constSelectBtn.className = 'targets-loc-btn';
+    constSelectBtn.className = 'btn-cancel btn--compact';
     constSelectBtn.textContent = t('targets.constellationSelect');
     markPiece(constSelectBtn, { kind: 'button', key: 'targets.constellationSelect' });
     const constCountEl = document.createElement('span');
@@ -1519,7 +1520,7 @@ export class TargetsView {
       footer.className = 'modal-footer';
       const doneBtn = document.createElement('button');
       doneBtn.type = 'button';
-      doneBtn.className = 'targets-generate-btn';
+      doneBtn.className = 'btn-action';
       doneBtn.textContent = t('targets.constellationDone');
       markPiece(doneBtn, { kind: 'button', key: 'targets.constellationDone' });
       doneBtn.addEventListener('click', save);
@@ -1645,7 +1646,7 @@ export class TargetsView {
 
     const manageRegionsBtn = document.createElement('button');
     manageRegionsBtn.type = 'button';
-    manageRegionsBtn.className = 'display-controls-btn text-small whitespace-nowrap';
+    manageRegionsBtn.className = 'display-controls-btn';
     manageRegionsBtn.textContent = t('targets.skyRegion.manage');
     markPiece(manageRegionsBtn, { kind: 'button', key: 'targets.skyRegion.manage' });
     manageRegionsBtn.addEventListener('click', () => {
@@ -1932,14 +1933,14 @@ export class TargetsView {
     const btnRow = document.createElement('div');
     btnRow.className = 'targets-btn-row';
     this.generateBtn = document.createElement('button');
-    this.generateBtn.className = 'targets-generate-btn';
+    this.generateBtn.className = 'btn-action';
     this.generateBtn.textContent = t('targets.generateBest');
     markPiece(this.generateBtn, { kind: 'button', key: 'targets.generateBest' });
     this.generateBtn.addEventListener('click', () => {
       this.runRecommendation(this.generateBtn!, 'best');
     });
     this.randomBtn = document.createElement('button');
-    this.randomBtn.className = 'targets-generate-btn targets-generate-btn--random';
+    this.randomBtn.className = 'btn-cancel';
     this.randomBtn.textContent = t('targets.generateRandom');
     markPiece(this.randomBtn, { kind: 'button', key: 'targets.generateRandom' });
     this.randomBtn.addEventListener('click', () => {
@@ -2290,7 +2291,7 @@ export class TargetsView {
     paginationEl.className = 'targets-pagination';
     const navBtn = (label: string, titleKey: string, targetPage: number): HTMLButtonElement => {
       const b = document.createElement('button');
-      b.className = 'targets-pagination-btn';
+      b.className = 'btn-cancel btn--compact';
       b.textContent = label;
       b.title = t(titleKey);
       markPiece(b, { kind: 'button', key: titleKey });
@@ -2308,9 +2309,8 @@ export class TargetsView {
         paginationEl.appendChild(dot);
       } else {
         const b = document.createElement('button');
-        b.className =
-          'targets-pagination-btn targets-pagination-btn--page' +
-          (p === cp ? ' targets-pagination-btn--active' : '');
+        b.className = 'btn-cancel btn--compact';
+        if (p === cp) b.setAttribute('aria-current', 'page');
         b.textContent = String(p + 1);
         markPiece(b, { kind: 'button', value: String(p + 1) });
         b.addEventListener('click', () => navigate(p));
@@ -2856,16 +2856,16 @@ export class TargetsView {
     // same way the gallery carousel centers on its photo.
     const prevBtn = document.createElement('button');
     prevBtn.type = 'button';
-    prevBtn.className = 'gallery-carousel-btn gallery-carousel-prev';
-    prevBtn.innerHTML = '&#8249;';
+    prevBtn.className = 'btn-icon btn-icon--float gallery-carousel-btn gallery-carousel-prev';
+    prevBtn.innerHTML = chevronSvg;
     prevBtn.title = t('targets.results.prevResult');
     prevBtn.setAttribute('aria-label', t('targets.results.prevResult'));
     markPiece(prevBtn, { kind: 'icon-button', key: 'targets.results.prevResult' });
 
     const nextBtn = document.createElement('button');
     nextBtn.type = 'button';
-    nextBtn.className = 'gallery-carousel-btn gallery-carousel-next';
-    nextBtn.innerHTML = '&#8250;';
+    nextBtn.className = 'btn-icon btn-icon--float gallery-carousel-btn gallery-carousel-next';
+    nextBtn.innerHTML = chevronSvg;
     nextBtn.title = t('targets.results.nextResult');
     nextBtn.setAttribute('aria-label', t('targets.results.nextResult'));
     markPiece(nextBtn, { kind: 'icon-button', key: 'targets.results.nextResult' });
@@ -3064,7 +3064,7 @@ export class TargetsView {
   private iconActionBtn(svg: string, titleKey: string): HTMLButtonElement {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'btn-icon target-icon-btn';
+    btn.className = 'btn-icon btn-icon--row';
     btn.title = t(titleKey);
     btn.setAttribute('aria-label', btn.title);
     markPiece(btn, { kind: 'icon-button', key: titleKey });
@@ -3083,7 +3083,7 @@ export class TargetsView {
     wrap.appendChild(msg);
     const cta = document.createElement('button');
     cta.type = 'button';
-    cta.className = 'btn-action inline-flex items-center gap-2';
+    cta.className = 'btn-action';
     markPiece(cta, { kind: 'button', key: 'targets.findTargets' });
     cta.innerHTML = `<span class="w-4 h-4 inline-flex">${targetSvg}</span>`;
     cta.appendChild(document.createTextNode(t('targets.findTargets')));
@@ -3373,7 +3373,7 @@ export class TargetsView {
       empty.appendChild(msg);
       const cta = document.createElement('button');
       cta.type = 'button';
-      cta.className = 'btn-action inline-flex items-center gap-2';
+      cta.className = 'btn-action';
       markPiece(cta, { kind: 'button', key: 'targets.findTargets' });
       cta.innerHTML = `<span class="w-4 h-4 inline-flex">${targetSvg}</span>`;
       cta.appendChild(document.createTextNode(t('targets.findTargets')));
@@ -4379,10 +4379,10 @@ export class TargetsView {
     // Invisible clones of the row's trailing buttons (show-on-map + remove), to
     // reserve the same width so the start/end times line up with the chart ends.
     const navSpacer = document.createElement('span');
-    navSpacer.className = 'btn-icon shrink-0 invisible';
+    navSpacer.className = 'btn-icon btn-icon--row invisible';
     navSpacer.innerHTML = mapPinSvg;
     const removeSpacer = document.createElement('span');
-    removeSpacer.className = 'btn-icon shrink-0 invisible';
+    removeSpacer.className = 'btn-icon btn-icon--row invisible';
     removeSpacer.innerHTML = trashSvg;
 
     header.appendChild(infoSpacer);
@@ -4763,7 +4763,7 @@ export class TargetsView {
 
     const removeBtn = document.createElement('button');
     removeBtn.type = 'button';
-    removeBtn.className = 'btn-icon btn-icon--danger shrink-0';
+    removeBtn.className = 'btn-icon btn-icon--danger';
     removeBtn.title = t('targets.plan.remove');
     markPiece(removeBtn, { kind: 'icon-button', key: 'targets.plan.remove' });
     removeBtn.innerHTML = trashSvg;
@@ -4948,7 +4948,7 @@ export class TargetsView {
     // column across rows (each row is `display:contents`, its cells flow into the
     // shared grid columns).
     const toolbar = document.createElement('div');
-    toolbar.className = 'obs-window-toolbar mt-2 flex items-start gap-2';
+    toolbar.className = 'obs-window-toolbar mt-2 flex items-start gap-2 [--btn-height:26px]';
     const rowsCol = document.createElement('div');
     rowsCol.className = 'obs-window-rows';
 
@@ -5182,23 +5182,23 @@ export class TargetsView {
         // Link/constraint toggle: when on, dragging snaps to whole single-frame steps.
         const linkBtn = document.createElement('button');
         linkBtn.type = 'button';
-        const setLinkClass = (): void => {
-          linkBtn.className = `${w.snap ? 'btn-icon--active' : 'btn-icon'} obs-window-iconbtn obs-window-link`;
+        linkBtn.className = 'btn-icon obs-window-link';
+        const setLinkState = (): void => {
           linkBtn.setAttribute('aria-pressed', String(!!w.snap));
         };
-        setLinkClass();
+        setLinkState();
         linkBtn.title = t('targets.plan.obsWindowSnap');
         markPiece(linkBtn, { kind: 'icon-button', key: 'targets.plan.obsWindowSnap' });
         linkBtn.innerHTML = TargetsView.LINK_ICON_SVG;
         linkBtn.addEventListener('click', () => {
           w.snap = !w.snap;
-          setLinkClass();
+          setLinkState();
           persist();
         });
 
         const rm = document.createElement('button');
         rm.type = 'button';
-        rm.className = 'btn-icon btn-icon--danger obs-window-iconbtn';
+        rm.className = 'btn-icon btn-icon--danger';
         rm.title = t('targets.plan.obsWindowRemove');
         markPiece(rm, { kind: 'icon-button', key: 'targets.plan.obsWindowRemove' });
         rm.innerHTML = trashSvg;
@@ -5230,7 +5230,7 @@ export class TargetsView {
 
     const addBtn = document.createElement('button');
     addBtn.type = 'button';
-    addBtn.className = 'btn-icon obs-window-add';
+    addBtn.className = 'btn-cancel obs-window-add';
     markPiece(addBtn, { kind: 'icon-button', key: 'targets.plan.obsWindowAdd' });
     addBtn.textContent = t('targets.plan.obsWindowAdd');
     addBtn.addEventListener('click', () => {

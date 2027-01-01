@@ -74,7 +74,7 @@
             >
               <button
                 v-piece="'icon-button'"
-                class="btn-icon"
+                class="btn-icon btn-icon--row"
                 :class="{ 'btn-icon--active': capturingId === action.id }"
                 :title="t('shortcuts.rebind')"
                 @click="startCapture(action.id)"
@@ -83,7 +83,7 @@
               </button>
               <button
                 v-piece="'icon-button'"
-                class="btn-icon"
+                class="btn-icon btn-icon--row"
                 :title="t('shortcuts.resetOne')"
                 @click="resetOne(action.id)"
               >

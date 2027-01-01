@@ -119,44 +119,6 @@ input:focus-visible {
   outline-offset: -2px;
 }
 
-/* Icon button: touch-sized, fill scale 0 -> 35 (pressed) -> 55 (selected). No hover. */
-.mob-icon-btn {
-  width: var(--mobile-touch-min);
-  height: var(--mobile-touch-min);
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid var(--border-white-md);
-  border-radius: var(--mobile-card-radius);
-  color: var(--text-primary);
-}
-.mob-icon-btn svg {
-  width: var(--space-9);
-  height: var(--space-9);
-}
-/* A compact icon button (32 px, the size of the compact chips): a secondary action inside a row whose main controls
-   keep the touch size, such as the "+" that chooses an exposure row's filter. */
-.mob-icon-btn.mob-icon-btn--compact {
-  width: var(--space-11);
-  height: var(--space-11);
-}
-.mob-icon-btn.mob-icon-btn--compact svg {
-  width: var(--space-7);
-  height: var(--space-7);
-}
-.mob-icon-btn:active {
-  background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-.mob-icon-btn[aria-pressed='true'] {
-  background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-
 /* TabBar */
 .mob-tab-pill {
   display: flex;
@@ -396,77 +358,17 @@ input:focus-visible {
   outline-offset: -2px;
 }
 
-/* Button: text button, touch-sized. Roles follow the desktop (docs/dev/ui/components.md 2.1, uno.config.ts shortcuts): the default is the ghost /
-   cancel button (transparent, neutral border; the desktop btn-cancel label is text-dim, 3.5:1 on bg-panel, so the label stays text-primary);
-   --action is btn-action (accent fill: open, start an operation); --confirm is btn-confirm (green fill: save, validate, apply);
-   --danger is the inline destructive button (outlined) and --danger-fill is btn-danger (red fill, the sole destructive choice of a dialog);
-   --lg is the comfortable 56px height; --block fills the row; --field looks like an input (a readout that opens a picker). */
-.mob-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  height: var(--mobile-touch-min);
-  min-width: var(--mobile-touch-min);
-  padding: 0 var(--space-7);
-  background: transparent;
-  border: 1px solid var(--border-white-md);
-  border-radius: var(--mobile-card-radius);
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-.mob-btn svg {
-  flex: none;
-  width: var(--space-9);
-  height: var(--space-9);
-}
-.mob-btn:active {
-  background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-.mob-btn--action {
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
-  color: var(--text-bright);
-}
-.mob-btn--action:active {
-  background: var(--accent-bg-hover);
-  border-color: var(--border-focus);
-}
-.mob-btn--confirm {
-  background: var(--btn-confirm-bg);
-  border-color: var(--btn-confirm-border);
-  color: var(--btn-confirm-text);
-}
-.mob-btn--confirm:active {
-  background: var(--btn-confirm-bg-hover);
-  border-color: var(--btn-confirm-border);
-  color: var(--btn-confirm-text);
-}
-.mob-btn--danger-fill {
-  background: var(--btn-danger-bg);
-  border-color: var(--btn-danger-border);
-  color: var(--btn-danger-text);
-}
-.mob-btn--danger-fill:active {
-  background: var(--btn-danger-bg-hover);
-  border-color: var(--btn-danger-border-hover);
-  color: var(--btn-danger-text);
-}
-.mob-btn--lg {
-  height: var(--mobile-touch-comfortable);
-}
-.mob-btn--block {
-  display: flex;
-  width: 100%;
-}
+/* A field button looks like an input: a readout that opens a picker, as tall as the fields. The buttons themselves are in
+   @myastrosky/core/buttons.css, the one stylesheet of both apps. */
 .mob-btn--field {
+  --btn-box: var(--mobile-touch-min);
   min-width: 0;
   justify-content: space-between;
   padding: 0 var(--space-6);
   background: var(--bg-input);
-  border-color: var(--border-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--mobile-card-radius);
+  color: var(--text-primary);
 }
 .mob-btn-label {
   min-width: 0;
@@ -599,10 +501,8 @@ input:focus-visible {
   right: var(--mobile-gutter);
   z-index: var(--z-base);
   display: flex;
+  align-items: center;
   gap: var(--space-4);
-}
-.mob-icon-btn--float {
-  background: var(--bg-panel);
 }
 .mob-timebar {
   position: absolute;
@@ -717,7 +617,7 @@ input:focus-visible {
   flex: 0 1 auto;
   min-height: 0;
 }
-/* One row of icon-only buttons in a sheet (48 x 48, `.mob-icon-btn`, each with an aria-label): spread from gutter to gutter, 8px at least between two. */
+/* One row of icon-only buttons in a sheet (`.mob-icon-btn`, each with an aria-label): spread from gutter to gutter, 8px at least between two. */
 .mob-icon-row {
   display: flex;
   justify-content: space-between;
@@ -742,7 +642,7 @@ input:focus-visible {
 
 /* Dialog: a card centred over a .mob-scrim, for a question that has two answers (the desktop's confirmation `.dialog`: `dialog-overlay`, `h3`,
    `dialog-message`, `dialog-buttons` = two equal columns, cancel then the destructive confirm). Every delete on the phone goes through it. 16px from each screen edge,
-   16px of padding, centred vertically without a transform; the two buttons are equal (`.mob-btn--lg`, 56px) and may wrap their label onto two lines. */
+   16px of padding, centred vertically without a transform; the two buttons are equal and may wrap their label onto two lines. */
 .mob-dialog-buttons {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -841,26 +741,6 @@ input:focus-visible {
 .mob-row:disabled .mob-row-title,
 .mob-row:disabled .mob-row-lead {
   opacity: 0.4;
-}
-.mob-btn:disabled,
-.mob-icon-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-.mob-btn:disabled:active {
-  background: transparent;
-  border-color: var(--border-white-md);
-  color: var(--text-primary);
-}
-.mob-btn--action:disabled:active {
-  background: var(--accent-bg);
-  border-color: var(--accent-border);
-  color: var(--text-bright);
-}
-.mob-btn--confirm:disabled:active {
-  background: var(--btn-confirm-bg);
-  border-color: var(--btn-confirm-border);
-  color: var(--btn-confirm-text);
 }
 /* Square thumbnail at the start of a row (an imported photo). */
 .mob-row-thumb {
@@ -1072,8 +952,8 @@ input:focus-visible {
   box-shadow: 0 var(--space-2) var(--space-8) var(--shadow-lg);
   pointer-events: none;
 }
-/* A trailing icon of a row (a success check) is a 24px icon like every other. */
-.mob-row-trail svg {
+/* A trailing icon of a row (a success check) is a 24px icon like every other; an icon button there keeps its own. */
+.mob-row-trail svg:not(:where(.mob-icon-btn svg)) {
   width: var(--space-9);
   height: var(--space-9);
 }
@@ -1107,11 +987,6 @@ input:focus-visible {
   flex: 1 1 0;
   min-width: 0;
   padding: 0 var(--space-2);
-}
-.mob-btn[aria-pressed='true'] {
-  background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
 /* Stepper row: label | minus | value | plus. The three right columns are the same in every stepper row. */
 .mob-stepper-row {
@@ -1178,18 +1053,9 @@ input:focus-visible {
   padding: 0 var(--space-7);
 }
 .mob-stepper-row .mob-btn {
-  width: 100%;
+  width: var(--btn-box);
   padding: 0;
-}
-/* Destructive secondary button (a delete in a sheet footer): danger text and border, no fill. */
-.mob-btn--danger {
-  border-color: var(--status-error-border);
-  color: var(--color-danger);
-}
-.mob-btn--danger:active {
-  background: var(--status-error-bg);
-  border-color: var(--status-error-border);
-  color: var(--color-danger);
+  justify-self: center;
 }
 .mob-input-row-unit {
   text-align: center;
@@ -1253,12 +1119,6 @@ svg.mob-icon--sm,
 .mob-search-clear svg {
   width: var(--space-8);
   height: var(--space-8);
-}
-/* Text button: no border, bright text (Annuler next to a search field). */
-.mob-btn.mob-btn--text {
-  padding: 0 var(--space-4);
-  border-color: transparent;
-  color: var(--text-bright);
 }
 /* Sheet header with a close button at its right end (a sheet without a footer: changes apply at once). */
 .mob-sheet-header--bar {
@@ -1383,11 +1243,6 @@ svg.mob-icon--sm,
 .mob-field-row > label {
   color: var(--text-secondary);
 }
-/* Destructive icon button (remove a row). */
-.mob-icon-btn--danger {
-  border-color: var(--status-error-border);
-  color: var(--color-danger);
-}
 /* Multi-line text field (notes). */
 .mob-field--multi {
   height: auto;
@@ -1437,11 +1292,6 @@ svg.mob-icon--sm,
 }
 
 /* ── Mobile layer: identification flows ─────────────────────────────────────────────────────────── */
-/* A 48px square button that holds only an icon (the magnifier beside a field); the icon is 24px. */
-.mob-btn.mob-btn--icon {
-  width: var(--mobile-touch-min);
-  padding: 0;
-}
 /* Section header with a trailing 48px button (the "i" that opens the explanation); title and button share their centre line. */
 .mob-section-header--bar {
   display: flex;
@@ -1477,6 +1327,11 @@ svg.mob-icon--sm,
   width: 100%;
   padding: 0 var(--space-4);
 }
+.mob-when-row > .mob-btn.mob-btn--icon {
+  width: var(--btn-box);
+  padding: 0;
+  justify-self: end;
+}
 /* A footer with a long primary label ("Ajouter la sélection (1)", 162px wide in bold, wider than half of 328px): the cancel button takes its
    content width (at least 96px) and the primary one the rest. */
 .mob-sheet-footer--primary-wide .mob-btn:first-child {
@@ -1486,7 +1341,7 @@ svg.mob-icon--sm,
 
 /* ── Mobile layer: map controls, pagers and drawings on the map ─────────────────────────────────── */
 /* Display ribbon of the sky map: the seven toggles of the desktop's map toolbar (SkyTimeControl.vue) and the display settings, as a column of
-   48px `.mob-icon-btn--float` buttons, 8px apart, along the right gutter, dropping 8px under the layers button of `.mob-map-top`. The last
+   `.mob-icon-btn--float` buttons, 8px apart, along the right gutter, dropping 8px under the layers button of `.mob-map-top`. The last
    button (display settings) is set apart by 16px. */
 .mob-map-ribbon {
   position: absolute;
@@ -1498,23 +1353,13 @@ svg.mob-icon--sm,
   gap: var(--space-4);
 }
 /* A floating toggle that is on keeps an opaque ground (the map must not show through the translucent selected fill). */
-.mob-icon-btn--float[aria-pressed='true'] {
-  background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--bg-panel);
+/* In a row of a list an icon button has no ground until it is pressed or on. */
+.mob-row .mob-icon-btn:not(:active, .mob-icon-btn--pressed, .mob-icon-btn--held) {
+  background: transparent;
 }
-/* Disabled floating map button: .35 opacity, as the desktop's `.sky-rotation-btn:disabled`. */
-.mob-icon-btn--float:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.mob-icon-btn--float:disabled:active {
-  background: var(--bg-panel);
-  border-color: var(--border-white-md);
-  color: var(--text-primary);
-}
-/* A button that opens a popup while it is open: focus border and bright icon, no fill (the fill is the "on" state of a toggle). */
+/* A button that opens a popup while it is open: the fill of a pressed button (the stronger fill is the "on" state of a toggle). */
 .mob-icon-btn[aria-expanded='true'] {
-  border-color: var(--border-focus);
-  color: var(--text-bright);
+  background: var(--accent-fill-lg);
 }
 
 /* Suggestion list of a field (a listbox of `.mob-row` options above the field being typed in): the highlighted option has the 35 % accent fill. */
@@ -1585,7 +1430,7 @@ svg.mob-icon--sm,
   width: var(--mobile-touch-min);
   justify-content: center;
 }
-/* The "i" button (48 x 48 `.mob-icon-btn`, the explanation itself is not drawn) beside a label that has a desktop tooltip.
+/* The "i" button (`.mob-icon-btn`, the explanation itself is not drawn) beside a label that has a desktop tooltip.
    `.mob-form-row--bar`: a group label row (label left, "i" on the right gutter, same centre line, 8px above the next control).
    `.mob-row--info`: a switch row whose title has an "i": title, "i", switch (the switch keeps the gutter); 8px above and below the 48px button, so it keeps the 8px gap to the row under it (64px row).
    `.mob-slider-row--info`: a stacked slider row whose label has an "i" at the right end of the label line (column 2, the value column), 8px above the slider. */
@@ -1651,8 +1496,6 @@ svg.mob-icon--sm,
 }
 .mob-icon-btn--held {
   background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
 }
 .mob-longpress-label {
   position: absolute;
@@ -1948,7 +1791,7 @@ svg.mob-icon--sm,
 }
 .mob-type-row {
   display: grid;
-  grid-template-columns: var(--mobile-touch-min) minmax(0, 1fr) var(--mobile-touch-min);
+  grid-template-columns: var(--mobile-touch-min) minmax(0, 1fr) var(--space-13);
   align-items: center;
   column-gap: var(--space-4);
   min-height: var(--space-18);
@@ -1979,7 +1822,7 @@ svg.mob-icon--sm,
 }
 
 /* The actions under a result's lines ("Voir sur TNS", "Voir sur JPL", "Revenir à la position prédite") are
-   outlined buttons (`.mob-btn`), not text buttons: they start on the row's text edge, 8px apart, with 4px above them. */
+   small buttons (`.mob-btn`): they start on the row's text edge, 8px apart, with 4px above them. */
 .mob-row-actions {
   gap: var(--space-4);
   margin-left: 0;
@@ -2001,13 +1844,10 @@ svg.mob-icon--sm,
 }
 
 /* The back arrow at the start of a top bar or of a mode bar (`.mob-icon-btn.mob-back-btn`), as Android draws it: no
-   outline, a round fill while it is pressed; still 48 x 48 to touch. */
-.mob-icon-btn.mob-back-btn {
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-}
-.mob-icon-btn.mob-back-btn:active {
-  border-color: transparent;
+   ground at rest, a round fill while it is pressed. */
+.mob-icon-btn.mob-back-btn:not(.mob-icon-btn--float) {
+  --btn-box: var(--mobile-touch-min);
+  background: transparent;
 }
 
 /* A compact chip (`.mob-chip.mob-chip--compact`, text `.m-secondary`): the objects of a photo in its sheet on the map,
@@ -2137,18 +1977,7 @@ svg.mob-icon--sm,
   color: var(--accent-color);
 }
 
-/* `.mob-live-card`: the live card of a started plan (what is imaged now, until when, what comes next, then its
-   buttons); `.mob-live-title` its title, in the bright text colour; `.mob-live-next` the line after the progress.
-   `.mob-progress`: a thin track with its filled part, `.mob-progress-bar`, as wide as `--progress` (0 to 1). */
-.mob-live-card {
-  background: var(--bg-panel);
-}
-.mob-live-title {
-  color: var(--text-bright);
-}
-.mob-live-next {
-  padding-top: var(--space-3);
-}
+/* `.mob-progress`: a thin track with its filled part, `.mob-progress-bar`, as wide as `--progress` (0 to 1). */
 .mob-progress {
   display: block;
   height: var(--space-2);

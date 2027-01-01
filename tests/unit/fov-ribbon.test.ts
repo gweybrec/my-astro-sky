@@ -104,7 +104,7 @@ describe('FOVRibbon — master show/hide-frames toggle', () => {
     await nextTick();
 
     const fovStore = useFovFramesStore(pinia);
-    const eyeBtn = wrapper.find('.fov-visibility-btn');
+    const eyeBtn = wrapper.find('.fov-ribbon button:last-of-type');
     expect(eyeBtn.exists()).toBe(true);
     // Default visible → tooltip offers to hide.
     expect(eyeBtn.attributes('title')).toBe('fovOverlay.hideFrames');
@@ -125,7 +125,7 @@ describe('FOVRibbon — master show/hide-frames toggle', () => {
     const wrapper = mount(FOVRibbon, { global: { plugins: [pinia] } });
     await nextTick();
 
-    await wrapper.find('.fov-visibility-btn').trigger('click');
+    await wrapper.find('.fov-ribbon button:last-of-type').trigger('click');
     // Floating frames are pinned to the sky first, then the toggle hides them.
     expect(sm.pinAllFloatingFrames).toHaveBeenCalledTimes(1);
     expect(useFovFramesStore(pinia).toggleFramesVisible).toHaveBeenCalledTimes(1);
@@ -143,7 +143,7 @@ describe('FOVRibbon — master show/hide-frames toggle', () => {
     const wrapper = mount(FOVRibbon, { global: { plugins: [pinia] } });
     await nextTick();
 
-    await wrapper.find('.fov-visibility-btn').trigger('click');
+    await wrapper.find('.fov-ribbon button:last-of-type').trigger('click');
     expect(sm.pinAllFloatingFrames).not.toHaveBeenCalled();
     expect(useFovFramesStore(pinia).toggleFramesVisible).toHaveBeenCalledTimes(1);
   });
@@ -162,7 +162,7 @@ describe('FOVRibbon — master show/hide-frames toggle', () => {
     await nextTick();
 
     expect(buildFovPopup).not.toHaveBeenCalled();
-    await wrapper.find('.fov-visibility-btn').trigger('click');
+    await wrapper.find('.fov-ribbon button:last-of-type').trigger('click');
     // Showing frames flips the toggle on and opens the frame-manager popup.
     expect(useFovFramesStore(pinia).framesVisible).toBe(true);
     expect(buildFovPopup).toHaveBeenCalledTimes(1);

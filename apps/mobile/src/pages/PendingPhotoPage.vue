@@ -482,7 +482,6 @@ async function deletePhoto() {
         <div class="mob-form-row">
           <PhoneButton
             variant="action"
-            text-style="body"
             block
             :disabled="!canSolve"
             data-test="solve-this"
@@ -535,8 +534,8 @@ async function deletePhoto() {
       </div>
     </IonContent>
     <PhoneFooter :id="FOOTER_ID">
-      <PhoneButton size="lg" @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!photo || saving" @click="save">
+      <PhoneButton @click="cancel">{{ t('gallery.cancelEdit') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!photo || saving" @click="save">
         {{ t('gallery.saveMetadata') }}
       </PhoneButton>
     </PhoneFooter>

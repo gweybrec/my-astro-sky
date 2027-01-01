@@ -225,13 +225,12 @@ export function buildMetadataEditorPanel(
   wcsBtn.type = 'button';
   if (sheet) {
     // Second in importance, after the headers: a plain button with a short label.
-    wcsBtn.className =
-      'integration-add-btn !m-0 h-[32px] !py-0 !px-4 inline-flex items-center gap-2 font-[inherit] text-base [&>svg]:w-[14px] [&>svg]:h-[14px]';
+    wcsBtn.className = 'btn-cancel btn--compact';
     wcsBtn.innerHTML = uploadSvg;
     wcsBtn.append(t('gallery.sheet.loadWcs'));
     wcsBtn.title = t('gallery.loadFromWcs');
   } else {
-    wcsBtn.className = 'btn-action flex-1';
+    wcsBtn.className = 'btn-cancel flex-1';
     wcsBtn.textContent = t('gallery.loadFromWcs');
   }
   markPiece(wcsBtn, {
@@ -248,12 +247,11 @@ export function buildMetadataEditorPanel(
   headersBtn.dataset.test = 'fits-headers-btn';
   if (sheet) {
     // The panel's main button: the widest, in the accent colour.
-    headersBtn.className =
-      'btn-action flex-1 min-w-0 h-[32px] !py-0 !px-5 inline-flex items-center justify-center gap-2 [&>svg]:w-[14px] [&>svg]:h-[14px]';
+    headersBtn.className = 'btn-action btn--compact flex-1';
     headersBtn.innerHTML = fileTextSvg;
     headersBtn.append(t('modal.fitsHeadersButton'));
   } else {
-    headersBtn.className = 'btn-action';
+    headersBtn.className = 'btn-cancel';
     headersBtn.textContent = t('modal.fitsHeadersButton');
   }
   headersBtn.title = t('modal.fitsHeadersTitle');

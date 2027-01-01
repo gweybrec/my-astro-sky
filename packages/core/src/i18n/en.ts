@@ -1822,7 +1822,7 @@ const en: Translations = {
     meridianMinutes: 'Minutes before the meridian',
     fewerMinutes: 'Fewer minutes',
     moreMinutes: 'More minutes',
-    untilRemaining: 'Until {time} · {left} left',
+    remaining: '{left} left',
     nextAt: 'Then: {name} at {time}',
     prevDone: 'End of {name}',
     badge: 'Live',

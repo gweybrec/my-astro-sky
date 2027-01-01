@@ -56,8 +56,7 @@ const mayClose = () => !props.open;
       </p>
       <div class="mob-dialog-buttons">
         <PhoneButton
-          variant="dangerFill"
-          size="lg"
+          variant="danger"
           :data-key="$attrs['data-stop-label-key']"
           @click="emit('stop')"
         >

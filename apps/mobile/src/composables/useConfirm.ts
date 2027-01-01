@@ -42,7 +42,7 @@ export function useConfirm() {
         {
           text: options.cancelLabel ?? t('modal.cancel'),
           role: 'cancel',
-          cssClass: 'mob-btn mob-btn--lg m-body',
+          cssClass: 'mob-btn',
           htmlAttributes: pieceMark(
             'button',
             options.cancelLabel === undefined ? 'modal.cancel' : options.cancelLabelKey,
@@ -52,7 +52,7 @@ export function useConfirm() {
           text: options.confirmLabel,
           role: 'confirm',
           htmlAttributes: pieceMark('button', options.confirmLabelKey),
-          cssClass: `mob-btn mob-btn--lg m-body-strong ${options.destructive ? 'mob-btn--danger-fill' : 'mob-btn--confirm'}`,
+          cssClass: `mob-btn ${options.destructive ? 'mob-btn--danger' : 'mob-btn--confirm'}`,
         },
       ],
     });
@@ -75,7 +75,7 @@ export async function showInfo(title: string, message: string, titleKey?: string
       {
         text: t('modal.close'),
         role: 'cancel',
-        cssClass: 'mob-btn mob-btn--lg m-body',
+        cssClass: 'mob-btn',
         htmlAttributes: pieceMark('button', 'modal.close'),
       },
     ],
@@ -104,16 +104,16 @@ export async function chooseExistingOrNew(
     backdropDismiss: true,
     // The group wraps in reverse: the last button is drawn on top.
     buttons: [
-      { text: t('modal.cancel'), role: 'cancel', cssClass: 'mob-btn mob-btn--lg m-body' },
+      { text: t('modal.cancel'), role: 'cancel', cssClass: 'mob-btn' },
       {
         text: t('batch.openWithAddNew'),
         role: 'add',
-        cssClass: 'mob-btn mob-btn--lg m-body-strong mob-btn--confirm',
+        cssClass: 'mob-btn mob-btn--confirm',
       },
       {
         text: t(placed ? 'batch.openWithShowSky' : 'batch.openWithShowGallery'),
         role: 'show',
-        cssClass: 'mob-btn mob-btn--lg m-body-strong mob-btn--action',
+        cssClass: 'mob-btn mob-btn--action',
       },
     ],
   });
@@ -144,13 +144,13 @@ export async function confirmWcsWarnings(filename: string, warnings: string[]): 
       {
         text: t('modal.cancel'),
         role: 'cancel',
-        cssClass: 'mob-btn mob-btn--lg m-body',
+        cssClass: 'mob-btn',
         htmlAttributes: pieceMark('button', 'modal.cancel'),
       },
       {
         text: t('modal.wcsContinueAnyway'),
         role: 'confirm',
-        cssClass: 'mob-btn mob-btn--lg m-body-strong mob-btn--confirm',
+        cssClass: 'mob-btn mob-btn--confirm',
         htmlAttributes: pieceMark('button', 'modal.wcsContinueAnyway'),
       },
     ],

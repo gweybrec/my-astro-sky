@@ -4,7 +4,7 @@
       ref="btnRef"
       v-piece="{ kind: 'button', key: 'gallery.filterPoi' }"
       type="button"
-      class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+      class="display-dropdown-btn"
       @click.stop="toggleOpen"
     >
       {{ t('gallery.filterPoi') }}{{ selectedCount > 0 ? ` (${selectedCount})` : '' }}
@@ -30,7 +30,7 @@
         <button
           v-piece="'button'"
           type="button"
-          class="bg-transparent border border-[var(--border-white-sm)] text-[var(--text-primary)] text-base rounded-sm cursor-pointer px-2 py-px hover:bg-[var(--accent-fill-sm)] disabled:opacity-40 disabled:cursor-default"
+          class="display-controls-btn"
           :disabled="selectedCount === 0"
           @click="clearAll"
         >

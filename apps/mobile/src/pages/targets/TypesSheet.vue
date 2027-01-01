@@ -41,8 +41,8 @@ function setAll(on: boolean) {
       @update:model-value="setType(type, $event)"
     />
     <template #footer>
-      <PhoneButton size="lg" @click="setAll(true)">{{ t('mobile.targets.reset') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" @click="open = false">{{
+      <PhoneButton @click="setAll(true)">{{ t('mobile.targets.reset') }}</PhoneButton>
+      <PhoneButton variant="confirm" @click="open = false">{{
         t('mobile.targets.apply')
       }}</PhoneButton>
     </template>

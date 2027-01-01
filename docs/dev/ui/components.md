@@ -12,84 +12,50 @@ referenced throughout this page.
 
 ### 2.1 Buttons
 
-Seven roles. Map your intent to a role, then use the matching **UnoCSS shortcut** (defined
-in `uno.config.ts`). These shortcut classes already exist — use them directly; do **not** invent a
-new button variant.
+The desktop and the phone share one stylesheet, `packages/core/src/buttons.css`, and no other rule gives a button its
+look (`tests/unit/buttons-stylesheet.test.ts` fails on one). A rule elsewhere may place a button: its margin, its width.
 
-| Role                   | Class (shortcut)        | Appearance                    | When                                                                                                        |
-| ---------------------- | ----------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **Confirm / primary**  | `btn-confirm`           | Green filled                  | Main positive action in a modal footer                                                                      |
-| **Action / navigate**  | `btn-action`            | Amber filled                  | Panel primary action, open map, trigger solver                                                              |
-| **Cancel / secondary** | `btn-cancel`            | Dim/transparent               | Dismiss, go back                                                                                            |
-| **Ghost**              | `.display-controls-btn` | Transparent with hover border | Compact panel controls                                                                                      |
-| **Icon-only**          | `btn-icon`              | Square, no label              | Per-item controls in lists                                                                                  |
-| **Danger — dialog**    | `btn-danger`            | Full red                      | Destructive action that **replaces** a dialog confirm (irreversible, modal-level)                           |
-| **Danger — inline**    | `.btn-danger-action`    | Dark red, lower contrast      | Destructive action inside a form alongside other buttons (CSS class in `src/style.css`; no call-site today) |
+Every button is round-ended and filled, with no outline. Its colour says its role:
 
-> **Danger button disambiguation:** use `btn-danger` when the button is the sole destructive choice
-> in a confirmation dialog. Use `.btn-danger-action` for secondary destructive actions inside a form
-> footer where a confirm button also exists.
+| Role        | Desktop class                        | Phone class        | Look            | When                                                        |
+| ----------- | ------------------------------------ | ------------------ | --------------- | ----------------------------------------------------------- |
+| **Neutral** | `btn-cancel`, `display-controls-btn` | `mob-btn`          | Dark blue, 20 % | Cancel, close, open something: whatever changes nothing yet |
+| **Action**  | `btn-action`                         | `mob-btn--action`  | Accent          | The main action of a screen: add, search, solve             |
+| **Confirm** | `btn-confirm`                        | `mob-btn--confirm` | Green           | Save, validate, create, start                               |
+| **Danger**  | `btn-danger`                         | `mob-btn--danger`  | Red, white text | Delete, stop: in a form as in a dialog                      |
 
-> **One text-button height.** `btn-action`, `btn-confirm`, `btn-cancel` and `btn-danger` all use
-> `var(--space-5) var(--space-8)` padding, so side by side they are the same height (41.5 px at
-> the 13 px base font). The padding is declared twice (`uno.config.ts` and `src/style.css`);
-> change both.
+Two heights and no other:
 
-> **Trash / delete icons must be red.** Any icon-only button that deletes or removes something
-> uses the trash SVG (`src/icons/trash.svg`) and the danger colour — `btn-icon--danger` for a
-> `btn-icon`, or the equivalent `--color-danger` styling. Never use a plain `✕`/`×` cross for a
-> destructive per-item action; that glyph is reserved for non-destructive dismiss/close controls.
+- **40 px**, the default: the footer of a window, the main button of a panel.
+- **32 px**, `btn--compact` (always the case for `display-controls-btn`): a button inside a row, a list or a notice.
 
-> **Legacy aliases still in the tree** — a few call-sites hand-roll button appearance under bespoke
-> classes defined in `src/style.css`: `.btn-auto-solve`, `.btn-pick-map` (both in `photo-overlay.ts`)
-> and `.gear-popup-delete-btn` (`GearPopup.vue`). When you touch one of these, migrate it to the
-> corresponding `btn-*` shortcut rather than adding another variant.
+A container whose fields have another height sets `--btn-height` to that height, and its buttons follow; never give a
+button a height itself. In a `.modal-footer` the buttons are at least 112 px wide, so that cancel and confirm match.
 
-#### Icon button states — the one canonical scale
+A button that stays on (a choice, a mode) carries `aria-pressed="true"`, a page number `aria-current="page"`: the
+stylesheet draws the state from the attribute, there is no class for it.
 
-**Every icon-only button in the app shares one state scale. Do not invent per-button colours.**
-The single source of truth is the `btn-icon` / `btn-icon--active` shortcut family in
-`uno.config.ts`; a handful of pre-existing bespoke classes (listed below) hand-roll the same
-values in CSS and **must be kept in lock-step** with it.
+A value that opens a list (`.display-dropdown-btn`) is a field, not a button: it has the look of the other fields.
 
-The rule that keeps it coherent: **background fill increases monotonically across states, and a
-mere hover must never look as "on" as a selected button.** Selected is a persistent, meaningful
-state; hover is transient feedback. If a hovered-but-unselected button looks more filled than a
-selected one, the scale is inverted — that is a bug.
+#### Icon buttons
 
-| State                | Background fill            | Border              | Icon colour      |
-| -------------------- | -------------------------- | ------------------- | ---------------- |
-| **Off / rest**       | transparent                | `--border-white-md` | `--text-primary` |
-| **Off / hover**      | `--accent-fill-lg` (35 %)  | `--border-focus`    | `--text-bright`  |
-| **Selected / rest**  | `--accent-bg` (55 %)       | `--border-focus`    | `--text-bright`  |
-| **Selected / hover** | `--accent-bg-hover` (75 %) | `--border-focus`    | `--text-bright`  |
+| Class              | Look                                             | When                                                  |
+| ------------------ | ------------------------------------------------ | ----------------------------------------------------- |
+| `btn-icon`         | 40 px circle, filled (32 px with `btn--compact`) | Beside text buttons or fields, in the head of a panel |
+| `btn-icon--row`    | 32 px, no ground until hovered                   | The actions of a row of a list                        |
+| `btn-icon--danger` | 32 px, red icon, no ground until hovered         | The bin of a row (`src/icons/trash.svg`)              |
+| `btn-icon--float`  | 40 px, opaque ground and a thin outline          | Over the sky map or a photo (§2.25)                   |
 
-Fill progression is therefore **0 → 35 → 55 → 75 %** and must stay in that order. Selected (55 %)
-is deliberately stronger than an off-hover (35 %).
+The phone's are `mob-icon-btn`, `--compact`, `--danger` and `--float`.
 
-**Classes that implement this scale** (touch _all_ of them together, never just one):
-
-- `btn-icon`, `btn-icon--active` (and `--danger` / `--danger-active`) — `uno.config.ts`. The
-  default for per-item and modal icon controls.
-- `.sky-rotation-btn` — `src/style.css`. The shared base for **every** floating map control
-  (rotation, FOV telescope/eye, export, and the sky-time toggle row — see §2.25). Its `.active`
-  toggle state lives in `src/styles/canvas.css` (`.sky-time-control .sky-rotation-btn.active`).
-- Bespoke momentary icon buttons that predate the shortcut and reuse the same tokens:
-  `.panel-settings-btn`, `.modal-close`, `.hints-clear-btn`, `.search-clear-btn`,
-  `.gallery-carousel-btn`, `.gallery-zoom-btn` — all in `src/style.css`.
+The fill grows with the state, and a hovered button never looks as "on" as a selected one: **20 % at rest, 35 % hovered,
+55 % on (`aria-pressed="true"`, or `btn-icon--active`), 75 % on and hovered.**
 
 Rules:
 
-- **Never** dim the off state with `opacity-*` to signal "off" — off is simply the normal button
-  at rest. The _on_ state carries the visual cue.
-- The icon SVG must use `stroke="currentColor"` (or `fill="currentColor"`) so every state recolours
-  it automatically. No hardcoded hex/`white` in the SVG.
-- Reflect toggle state with `aria-pressed="true|false"` on the button.
-- `btn-icon` is an `inline-grid` that centres its content (SVG or text glyph) on both axes in a
-  row at least one line high; do not add `vertical-align` to the icon.
-
-This is the same amber-fill + `--border-focus` convention used by the `.active` modifiers on
-pagination, language, hemisphere, and mirror buttons — keeping every toggle in the app consistent.
+- Deleting or removing is the red bin, never a `✕`/`×`: the cross only closes or clears.
+- Never dim a button to say "off": off is the button at rest. Dimmed (40 %) means disabled.
+- The icon uses `stroke="currentColor"` (or `fill="currentColor"`), with no colour of its own.
 
 #### Icon SVG stroke weight — normalise for the render size, not the viewBox
 
@@ -492,11 +458,7 @@ Cards are self-contained content blocks with a consistent visual base:
 **Behaviour:** Opened by clicking the ⚙ button. Closed by clicking anywhere outside — **no
 backdrop**. Contains an opacity slider and action buttons. Not a modal; does not block the UI.
 
-| Class                    | Role                                    |
-| ------------------------ | --------------------------------------- |
-| `.photo-gear-popup`      | Popup container                         |
-| `.gear-popup-action-btn` | Standard action button inside the popup |
-| `.gear-popup-delete-btn` | Destructive delete button               |
+`.photo-gear-popup` is the popup container; its buttons are the app's own (§2.1).
 
 Use `positionPopup()` from `src/ui.ts` to anchor the popup near its trigger.
 
@@ -615,21 +577,21 @@ btn.innerHTML = trashSvg;
 
 **SVG icon inventory:**
 
-| File                       | Visual                                                 | Container class(es)                                                                                                                                                   | CSS size                                                   |
-| -------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `src/icons/trash.svg`      | Trash can                                              | `.integration-row-trash`, `.batch-trash-btn`                                                                                                                          | 12 px / 14 px (set per class)                              |
-| `src/icons/arrow-left.svg` | ← (back arrow)                                         | back button in a modal header, styled `.modal-close` (`StatisticsModal.vue`)                                                                                          | `1em`                                                      |
-| `src/icons/close-x.svg`    | × (crossing lines)                                     | `.solve-cancel-btn`                                                                                                                                                   | 12 px                                                      |
-| `src/icons/about.svg`      | Five-pointed star                                      | `.settings-legal-btn`                                                                                                                                                 | 16 px                                                      |
-| `src/icons/privacy.svg`    | Padlock                                                | `.settings-legal-btn`                                                                                                                                                 | 16 px                                                      |
-| `src/icons/credits.svg`    | Database cylinder                                      | `.settings-legal-btn`                                                                                                                                                 | 16 px                                                      |
-| `src/icons/telescope.svg`  | Line-art telescope (tube + eyepiece + finder + tripod) | `.fov-telescope-btn`                                                                                                                                                  | `var(--font-size-large)` (set by `.fov-telescope-btn svg`) |
-| `src/icons/export.svg`     | Box with outgoing up-right arrow                       | `.sky-export-control .sky-rotation-btn`, gallery filter-bar button                                                                                                    | 16 px                                                      |
-| `src/icons/eye.svg`        | Eye (shown)                                            | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                       | 16 px / `1em`                                              |
-| `src/icons/eye-off.svg`    | Eye with slash (hidden)                                | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                       | 16 px / `1em`                                              |
-| `src/icons/target.svg`     | Reticle: circle + crosshair ticks + filled center dot  | `.find-targets-control .sky-rotation-btn` (map), plan-header `.btn-icon`, empty-state `.btn-action`; the solve hint and the rows that use it (`BatchPhotoDetail.vue`) | 16 px / 12 px                                              |
-| `src/icons/monitor.svg`    | Computer screen on a stand                             | A solver that runs on this computer ("Résoudre avec", the photo list, the footer's count)                                                                             | 14 px                                                      |
-| `src/icons/cloud.svg`      | Cloud                                                  | astrometry.net, which receives the photo ("Résoudre avec", the photo list, the footer's count)                                                                        | 14 px                                                      |
+| File                       | Visual                                                 | Container class(es)                                                                                                                                                  | CSS size                                                   |
+| -------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `src/icons/trash.svg`      | Trash can                                              | `.btn-icon.btn-icon--danger`                                                                                                                                         | 12 px / 14 px (set per class)                              |
+| `src/icons/arrow-left.svg` | ← (back arrow)                                         | back button in a modal header, styled `.modal-close` (`StatisticsModal.vue`)                                                                                         | `1em`                                                      |
+| `src/icons/close-x.svg`    | × (crossing lines)                                     | `.btn-icon`                                                                                                                                                          | 12 px                                                      |
+| `src/icons/about.svg`      | Five-pointed star                                      | `.settings-legal-btn`                                                                                                                                                | 16 px                                                      |
+| `src/icons/privacy.svg`    | Padlock                                                | `.settings-legal-btn`                                                                                                                                                | 16 px                                                      |
+| `src/icons/credits.svg`    | Database cylinder                                      | `.settings-legal-btn`                                                                                                                                                | 16 px                                                      |
+| `src/icons/telescope.svg`  | Line-art telescope (tube + eyepiece + finder + tripod) | `.fov-telescope-btn`                                                                                                                                                 | `var(--font-size-large)` (set by `.fov-telescope-btn svg`) |
+| `src/icons/export.svg`     | Box with outgoing up-right arrow                       | `.sky-export-control .btn-icon--float`, gallery filter-bar button                                                                                                    | 16 px                                                      |
+| `src/icons/eye.svg`        | Eye (shown)                                            | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                      | 16 px / `1em`                                              |
+| `src/icons/eye-off.svg`    | Eye with slash (hidden)                                | `.fov-visibility-btn`, photo-list `.btn-icon` (`PhotoItem.vue`)                                                                                                      | 16 px / `1em`                                              |
+| `src/icons/target.svg`     | Reticle: circle + crosshair ticks + filled center dot  | `.find-targets-control .btn-icon--float` (map), plan-header `.btn-icon`, empty-state `.btn-action`; the solve hint and the rows that use it (`BatchPhotoDetail.vue`) | 16 px / 12 px                                              |
+| `src/icons/monitor.svg`    | Computer screen on a stand                             | A solver that runs on this computer ("Résoudre avec", the photo list, the footer's count)                                                                            | 14 px                                                      |
+| `src/icons/cloud.svg`      | Cloud                                                  | astrometry.net, which receives the photo ("Résoudre avec", the photo list, the footer's count)                                                                       | 14 px                                                      |
 
 One additional SVG lives as a `data:image/svg+xml` URI in `src/style.css` on `.targets-sort-select` (dropdown caret). It is a pure CSS concern — no TypeScript import needed.
 
@@ -749,12 +711,12 @@ During pan/zoom interactions `.photos-frozen` is toggled on `#photo-layer`. The 
 
 **Button anatomy (left to right):**
 
-| Role                     | Class                                   | Content                                                       |
-| ------------------------ | --------------------------------------- | ------------------------------------------------------------- |
-| FOV popup trigger        | `.sky-rotation-btn .fov-telescope-btn`  | `telescope.svg` inline SVG                                    |
-| Show/hide all FOV frames | `.sky-rotation-btn .fov-visibility-btn` | `EyeToggleButton` (`src/components/base/EyeToggleButton.vue`) |
+| Role                     | Class                                  | Content                                                       |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------- |
+| FOV popup trigger        | `.btn-icon--float .fov-telescope-btn`  | `telescope.svg` inline SVG                                    |
+| Show/hide all FOV frames | `.btn-icon--float .fov-visibility-btn` | `EyeToggleButton` (`src/components/base/EyeToggleButton.vue`) |
 
-**All buttons reuse `.sky-rotation-btn` as their base class** — no new button variant.
+**All its buttons are `btn-icon btn-icon--float`** (§2.1).
 
 **Show/hide toggle:** hiding locks floating frames to the sky first and closes the popup; showing opens the popup. The visibility state persists in the device storage key `fov-frames-visible-v1` (`packages/app-state/src/stores/fov-frames.ts`).
 
@@ -798,13 +760,8 @@ During pan/zoom interactions `.photos-frozen` is toggled on `#photo-layer`. The 
 view export). They are not part of the side panel — they sit on top of `#map-container` and are only
 shown while the map view is active.
 
-**Shared base class — `.sky-rotation-btn`.** _Every_ floating map-overlay button reuses this single
-base: 34 × 34 px, `display: inline-flex`, content centred, `var(--radius-lg)`, `var(--bg-card)`
-card fill, `var(--border-white-md)` neutral border, `var(--text-primary)` icon. Its hover and
-`.active` (selected) states follow the **canonical icon-button scale in §2.1** — do not give it a
-bespoke hover/selected colour. **Never create a new button variant for a floating control** — the
-map rotation buttons, the FOV ribbon buttons (§2.23), and the export button all
-share it. Disabled styling (`opacity: 0.35; cursor: not-allowed`) is built into the base.
+**One look.** _Every_ floating map-overlay button is a `btn-icon btn-icon--float` (§2.1): a 40 px circle with an
+opaque ground and a thin outline. A toggle says it is on with `aria-pressed`.
 
 **Positioning rules:**
 
@@ -831,18 +788,7 @@ share it. Disabled styling (`opacity: 0.35; cursor: not-allowed`) is built into 
 | `.fov-ribbon`            | bottom-left  | `left: var(--space-8); bottom: var(--space-8)` | Telescope popup + show/hide frames (§2.23) |
 | `.sky-export-control`    | top-right    | `top: var(--space-8); right: 298px`            | View export button                         |
 
-**Icon sizing.** Buttons that render a Unicode glyph size it with `font-size` (the base sets
-`var(--font-size-large)`). Buttons that render an **SVG** (`v-html` / `innerHTML`) must constrain it
-with an `svg` child rule on the container — the SVG file carries no `width`/`height` (§2.19):
-
-```css
-.sky-export-control .sky-rotation-btn svg {
-  width: 16px;
-  height: 16px;
-}
-```
-
-A 16 px icon inside the 34 px button gives the padded, inset look shared by the corner controls.
+**Icon sizing.** The shared stylesheet sizes the SVG of a button; a container adds no `svg` rule.
 
 **Mounting:** floating controls render through `FloatingControls.vue`, which `Teleport`s them to
 `#app` and only mounts the map cluster when `viewMode === 'skymap'`. Teleporting to `#app` is what
@@ -854,6 +800,6 @@ does not flicker behind the button.
 
 **Do not:**
 
-- Introduce a new button class for a floating control — extend `.sky-rotation-btn`.
+- Introduce a new button class for a floating control — use `btn-icon btn-icon--float`.
 - Hardcode a right offset without the matching `#side-panel.collapsed ~ …` rule.
 - Put positioning rules for these controls in `style.css` or inline `style=`.

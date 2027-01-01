@@ -55,7 +55,7 @@ function ticketBody(message: string, ticket: ErrorTicket): HTMLElement {
   ref.textContent = `${t('errors.reference')} ${ticket.code} · ${ticket.ref}`;
   const copy = document.createElement('button');
   copy.type = 'button';
-  copy.className = 'btn-icon !py-0.5 !px-1.5 !text-small [&>svg]:w-3.5 [&>svg]:h-3.5';
+  copy.className = 'btn-icon btn-icon--row';
   copy.title = t('errors.copyDetails');
   copy.setAttribute('aria-label', t('errors.copyDetails'));
   copy.innerHTML = copySvg;
@@ -87,7 +87,7 @@ export function showToast(opts: ToastOptions): () => void {
 
   if (opts.actionLabel && opts.onAction) {
     const btn = document.createElement('button');
-    btn.className = 'toast-action';
+    btn.className = 'btn-action btn--compact toast-action';
     btn.textContent = opts.actionLabel;
     btn.addEventListener('click', () => {
       opts.onAction!();

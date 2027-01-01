@@ -449,8 +449,8 @@ async function remove() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" @click="save">
+      <PhoneButton @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!canSave" @click="save">
         {{ t('targets.gear.save') }}
       </PhoneButton>
     </PhoneFooter>

@@ -104,8 +104,8 @@ const nightLabel = computed(() =>
     ? t('mobile.targets.tonight')
     : formatPlanDate(nightISO.value, getLang()),
 );
-// Tonight's plan can be started; once started, the live card and the alerts lead the
-// page, the night and the equipment are locked (a tap says why) and the window being imaged is lit (board "Plan, en direct").
+// Tonight's plan can be started; once started, the live card leads the page, the night and the equipment are
+// locked (a tap says why) and the window being imaged is lit (board "Plan en direct 2, compact").
 const isLive = computed(() => live.state?.planId === planId.value);
 const canStart = computed(() => !!plan.value && !isLive.value && live.canStart(plan.value));
 const currentWindow = computed(() =>
@@ -375,10 +375,7 @@ async function remove() {
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div v-if="plan" class="mob-scroll mob-page mob-page-fill mob-page-column mob-page-safe">
-        <template v-if="isLive">
-          <PlanLiveCard />
-          <PlanLiveAlerts />
-        </template>
+        <PlanLiveCard v-if="isLive" />
         <!-- The night, the observatory and the setup, grouped in one box. -->
         <div class="mob-plan-box">
           <div class="mob-form-row">
@@ -409,14 +406,12 @@ async function remove() {
         </div>
         <div class="mob-form-row mob-pill-row">
           <PhoneButton
-            pill
-            text-style="strong"
             :disabled="!observatory"
             @click="router.push(`/settings/observatories/${observatory?.id}/goto`)"
           >
             <AppIcon :svg="telescopeIcon" />{{ t('observatory.goto') }}
           </PhoneButton>
-          <PhoneButton v-if="canStart" pill variant="confirm" @click="start">{{
+          <PhoneButton v-if="canStart" variant="confirm" @click="start">{{
             t('live.start')
           }}</PhoneButton>
         </div>
@@ -438,7 +433,7 @@ async function remove() {
             </template>
           </PhoneRow>
         </IonList>
-        <IonList v-if="canStart" class="mob-list" lines="none">
+        <IonList v-if="canStart || isLive" class="mob-list" lines="none">
           <PhoneRow
             data-key="live.alerts"
             :title="t('live.alerts')"
@@ -517,9 +512,7 @@ async function remove() {
       @archive="setArchived(!plan.archived)"
       @delete="remove"
     />
-    <PhoneSheet v-model:open="alertsOpen" :title="t('live.alerts')"
-      ><PlanLiveAlerts bare
-    /></PhoneSheet>
+    <PhoneSheet v-model:open="alertsOpen" :title="t('live.alerts')"><PlanLiveAlerts /></PhoneSheet>
     <PlanRenameSheet v-if="plan" v-model:open="renameOpen" :name="plan.name" @rename="rename" />
     <PhoneDateSheet
       v-model:open="nightOpen"

@@ -4,7 +4,7 @@
       ref="catalogBtnRef"
       v-piece="{ kind: 'button', key: 'gallery.filterCatalogs' }"
       type="button"
-      class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+      class="display-dropdown-btn"
       @click.stop="catalogOpen = !catalogOpen"
     >
       {{ t('gallery.filterCatalogs') }}{{ catalogs.length > 0 ? ` (${catalogs.length})` : '' }}

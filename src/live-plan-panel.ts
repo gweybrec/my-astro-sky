@@ -1,8 +1,7 @@
-// The live plan in the desktop's plan section (the phone's boards "Plan, détail, ce soir" and "Plan, en direct"): the
-// start button and the alerts of tonight's plan; once started, the live card (what is imaged now, until when, what
-// comes next, Passer / +10 min / Arrêter), the alerts, the night, setup and location locked, and the row of the
-// target being imaged lit. Before it starts, the alerts are behind one button. Everything here is refreshed in place:
-// rebuilding the plans view would fold every plan.
+// The live plan in the desktop's plan section (board "Bureau, plan en direct 2, compact"): the start button of tonight's
+// plan and its alerts, behind one button; once started, one band over the plan (what is imaged now, the time left and
+// its progress, what comes next, Passer / +10 min / Arrêter), the night, setup and location locked, and the row of the
+// target being imaged lit. Everything here is refreshed in place: rebuilding the plans view would fold every plan.
 
 import { t } from './i18n';
 import { formatClock24 } from '@myastrosky/core/targets/format';
@@ -35,7 +34,7 @@ export interface LivePlanPanel {
 function button(
   labelKey: string,
   onClick: () => void,
-  className = 'display-controls-btn',
+  className = 'btn-cancel',
 ): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
@@ -46,21 +45,15 @@ function button(
   return b;
 }
 
-/** The reminder, the meridian alert and its minutes: a section "Alertes" on the page, or the lines of its panel. */
-function buildAlerts(inPanel = false): HTMLElement {
+/** The reminder, the meridian alert and its minutes: the lines of the panel "Alertes". */
+function buildAlerts(): HTMLElement {
   const live = useLivePlanStore(pinia);
   const options = (): LiveOptions => live.state?.options ?? live.lastOptions;
   const set = <K extends keyof LiveOptions>(key: K, value: LiveOptions[K]) =>
     live.setOptions({ ...options(), [key]: value });
 
-  const wrap = document.createElement('div');
-  wrap.className = 'flex flex-col gap-2';
-  const head = document.createElement('div');
-  head.className = 'text-small text-dim uppercase tracking-wide';
-  markPiece(head, { kind: 'section-header', key: 'live.alerts' });
-  head.textContent = t('live.alerts');
   const row = document.createElement('div');
-  row.className = inPanel ? 'flex flex-col gap-6' : 'flex flex-wrap items-center gap-x-8 gap-y-2';
+  row.className = 'flex flex-col gap-6';
 
   const check = (labelKey: string, checked: boolean, onChange: (v: boolean) => void) => {
     const l = document.createElement('label');
@@ -98,12 +91,10 @@ function buildAlerts(inPanel = false): HTMLElement {
     check('live.meridian', options().meridianFlip, (v) => set('meridianFlip', v)),
     minutes,
   );
-  if (inPanel) return row;
-  wrap.append(head, row);
-  return wrap;
+  return row;
 }
 
-/** Before the plan starts, the alerts are behind one button: "Alertes" and how many are on. */
+/** The alerts are behind one button: "Alertes" and how many are on. */
 function buildAlertsMenu(): HTMLElement {
   const live = useLivePlanStore(pinia);
   const menu = document.createElement('details');
@@ -128,7 +119,7 @@ function buildAlertsMenu(): HTMLElement {
   const panel = document.createElement('div');
   panel.className = 'sheet-pop border-solid left-0 top-full mt-2 w-max !p-7';
   markPiece(panel, { kind: 'popover', key: 'live.alerts' });
-  panel.appendChild(buildAlerts(true));
+  panel.appendChild(buildAlerts());
   panel.addEventListener('change', showCount);
   // A press elsewhere or Escape closes it; the listeners go with the menu.
   const close = (e: Event) => {
@@ -169,11 +160,17 @@ export function buildLivePlanPanel(
 
   let shown: 'start' | 'live' | 'none' | null = null;
   let card: {
+    box: HTMLElement;
     title: HTMLElement;
     line: HTMLElement;
+    next: HTMLElement;
+    names: HTMLElement;
+    middle: HTMLElement;
+    left: HTMLElement;
+    until: HTMLElement;
+    time: HTMLElement;
     bar: HTMLElement;
     track: HTMLElement;
-    next: HTMLElement;
     actions: HTMLElement;
   } | null = null;
 
@@ -186,60 +183,79 @@ export function buildLivePlanPanel(
     live.start(plan.id);
   };
 
+  const div = (className: string, ...children: HTMLElement[]) => {
+    const d = document.createElement('div');
+    d.className = className;
+    d.append(...children);
+    return d;
+  };
+
   const buildCard = () => {
-    const box = document.createElement('div');
-    box.className =
-      'flex flex-col gap-1.5 rounded-md px-4 py-3 border border-solid border-[var(--border-accent)]';
-    markPiece(box, { kind: 'form-row', key: 'live.section' });
-    const head = document.createElement('div');
-    head.className = 'text-small text-dim uppercase tracking-wide';
-    markPiece(head, { kind: 'section-header', key: 'live.section' });
-    head.textContent = t('live.section');
-    const title = document.createElement('div');
-    title.className = 'text-bright text-sub font-medium';
-    const line = document.createElement('div');
-    line.className = 'text-base text-dim';
-    const track = document.createElement('div');
-    track.className = 'h-1 rounded-full bg-[var(--border-subtle)] overflow-hidden my-1';
+    const title = div('plan-live-title');
+    const line = div('plan-live-line');
+    const next = div('plan-live-line');
+    const names = div('min-w-0', title);
+    const left = document.createElement('span');
+    left.className = 'plan-live-left';
+    const until = document.createElement('span');
+    const bar = div('h-full bg-[var(--accent-color)] origin-left');
+    const track = div('plan-live-track', bar);
     track.setAttribute('role', 'progressbar');
     markPiece(track, { kind: 'progress' });
     track.setAttribute('aria-valuemin', '0');
     track.setAttribute('aria-valuemax', '100');
-    const bar = document.createElement('div');
-    bar.className = 'h-full bg-[var(--accent-color)] origin-left';
-    track.appendChild(bar);
-    const next = document.createElement('div');
-    next.className = 'text-base text-dim';
-    const actions = document.createElement('div');
-    actions.className = 'flex flex-wrap gap-2 pt-1';
-    box.append(head, title, line, track, next, actions);
-    card = { title, line, bar, track, next, actions };
+    const time = div('plan-live-time');
+    time.append(left, until);
+    const middle = div('min-w-0');
+    const actions = div('plan-live-actions');
+    const box = div('', names, middle, actions);
+    box.setAttribute('role', 'group');
+    box.setAttribute('aria-label', t('live.section'));
+    markPiece(box, { kind: 'form-row', key: 'live.section' });
+    card = { box, title, line, next, names, middle, left, until, time, bar, track, actions };
     return box;
   };
 
   const fillCard = () => {
     if (!card) return;
     const c = liveCard(live.status, live.slots, live.now, t, clock);
-    card.title.textContent = c.title;
-    card.line.textContent = c.line;
-    card.line.hidden = !c.line;
-    card.track.hidden = c.progress === null;
-    if (c.progress !== null) {
-      card.bar.style.transform = `scaleX(${c.progress})`;
-      card.track.setAttribute('aria-valuenow', String(Math.round(c.progress * 100)));
-    }
-    card.next.textContent = c.next;
-    card.next.hidden = !c.next;
-    const imaging = live.status.kind === 'active';
+    const imaging = c.progress !== null;
     const wanted = imaging ? 'skip,extend,stop' : 'stop';
     if (card.actions.dataset.shown !== wanted) {
       card.actions.dataset.shown = wanted;
+      card.box.className = imaging ? 'plan-live' : 'plan-live plan-live--still';
+      // While a target is imaged the time left takes the middle; otherwise the lines do.
+      if (imaging) {
+        card.names.replaceChildren(card.title, card.next);
+        card.middle.replaceChildren(card.time, card.track);
+      } else {
+        card.names.replaceChildren(card.title);
+        card.middle.replaceChildren(card.line, card.next);
+      }
       card.actions.replaceChildren(
         ...(imaging
           ? [button('live.skip', () => live.skip()), button('live.extend', () => live.extend())]
           : []),
-        button('live.stop', () => live.stop()),
+        button('live.stop', () => live.stop(), 'btn-danger plan-live-stop'),
       );
+    }
+    card.title.textContent = c.title;
+    card.line.textContent = c.line;
+    card.line.hidden = !c.line;
+    card.next.textContent = c.next;
+    card.next.hidden = !c.next;
+    card.left.replaceChildren(
+      ...c.remaining.map((p) => {
+        if (!p.figure) return document.createTextNode(p.text);
+        const b = document.createElement('b');
+        b.textContent = p.text;
+        return b;
+      }),
+    );
+    card.until.textContent = c.until;
+    if (c.progress !== null) {
+      card.bar.style.transform = `scaleX(${c.progress})`;
+      card.track.setAttribute('aria-valuenow', String(Math.round(c.progress * 100)));
     }
   };
 
@@ -249,14 +265,14 @@ export function buildLivePlanPanel(
     if (want !== shown) {
       shown = want;
       card = null;
-      if (want === 'live') el.replaceChildren(buildCard(), buildAlerts());
+      if (want === 'live') el.replaceChildren(buildCard(), buildAlertsMenu());
       else if (want === 'start')
         el.replaceChildren(buildAlertsMenu(), button('live.start', start, 'btn-confirm ml-auto'));
       else el.replaceChildren();
-      // Beside the plan's night and gear before it starts, over them once it runs.
+      // Its parts are the bar's own: the band on a line over the plan's night and gear, the alerts after them.
       el.className =
         want === 'live'
-          ? 'basis-full order-first flex flex-col gap-3'
+          ? 'contents'
           : want === 'start'
             ? 'flex-1 flex items-center gap-x-8'
             : 'hidden';

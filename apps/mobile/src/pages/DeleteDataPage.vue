@@ -225,8 +225,7 @@ async function remove() {
         </div>
         <div class="mob-form-row">
           <PhoneButton
-            variant="dangerFill"
-            size="lg"
+            variant="danger"
             block
             :busy="deleting"
             :disabled="!deleting && !canDelete"

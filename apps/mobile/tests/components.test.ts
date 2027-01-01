@@ -43,17 +43,14 @@ const global = { stubs: ionicStubs };
 describe('the shared phone components', () => {
   beforeEach(() => localStorage.setItem('lang', 'fr'));
 
-  it('PhoneButton carries the design system classes of its role and size', () => {
+  it('PhoneButton carries the class of its role', () => {
     const w = mount(PhoneButton, {
-      props: { variant: 'confirm', size: 'lg', block: true },
+      props: { variant: 'confirm', block: true },
       slots: { default: 'Valider' },
       global,
     });
     const cls = w.find('button').classes();
-    expect(cls).toEqual(
-      expect.arrayContaining(['mob-btn', 'mob-btn--confirm', 'mob-btn--lg', 'mob-btn--block']),
-    );
-    expect(cls).toContain('m-body-strong');
+    expect(cls).toEqual(expect.arrayContaining(['mob-btn', 'mob-btn--confirm', 'mob-btn--block']));
     expect(w.text()).toBe('Valider');
   });
 
@@ -76,9 +73,9 @@ describe('the shared phone components', () => {
     expect(idle.find('button').attributes('aria-busy')).toBeUndefined();
   });
 
-  it('PhoneButton uses the plain weight by default and the secondary size for a field', () => {
+  it('PhoneButton leaves its type to the shared stylesheet, and gives a field the secondary size', () => {
     const plain = mount(PhoneButton, { slots: { default: 'x' }, global });
-    expect(plain.find('button').classes()).toContain('m-body');
+    expect(plain.find('button').classes()).not.toContain('m-body');
     const field = mount(PhoneButton, {
       props: { variant: 'field' },
       slots: { default: 'x' },

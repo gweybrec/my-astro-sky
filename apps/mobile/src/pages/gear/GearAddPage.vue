@@ -154,8 +154,8 @@ async function save() {
       </div>
     </IonContent>
     <PhoneFooter>
-      <PhoneButton size="lg" @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
-      <PhoneButton variant="confirm" size="lg" :disabled="!canSave" :busy="saving" @click="save">
+      <PhoneButton @click="router.back()">{{ t('targets.gear.cancel') }}</PhoneButton>
+      <PhoneButton variant="confirm" :disabled="!canSave" :busy="saving" @click="save">
         {{ t('targets.gear.save') }}
       </PhoneButton>
     </PhoneFooter>

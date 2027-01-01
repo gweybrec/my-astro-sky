@@ -228,14 +228,20 @@ export function measureInPage([rules, scopeSel]) {
       const hi = ends.reduce((m, l) => (l[1] > m[1] ? l : m));
       for (const [el, x] of ends) add(rule, el, hi[0], 'x', x, hi[1]);
     },
-    // Every matched control is at least `min` wide and high (the phone's touch target), whatever the stylesheet order.
+    // Every matched control is at least `min` wide and high, whatever the stylesheet order: the area that takes the tap
+    // (the button, or its `::after` when that goes past it), or the button as drawn (`drawn`).
     touchSize(rule) {
       const min = length(rule.min);
       for (const el of all(rule.items)) {
         if (!shown(el)) continue;
         const box = R(el);
-        add(rule, el, null, 'x', box.width, min);
-        add(rule, el, null, 'y', box.height, min);
+        const area = getComputedStyle(el, '::after');
+        const reach = (side) =>
+          !rule.drawn && area.content !== 'none' && area.position === 'absolute'
+            ? Math.max(box[side], parseFloat(area[side]) || 0)
+            : box[side];
+        add(rule, el, null, 'x', reach('width'), min);
+        add(rule, el, null, 'y', reach('height'), min);
       }
     },
     // Inside each container (`within`), the matched boxes share one left edge (`lefts`) and one right edge (`rights`).

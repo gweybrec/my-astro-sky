@@ -20,7 +20,7 @@
           v-if="item.solveAbort"
           v-piece="{ kind: 'icon-button', key: 'modal.cancelSolve' }"
           type="button"
-          class="solve-cancel-btn"
+          class="btn-icon btn-icon--row ml-auto"
           :title="t('modal.cancelSolve')"
           :aria-label="t('modal.cancelSolve')"
           v-html="closeXSvg"

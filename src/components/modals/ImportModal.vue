@@ -18,7 +18,7 @@
         <button
           type="button"
           v-piece="'button'"
-          class="display-controls-btn self-start [font-family:inherit] [line-height:inherit]"
+          class="display-controls-btn self-start"
           :class="{ 'btn-busy': previewBusy }"
           :aria-busy="previewBusy || undefined"
           :disabled="previewBusy"
@@ -41,7 +41,7 @@
           </div>
           <button
             v-piece="'button'"
-            class="display-controls-btn self-start text-small"
+            class="display-controls-btn self-start"
             :class="{ 'btn-busy': backingUp }"
             :aria-busy="backingUp || undefined"
             :disabled="!hasPhotos || backingUp"
@@ -61,11 +61,7 @@
             class="text-small text-secondary flex-1 overflow-hidden text-ellipsis whitespace-nowrap"
             >{{ fileName }}</span
           >
-          <button
-            v-piece="'button'"
-            class="display-controls-btn text-small shrink-0"
-            @click="resetToPick"
-          >
+          <button v-piece="'button'" class="display-controls-btn shrink-0" @click="resetToPick">
             {{ t('settings.importChangeFile') }}
           </button>
         </div>

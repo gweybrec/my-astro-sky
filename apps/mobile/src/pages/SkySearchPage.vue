@@ -192,7 +192,7 @@ const cancel = () => router.back();
         :placeholder="t('search.placeholder')"
         :label="t('search.placeholder')"
       />
-      <PhoneButton variant="text" @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
+      <PhoneButton @click="cancel">{{ t('modal.cancel') }}</PhoneButton>
     </PhoneTopBar>
     <IonContent :scroll-y="false">
       <div class="mob-scroll mob-page mob-page-fill mob-page-safe mob-page-column mob-page-stack">

@@ -22,12 +22,12 @@
             v-if="canRemove"
             v-piece="{ kind: 'icon-button', key: 'batch.removeItem' }"
             type="button"
-            class="btn-icon--danger !px-2"
+            class="btn-icon btn-icon--danger"
             :title="t('batch.removeItem')"
             :aria-label="t('batch.removeItem')"
             @click="emit('remove')"
           >
-            <span class="flex [&_svg]:w-4 [&_svg]:h-4" v-html="trashSvg"></span>
+            <span class="flex" v-html="trashSvg"></span>
           </button>
         </div>
         <span v-if="item.rawName" class="text-base text-dim truncate">{{
@@ -41,7 +41,7 @@
           <button
             type="button"
             v-piece="{ kind: 'button', key: 'modal.fitsHeadersButton' }"
-            class="btn-cancel !py-1h !px-6 !text-base"
+            class="btn-cancel btn--compact"
             data-test="fits-headers-btn"
             :title="t('modal.fitsHeadersTitle')"
             @click="showFitsHeaders(item.fitsHeaders!)"
@@ -193,7 +193,7 @@
             <button
               v-piece="{ kind: 'button', key: 'batch.methodFetchButton' }"
               type="button"
-              class="btn-action bw-method-control"
+              class="btn-action btn--compact"
               @click="emit('fetch')"
             >
               {{ t('batch.methodFetchButton') }}
@@ -255,7 +255,7 @@
               v-if="s.done"
               v-piece="'button'"
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               @click="removePlacement"
             >
               {{ t('batch.removePlacement') }}
@@ -268,7 +268,7 @@
             <button
               v-piece="'button'"
               type="button"
-              class="btn-action bw-method-control"
+              class="btn-action btn--compact"
               :disabled="!canSolve"
               data-test="solve-this"
               @click="emit('solve')"
@@ -308,7 +308,7 @@
               v-piece="'button'"
               v-if="isDone('file')"
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               @click="removePlacement"
             >
               {{ t('batch.removePlacement') }}
@@ -317,7 +317,7 @@
               v-piece="{ kind: 'button', key: 'batch.methodChooseFile' }"
               v-else
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               :disabled="offFor('file') || wcsLoading"
               @click="triggerWcsFile"
             >
@@ -353,7 +353,7 @@
               v-piece="'button'"
               v-if="isDone('stars')"
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               @click="removePlacement"
             >
               {{ t('batch.removePlacement') }}
@@ -362,7 +362,7 @@
               v-piece="'button'"
               v-else
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               :disabled="offFor('stars') || manualBusy"
               @click="openStars"
             >
@@ -391,7 +391,7 @@
               v-piece="'button'"
               v-if="isDone('hand')"
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               @click="removePlacement"
             >
               {{ t('batch.removePlacement') }}
@@ -400,7 +400,7 @@
               v-piece="'button'"
               v-else
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               :disabled="offFor('hand') || manualBusy"
               @click="openHand"
             >
@@ -430,7 +430,7 @@
               v-piece="'button'"
               v-if="isDone('reuse')"
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               @click="removePlacement"
             >
               {{ t('batch.removePlacement') }}
@@ -439,7 +439,7 @@
               v-piece="{ kind: 'button', key: 'batch.methodChoose' }"
               v-else
               type="button"
-              class="btn-cancel bw-method-control !text-primary"
+              class="btn-cancel btn--compact"
               :disabled="reuseOff || reuseLoading"
               @click="handleReuse"
             >

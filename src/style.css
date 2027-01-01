@@ -102,25 +102,6 @@ body {
   border-bottom: 1px solid var(--border-chrome);
   margin-bottom: var(--space-3);
 }
-.panel-settings-btn {
-  background: transparent;
-  border: 1px solid var(--border-white-md);
-  color: var(--text-primary);
-  padding: var(--space-1) var(--space-3h);
-  font-size: var(--font-size-body);
-  cursor: pointer;
-  border-radius: var(--radius-1h);
-  line-height: 1.4;
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background 0.15s;
-}
-.panel-settings-btn:hover {
-  color: var(--text-bright);
-  border-color: var(--border-focus);
-  background: var(--accent-fill-lg);
-}
 
 /* ─── Sidebar collapsible sections ─── */
 .sidebar-section {
@@ -157,32 +138,24 @@ body {
   padding-top: var(--space-4);
 }
 
-/* ─── Generic small sidebar button ─── */
-.display-controls-btn {
-  background: transparent;
-  border: 1px solid var(--border-white-lg);
-  color: var(--text-label);
-  padding: var(--space-2) var(--space-4);
-  font-size: var(--font-size-small);
-  cursor: pointer;
-  border-radius: var(--radius-1h);
-  font-weight: 400;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-.display-controls-btn:hover:not(:disabled) {
-  color: var(--text-primary);
-  border-color: var(--border-white-xl);
-  background: var(--bg-hover);
-}
-.display-controls-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
+/* ─── A value that opens a list: the frame of a field, not a button ─── */
 .display-dropdown-btn {
   position: relative;
+  flex: 1;
+  height: var(--space-11);
+  padding: 0 var(--space-10) 0 var(--space-6);
+  background: var(--bg-input);
+  border: 1px solid var(--border-input);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--font-size-sub);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.display-dropdown-btn:hover {
+  border-color: var(--border-focus);
 }
 .display-dropdown-btn::after {
   content: '▾';
@@ -270,137 +243,7 @@ body {
   right: 34px;
 }
 
-.sky-rotation-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-white-md);
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-size: var(--font-size-large);
-  line-height: 1;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    transform 0.14s ease,
-    background 0.14s ease,
-    border-color 0.14s ease,
-    color 0.14s ease;
-}
-
-.sky-rotation-btn:hover {
-  background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-
-.sky-rotation-btn:active {
-  transform: translateY(1px);
-}
-
-.sky-rotation-btn:focus-visible {
-  outline: 2px solid var(--text-bright);
-  outline-offset: 2px;
-}
-
-.sky-rotation-btn:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.sky-rotation-btn-reset svg {
-  width: 18px;
-  height: 18px;
-}
-
-/* ─── Canonical button hierarchy (see docs/dev/ui-guidelines.md §2.1) ─── */
-
-/* Blue filled — primary panel action, navigate, trigger solver */
-.btn-action {
-  padding: var(--space-5) var(--space-8);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--text-bright);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-body);
-  font-weight: 500;
-  transition: background 0.2s;
-}
-.btn-action:hover:not(:disabled):not([aria-disabled='true']) {
-  background: var(--accent-bg-hover);
-  border-color: var(--border-focus);
-}
-.btn-action:disabled,
-.btn-action[aria-disabled='true'] {
-  opacity: 0.5;
-  cursor: default;
-}
-.btn-action--full {
-  width: 100%;
-}
-
-/* Green filled — confirm / save / validate */
-.btn-confirm {
-  padding: var(--space-5) var(--space-8);
-  background: var(--btn-confirm-bg);
-  border: 1px solid var(--btn-confirm-border);
-  color: var(--btn-confirm-text);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-body);
-  font-weight: 500;
-  transition: background 0.2s;
-}
-.btn-confirm:hover:not(:disabled) {
-  background: var(--btn-confirm-bg-hover);
-}
-.btn-confirm:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-/* Dim/transparent — cancel / dismiss */
-.btn-cancel {
-  padding: var(--space-5) var(--space-8);
-  background: none;
-  border: 1px solid var(--border-panel);
-  color: var(--text-dim);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-body);
-  transition: background 0.2s;
-}
-.btn-cancel:hover:not(:disabled) {
-  background: var(--btn-cancel-bg-hover);
-}
-.btn-cancel:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* Red — destructive / delete */
-.btn-danger {
-  padding: var(--space-5) var(--space-8);
-  background: var(--btn-danger-bg);
-  border: 1px solid var(--btn-danger-border);
-  color: var(--btn-danger-text);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-body);
-  font-weight: 500;
-  transition: background 0.15s;
-}
-.btn-danger:hover:not(:disabled) {
-  background: var(--btn-danger-bg-hover);
-  border-color: var(--btn-danger-border-hover);
-}
-.btn-danger:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+/* The buttons themselves are drawn by packages/core/src/buttons.css (docs/dev/ui/components.md §2.1). */
 
 /* Context overrides: layout for btn-* in specific containers */
 
@@ -420,9 +263,6 @@ body {
   gap: var(--space-4);
   margin-bottom: var(--space-4);
 }
-.settings-io-btns .btn-action {
-  flex: 1;
-}
 
 /* Settings modal appearance row: language + theme side by side */
 .settings-fields-row {
@@ -438,33 +278,6 @@ body {
 .gallery-detail-btn-row {
   display: flex;
   gap: var(--space-4);
-}
-
-/* Header icon buttons (on top of btn-action) — off state is a ghost outline, pressed
-   state fills like btn-action's own hover, following the amber-fill + --border-focus
-   convention other text-button toggles use (.manual-mirror-btn.active).
-   Formerly the "Show DSOs" text button's .gallery-dso-toggle-btn. */
-.gallery-detail-toggle-btn {
-  background: transparent;
-  border-color: var(--accent-border);
-  color: var(--text-primary);
-  line-height: 0;
-}
-.gallery-detail-toggle-btn svg {
-  width: 1.25rem;
-  height: 1.25rem;
-}
-.gallery-detail-toggle-btn:hover:not(:disabled) {
-  background: var(--accent-fill-lg);
-  color: var(--text-bright);
-}
-.gallery-detail-toggle-btn[aria-pressed='true'] {
-  background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-.gallery-detail-toggle-btn[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--accent-bg-hover);
 }
 
 /* Gallery detail: "show DSOs" canvas overlay, registered onto the zoomed/panned img
@@ -608,33 +421,6 @@ body {
 .photo-item-controls {
   display: flex;
   gap: var(--space-3);
-}
-
-.btn-icon svg {
-  width: 1em;
-  height: 1em;
-}
-
-.btn-zorder {
-  background: var(--bg-surface-mid);
-  border: 1px solid var(--border-input);
-  color: var(--text-secondary);
-  font-size: var(--font-size-sub);
-  padding: var(--space-1) var(--space-3h);
-  line-height: 1;
-}
-.btn-zorder:hover:not(:disabled) {
-  background: var(--accent-fill-md);
-  color: var(--text-primary);
-}
-.btn-zorder:disabled {
-  opacity: 0.25;
-}
-
-.btn-danger:hover {
-  background: var(--btn-danger-hover-bg);
-  border-color: var(--btn-danger-hover-border);
-  color: var(--btn-danger-hover-text);
 }
 
 .empty-list {
@@ -886,27 +672,8 @@ body {
 .search-row .star-search-input {
   flex: 1;
   min-width: 0;
-}
-
-.btn-pick-map {
-  padding: var(--space-2h) var(--space-4);
-  background: var(--accent-fill-lg);
-  border: 1px solid var(--border-accent);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.btn-pick-map:hover {
-  background: var(--accent-fill-xl);
-}
-
-.btn-pick-map:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+  height: var(--space-11);
+  padding-right: var(--space-5);
 }
 
 .radec-row {
@@ -1091,34 +858,6 @@ body {
   gap: var(--space-4);
 }
 
-.btn-auto-solve {
-  min-width: 0;
-  padding: var(--space-4) var(--space-3);
-  background: var(--accent-fill-lg);
-  border: 1px solid var(--border-accent);
-  color: var(--text-secondary);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-small);
-  transition: background 0.2s;
-  text-align: center;
-  line-height: 1.3;
-}
-
-.btn-auto-solve:hover:not(:disabled) {
-  background: var(--accent-fill-xl);
-  color: var(--text-primary);
-}
-
-.btn-auto-solve:disabled {
-  opacity: 0.35;
-  cursor: not-allowed;
-}
-
-.btn-auto-solve.full-width {
-  grid-column: 1 / -1;
-}
-
 .auto-solve-status {
   padding: var(--space-4) var(--space-5);
   border-radius: var(--radius-md);
@@ -1192,34 +931,6 @@ label.btn-busy {
   margin-right: 0;
   border-color: color-mix(in srgb, currentColor 30%, transparent);
   border-top-color: currentColor;
-}
-
-.solve-cancel-btn {
-  margin-left: auto;
-  padding: var(--space-1) var(--space-2);
-  background: var(--btn-solve-cancel-bg);
-  border: 1px solid var(--btn-solve-cancel-border);
-  border-radius: var(--radius-sm);
-  color: var(--btn-solve-cancel-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-
-.solve-cancel-btn:hover {
-  background: var(--btn-solve-cancel-bg-hover);
-  border-color: var(--btn-solve-cancel-border-hover);
-  color: var(--btn-solve-cancel-text-hover);
-}
-
-.solve-cancel-btn svg {
-  width: 12px;
-  height: 12px;
 }
 
 .auto-solve-separator {
@@ -1959,57 +1670,6 @@ label.btn-busy {
   flex: 0 0 auto;
 }
 
-.integration-add-btn {
-  margin-top: var(--space-1);
-  align-self: flex-start;
-  border: 1px solid var(--border-panel);
-  border-radius: var(--radius-2h);
-  background: var(--bg-warm-btn);
-  color: var(--text-secondary);
-  font-size: var(--font-size-small);
-  padding: var(--space-2) var(--space-4);
-  cursor: pointer;
-}
-
-.integration-add-btn:hover:not(:disabled) {
-  background: var(--bg-warm-hover2);
-  color: var(--text-primary);
-}
-
-.integration-add-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.integration-row-trash {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  background: var(--btn-trash-bg);
-  border: 1px solid var(--btn-trash-border);
-  border-radius: var(--radius-sm);
-  color: var(--status-error-text);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-
-.integration-row-trash:hover {
-  background: var(--btn-trash-bg-hover);
-  border-color: var(--btn-trash-border-hover);
-  color: var(--btn-trash-text-hover);
-}
-
-.integration-row-trash svg {
-  width: 12px;
-  height: 12px;
-}
-
 .integration-filter-selected {
   display: inline-flex;
   align-items: center;
@@ -2102,29 +1762,6 @@ label.btn-busy {
   min-width: 32px;
   text-align: right;
   font-size: var(--font-size-small);
-}
-
-.manual-mirror-btn {
-  padding: var(--space-2h) var(--space-6);
-  background: var(--bg-warm-btn);
-  border: 1px solid var(--border-panel);
-  border-radius: var(--radius-sm);
-  color: var(--text-secondary);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-
-.manual-mirror-btn:hover {
-  background: var(--bg-warm-hover2);
-}
-
-.manual-mirror-btn.active {
-  background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
 }
 
 .manual-toolbar-buttons {
@@ -2221,21 +1858,6 @@ label.btn-busy {
 
 .toast-undo {
   border-color: var(--border-accent);
-}
-
-.toast-action {
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--text-bright);
-  border-radius: var(--radius-sm);
-  padding: var(--space-2) var(--space-5);
-  font-size: var(--font-size-base);
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.toast-action:hover {
-  background: var(--accent-bg-hover);
 }
 
 .toast-fade-out {
@@ -2578,6 +2200,10 @@ input:focus-visible {
   justify-content: flex-end;
   margin-top: var(--space-2);
 }
+.meta-editor-btns .btn-cancel,
+.meta-editor-btns .btn-confirm {
+  min-width: calc(var(--space-21) + var(--space-6));
+}
 
 /* ─── Dialog overlay ─── */
 .dialog-overlay {
@@ -2646,24 +2272,6 @@ input:focus-visible {
   white-space: nowrap;
 }
 
-/* ─── Gear popup action button ─── */
-.gear-popup-action-btn {
-  width: 100%;
-  padding: var(--space-4) var(--space-6);
-  background: var(--bg-warm-btn);
-  border: 1px solid var(--border-panel);
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-  text-align: center;
-  margin-bottom: var(--space-3);
-}
-.gear-popup-action-btn:hover {
-  background: var(--bg-warm-hover2);
-  border-color: var(--border-accent);
-}
-
 /* ─── Gear popup sections ─── */
 .gear-popup-section {
   margin-bottom: var(--space-5);
@@ -2684,24 +2292,6 @@ input:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-.gear-popup-move-btn {
-  flex: 1;
-  min-width: 0;
-  padding: var(--space-2) var(--space-4);
-  background: var(--bg-surface-mid);
-  border: 1px solid var(--border-panel);
-  color: var(--text-label);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.gear-popup-move-btn:hover {
-  background: var(--bg-warm-hover2);
-  color: var(--text-primary);
 }
 .gear-popup-actions-section {
   margin-top: var(--space-4);
@@ -2803,24 +2393,12 @@ input:focus-visible {
   top: 50%;
   transform: translateY(-50%);
   z-index: 2;
-  background: var(--gallery-carousel-btn-bg);
-  border: 1px solid var(--border-white-md);
-  color: var(--text-primary);
-  font-size: 2.4rem;
-  line-height: 1;
-  padding: var(--space-5) var(--space-7h) var(--space-6h);
-  cursor: pointer;
-  border-radius: var(--radius-1h);
-  transition:
-    background 0.2s,
-    border-color 0.2s,
-    color 0.2s;
 }
-
-.gallery-carousel-btn:hover {
-  background: var(--accent-fill-lg);
-  border-color: var(--accent-border);
-  color: var(--text-bright);
+.gallery-carousel-prev svg {
+  transform: rotate(90deg);
+}
+.gallery-carousel-next svg {
+  transform: rotate(-90deg);
 }
 
 .gallery-carousel-prev {
@@ -2949,14 +2527,18 @@ input:focus-visible {
 .gallery-filter-bar .display-controls-mag-row {
   margin: 0;
 }
+.gallery-filter-bar .targets-sort-select {
+  height: var(--space-11);
+}
 .gallery-filter-bar .display-dropdown-btn {
-  padding-right: var(--space-10);
+  padding: 0 var(--space-8) 0 var(--space-4);
+  font-size: var(--font-size-body);
 }
 
 .gallery-filter-search-wrap {
   position: relative;
   flex: 1;
-  min-width: 200px;
+  min-width: 160px;
   max-width: 240px;
 }
 
@@ -3189,36 +2771,6 @@ input:focus-visible {
   pointer-events: none;
 }
 
-.gallery-zoom-btn {
-  background: var(--gallery-zoom-btn-bg);
-  border: 1px solid var(--border-white-md);
-  color: var(--text-primary);
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  font-size: var(--font-size-head);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.15s;
-  backdrop-filter: blur(4px);
-}
-.gallery-zoom-btn:hover {
-  background: var(--accent-fill-lg);
-  color: var(--text-bright);
-  border-color: var(--border-accent);
-}
-.gallery-zoom-reset {
-  font-size: var(--font-size-base);
-}
-.gallery-zoom-btn.gallery-zoom-text {
-  width: auto;
-  min-width: 32px;
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-base);
-}
-
 /* ═══════════════════════════════════════════════════════════════════════════
    ─── Targets view ───────────────────────────────────────────────────────── */
 
@@ -3366,25 +2918,7 @@ details.targets-form-details[open] .targets-form-summary::before {
 }
 
 .targets-add-gear-btn {
-  display: block;
-  margin-left: var(--targets-gear-label-offset);
-  margin-top: var(--space-1);
-  margin-bottom: var(--space-3);
-  padding: var(--space-1h) var(--space-5);
-  font-size: var(--font-size-small);
-  background: transparent;
-  border: 1px solid var(--border-panel);
-  color: var(--text-dim);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    background 0.15s,
-    color 0.15s;
-}
-
-.targets-add-gear-btn:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
+  margin: var(--space-1) 0 var(--space-3) var(--targets-gear-label-offset);
 }
 
 /* ─── Custom gear modal form ─── */
@@ -3736,38 +3270,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   flex-wrap: wrap;
 }
 
-.targets-pagination-btn {
-  min-width: 28px;
-  height: 28px;
-  padding: 0 var(--space-3h);
-  background: var(--bg-input);
-  border: 1px solid var(--border-panel);
-  border-radius: var(--radius-2h);
-  color: var(--text-label);
-  font-size: var(--font-size-base);
-  cursor: pointer;
-  transition: all 0.15s;
-  line-height: 1;
-}
-
-.targets-pagination-btn:hover:not(:disabled) {
-  background: var(--accent-fill-md);
-  border-color: var(--border-accent);
-  color: var(--text-primary);
-}
-
-.targets-pagination-btn:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-
-.targets-pagination-btn--active {
-  background: var(--accent-fill-lg);
-  border-color: var(--border-focus);
-  color: var(--text-primary);
-  font-weight: 700;
-}
-
 .targets-pagination-ellipsis {
   color: var(--text-muted);
   padding: 0 var(--space-1);
@@ -3780,27 +3282,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   color: var(--text-muted);
   padding-left: var(--space-3);
   white-space: nowrap;
-}
-
-.targets-loc-btn {
-  padding: var(--space-3) var(--space-6h);
-  background: var(--bg-warm-btn);
-  border: 1px solid var(--border-white-sm);
-  color: var(--text-secondary);
-  border-radius: var(--radius-2h);
-  cursor: pointer;
-  font-size: var(--font-size-base);
-  transition: background 0.2s;
-}
-
-.targets-loc-btn:hover:not(:disabled) {
-  background: var(--accent-fill-md);
-  border-color: var(--border-accent);
-}
-
-.targets-loc-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
 }
 
 .targets-loc-hint {
@@ -3862,44 +3343,10 @@ details.targets-form-details[open] .targets-form-summary::before {
   border-color: var(--border-focus);
 }
 
-/* ─── Generate buttons ─── */
 .targets-btn-row {
   display: flex;
   gap: var(--space-4);
   flex-wrap: wrap;
-}
-
-.targets-generate-btn {
-  flex: 1;
-  min-width: 140px;
-  padding: var(--space-5) var(--space-8);
-  background: var(--accent-fill-xl);
-  border: 1px solid var(--border-accent);
-  color: var(--text-primary);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-sub);
-  font-weight: 500;
-  transition: background 0.2s;
-}
-
-.targets-generate-btn--random {
-  background: var(--bg-warm-btn);
-  border-color: var(--border-input);
-  color: var(--text-secondary);
-}
-
-.targets-generate-btn:hover:not(:disabled) {
-  background: var(--accent-bg-hover);
-}
-
-.targets-generate-btn--random:hover:not(:disabled) {
-  background: var(--bg-warm-hover3);
-}
-
-.targets-generate-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
 }
 
 /* ─── Results ─── */
@@ -4187,24 +3634,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   font-style: italic;
 }
 
-/* ─── Navigate button ─── */
-.target-nav-btn {
-  padding: var(--space-4h) var(--space-7);
-  background: var(--accent-bg);
-  border: 1px solid var(--accent-border);
-  color: var(--text-bright);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--font-size-body);
-  font-weight: 500;
-  transition: background 0.2s;
-}
-
-.target-nav-btn:hover {
-  background: var(--accent-bg-hover);
-  color: var(--text-bright);
-}
-
 /* ─── Collapsible details (filters & integration) ─── */
 .target-details {
   margin-bottom: var(--space-5);
@@ -4350,13 +3779,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   font-weight: 500;
 }
 
-.batch-add-more-btn {
-  flex-shrink: 0;
-  padding: var(--space-3) var(--space-5);
-  font-size: var(--font-size-small);
-  white-space: nowrap;
-}
-
 .batch-add-more-icon {
   display: inline-block;
   /* Measured against Arial cap metrics: the icon glyph occupies y 2..21 of its
@@ -4499,96 +3921,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   border-color: var(--border-focus);
 }
 
-/* Solving action buttons (WCS / Manual): shown in a row below the preview */
-.batch-wcs-btn {
-  padding: var(--space-1h) var(--space-4);
-  font-size: var(--font-size-small);
-  background: var(--bg-input);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
-  color: var(--text-label);
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.batch-wcs-btn:hover {
-  background: var(--bg-warm-hover);
-}
-.batch-wcs-btn.wcs-loaded {
-  color: var(--batch-placed-text);
-  border-color: var(--card-status-success);
-}
-.batch-wcs-btn.wcs-warning {
-  color: var(--status-warn-text);
-  border-color: var(--status-warn-border);
-}
-.batch-wcs-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-/* Re-use online solution: full-width button below the action row */
-.batch-reuse-btn {
-  padding: var(--space-1h) var(--space-4);
-  font-size: var(--font-size-small);
-  background: var(--bg-input);
-  border: 1px solid var(--border-input);
-  border-radius: var(--radius-sm);
-  color: var(--text-label);
-  cursor: pointer;
-  width: 100%;
-  text-align: left;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
-}
-.batch-reuse-btn:hover:not(:disabled) {
-  background: var(--bg-warm-hover);
-}
-.batch-reuse-btn.wcs-loaded {
-  color: var(--batch-placed-text);
-  border-color: var(--card-status-success);
-}
-.batch-reuse-btn:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* Trash button — absolute top-right corner of card */
-.batch-trash-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  padding: var(--space-1h) var(--space-2h);
-  background: none;
-  border: 1px solid var(--btn-batch-trash-border);
-  border-radius: var(--radius-sm);
-  color: var(--color-danger);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background 0.15s,
-    border-color 0.15s,
-    color 0.15s;
-}
-.batch-trash-btn:hover {
-  background: var(--btn-batch-trash-bg-hover);
-  border-color: var(--btn-batch-trash-border-hover);
-  color: var(--btn-danger-hover-text);
-}
-.batch-trash-btn svg {
-  width: 14px;
-  height: 14px;
-}
-
 /* Status row */
 .batch-item-status {
   display: flex;
@@ -4622,20 +3954,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   font-size: var(--font-size-small);
   color: var(--btn-danger-hover-text);
   margin-top: var(--space-1);
-}
-
-.batch-retry-btn {
-  padding: var(--space-1) var(--space-4);
-  font-size: var(--font-size-small);
-  background: var(--btn-retry-bg);
-  border: 1px solid var(--btn-retry-border);
-  border-radius: var(--radius-sm);
-  color: var(--btn-retry-text);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.batch-retry-btn:hover {
-  background: var(--btn-retry-bg-hover);
 }
 
 /* Metadata section within a batch card */
@@ -4724,10 +4042,6 @@ details.targets-form-details[open] .targets-form-summary::before {
 .dso-editor-btn-row {
   display: flex;
   gap: var(--space-4);
-}
-.dso-editor-reset-btn {
-  background: var(--status-error-bg);
-  color: var(--status-error-text);
 }
 .dso-editor-reset-btn.used {
   opacity: 0.5;
@@ -5000,12 +4314,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-/* ─── Button modifier: danger (dark red, bold) ─── */
-.btn-danger-action {
-  background: var(--btn-danger-inline-bg);
-  font-weight: bold;
-}
-
 /* ─── About / Privacy / Credits modal internals ─── */
 .about-meta-block {
   display: flex;
@@ -5256,16 +4564,6 @@ details.targets-form-details[open] .targets-form-summary::before {
 }
 
 /* ─── Labels dropdown (panel) ─── */
-.labels-dropdown-btn {
-  flex: 1;
-  text-align: left;
-  padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4);
-  background: transparent;
-  border: 1px solid var(--border-panel);
-  color: var(--text-label);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
 .labels-select-all-row {
   display: flex;
   align-items: center;
@@ -5462,11 +4760,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   gap: var(--space-4);
   align-items: center;
 }
-.suggest-btn {
-  background: var(--accent-bg) !important;
-  border-color: var(--accent-border) !important;
-  flex: 1;
-}
 .suggest-radius-label {
   font-size: var(--font-size-small);
   color: var(--text-secondary);
@@ -5632,19 +4925,6 @@ details.targets-form-details[open] .targets-form-summary::before {
   backdrop-filter: blur(4px);
 }
 
-/* Telescope button SVG fills the button naturally */
-.fov-telescope-btn svg {
-  width: var(--font-size-large);
-  height: var(--font-size-large);
-}
-
-/* Show/hide-frames eye toggle — inset like the corner controls (§2.19) */
-.fov-visibility-btn svg {
-  width: 16px;
-  height: 16px;
-  display: block;
-}
-
 /* ─── FOV popup ─── */
 .fov-popup {
   position: fixed;
@@ -5710,23 +4990,12 @@ details.targets-form-details[open] .targets-form-summary::before {
   align-items: center;
 }
 
-.fov-popup-setup-actions .btn-icon svg {
-  width: 13px;
-  height: 13px;
-}
-
 @media (max-width: 768px) {
   .sky-rotation-controls {
     right: 290px;
     bottom: var(--space-5);
     padding: var(--space-3);
     gap: var(--space-3);
-  }
-
-  .sky-rotation-btn {
-    width: 30px;
-    height: 30px;
-    font-size: var(--font-size-head);
   }
 
   #side-panel.collapsed ~ .sky-rotation-controls {
@@ -5787,19 +5056,12 @@ details.targets-form-details[open] .targets-form-summary::before {
   --bg-dropdown: rgba(10, 10, 28, 0.98);
   --bg-panel-hdr: rgba(14, 14, 36, 0.8);
   --bg-warm-hover: rgba(30, 30, 60, 0.9);
-  --bg-warm-hover2: rgba(35, 35, 70, 0.7);
-  --bg-warm-hover3: rgba(32, 32, 66, 0.85);
   --bg-warm-btn: rgba(20, 20, 50, 0.6);
   --bg-code: rgba(20, 20, 50, 0.6);
   --bg-clear-btn: rgba(24, 24, 52, 0.8);
   --bg-clear-hover: rgba(40, 40, 80, 0.8);
 
   /* Buttons (accent-derived only; confirm/danger/trash/etc. unchanged) */
-  --btn-cancel-bg-hover: rgba(20, 20, 50, 0.4);
-  --btn-retry-bg: rgba(60, 80, 180, 0.3);
-  --btn-retry-border: rgba(80, 100, 200, 0.5);
-  --btn-retry-text: #9bf;
-  --btn-retry-bg-hover: rgba(80, 100, 200, 0.4);
 
   /* Chips */
   --chip-gallery-border: rgba(80, 100, 200, 0.3);
@@ -5814,11 +5076,9 @@ details.targets-form-details[open] .targets-form-summary::before {
   --submission-badge-pending-bg: rgba(20, 20, 50, 0.6);
 
   /* Gallery cinematic */
-  --gallery-carousel-btn-bg: rgba(5, 5, 15, 0.55);
   --gallery-carousel-counter-bg: rgba(5, 5, 15, 0.6);
   --gallery-cinematic-meta-bg: rgba(10, 10, 30, 0.93);
   --gallery-cinematic-title: rgba(200, 210, 240, 0.65);
-  --gallery-zoom-btn-bg: rgba(10, 10, 30, 0.8);
 
   /* Target card (rating/difficulty colors intentionally inherit from :root — same across all themes) */
   --target-type-bg: rgba(20, 20, 50, 0.8);
@@ -5898,19 +5158,12 @@ details.targets-form-details[open] .targets-form-summary::before {
   --bg-dropdown: rgba(10, 12, 18, 0.98);
   --bg-panel-hdr: rgba(14, 18, 26, 0.8);
   --bg-warm-hover: rgba(20, 26, 40, 0.9);
-  --bg-warm-hover2: rgba(24, 32, 48, 0.7);
-  --bg-warm-hover3: rgba(22, 28, 42, 0.85);
   --bg-warm-btn: rgba(16, 20, 32, 0.6);
   --bg-code: rgba(14, 18, 28, 0.6);
   --bg-clear-btn: rgba(20, 26, 40, 0.8);
   --bg-clear-hover: rgba(28, 36, 54, 0.8);
 
   /* Buttons (accent-derived only) */
-  --btn-cancel-bg-hover: rgba(18, 24, 36, 0.4);
-  --btn-retry-bg: rgba(100, 150, 220, 0.3);
-  --btn-retry-border: rgba(120, 170, 240, 0.5);
-  --btn-retry-text: #9bf;
-  --btn-retry-bg-hover: rgba(120, 170, 240, 0.4);
 
   /* Chips */
   --chip-gallery-border: rgba(100, 150, 220, 0.3);
@@ -5930,11 +5183,9 @@ details.targets-form-details[open] .targets-form-summary::before {
   --submission-badge-pending-bg: rgba(16, 20, 32, 0.6);
 
   /* Gallery cinematic */
-  --gallery-carousel-btn-bg: rgba(8, 10, 18, 0.55);
   --gallery-carousel-counter-bg: rgba(8, 10, 18, 0.6);
   --gallery-cinematic-meta-bg: rgba(12, 15, 22, 0.93);
   --gallery-cinematic-title: rgba(212, 224, 240, 0.65);
-  --gallery-zoom-btn-bg: rgba(12, 15, 22, 0.8);
 
   /* Target card (rating/difficulty colors intentionally inherit from :root — same across all themes) */
   --target-type-bg: rgba(16, 20, 32, 0.8);

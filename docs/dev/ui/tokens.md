@@ -40,8 +40,6 @@ near-void black), but the app's **default** theme is `cold-blue-v2` (`src/theme.
 | `--bg-surface-lo`    | Lighter surface variant                |
 | `--bg-surface-mid`   | Mid surface variant                    |
 | `--bg-warm-hover`    | Hover on dark buttons                  |
-| `--bg-warm-hover2`   | Secondary hover variant                |
-| `--bg-warm-hover3`   | Tertiary hover variant                 |
 | `--bg-warm-btn`      | Button base fills                      |
 | `--bg-overlay-72`    | Mid-weight overlay                     |
 | `--bg-code`          | Code block background                  |
@@ -62,7 +60,6 @@ near-void black), but the app's **default** theme is `cold-blue-v2` (`src/theme.
 | `--border-white-xs` | Ultra-subtle hairline                  |
 | `--border-white-sm` | Subtle border                          |
 | `--border-white-md` | Mid-weight border                      |
-| `--border-white-lg` | Visible border                         |
 | `--border-white-xl` | Strong border                          |
 
 #### Text

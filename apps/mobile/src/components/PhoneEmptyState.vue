@@ -16,7 +16,6 @@ const emit = defineEmits<{ action: [] }>();
       v-if="buttonLabel"
       :data-key="$attrs['data-button-label-key']"
       variant="action"
-      size="lg"
       :disabled="disabled"
       @click="emit('action')"
     >

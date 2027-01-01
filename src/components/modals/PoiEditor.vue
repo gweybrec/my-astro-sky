@@ -27,7 +27,7 @@
       <button
         v-piece="'button'"
         type="button"
-        class="integration-add-btn"
+        class="btn-cancel btn--compact"
         :disabled="!isSolved"
         :title="isSolved ? undefined : t('poi.addNeedsSolve')"
         @click="onAddPoi"
@@ -38,7 +38,7 @@
         v-if="isSolved"
         v-piece="'button'"
         type="button"
-        class="integration-add-btn"
+        class="btn-cancel btn--compact"
         @click="onIdentifyAsteroid"
       >
         {{ t('asteroid.menuLabel') }}
@@ -47,7 +47,7 @@
         v-if="isSolved"
         v-piece="'button'"
         type="button"
-        class="integration-add-btn"
+        class="btn-cancel btn--compact"
         @click="onIdentifySupernovae"
       >
         {{ t('supernova.menuLabel') }}
@@ -56,7 +56,7 @@
         v-if="isSolved"
         v-piece="'button'"
         type="button"
-        class="integration-add-btn"
+        class="btn-cancel btn--compact"
         @click="onIdentifyComets"
       >
         {{ t('comet.menuLabel') }}

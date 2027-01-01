@@ -8,7 +8,7 @@
       ref="btnRef"
       v-piece="'button'"
       type="button"
-      class="display-controls-btn display-dropdown-btn labels-dropdown-btn"
+      class="display-dropdown-btn"
       :disabled="disabled"
       @click.stop="isOpen = !isOpen"
     >

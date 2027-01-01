@@ -102,17 +102,6 @@ body.tooltip-selecting #tooltip * {
 
 /* ── ::before / ::after pseudo-elements ────────────────────────────────────── */
 
-/* Dropdown chevron ▾ */
-.display-dropdown-btn::after {
-  content: '▾';
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: var(--font-size-micro);
-  color: var(--text-label);
-}
-
 /* Separator line — flex children fill remaining space */
 .auto-solve-separator::before,
 .auto-solve-separator::after {
@@ -257,11 +246,6 @@ input:focus-visible {
   right: 34px;
 }
 
-.sky-export-control .sky-rotation-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
 /* ── Find-targets floating control (top-left, free corner — #view-tabs is
    top-center and the other three corners are taken by the export/rotation/FOV
    clusters). Left-anchored, so it never needs the side-panel-collapse
@@ -272,11 +256,6 @@ input:focus-visible {
   top: var(--space-8);
   left: var(--space-8);
   z-index: var(--z-toggle);
-}
-
-.find-targets-control .sky-rotation-btn svg {
-  width: 16px;
-  height: 16px;
 }
 
 /* ── Sky-time control (top-right, left of the export button, tracks side-panel collapse) ──
@@ -295,7 +274,7 @@ input:focus-visible {
 .sky-time-control {
   position: absolute;
   top: var(--space-8);
-  right: 340px;
+  right: 346px;
   z-index: var(--z-toggle);
   display: flex;
   align-items: center;
@@ -303,7 +282,7 @@ input:focus-visible {
 }
 
 #side-panel.collapsed ~ .sky-time-control {
-  right: 76px;
+  right: 82px;
 }
 
 .sky-time-expanded {
@@ -323,23 +302,8 @@ input:focus-visible {
   width: max-content;
 }
 
-.sky-time-control .sky-rotation-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
-.sky-time-control .sky-rotation-btn.active {
-  background: var(--accent-bg);
-  border-color: var(--border-focus);
-  color: var(--text-bright);
-}
-
-.sky-time-control .sky-rotation-btn.active:hover {
-  background: var(--accent-bg-hover);
-}
-
 .sky-time-readout {
-  height: 34px;
+  height: var(--space-13);
   padding: 0 var(--space-4);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-panel);
@@ -375,16 +339,6 @@ input:focus-visible {
 .sky-time-use-location {
   width: 100%;
   font-size: var(--font-size-small);
-}
-
-@media (max-width: 768px) {
-  .sky-time-control {
-    right: 332px;
-  }
-
-  #side-panel.collapsed ~ .sky-time-control {
-    right: 72px;
-  }
 }
 
 /* ── Import modal: full-height vertical divider between adjacent columns ──────
