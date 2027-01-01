@@ -176,7 +176,7 @@ describe.each(SQL_ADAPTERS)('PlanService (%s)', (_adapter, wrap) => {
         observatoryId: null,
         lat: null,
         lon: null,
-        sortBy: 'transit',
+        sortBy: 'window',
         archived: false,
         entries: [],
         mosaics: [],
@@ -1045,14 +1045,14 @@ describe.each(SQL_ADAPTERS)('PlanService (%s)', (_adapter, wrap) => {
       expect((await plan('odd')).archived).toBe(false);
     });
 
-    it('uses the index as position, "transit" for an unknown sort key, and null for wrong types', async () => {
+    it('uses the index as position, "window" for an unknown sort key, and null for wrong types', async () => {
       await svc.importPlan(
         { id: 'p', name: 'N', sortBy: 'nope', nightOf: 5, lat: '1', lon: null },
         { ...opts, index: 6 },
       );
       expect(await plan('p')).toMatchObject({
         position: 6,
-        sortBy: 'transit',
+        sortBy: 'window',
         nightOf: null,
         lat: null,
         lon: null,

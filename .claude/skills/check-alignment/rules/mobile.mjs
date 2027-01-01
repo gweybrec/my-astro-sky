@@ -581,12 +581,13 @@ export const rules = [
     lefts: '.mob-photo-card-name, .mob-tags > :first-child',
   },
   // Every button is a touch target of at least 48 by 48; a secondary button (`.mob-icon-btn--compact`: an exposure
-  // row's "+" filter, inside a row whose main controls keep the touch size) of at least 32 by 32.
+  // row's "+" filter, inside a row whose main controls keep the touch size) of at least 32 by 32. A round button
+  // (`.mob-btn--pill`) is drawn 40 high, its tap area reaching 48 above and below it.
   {
     id: 'touch-size',
     type: 'touchSize',
     items:
-      'ion-button.mob-btn, ion-button.mob-icon-btn:not(.mob-icon-btn--compact), .mob-search-clear, .mob-sheet-grab',
+      'ion-button.mob-btn:not(.mob-btn--pill), ion-button.mob-icon-btn:not(.mob-icon-btn--compact), .mob-search-clear, .mob-sheet-grab',
     min: 'var(--mobile-touch-min)',
     minimum: true,
     word: 'too small',
@@ -596,6 +597,14 @@ export const rules = [
     type: 'touchSize',
     items: 'ion-button.mob-icon-btn--compact',
     min: 'var(--space-11)',
+    minimum: true,
+    word: 'too small',
+  },
+  {
+    id: 'round-button-size',
+    type: 'touchSize',
+    items: 'ion-button.mob-btn--pill',
+    min: 'var(--space-13)',
     minimum: true,
     word: 'too small',
   },
@@ -614,12 +623,12 @@ export const rules = [
   },
   // The first column's titles, headers and helper lines start on one line (not the second field of a pair, nor the fields
   // of the solve hint, which follow its icon); a row that
-  // starts with a picture placeholder, or a switch row that starts with its icon, starts with it.
+  // starts with a picture placeholder, or a switch row that starts with its icon, starts with it; a row of a night's programme starts with its hours.
   {
     id: 'left-edge',
     type: 'leadingEdge',
     items:
-      '.mob-section-header, .mob-sheet-title, .mob-stepper-label, .mob-form-label:not(.mob-form-row--pair > :not(:first-child) *):not(.solve-hint *), .mob-helper, ion-item.mob-row:not(:has(.mob-row-lead, .mob-row-thumb)):not(.mob-entry .mob-row) .mob-row-title, ion-item.mob-row:not(.mob-entry .mob-row) .mob-row-thumb, ion-toggle.mob-row:not(:has(.mob-row-lead)) .mob-row-title, ion-toggle.mob-row .mob-row-lead, .mob-card-row-key',
+      '.mob-section-header, .mob-sheet-title, .mob-stepper-label, .mob-form-label:not(.mob-form-row--pair > :not(:first-child) *):not(.solve-hint *), .mob-helper, ion-item.mob-row:not(:has(.mob-row-lead, .mob-row-thumb, .mob-program-hours)):not(.mob-entry .mob-row) .mob-row-title, .mob-program-hours, ion-item.mob-row:not(.mob-entry .mob-row) .mob-row-thumb, ion-toggle.mob-row:not(:has(.mob-row-lead)) .mob-row-title, ion-toggle.mob-row .mob-row-lead, .mob-card-row-key',
   },
   // The chevron, else the trailing value or state (a submission's "✓ Résolue"), else the switch of each row ends on one line.
   {

@@ -1,7 +1,8 @@
 // The live plan in the desktop's plan section (the phone's boards "Plan, détail, ce soir" and "Plan, en direct"): the
 // start button and the alerts of tonight's plan; once started, the live card (what is imaged now, until when, what
 // comes next, Passer / +10 min / Arrêter), the alerts, the night, setup and location locked, and the row of the
-// target being imaged lit. Everything here is refreshed in place: rebuilding the plans view would fold every plan.
+// target being imaged lit. Before it starts, the alerts are behind one button. Everything here is refreshed in place:
+// rebuilding the plans view would fold every plan.
 
 import { t } from './i18n';
 import { formatClock24 } from '@myastrosky/core/targets/format';
@@ -11,6 +12,7 @@ import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
 import { pinia } from './pinia-instance';
 import { showToast } from './toast';
 import { markPiece } from './piece';
+import chevronSvg from './icons/chevron-down.svg?raw';
 
 /** The classes that light the row of the target being imaged. */
 const CURRENT_ROW = [
@@ -44,8 +46,8 @@ function button(
   return b;
 }
 
-/** The section "Alertes": the reminder, the meridian alert and its minutes. */
-function buildAlerts(): HTMLElement {
+/** The reminder, the meridian alert and its minutes: a section "Alertes" on the page, or the lines of its panel. */
+function buildAlerts(inPanel = false): HTMLElement {
   const live = useLivePlanStore(pinia);
   const options = (): LiveOptions => live.state?.options ?? live.lastOptions;
   const set = <K extends keyof LiveOptions>(key: K, value: LiveOptions[K]) =>
@@ -58,7 +60,7 @@ function buildAlerts(): HTMLElement {
   markPiece(head, { kind: 'section-header', key: 'live.alerts' });
   head.textContent = t('live.alerts');
   const row = document.createElement('div');
-  row.className = 'flex flex-wrap items-center gap-x-8 gap-y-2';
+  row.className = inPanel ? 'flex flex-col gap-6' : 'flex flex-wrap items-center gap-x-8 gap-y-2';
 
   const check = (labelKey: string, checked: boolean, onChange: (v: boolean) => void) => {
     const l = document.createElement('label');
@@ -96,8 +98,52 @@ function buildAlerts(): HTMLElement {
     check('live.meridian', options().meridianFlip, (v) => set('meridianFlip', v)),
     minutes,
   );
+  if (inPanel) return row;
   wrap.append(head, row);
   return wrap;
+}
+
+/** Before the plan starts, the alerts are behind one button: "Alertes" and how many are on. */
+function buildAlertsMenu(): HTMLElement {
+  const live = useLivePlanStore(pinia);
+  const menu = document.createElement('details');
+  menu.className = 'relative shrink-0';
+  const head = document.createElement('summary');
+  head.className = 'targets-coord-input plan-alerts-btn';
+  markPiece(head, { kind: 'button', key: 'live.alerts' });
+  const name = document.createElement('span');
+  name.className = 'text-dim';
+  name.textContent = t('live.alerts');
+  const count = document.createElement('span');
+  const caret = document.createElement('span');
+  caret.className = 'plan-alerts-caret';
+  caret.setAttribute('aria-hidden', 'true');
+  caret.innerHTML = chevronSvg;
+  head.append(name, count, caret);
+  const showCount = () => {
+    const o = live.state?.options ?? live.lastOptions;
+    count.textContent = String(Number(o.remindBeforeEnd) + Number(o.meridianFlip));
+  };
+  showCount();
+  const panel = document.createElement('div');
+  panel.className = 'sheet-pop border-solid left-0 top-full mt-2 w-max !p-7';
+  markPiece(panel, { kind: 'popover', key: 'live.alerts' });
+  panel.appendChild(buildAlerts(true));
+  panel.addEventListener('change', showCount);
+  // A press elsewhere or Escape closes it; the listeners go with the menu.
+  const close = (e: Event) => {
+    if (!menu.isConnected) listen(false);
+    else if (e instanceof KeyboardEvent ? e.key === 'Escape' : !menu.contains(e.target as Node))
+      menu.open = false;
+  };
+  const listen = (on: boolean) => {
+    for (const type of ['mousedown', 'keydown'])
+      if (on) document.addEventListener(type, close);
+      else document.removeEventListener(type, close);
+  };
+  menu.addEventListener('toggle', () => listen(menu.open));
+  menu.append(head, panel);
+  return menu;
 }
 
 /**
@@ -111,7 +157,6 @@ export function buildLivePlanPanel(
 ): LivePlanPanel {
   const live = useLivePlanStore(pinia);
   const el = document.createElement('div');
-  el.className = 'flex flex-col gap-3';
 
   const sayLocked = (e: Event) => {
     if (live.state?.planId !== plan.id) return;
@@ -206,9 +251,15 @@ export function buildLivePlanPanel(
       card = null;
       if (want === 'live') el.replaceChildren(buildCard(), buildAlerts());
       else if (want === 'start')
-        el.replaceChildren(button('live.start', start, 'btn-confirm self-start'), buildAlerts());
+        el.replaceChildren(buildAlertsMenu(), button('live.start', start, 'btn-confirm ml-auto'));
       else el.replaceChildren();
-      el.hidden = want === 'none';
+      // Beside the plan's night and gear before it starts, over them once it runs.
+      el.className =
+        want === 'live'
+          ? 'basis-full order-first flex flex-col gap-3'
+          : want === 'start'
+            ? 'flex-1 flex items-center gap-x-8'
+            : 'hidden';
     }
     fillCard();
     locked.classList.toggle(LOCKED[0], isLive);

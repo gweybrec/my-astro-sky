@@ -6,6 +6,7 @@
 import type { ErrorCode } from '../domain/error-codes';
 import { DomainError } from '../domain/errors';
 import {
+  DEFAULT_PLAN_SORT,
   PLAN_SORT_KEYS,
   type BackupPlan,
   type MosaicParams,
@@ -404,7 +405,7 @@ function planImportStatements(
       options.setupId,
       typeof p.lat === 'number' ? p.lat : null,
       typeof p.lon === 'number' ? p.lon : null,
-      (PLAN_SORT_KEYS as readonly string[]).includes(p.sortBy) ? p.sortBy : 'transit',
+      (PLAN_SORT_KEYS as readonly string[]).includes(p.sortBy) ? p.sortBy : DEFAULT_PLAN_SORT,
       // A backup from before archiving existed has no field: its plans come back current.
       p.archived === true ? 1 : 0,
       options.observatoryId !== undefined
@@ -484,7 +485,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         observatoryId: p.observatory_id ?? null,
         lat: p.lat ?? null,
         lon: p.lon ?? null,
-        sortBy: (p.sort_by ?? 'transit') as PlanSortKey,
+        sortBy: (p.sort_by ?? DEFAULT_PLAN_SORT) as PlanSortKey,
         archived: p.archived === 1,
         entries: (entries.get(p.id) ?? []).map(planEntryToApi),
         mosaics: (mosaics.get(p.id) ?? []).map(planMosaicToApi),
@@ -509,7 +510,7 @@ export function createPlanService(deps: PlanServiceDeps): PlanService {
         null,
         null,
         null,
-        'transit',
+        DEFAULT_PLAN_SORT,
         0,
         null,
       ]);

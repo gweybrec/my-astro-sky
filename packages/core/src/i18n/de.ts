@@ -1306,6 +1306,7 @@ const de: Translations = {
       moveToTonight: 'Auf heute Nacht verschieben',
       noArchivedPlans: 'Keine archivierten Pläne',
       transit: 'Am höchsten um',
+      program: 'Programm der Nacht',
       obsWindowAdd: '+ Beobachtungsfenster',
       obsWindowRemove: 'Beobachtungsfenster entfernen',
       obsWindowTitle: 'Beobachtungsfenster',

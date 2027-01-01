@@ -1299,6 +1299,7 @@ const es: Translations = {
       moveToTonight: 'Mover a esta noche',
       noArchivedPlans: 'No hay planes archivados',
       transit: 'Más alto a las',
+      program: 'Programa de la noche',
       obsWindowAdd: '+ Ventana de observación',
       obsWindowRemove: 'Eliminar ventana de observación',
       obsWindowTitle: 'Ventana de observación',

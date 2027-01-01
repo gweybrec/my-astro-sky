@@ -586,7 +586,7 @@ describe('applyMigrations — v11 per-plan objects-list sort', () => {
     `);
   }
 
-  it("adds the sort_by column (default 'transit') to an existing plans table", () => {
+  it('adds the sort_by column to an existing plans table', () => {
     const db = freshBaseDb();
     withPreV11Plans(db);
     db.prepare('INSERT INTO plans (id, name, position, created_at) VALUES (?, ?, ?, ?)').run(
@@ -600,7 +600,7 @@ describe('applyMigrations — v11 per-plan objects-list sort', () => {
     const row = db.prepare('SELECT sort_by FROM plans WHERE id = ?').get('p1') as {
       sort_by: string;
     };
-    expect(row.sort_by).toBe('transit');
+    expect(row.sort_by).toBe('window'); // v11 gives 'transit', v27 the order of the programme
     expect(schemaVersion(db)).toBe(SCHEMA_VERSION);
   });
 
@@ -1055,6 +1055,30 @@ describe('applyMigrations — v20 author of a visited photo', () => {
     // The service reads an empty author as the sky's sender.
     expect(db.prepare('SELECT author FROM shared_sky_photos WHERE id = ?').get('v1')).toEqual({
       author: '',
+    });
+  });
+});
+
+describe('applyMigrations — v27 plans in the order of their programme', () => {
+  it('moves the plans still on the former default sort, and no other', () => {
+    const db = freshBaseDb();
+    applyMigrations(db);
+    const add = db.prepare(
+      'INSERT INTO plans (id, name, position, created_at, sort_by) VALUES (?, ?, 0, ?, ?)',
+    );
+    add.run('default', 'A', '2026-07-07', 'transit');
+    add.run('chosen', 'B', '2026-07-07', 'rating');
+    db.prepare('UPDATE schema_version SET version = 26').run();
+    expect(applyMigrations(db)).toBe(SCHEMA_VERSION);
+    expect(db.prepare('SELECT id, sort_by FROM plans ORDER BY id').all()).toEqual([
+      { id: 'chosen', sort_by: 'rating' },
+      { id: 'default', sort_by: 'window' },
+    ]);
+    // A sort chosen afterwards stays.
+    db.prepare("UPDATE plans SET sort_by = 'transit' WHERE id = 'chosen'").run();
+    applyMigrations(db);
+    expect(db.prepare("SELECT sort_by FROM plans WHERE id = 'chosen'").get()).toEqual({
+      sort_by: 'transit',
     });
   });
 });

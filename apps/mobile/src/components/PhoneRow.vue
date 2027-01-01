@@ -7,8 +7,8 @@ import { vPiece } from '../piece';
 
 // A list row (`.mob-row`) on Ionic's item: title, up to a few lines under it, a leading icon, a trailing value,
 // a chevron, or anything in the `trail` slot (a switch, a button); the `badges` slot goes between the title and the
-// lines (`.mob-row-badges`), the `actions` slot under the lines (`.mob-row-actions`: text buttons) and the `below` slot
-// under those. A row with no title starts with its badges (a warning row). A row with `button` is a tap target.
+// lines (`.mob-row-badges`), the `start` slot before the title (an observation window's hours), the `actions` slot under
+// the lines (`.mob-row-actions`: text buttons) and the `below` slot under those. A row with no title starts with its badges (a warning row). A row with `button` is a tap target.
 withDefaults(
   defineProps<{
     title?: string;
@@ -75,6 +75,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>();
     @click="emit('click', $event)"
   >
     <div class="mob-row-line">
+      <slot name="start" />
       <span v-if="swatch" class="mob-row-lead"
         ><span class="mob-swatch" :style="{ background: swatch }"
       /></span>

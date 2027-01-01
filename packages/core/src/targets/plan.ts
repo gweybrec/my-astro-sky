@@ -12,7 +12,7 @@ import {
 import { scoreDso, type ObserverLocation } from '../target-recommender';
 import type { DSO } from '../types';
 import { firstWindowFracByEntry, sortPlanTargets } from '../plan-sort';
-import type { PlanSortKey } from '../domain/plans';
+import { DEFAULT_PLAN_SORT, type PlanSortKey } from '../domain/plans';
 import { getPlanObserverFor, moonSeparationAt, nightWindow } from './night';
 
 /** A plan item (a target, or a mosaic at its centre) resolved and scored for the current observer and night. */
@@ -299,7 +299,7 @@ export function resolvePlanNight(
   const moonEnabled = prefs.showMoon !== false;
   const infos = sortPlanTargets(
     computePlanTargets(plan, observer.loc, win, moonEnabled, lookups),
-    plan.sortBy ?? 'transit',
+    plan.sortBy ?? DEFAULT_PLAN_SORT,
     firstWindowFracByEntry([...plan.entries, ...(plan.mosaics ?? [])]),
   );
   return {

@@ -209,9 +209,9 @@ describe('PUT /api/plans/:id', () => {
         body: { error: message, code: 'PLAN_SORT_INVALID' },
       });
     }
-    expect((await readPlan(id)).sortBy).toBe('transit');
-    expect(await call('PUT', `/api/plans/${id}`, { sortBy: 'window' })).toEqual(OK);
     expect((await readPlan(id)).sortBy).toBe('window');
+    expect(await call('PUT', `/api/plans/${id}`, { sortBy: 'transit' })).toEqual(OK);
+    expect((await readPlan(id)).sortBy).toBe('transit');
   });
 
   it('rejects a body with none of the recognised keys', async () => {

@@ -3,8 +3,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { IonPage, IonContent, IonList, onIonViewWillEnter } from '@ionic/vue';
 import { getLang, t } from '@myastrosky/core/i18n/index';
-import { fracToClock } from '@myastrosky/core/observation-windows';
-import type { PlanSortKey } from '@myastrosky/core/domain/plans';
+import { DEFAULT_PLAN_SORT, type PlanSortKey } from '@myastrosky/core/domain/plans';
 import { formatClock24, todayISO } from '@myastrosky/core/targets/format';
 import {
   customLocationLabelOr,
@@ -14,6 +13,9 @@ import {
   resolvePlanNight,
   tonightISO,
 } from '@myastrosky/core/targets/plan';
+import { catalogFilterColor } from '@myastrosky/core/gear-catalog';
+import { cssColorToHex, resolveWindowColor } from '@myastrosky/core/observation-windows';
+import { planProgram } from '@myastrosky/core/targets/plan-program';
 import { buildPlanPdfTargets } from '@myastrosky/core/targets/plan-pdf';
 import { fovDeg } from '@myastrosky/core/gear-presets';
 import { presetForSetupId, resolveSetupById } from '@myastrosky/core/targets/plan-setup';
@@ -27,7 +29,9 @@ import type { DSO } from '@myastrosky/core/types';
 import { usePlansStore } from '@myastrosky/app-state/stores/plans';
 import { useFovFramesStore } from '@myastrosky/app-state/stores/fov-frames';
 import { useLivePlanStore } from '@myastrosky/app-state/stores/live-plan';
+import { useObservatoriesStore } from '@myastrosky/app-state/stores/observatories';
 import { catalogsReady } from '../catalogs';
+import { readVar } from '../filter-color';
 import { useConfirm } from '../composables/useConfirm';
 import { useErrorToast } from '../composables/useErrorToast';
 import { loadGearLists, planLookups } from '../composables/usePlans';
@@ -50,6 +54,8 @@ import PhoneRow from '../components/PhoneRow.vue';
 import PhoneBadge from '../components/PhoneBadge.vue';
 import PhoneButton from '../components/PhoneButton.vue';
 import PhoneDateSheet from '../components/PhoneDateSheet.vue';
+import PhoneSheet from '../components/PhoneSheet.vue';
+import PhoneFilterBadge from '../components/PhoneFilterBadge.vue';
 import PhoneFab from '../components/PhoneFab.vue';
 import PhoneRadioSheet from '../components/PhoneRadioSheet.vue';
 import PlanActionsSheet from './plans/PlanActionsSheet.vue';
@@ -57,21 +63,24 @@ import PlanRenameSheet from './plans/PlanRenameSheet.vue';
 import moreIcon from '../icons/more-vertical.svg?raw';
 import sortIcon from '../icons/arrow-up-down.svg?raw';
 import caretIcon from '../icons/chevron-down.svg?raw';
+import telescopeIcon from '@icons/telescope.svg?raw';
 import { vPiece } from '../piece';
 
-// The boards "Détail du plan", "Plan, actions" and "Plan, confirmer la suppression": the night of the plan, then its
-// plan's equipment (a field: choosing another may ask about its mosaics, board "Ciel, changer d'équipement"), then its
-// targets in the plan's sort, each with its observation windows (start of the first – end of the last, else "no window
-// yet"). A tap opens the target. The button beside the
-// actions chooses the sort (the desktop's sorts; as there, no order by hand): the list is sorted again when this page
-// is entered, after a target's windows were changed on its page. The actions rename the plan, export it as a PDF (the desktop's, through the share sheet) and delete it; "Afficher sur la carte" opens the map in a mode of its own on the plan's frames (the
-// desktop selects the plan's frames and opens its frame manager), its back arrow returning here. The plus opens the Cibles list for this plan (boards "Plan, ajouter une cible"), as the
-// desktop's "Trouver des cibles" of a plan; the targets added there show when this page is entered again. A mosaic is
-// an item of the plan like a target (its name · Mosaïque, its windows or "no window yet", then its number of tiles): sorted with
-// them, a tap opens its page (board "Plan, détail d'une mosaïque").
-// The night is a field above the equipment (the calendar sheet, as the Targets' night). When it has passed and
-// the plan is still current (board "Plan, détail, date passée"), a warning row offers to archive the plan or to move
-// it to tonight. An archived plan takes no new target and is not shown on the map, as on the desktop.
+// The board "Détail d'un plan, programme de la nuit": the night, the observatory and the equipment in one box (choosing
+// another equipment may ask about its mosaics, board "Ciel, changer d'équipement"), the goto and start buttons, the alerts
+// behind one row (their sheet), the night's figures, then the programme: the observation windows in time order, and the
+// targets that have none yet, in the plan's sort. A tap opens the target. A mosaic is an item of the plan like a target
+// (its name · Mosaïque); a tap opens its page (board "Plan, détail d'une mosaïque"). Without a location there is no night
+// to put the windows on: the targets are a plain list.
+// The button beside the actions chooses the sort (the desktop's sorts; as there, no order by hand); the list is read again
+// when this page is entered, after a target's windows were changed on its page. The actions rename the plan, export it as
+// a PDF (the desktop's, through the share sheet) and delete it; "Afficher sur la carte" opens the map in a mode of its own
+// on the plan's frames (the desktop selects the plan's frames and opens its frame manager), its back arrow returning here.
+// The plus opens the Cibles list for this plan (boards "Plan, ajouter une cible"), as the desktop's "Trouver des cibles"
+// of a plan; the targets added there show when this page is entered again.
+// When the night has passed and the plan is still current (board "Plan, détail, date passée"), a warning row offers to
+// archive the plan or to move it to tonight. An archived plan takes no new target and is not shown on the map, as on the
+// desktop.
 const route = useRoute();
 const router = useRouter();
 const store = usePlansStore();
@@ -95,12 +104,12 @@ const nightLabel = computed(() =>
     ? t('mobile.targets.tonight')
     : formatPlanDate(nightISO.value, getLang()),
 );
-// Tonight's plan can be started (board "Plan, détail, ce soir"); once started, the live card and the alerts lead the
-// page, the night and the equipment are locked (a tap says why) and the target being imaged is lit (board "Plan, en direct").
+// Tonight's plan can be started; once started, the live card and the alerts lead the
+// page, the night and the equipment are locked (a tap says why) and the window being imaged is lit (board "Plan, en direct").
 const isLive = computed(() => live.state?.planId === planId.value);
 const canStart = computed(() => !!plan.value && !isLive.value && live.canStart(plan.value));
-const currentId = computed(() =>
-  isLive.value && live.status.kind === 'active' ? live.status.current.itemId : null,
+const currentWindow = computed(() =>
+  isLive.value && live.status.kind === 'active' ? live.status.current.windowId : null,
 );
 
 function start() {
@@ -155,7 +164,37 @@ const summary = computed(() => {
   return facts;
 });
 
-/** The plan's items (targets and mosaics) in its sort when a location is known, else as stored. */
+/** The plan's own observatory (it has a goto page), when it still exists. */
+const observatories = useObservatoriesStore();
+const observatory = computed(() =>
+  plan.value?.observatoryId ? observatories.byId.get(plan.value.observatoryId) : undefined,
+);
+const alertsOpen = ref(false);
+/** The alert that is on, or how many are. */
+const alertsValue = computed(() => {
+  const o = live.lastOptions;
+  const on = [
+    ...(o.remindBeforeEnd ? [t('live.remind')] : []),
+    ...(o.meridianFlip ? [t('live.meridian')] : []),
+  ];
+  return on.length === 1 ? on[0] : String(on.length);
+});
+
+const mosaicTitle = (name: string) => `${name} · ${t('targets.plan.mosaicLabel')}`;
+
+/** The night's observation windows in time order, whatever target they are of. */
+const program = computed(() => {
+  if (!plan.value || !night.value) return [];
+  return planProgram(plan.value, night.value).map((line) => ({
+    ...line,
+    title: line.isMosaic ? mosaicTitle(line.name) : line.name,
+    sub: [line.duration, line.frames].filter(Boolean).join(' · '),
+    color: cssColorToHex(resolveWindowColor(line.window, readVar, catalogFilterColor)),
+  }));
+});
+
+/** The items (targets and mosaics) that are not in the programme, in the plan's sort; without a location there is no
+ * programme: all of them, as stored. */
 const rows = computed(() => {
   const p = plan.value;
   if (!p) return [];
@@ -163,7 +202,9 @@ const rows = computed(() => {
   const mosaicOf = (id: string | undefined) => p.mosaics.find((m) => m.id === id);
   const label = (dso: DSO) => dso.displayName || dso.catalogs[0] || dso.id;
   if (night.value) {
+    const placed = new Set(program.value.map((line) => line.itemId));
     for (const info of night.value.infos) {
+      if (placed.has(info.entryId)) continue;
       items.push({ id: info.entryId, name: label(info.dso), mosaic: mosaicOf(info.mosaicId) });
     }
   } else {
@@ -181,39 +222,18 @@ const rows = computed(() => {
       items.push({ id: m.id, name, mosaic: m });
     }
   }
-  const win = night.value?.win;
-  /** From the start of the first window to the end of the last, on the night's clock (empty without one). */
-  const windowsRange = (windows: readonly { startFrac: number; endFrac: number }[]) => {
-    if (!windows.length || !win) return '';
-    const start = Math.min(...windows.map((w) => w.startFrac));
-    const end = Math.max(...windows.map((w) => w.endFrac));
-    return `${fracToClock(start, win)} – ${fracToClock(end, win)}`;
-  };
-  return items.map(({ id, name, mosaic }) => {
-    const windows = mosaic
-      ? (mosaic.observationWindows ?? [])
-      : (p.entries.find((e) => e.id === id)?.observationWindows ?? []);
-    const range = windowsRange(windows);
-    // Windows but no night to put them on (no location): no range, and no "no window" either.
-    const when = windows.length ? range : t('mobile.plans.noObsWindow');
-    if (mosaic) {
-      const tiles = `${p.entries.filter((e) => e.mosaicId === mosaic.id).length} ${t('fovOverlay.mosaicPanels')}`;
-      return {
-        id,
-        title: `${name} · ${t('targets.plan.mosaicLabel')}`,
-        sub: when ? `${when} · ${tiles}` : tiles,
-        mono: !!range,
-        mosaic,
-      };
-    }
-    return { id, title: name, sub: when, mono: !!range, mosaic: undefined };
-  });
+  return items.map(({ id, name, mosaic }) => ({
+    id,
+    title: mosaic ? mosaicTitle(name) : name,
+    sub: mosaic
+      ? `${p.entries.filter((e) => e.mosaicId === mosaic.id).length} ${t('fovOverlay.mosaicPanels')}`
+      : '',
+  }));
 });
 
-function openRow(id: string) {
-  const mosaic = rows.value.find((r) => r.id === id)?.mosaic;
-  if (mosaic) void router.push(`/plans/${planId.value}/mosaics/${mosaic.id}`);
-  else void router.push(`/plans/${planId.value}/${id}`);
+function openItem(id: string) {
+  const isMosaic = plan.value?.mosaics.some((m) => m.id === id);
+  void router.push(`/plans/${planId.value}/${isMosaic ? 'mosaics/' : ''}${id}`);
 }
 
 async function load() {
@@ -246,7 +266,7 @@ const sortOptions = computed(() =>
   })),
 );
 const sortKey = computed<PlanSortKey>({
-  get: () => plan.value?.sortBy ?? 'transit',
+  get: () => plan.value?.sortBy ?? DEFAULT_PLAN_SORT,
   set: (key) => {
     if (plan.value) store.setPlanSort(plan.value.id, key);
   },
@@ -359,28 +379,46 @@ async function remove() {
           <PlanLiveCard />
           <PlanLiveAlerts />
         </template>
-        <template v-if="summary.length">
-          <PhoneSectionHeader>{{ t('targets.plan.pdf.summary') }}</PhoneSectionHeader>
-          <PhoneFacts :facts="summary" />
-        </template>
-        <div class="mob-form-row" style="padding-bottom: var(--space-4)">
+        <!-- The night, the observatory and the setup, grouped in one box. -->
+        <div class="mob-plan-box">
+          <div class="mob-form-row">
+            <PhoneButton
+              variant="field"
+              block
+              text-style="body"
+              :unavailable="isLive"
+              :aria-label="
+                t('mobile.targets.fieldAria', {
+                  name: t('mobile.targets.fieldNight'),
+                  value: nightLabel.toLowerCase(),
+                })
+              "
+              @click="openNight"
+            >
+              <span class="mob-btn-label">{{ nightLabel }}</span>
+              <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+            </PhoneButton>
+          </div>
+          <PlanObservatoryField :plan="plan" :locked="isLive" />
+          <PlanSetupField
+            :plan="plan"
+            bare
+            :locked="isLive"
+            @new-setup="router.push('/settings/setups/new')"
+          />
+        </div>
+        <div class="mob-form-row mob-pill-row">
           <PhoneButton
-            variant="field"
-            block
-            text-style="body"
-            :unavailable="isLive"
-            :aria-label="
-              t('mobile.targets.fieldAria', {
-                name: t('mobile.targets.fieldNight'),
-                value: nightLabel.toLowerCase(),
-              })
-            "
-            @click="openNight"
+            pill
+            text-style="strong"
+            :disabled="!observatory"
+            @click="router.push(`/settings/observatories/${observatory?.id}/goto`)"
           >
-            <span class="mob-btn-key">{{ t('mobile.targets.fieldNight') }}</span>
-            <span class="mob-btn-value mob-btn-value--swatch">{{ nightLabel }}</span>
-            <span class="mob-btn-caret" aria-hidden="true"><AppIcon :svg="caretIcon" /></span>
+            <AppIcon :svg="telescopeIcon" />{{ t('observatory.goto') }}
           </PhoneButton>
+          <PhoneButton v-if="canStart" pill variant="confirm" @click="start">{{
+            t('live.start')
+          }}</PhoneButton>
         </div>
         <IonList v-if="overdue" class="mob-list" lines="none" style="margin-bottom: var(--space-4)">
           <PhoneRow
@@ -400,38 +438,65 @@ async function remove() {
             </template>
           </PhoneRow>
         </IonList>
-        <PlanSetupField
-          :plan="plan"
-          bare
-          :locked="isLive"
-          @new-setup="router.push('/settings/setups/new')"
-        />
-        <PlanObservatoryField :plan="plan" :locked="isLive" />
-        <template v-if="canStart">
-          <div class="mob-form-row" style="padding-bottom: var(--space-4)">
-            <PhoneButton variant="confirm" size="lg" block @click="start">{{
-              t('live.start')
-            }}</PhoneButton>
-          </div>
-          <PlanLiveAlerts />
-        </template>
-        <PhoneSectionHeader>{{
-          t('targets.plan.itemCount', { n: planItemCount(plan) })
-        }}</PhoneSectionHeader>
-        <IonList class="mob-list" lines="none">
+        <IonList v-if="canStart" class="mob-list" lines="none">
           <PhoneRow
-            v-for="row in rows"
-            :key="row.id"
-            :data-record="row.id"
-            :title="row.title"
-            :subs="row.sub ? [row.sub] : []"
-            :mono="row.mono"
-            :current="row.id === currentId"
+            data-key="live.alerts"
+            :title="t('live.alerts')"
+            :value="alertsValue"
             button
             chevron
-            @click="openRow(row.id)"
+            @click="alertsOpen = true"
           />
         </IonList>
+        <PhoneFacts v-if="summary.length" class="mob-plan-facts" :facts="summary" />
+        <template v-if="program.length">
+          <PhoneSectionHeader>{{ t('targets.plan.program') }}</PhoneSectionHeader>
+          <IonList class="mob-list" lines="none">
+            <PhoneRow
+              v-for="line in program"
+              :key="line.window.id"
+              :data-record="line.window.id"
+              :title="line.title"
+              :subs="[line.sub]"
+              class="mob-program-row"
+              :current="line.window.id === currentWindow"
+              button
+              chevron
+              @click="openItem(line.itemId)"
+            >
+              <template #start>
+                <span class="mob-program-hours m-secondary m-mono"
+                  ><span>{{ line.from }}</span
+                  ><span>{{ line.to }}</span></span
+                >
+                <span class="mob-program-bar" :style="{ background: line.color }" />
+              </template>
+              <template v-if="line.window.filter" #trail
+                ><PhoneFilterBadge :filter="line.window.filter"
+              /></template>
+            </PhoneRow>
+          </IonList>
+        </template>
+        <template v-if="rows.length || !program.length">
+          <PhoneSectionHeader v-if="night && rows.length">{{
+            t('mobile.plans.noObsWindow')
+          }}</PhoneSectionHeader>
+          <PhoneSectionHeader v-else>{{
+            t('targets.plan.itemCount', { n: planItemCount(plan) })
+          }}</PhoneSectionHeader>
+          <IonList class="mob-list" lines="none">
+            <PhoneRow
+              v-for="row in rows"
+              :key="row.id"
+              :data-record="row.id"
+              :title="row.title"
+              :subs="row.sub ? [row.sub] : []"
+              button
+              chevron
+              @click="openItem(row.id)"
+            />
+          </IonList>
+        </template>
       </div>
       <PhoneFab
         v-if="plan && !plan.archived"
@@ -452,6 +517,9 @@ async function remove() {
       @archive="setArchived(!plan.archived)"
       @delete="remove"
     />
+    <PhoneSheet v-model:open="alertsOpen" :title="t('live.alerts')"
+      ><PlanLiveAlerts bare
+    /></PhoneSheet>
     <PlanRenameSheet v-if="plan" v-model:open="renameOpen" :name="plan.name" @rename="rename" />
     <PhoneDateSheet
       v-model:open="nightOpen"

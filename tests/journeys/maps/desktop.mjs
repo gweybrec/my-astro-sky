@@ -1572,7 +1572,7 @@ export const states = [
   },
   {
     id: 'plans.detail',
-    title: "Bureau, détail d'un plan",
+    title: "Bureau, détail d'un plan, programme de la nuit",
     page: 'plans',
     from: 'plans',
     steps: [{ click: { text: 'Nuit d’hiver' } }],
@@ -1587,6 +1587,16 @@ export const states = [
         changesData: true,
       },
     ],
+  },
+  {
+    id: 'plans.alerts',
+    title: "Bureau, détail d'un plan, programme de la nuit, alertes",
+    page: 'plans',
+    from: 'plans.detail',
+    steps: [{ click: { text: 'Alertes' } }],
+    expect: { text: 'Minutes avant le méridien' },
+    code: 'src/live-plan-panel.ts',
+    when: 'un plan qui peut démarrer ; en cours, les alertes sont sous la carte du direct',
   },
   {
     id: 'plans.detail.passed',

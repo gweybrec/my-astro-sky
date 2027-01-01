@@ -105,6 +105,9 @@ export const PLAN_SORT_KEYS = [
 
 export type PlanSortKey = (typeof PLAN_SORT_KEYS)[number];
 
+/** A new plan's sort: the targets in the order of their observation windows, then the others by highest time. */
+export const DEFAULT_PLAN_SORT: PlanSortKey = 'window';
+
 /** What a client sends to create a plan. */
 export interface PlanInput {
   name: string;

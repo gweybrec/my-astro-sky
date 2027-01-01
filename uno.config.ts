@@ -183,6 +183,29 @@ export default defineConfig({
       'disabled:hover:bg-transparent disabled:hover:border-[var(--border-white-md)] disabled:hover:text-primary',
     ].join(' '),
 
+    // An open plan's night, gear, place, alerts and start button: one line of controls of the same height.
+    'plan-bar': [
+      'flex flex-wrap items-center gap-x-8 gap-y-3',
+      '[&_:is(select,.targets-coord-input,.btn-icon,.btn-action,.btn-confirm)]:(h-[var(--space-12)] py-0 box-border)',
+      '[&_.sheet-pop_select]:!h-[var(--space-11)]',
+    ].join(' '),
+    'plan-alerts-btn':
+      '!min-w-0 !max-w-none !flex-none w-auto !inline-flex items-center gap-2 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden',
+    'plan-alerts-caret': 'inline-flex text-secondary [&>svg]:(w-[14px] h-[14px])',
+    'plan-more-menu':
+      'right-0 top-full mt-1 [&>button]:(!flex w-full justify-start gap-4 border-none px-5 py-3)',
+    'plan-more-word': 'hidden [.plan-more-menu_&]:inline whitespace-nowrap text-body',
+    // The night's programme: a line per observation window, its first columns on those of the targets under it.
+    'plan-program':
+      'grid grid-cols-[240px_4px_minmax(0,320px)_minmax(48px,auto)_minmax(64px,auto)_minmax(0,1fr)] gap-x-6',
+    'plan-program-row': [
+      'grid grid-cols-subgrid col-span-full items-center h-[var(--space-12)] p-0 text-left',
+      'bg-transparent border-0 border-b border-solid border-[var(--border-input)] cursor-pointer',
+      '[font-family:var(--font-ui)] text-sub text-bright [font-variant-numeric:tabular-nums] whitespace-nowrap',
+      'transition-colors duration-150 hover:bg-[var(--bg-hover)]',
+    ].join(' '),
+    'plan-program-bar': 'h-[22px] rounded-xs',
+
     'btn-icon--danger': [
       'btn-icon',
       'text-[var(--color-danger)]',

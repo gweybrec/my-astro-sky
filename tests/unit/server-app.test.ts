@@ -422,7 +422,7 @@ describe('plans', () => {
         observatoryId: null,
         lat: null,
         lon: null,
-        sortBy: 'transit',
+        sortBy: 'window',
         archived: false,
         entries: [],
         mosaics: [],

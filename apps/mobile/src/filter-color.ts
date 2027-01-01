@@ -1,7 +1,8 @@
 import { catalogFilterColor } from '@myastrosky/core/gear-catalog';
 import { filterCssKey } from '@myastrosky/core/filter-keys';
 
-const readVar = (cssVar: string) =>
+/** A design token's value on this page. */
+export const readVar = (cssVar: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
 
 /** A filter's colour (a dot, a band of the altitude chart): the catalogue filter's, else the filter band's text token. */

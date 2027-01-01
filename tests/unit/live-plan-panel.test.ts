@@ -121,6 +121,25 @@ describe('the live panel of a desktop plan section', () => {
     expect(panel.el.querySelectorAll('input[type=checkbox]')).toHaveLength(2);
   });
 
+  it('before it starts, the alerts are behind one button that says how many are on', () => {
+    const { panel } = setup();
+    const menu = panel.el.querySelector('details')!;
+    const head = menu.querySelector('summary')!;
+    expect(menu.open).toBe(false);
+    expect(head.textContent?.trim()).toBe('Alertes1');
+    menu.open = true;
+    menu.dispatchEvent(new Event('toggle'));
+    const meridian = menu.querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1];
+    meridian.checked = true;
+    meridian.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(head.textContent?.trim()).toBe('Alertes2');
+    // A press inside keeps it open; a press elsewhere, or Escape, closes it.
+    meridian.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(menu.open).toBe(true);
+    document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    expect(menu.open).toBe(false);
+  });
+
   it('started: the live card, the locked controls and the lit row', () => {
     const { live, panel, lockedBtn, lockedClick, row, locked } = setup();
     [...panel.el.querySelectorAll('button')]

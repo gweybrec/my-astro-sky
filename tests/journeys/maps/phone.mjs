@@ -2289,7 +2289,7 @@ export const states = [
   },
   {
     id: 'plans.tonight',
-    title: 'Plan, détail, ce soir',
+    title: "Détail d'un plan, programme de la nuit",
     page: 'plans',
     from: 'plans',
     steps: [{ click: { text: 'Nuit d’hiver' } }],
@@ -2317,6 +2317,25 @@ export const states = [
       }),
   },
   {
+    id: 'plans.alerts',
+    title: "Détail d'un plan, programme de la nuit, alertes",
+    page: 'plans',
+    from: 'plans.tonight',
+    steps: [{ click: { role: 'button', name: /^Alertes/ } }],
+    expect: { text: 'Minutes avant le méridien' },
+    code: 'apps/mobile/src/pages/plans/PlanLiveAlerts.vue',
+    when: 'un plan qui peut démarrer ; en cours, les alertes sont dans la page',
+    also: [
+      ['Plus de minutes', '15'],
+      ['Moins de minutes', '5'],
+    ].map(([click, minutes]) => ({
+      from: 'plans.alerts',
+      steps: [{ click }],
+      expect: { text: minutes },
+      when: `« ${click} » avant le méridien (10 au départ)`,
+    })),
+  },
+  {
     id: 'plans.detail',
     title: 'Détail du plan',
     page: 'plans',
@@ -2324,15 +2343,6 @@ export const states = [
     steps: [{ click: { text: 'Galaxies de printemps' } }],
     expect: { url: /^\/plans\/[^/]+$/ },
     code: 'apps/mobile/src/pages/PlanDetailPage.vue',
-    also: [
-      ['Plus de minutes', '15'],
-      ['Moins de minutes', '5'],
-    ].map(([click, minutes]) => ({
-      from: 'plans.detail',
-      steps: [{ click }],
-      expect: { text: minutes },
-      when: `« ${click} » avant le méridien (10 au départ)`,
-    })),
   },
   {
     id: 'plans.detail.night',

@@ -1304,6 +1304,7 @@ const fr = {
       moveToTonight: 'Déplacer à ce soir',
       noArchivedPlans: 'Aucun plan archivé',
       transit: 'Au plus haut',
+      program: 'Programme de la nuit',
       obsWindowAdd: "+ Fenêtre d'observation",
       obsWindowRemove: "Supprimer la fenêtre d'observation",
       obsWindowTitle: "Fenêtre d'observation",

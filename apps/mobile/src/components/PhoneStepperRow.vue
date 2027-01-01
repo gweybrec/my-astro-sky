@@ -16,6 +16,8 @@ const props = withDefaults(
     min?: number;
     max?: number;
     step?: number;
+    /** Round buttons with a soft fill (`PhoneButton pill`). */
+    pill?: boolean;
   }>(),
   { min: -Infinity, max: Infinity, step: 1 },
 );
@@ -29,6 +31,7 @@ const stepBy = (n: number) => {
   <div v-piece="'stepper-row'" class="mob-stepper-row" role="group" :aria-label="label">
     <span class="mob-stepper-label m-body">{{ label }}</span>
     <PhoneButton
+      :pill="pill"
       :aria-label="lessLabel"
       :data-key="$attrs['data-less-label-key']"
       :disabled="model <= min"
@@ -37,6 +40,7 @@ const stepBy = (n: number) => {
     /></PhoneButton>
     <span class="mob-stepper-value m-mono" aria-live="polite">{{ model }}</span>
     <PhoneButton
+      :pill="pill"
       :aria-label="moreLabel"
       :data-key="$attrs['data-more-label-key']"
       :disabled="model >= max"

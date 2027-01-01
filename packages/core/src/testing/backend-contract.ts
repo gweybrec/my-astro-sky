@@ -193,7 +193,7 @@ export function backendContractCases(makeBackend: MakeBackend): BackendContractC
       observatoryId: null,
       lat: null,
       lon: null,
-      sortBy: 'transit',
+      sortBy: 'window',
       archived: false,
       entries: [],
       mosaics: [],

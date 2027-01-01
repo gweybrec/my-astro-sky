@@ -90,6 +90,7 @@ import {
   OBS_WINDOW_FILTERS,
 } from '@myastrosky/core/observation-windows';
 import type { ObservationWindow } from './api';
+import moreSvg from './icons/more-vertical.svg?raw';
 import exportSvg from './icons/export.svg?raw';
 import trashSvg from './icons/trash.svg?raw';
 import archiveSvg from './icons/archive.svg?raw';
@@ -176,6 +177,8 @@ import {
   type MoonOverlay,
   type PlanTargetInfo,
 } from '@myastrosky/core/targets/plan';
+import { DEFAULT_PLAN_SORT } from '@myastrosky/core/domain/plans';
+import { planProgram } from '@myastrosky/core/targets/plan-program';
 import { altChartScale } from '@myastrosky/core/targets/alt-chart';
 import {
   presetForSetupId,
@@ -3522,6 +3525,7 @@ export class TargetsView {
     });
     const deleteBtn = this.iconActionBtn(trashSvg, 'targets.plan.delete');
     deleteBtn.classList.add('shrink-0', 'btn-icon--danger');
+    const more = this.buildPlanMore(details, [renameBtn, exportBtn, archiveBtn, deleteBtn]);
 
     summary.appendChild(nameWrap);
     // An archived plan is not offered for adding targets or framing on the map.
@@ -3529,10 +3533,7 @@ export class TargetsView {
       summary.appendChild(findTargetsBtn);
       summary.appendChild(showOnMapBtn);
     }
-    summary.appendChild(renameBtn);
-    summary.appendChild(exportBtn);
-    summary.appendChild(archiveBtn);
-    summary.appendChild(deleteBtn);
+    summary.appendChild(more);
     details.appendChild(summary);
 
     // Focus signal from the FOV popup's "open plan details": expand + scroll here.
@@ -3549,7 +3550,7 @@ export class TargetsView {
     // Compact layout: each input hugs its label, with a wide gap between the two
     // groups for a clear separation (the shared form-row min-widths are dropped).
     const controls = document.createElement('div');
-    controls.className = 'flex flex-wrap items-center gap-x-12 gap-y-2';
+    controls.className = 'flex flex-wrap items-center gap-x-8 gap-y-2';
 
     const dateRow = document.createElement('div');
     dateRow.className = 'flex items-center gap-2';
@@ -3625,7 +3626,11 @@ export class TargetsView {
     );
     controls.appendChild(locRow);
 
-    body.appendChild(controls);
+    // The night, the gear and the place, then the alerts and the start button: one line when they fit.
+    const bar = document.createElement('div');
+    bar.className = 'plan-bar';
+    bar.appendChild(controls);
+    body.appendChild(bar);
 
     // The night has passed: archive the plan, or move it to tonight (the date control
     // moves it to any other night, and clears this line too).
@@ -3658,6 +3663,11 @@ export class TargetsView {
       body.appendChild(warn);
     }
 
+    // The night's programme, over the targets.
+    const programEl = document.createElement('div');
+    programEl.className = 'flex flex-col gap-[var(--space-3)] mt-5 mb-4';
+    body.appendChild(programEl);
+
     // Region rebuilt whenever the plan's night or setup changes (keeps the
     // <details> open and the controls focused — only the trajectories refresh).
     const trajWrap = document.createElement('div');
@@ -3669,7 +3679,7 @@ export class TargetsView {
     const livePanel = buildLivePlanPanel(plan, controls, () => [
       ...trajWrap.querySelectorAll<HTMLElement>('[data-item-id]'),
     ]);
-    body.insertBefore(livePanel.el, controls);
+    bar.appendChild(livePanel.el);
     this.livePanels.push(livePanel);
     details.appendChild(body);
 
@@ -3680,10 +3690,41 @@ export class TargetsView {
     let currentInfos: PlanTargetInfo[] = [];
     let currentWin: { start: Date; end: Date } | null = null;
 
+    /** The plan as the store holds it now, its windows just edited included. */
+    const planNow = (): Plan => this.plansStore.plans.find((p) => p.id === plan.id) ?? plan;
+    const rowOf = (itemId: string): HTMLElement | undefined =>
+      [...trajWrap.querySelectorAll<HTMLElement>('[data-item-id]')].find(
+        (r) => r.dataset.itemId === itemId,
+      );
+    const renderProgram = (): void => {
+      programEl.replaceChildren();
+      programEl.hidden = !currentWin || currentInfos.length === 0;
+      if (!currentWin || programEl.hidden) return;
+      programEl.append(
+        ...this.buildPlanProgram(planNow(), { win: currentWin, infos: currentInfos }, (itemId) =>
+          rowOf(itemId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }),
+        ),
+      );
+    };
+    /** After a window was changed on its target: the programme, and the targets in the same order as it. */
+    const windowsChanged = (): void => {
+      if ((plan.sortBy ?? DEFAULT_PLAN_SORT) === 'window') {
+        const p = planNow();
+        currentInfos = sortPlanTargets(
+          currentInfos,
+          'window',
+          firstWindowFracByEntry([...p.entries, ...p.mosaics]),
+        );
+        this.reorderPlanRows(currentInfos.map((i) => rowOf(i.entryId)));
+      }
+      renderProgram();
+    };
+
     const renderTrajectories = (): void => {
       trajWrap.innerHTML = '';
       currentInfos = [];
       currentWin = null;
+      renderProgram();
       const observer = getPlanObserverFor(plan, this.prefs);
       if (!observer) {
         trajWrap.innerHTML = `<div class="targets-empty" data-piece="empty" data-key="targets.location.notSet">${t('targets.location.notSet')}</div>`;
@@ -3699,17 +3740,18 @@ export class TargetsView {
       // computePlanTargets returns a transit-ordered baseline; re-order by the
       // plan's chosen sort key (the exported PDF reads currentInfos, so both the
       // list and the PDF inherit this order).
-      const sortKey = (plan.sortBy ?? 'transit') as PlanSortKey;
+      const sortKey = plan.sortBy ?? DEFAULT_PLAN_SORT;
       const infos = sortPlanTargets(
         computePlanTargets(plan, observer.loc, win, this.prefs.showMoon !== false, {
           getDsoById: getDSOById,
           customLabel: customLocationLabel,
         }),
         sortKey,
-        firstWindowFracByEntry([...plan.entries, ...plan.mosaics]),
+        firstWindowFracByEntry([...planNow().entries, ...planNow().mosaics]),
       );
       currentInfos = infos;
       currentWin = win;
+      renderProgram();
 
       // Sort dropdown (left) and the chart overlay toggles (right) share one row to
       // save space, using the same wide inter-group gap as the date/setup/location
@@ -3723,7 +3765,9 @@ export class TargetsView {
       trajWrap.appendChild(controlsRow);
       trajWrap.appendChild(this.buildTimelineHeader(win, observer.loc, moon));
       const list = document.createElement('div');
-      list.className = 'flex flex-col divide-y divide-[var(--border-input)]';
+      // A target scrolled to from the programme stops under the view's tabs.
+      list.className =
+        'flex flex-col divide-y divide-[var(--border-input)] [&>*]:scroll-mt-[var(--space-18)]';
       const fillers: Array<(p: GearPreset | null) => void> = [];
       for (const info of infos) {
         // A mosaic is an item of the plan's order like a target, drawn with its own row.
@@ -3741,6 +3785,7 @@ export class TargetsView {
               setCount(itemCount());
               renderTrajectories();
             },
+            windowsChanged,
           );
           fillers.push(applyPreset);
           row.dataset.itemId = info.entryId;
@@ -3767,6 +3812,7 @@ export class TargetsView {
                   plan.entries = plan.entries.filter((e) => e.id !== info.entryId);
                   currentInfos = currentInfos.filter((i) => i.entryId !== info.entryId);
                   setCount(itemCount());
+                  renderProgram();
                   if (!plan.entries.some((e) => !e.mosaicId) && (plan.mosaics?.length ?? 0) === 0) {
                     trajWrap.innerHTML = '';
                     trajWrap.appendChild(this.buildPlanEmptyState(plan));
@@ -3781,6 +3827,7 @@ export class TargetsView {
               },
             );
           },
+          windowsChanged,
         );
         fillers.push(applyPreset);
         row.dataset.itemId = info.entryId;
@@ -3902,6 +3949,135 @@ export class TargetsView {
     return details;
   }
 
+  /**
+   * The plan's actions used less often: icons at the end of a folded plan, behind one ⋮ button with their words once
+   * the plan is open.
+   */
+  private buildPlanMore(details: HTMLDetailsElement, actions: HTMLButtonElement[]): HTMLElement {
+    const wrap = document.createElement('span');
+    wrap.className = 'relative flex items-center gap-2 shrink-0';
+    const toggle = this.iconActionBtn(moreSvg, 'mobile.plans.actions');
+    const menu = document.createElement('span');
+    for (const b of actions) {
+      const word = document.createElement('span');
+      word.className = 'plan-more-word';
+      word.textContent = b.title;
+      b.appendChild(word);
+      menu.appendChild(b);
+    }
+    let shown = false;
+    const show = (open: boolean) => {
+      shown = details.open && open;
+      toggle.classList.toggle('!hidden', !details.open);
+      toggle.setAttribute('aria-expanded', String(shown));
+      // Only the menu is a piece that holds the actions: a folded plan's icons are its own.
+      if (shown) markPiece(menu, { kind: 'popover', key: 'mobile.plans.actions' });
+      else for (const mark of ['data-piece', 'data-key']) menu.removeAttribute(mark);
+      if (!details.open) menu.className = 'flex items-center gap-2';
+      else menu.className = shown ? 'plan-more-menu sheet-pop border-solid' : 'hidden';
+      for (const type of ['mousedown', 'keydown'])
+        if (shown) document.addEventListener(type, onOutside);
+        else document.removeEventListener(type, onOutside);
+    };
+    const onOutside = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !wrap.contains(e.target as Node))
+        show(false);
+    };
+    toggle.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      show(!shown);
+    });
+    menu.addEventListener('click', () => show(false));
+    details.addEventListener('toggle', () => show(false));
+    show(false);
+    wrap.append(toggle, menu);
+    return wrap;
+  }
+
+  /**
+   * The night's programme: a title, then one line per observation window in time order (its hours, its colour on the
+   * chart, its target, filter, duration and exposures), or one line saying there is none. A press shows the target.
+   */
+  private buildPlanProgram(
+    plan: Plan,
+    night: { win: { start: Date; end: Date }; infos: readonly PlanTargetInfo[] },
+    onPick: (itemId: string) => void,
+  ): HTMLElement[] {
+    const head = document.createElement('div');
+    head.className = 'text-small text-dim uppercase tracking-wide';
+    markPiece(head, { kind: 'section-header', key: 'targets.plan.program' });
+    head.textContent = t('targets.plan.program');
+    const lines = planProgram(plan, night);
+    if (lines.length === 0) {
+      const none = document.createElement('div');
+      none.className = 'text-base text-dim';
+      markPiece(none, { kind: 'empty', key: 'mobile.plans.noObsWindow' });
+      none.textContent = t('mobile.plans.noObsWindow');
+      return [head, none];
+    }
+    const style = getComputedStyle(document.documentElement);
+    const list = document.createElement('div');
+    list.className = 'plan-program';
+    for (const line of lines) {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'plan-program-row';
+      markPiece(row, { kind: 'line' });
+      const cell = (text: string, className = '') => {
+        const el = document.createElement('span');
+        el.className = className;
+        el.textContent = text;
+        return el;
+      };
+      const bar = cell('', 'plan-program-bar');
+      const colour = cssColorToHex(
+        resolveWindowColor(line.window, (v) => style.getPropertyValue(v), catalogFilterColor),
+      );
+      bar.style.background = colour;
+      const name = cell(
+        line.isMosaic ? `${line.name} · ${t('targets.plan.mosaicLabel')}` : line.name,
+        'min-w-0 truncate font-medium',
+      );
+      if (line.catalogId)
+        name.append(' ', cell(line.catalogId, 'text-base text-secondary font-normal'));
+      const filter = cell('');
+      const { filter: band } = line.window;
+      if (band) filter.appendChild(createFilterBadge(band, catalogFilterColor(band)));
+      row.append(
+        cell(`${line.from} – ${line.to}`),
+        bar,
+        name,
+        filter,
+        cell(line.duration, 'text-right'),
+        cell(line.frames, 'pl-6 text-secondary'),
+      );
+      row.addEventListener('click', () => onPick(line.itemId));
+      list.appendChild(row);
+    }
+    return [head, list];
+  }
+
+  /** Put a plan's rows in this order; the one being edited keeps its place on the screen and its focus. */
+  private reorderPlanRows(rows: (HTMLElement | undefined)[]): void {
+    const wanted = rows.filter((r): r is HTMLElement => !!r);
+    const list = wanted[0]?.parentElement;
+    if (!list || wanted.every((r, i) => list.children[i] === r)) return;
+    const focused = document.activeElement;
+    const held = wanted.find((r) => r.contains(focused));
+    const top = held?.getBoundingClientRect().top ?? 0;
+    list.append(...wanted);
+    if (!held) return;
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });
+    const moved = held.getBoundingClientRect().top - top;
+    for (let el = list.parentElement; el; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+        el.scrollTop += moved;
+        break;
+      }
+    }
+  }
+
   /** Width of the plan-row left column (DSO name/chips/details), kept in sync with the header spacer. */
   private static readonly PLAN_INFO_COL = 'w-52';
   /** Width of the chart's left axis-label gutter, kept in sync with the header spacer. */
@@ -3994,7 +4170,7 @@ export class TargetsView {
       ['difficulty', () => t('targets.sort.difficulty')],
       ['window', () => t('targets.sort.window')],
     ];
-    const current = (plan.sortBy ?? 'transit') as PlanSortKey;
+    const current = plan.sortBy ?? DEFAULT_PLAN_SORT;
     for (const [value, labelFn] of opts) {
       const opt = document.createElement('option');
       opt.value = value;
@@ -4234,6 +4410,7 @@ export class TargetsView {
     moon: MoonOverlay | null,
     effectiveSetupId: () => string | null,
     onDeleted: () => void,
+    onWindows: () => void,
   ): { row: HTMLElement; applyPreset: (preset: GearPreset | null) => void } {
     const tileCount = plan.entries.filter((e) => e.mosaicId === mosaic.id).length;
     const name = info.dso.displayName ?? info.dso.id;
@@ -4335,7 +4512,10 @@ export class TargetsView {
       const windowUi = this.buildObservationWindowUi(
         {
           initial: mosaic.observationWindows ?? [],
-          save: (w) => this.plansStore.setMosaicObservationWindows(plan.id, mosaic.id, w),
+          save: (w) => {
+            this.plansStore.setMosaicObservationWindows(plan.id, mosaic.id, w);
+            onWindows();
+          },
         },
         chartBox,
         win,
@@ -4397,6 +4577,7 @@ export class TargetsView {
     effectiveSetupId: string | null,
     moon: MoonOverlay | null,
     onDelete: (rowEl: HTMLElement) => void,
+    onWindows: () => void,
   ): { row: HTMLElement; applyPreset: (preset: GearPreset | null) => void } {
     const { dso } = info;
     // border-0 zeroes every side (no preflight sets border-style/width), and
@@ -4562,7 +4743,10 @@ export class TargetsView {
       const windowUi = this.buildObservationWindowUi(
         {
           initial: entry?.observationWindows ?? [],
-          save: (w) => this.plansStore.setEntryObservationWindows(planId, info.entryId, w),
+          save: (w) => {
+            this.plansStore.setEntryObservationWindows(planId, info.entryId, w);
+            onWindows();
+          },
         },
         chartBox,
         win,

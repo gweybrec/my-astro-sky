@@ -157,6 +157,11 @@ function raiseError() {
             ><AppIcon :svg="plusIcon"
           /></PhoneButton>
         </div>
+        <div class="mob-form-row mob-pill-row">
+          <PhoneButton pill text-style="strong"><AppIcon :svg="telescopeIcon" />Ronde</PhoneButton>
+          <PhoneButton pill variant="confirm">Valider</PhoneButton>
+          <PhoneButton pill disabled>Désactivée</PhoneButton>
+        </div>
         <div class="mob-form-row">
           <PhoneButton block>Pleine largeur</PhoneButton>
         </div>
@@ -286,6 +291,21 @@ function raiseError() {
               <PhoneButton>Archiver</PhoneButton>
               <PhoneButton>Déplacer à ce soir</PhoneButton>
             </template>
+          </PhoneRow>
+          <PhoneRow
+            class="mob-program-row"
+            title="Nébuleuse d'Orion"
+            :subs="['2h54 · 57 × 180 s']"
+            chevron
+            button
+          >
+            <template #start>
+              <span class="mob-program-hours m-secondary m-mono"
+                ><span>22:33</span><span>01:26</span></span
+              >
+              <span class="mob-program-bar" style="background: var(--accent-bg)" />
+            </template>
+            <template #trail><PhoneFilterBadge filter="Ha" /></template>
           </PhoneRow>
           <PhoneCardRow keyword="EXPTIME" value="180." comment="[s] Exposure time" />
           <PhoneCardRow keyword="OBJECT" value="M31" />
@@ -470,6 +490,7 @@ function raiseError() {
         />
         <PhoneStepperRow
           v-model="steps"
+          pill
           label="Un nom de compteur assez long pour passer sur deux lignes"
           less-label="Moins"
           more-label="Plus"

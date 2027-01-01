@@ -2404,3 +2404,133 @@ button.phone-object-select {
     transition: none;
   }
 }
+
+/* A round button (`PhoneButton pill`): 40 px high with a soft fill and no border; the area that takes the tap reaches the
+   touch size, above and below it. */
+ion-button.mob-btn.mob-btn--pill {
+  position: relative;
+  isolation: isolate;
+  height: var(--space-13);
+  min-width: var(--space-13);
+  --border-radius: var(--radius-pill);
+  border-width: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent-fill-md);
+  color: var(--text-bright);
+}
+ion-button.mob-btn.mob-btn--pill::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: calc(-1 * var(--space-2)) 0;
+}
+ion-button.mob-btn.mob-btn--pill:active {
+  background: var(--accent-fill-lg);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--confirm {
+  background: var(--btn-confirm-bg-hover);
+  color: var(--ion-color-secondary-contrast);
+}
+ion-button.mob-btn.mob-btn--pill.mob-btn--confirm:active {
+  background: var(--btn-confirm-bg);
+}
+ion-button.mob-btn.mob-btn--pill .mob-btn-content {
+  font-size: var(--font-size-sub);
+  font-weight: 500;
+}
+ion-button.mob-btn.mob-btn--pill svg {
+  width: var(--space-8);
+  height: var(--space-8);
+}
+.mob-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  padding-top: var(--space-6);
+  padding-bottom: var(--space-2);
+}
+/* A stepper's minus and plus as round buttons, each in the middle of its column. */
+.mob-stepper-row ion-button.mob-btn.mob-btn--pill {
+  width: var(--space-13);
+  justify-self: center;
+}
+.mob-stepper-row ion-button.mob-btn.mob-btn--pill .mob-btn-content {
+  padding: 0;
+}
+
+/* A plan's night, observatory and setup are the fields of one box: two on the first line, the setup under them. */
+.mob-plan-box {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  flex: none;
+  margin: var(--space-4) var(--mobile-gutter-end) 0 var(--mobile-gutter);
+  overflow: hidden;
+  border-radius: var(--mobile-card-radius);
+  background: var(--accent-fill-sm);
+}
+.mob-plan-box > .mob-form-row {
+  min-width: 0;
+  padding: 0;
+}
+.mob-plan-box > .mob-form-row:nth-child(2) ion-button.mob-btn.mob-btn--field {
+  box-shadow: inset 1px 0 0 var(--border-white-md);
+}
+.mob-plan-box > .mob-form-row:nth-child(n + 3) {
+  grid-column: 1 / -1;
+}
+.mob-plan-box ion-button.mob-btn.mob-btn--field {
+  --border-radius: 0;
+  border-width: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.mob-plan-box ion-button.mob-btn.mob-btn--field .mob-btn-content {
+  gap: var(--space-3);
+  padding: 0 var(--space-6) 0 var(--space-7);
+  font-size: var(--font-size-sub);
+}
+.mob-plan-box .mob-btn-label {
+  color: var(--text-bright);
+}
+.mob-plan-box .mob-btn-caret,
+.mob-plan-box .mob-btn .mob-btn-caret svg {
+  width: var(--space-7);
+  height: var(--space-7);
+}
+.mob-plan-box > .mob-form-row:nth-child(n + 3) ion-button.mob-btn.mob-btn--field {
+  box-shadow: inset 0 1px 0 var(--border-white-md);
+}
+/* The fields name themselves by their value; the name is still read aloud. */
+.mob-plan-box .mob-btn-key {
+  display: none;
+}
+.mob-plan-box .mob-btn-value {
+  margin: 0;
+  flex: 1;
+  text-align: start;
+  color: var(--text-bright);
+}
+
+.mob-facts.mob-plan-facts {
+  padding-top: var(--space-6h);
+}
+/* The night's programme: a window's hours one over the other, then a bar in the window's colour. */
+.mob-program-row .mob-row-line {
+  gap: var(--space-6);
+}
+.mob-program-hours {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  line-height: 1.3;
+  color: var(--text-bright);
+}
+.mob-program-hours > span + span {
+  color: var(--text-secondary);
+}
+.mob-program-bar {
+  flex: none;
+  width: var(--space-2);
+  height: var(--space-12);
+  border-radius: var(--radius-xs);
+}

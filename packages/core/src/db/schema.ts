@@ -13,7 +13,7 @@
 import type { SqlDb } from '../ports/sql-db';
 
 /** Schema version produced by `BASELINE_SCHEMA` (the latest migration it includes). */
-export const SCHEMA_VERSION = 26;
+export const SCHEMA_VERSION = 27;
 
 /** The columns of the photos table at version 17, in their order (migration 17 copies them). */
 const PHOTO_COLUMNS_V17 =
@@ -312,6 +312,12 @@ export const MIGRATIONS: readonly DataMigration[] = [
       'ALTER TABLE observatories ADD COLUMN time_zone TEXT',
       'ALTER TABLE observatories ADD COLUMN horizon_json TEXT',
     ],
+  },
+  // A plan's targets follow its observation windows by default. Every plan was created with 'transit', so a chosen one
+  // cannot be told from the default: both change, and a plan without any window keeps the same order.
+  {
+    version: 27,
+    statements: ["UPDATE plans SET sort_by = 'window' WHERE sort_by = 'transit'"],
   },
 ];
 
